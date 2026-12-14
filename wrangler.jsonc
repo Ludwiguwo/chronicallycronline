@@ -1,6 +1,6 @@
 {
   "$schema": "./node_modules/wrangler/config-schema.json",
-  "name": "bdocrons",
+  "name": "chronicallycronline",
   "main": "worker/index.ts",
   "compatibility_date": "2026-12-01",
   "observability": {

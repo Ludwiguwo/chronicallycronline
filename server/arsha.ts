@@ -54,7 +54,7 @@ async function fetchJsonWithTimeout<T>(
       signal: controller.signal,
       headers: {
         Accept: 'application/json',
-        'User-Agent': 'BDOcRONS-Tracker/1.0',
+        'User-Agent': 'ChronicallyCronline/1.0',
       },
     });
     if (!res.ok) {

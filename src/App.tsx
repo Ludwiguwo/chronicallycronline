@@ -202,7 +202,10 @@ export function App() {
               className="font-serif-display text-lg font-semibold tracking-tight"
               style={{ color: 'var(--ink-1)' }}
             >
-              BDOcRONS
+              Chronically
+              <span className="italic font-normal" style={{ color: 'var(--accent)' }}>
+                Cronline
+              </span>
             </span>
             {data?.status && (
               <button

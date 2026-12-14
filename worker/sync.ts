@@ -79,7 +79,7 @@ async function fetchJson<T>(
       signal: controller.signal,
       headers: {
         Accept: 'application/json',
-        'User-Agent': 'BDOcRONS-Worker/1.0',
+        'User-Agent': 'ChronicallyCronline-Worker/1.0',
       },
     });
     if (!res.ok) return { ok: false, status: res.status, data: null };

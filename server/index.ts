@@ -184,7 +184,7 @@ if (isMain) {
 
   const app = createApp(db, poller);
   const server = app.listen(PORT, '127.0.0.1', () => {
-    console.log(`[BDOcRONS] API server listening on http://127.0.0.1:${PORT}`);
+    console.log(`[ChronicallyCronline] API server listening on http://127.0.0.1:${PORT}`);
   });
 
   const shutdown = () => {
