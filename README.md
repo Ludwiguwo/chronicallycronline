@@ -41,3 +41,31 @@ Production mode serves both the API and built frontend from `http://127.0.0.1:30
 npm test
 npm run typecheck
 ```
+
+## Cloudflare Workers + D1 Deployment
+
+BDOcRONS runs 24/7 on Cloudflare's free tier using:
+- **Cloudflare Workers + Static Assets** (`worker/index.ts`, `wrangler.jsonc`) serving both the React SPA (`dist/`) and `/api/*` endpoints from one URL
+- **Cloudflare D1** (`migrations/0001_init.sql`) storing region market snapshots and live `ΔtotalTrades` events
+- **Cloudflare Cron Triggers** (`*/5 * * * *`) continuously syncing active regions (`EU`, `NA`, plus any region opened by users) every 5 minutes
+
+### Live Deployment
+
+- **Cloudflare Worker URL:** `https://bdocrons.ludwigzeppin.workers.dev`
+- **D1 Database:** `bdocrons-db`
+- **Cron Schedule:** `*/5 * * * *`
+
+### Deploy Manually
+
+```bash
+npm run deploy
+```
+
+### Connect GitHub Auto-Deploy in Cloudflare Dashboard (Workers Builds)
+
+To auto-deploy every push to `main`:
+1. Open **Cloudflare Dashboard → Workers & Pages → `bdocrons` → Settings → Build**
+2. Click **Connect** and select `Ludwiguwo/bdocrons` (`main` branch)
+3. Set:
+   - **Build command:** `npm run build:client`
+   - **Deploy command:** `npx wrangler d1 migrations apply bdocrons-db --remote -y && npx wrangler deploy`
