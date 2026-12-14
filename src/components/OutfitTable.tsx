@@ -14,8 +14,8 @@ import {
   formatPct,
   formatRelativeTime,
   formatSilver,
-  gradeBadgeClasses,
-  tierBadgeClasses,
+  gradeBadgeStyle,
+  tierBadgeStyle,
   tierLabel,
 } from '../lib/format';
 import { OutfitIcon } from './OutfitIcon';
@@ -62,25 +62,31 @@ export function OutfitTable({
     e.stopPropagation();
     void navigator.clipboard.writeText(outfit.name);
     setCopiedId(outfit.id);
-    setTimeout(() => setCopiedId((prev) => (prev === outfit.id ? null : prev)), 1500);
+    setTimeout(
+      () => setCopiedId((prev) => (prev === outfit.id ? null : prev)),
+      1500,
+    );
   };
 
   const renderSortIcon = (col: SortColumn) => {
     if (sortColumn !== col) return null;
     return sortDir === 'asc' ? (
-      <ArrowUp className="h-3 w-3 text-amber-400" />
+      <ArrowUp className="h-3 w-3" style={{ color: 'var(--accent)' }} />
     ) : (
-      <ArrowDown className="h-3 w-3 text-amber-400" />
+      <ArrowDown className="h-3 w-3" style={{ color: 'var(--accent)' }} />
     );
   };
 
   if (outfits.length === 0) {
     return (
-      <div className="rounded-2xl border border-white/[0.07] bg-[#10131c] p-12 text-center">
-        <p className="text-sm font-semibold text-zinc-200">
+      <div className="anth-card rounded-2xl p-12 text-center">
+        <p
+          className="font-serif-display text-base font-medium"
+          style={{ color: 'var(--ink-1)' }}
+        >
           No outfits match your current filters.
         </p>
-        <p className="mt-1 text-xs text-zinc-500">
+        <p className="mt-1 text-xs" style={{ color: 'var(--ink-3)' }}>
           Try widening the Max PO queue cap, recency window, or outfit tier filter.
         </p>
       </div>
@@ -88,18 +94,28 @@ export function OutfitTable({
   }
 
   return (
-    <div className="overflow-hidden rounded-2xl border border-white/[0.08] bg-[#10131c]">
+    <div className="anth-card overflow-hidden rounded-2xl">
       <div className="overflow-x-auto">
         <table className="w-full min-w-[900px] border-collapse text-left">
           <thead>
-            <tr className="border-b border-white/[0.07] bg-[#0b0e15] text-[11px] font-semibold uppercase tracking-wider text-zinc-400">
+            <tr
+              className="border-b text-[11px] font-semibold uppercase tracking-[0.08em]"
+              style={{
+                backgroundColor: 'var(--bg-subtle)',
+                borderColor: 'var(--border-1)',
+                color: 'var(--ink-3)',
+              }}
+            >
               <th className="w-14 px-3 py-3 text-center">#</th>
               <th className="px-3 py-3">Outfit Box</th>
               <th className="px-3 py-3">
                 <button
                   type="button"
                   onClick={() => onSortChange('eta')}
-                  className="inline-flex items-center gap-1 hover:text-white"
+                  className="inline-flex items-center gap-1 transition hover:opacity-80"
+                  style={{
+                    color: sortColumn === 'eta' ? 'var(--ink-1)' : undefined,
+                  }}
                 >
                   Fill ETA / 24h Odds
                   {renderSortIcon('eta')}
@@ -109,7 +125,10 @@ export function OutfitTable({
                 <button
                   type="button"
                   onClick={() => onSortChange('maxPo')}
-                  className="inline-flex items-center gap-1 hover:text-white"
+                  className="inline-flex items-center gap-1 transition hover:opacity-80"
+                  style={{
+                    color: sortColumn === 'maxPo' ? 'var(--ink-1)' : undefined,
+                  }}
                 >
                   Max-Price POs
                   {renderSortIcon('maxPo')}
@@ -119,7 +138,10 @@ export function OutfitTable({
                 <button
                   type="button"
                   onClick={() => onSortChange('velocity')}
-                  className="inline-flex items-center gap-1 hover:text-white"
+                  className="inline-flex items-center gap-1 transition hover:opacity-80"
+                  style={{
+                    color: sortColumn === 'velocity' ? 'var(--ink-1)' : undefined,
+                  }}
                 >
                   Sales / Day
                   {renderSortIcon('velocity')}
@@ -129,7 +151,10 @@ export function OutfitTable({
                 <button
                   type="button"
                   onClick={() => onSortChange('lastSold')}
-                  className="inline-flex items-center gap-1 hover:text-white"
+                  className="inline-flex items-center gap-1 transition hover:opacity-80"
+                  style={{
+                    color: sortColumn === 'lastSold' ? 'var(--ink-1)' : undefined,
+                  }}
                 >
                   Last Sold
                   {renderSortIcon('lastSold')}
@@ -139,7 +164,11 @@ export function OutfitTable({
                 <button
                   type="button"
                   onClick={() => onSortChange('silverPerCron')}
-                  className="inline-flex items-center gap-1 hover:text-white"
+                  className="inline-flex items-center gap-1 transition hover:opacity-80"
+                  style={{
+                    color:
+                      sortColumn === 'silverPerCron' ? 'var(--ink-1)' : undefined,
+                  }}
                 >
                   Bid &amp; Silver/Cron
                   {renderSortIcon('silverPerCron')}
@@ -149,7 +178,11 @@ export function OutfitTable({
                 <button
                   type="button"
                   onClick={() => onSortChange('totalTrades')}
-                  className="inline-flex items-center gap-1 hover:text-white"
+                  className="inline-flex items-center gap-1 transition hover:opacity-80"
+                  style={{
+                    color:
+                      sortColumn === 'totalTrades' ? 'var(--ink-1)' : undefined,
+                  }}
                 >
                   Total Trades
                   {renderSortIcon('totalTrades')}
@@ -157,7 +190,7 @@ export function OutfitTable({
               </th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-white/[0.05] text-xs">
+          <tbody className="text-xs">
             {visible.map((outfit, idx) => {
               const isStarred = watchlist.has(outfit.id);
               const isMyPo = activePoId === outfit.id;
@@ -174,16 +207,18 @@ export function OutfitTable({
                 <tr
                   key={outfit.id}
                   onClick={() => onSelectOutfit(outfit)}
-                  className={`group cursor-pointer transition-colors hover:bg-white/[0.035] ${
-                    outfit.inStock
-                      ? 'bg-emerald-500/[0.06]'
+                  className="group cursor-pointer border-b transition-colors hover:bg-[var(--bg-hover)]"
+                  style={{
+                    borderColor: 'var(--border-1)',
+                    backgroundColor: outfit.inStock
+                      ? 'var(--sage-soft)'
                       : isMyPo
-                        ? 'bg-amber-500/[0.05]'
-                        : ''
-                  }`}
+                        ? 'var(--accent-soft)'
+                        : undefined,
+                  }}
                 >
                   {/* Rank & Star */}
-                  <td className="px-3 py-2.5 text-center">
+                  <td className="px-3 py-3 text-center">
                     <div className="flex items-center justify-center gap-1.5">
                       <button
                         type="button"
@@ -192,25 +227,28 @@ export function OutfitTable({
                           onToggleWatch(outfit.id);
                         }}
                         title={isStarred ? 'Unstar' : 'Star outfit'}
-                        className={`transition ${
-                          isStarred
-                            ? 'text-amber-400'
-                            : 'text-zinc-600 opacity-60 hover:text-zinc-300 group-hover:opacity-100'
-                        }`}
+                        className="transition"
+                        style={{
+                          color: isStarred ? 'var(--accent)' : 'var(--ink-3)',
+                          opacity: isStarred ? 1 : 0.6,
+                        }}
                       >
                         <Star
                           className="h-3.5 w-3.5"
                           fill={isStarred ? 'currentColor' : 'none'}
                         />
                       </button>
-                      <span className="w-6 font-mono text-[11px] text-zinc-500">
+                      <span
+                        className="w-6 font-mono text-[11px] tabular-nums"
+                        style={{ color: 'var(--ink-3)' }}
+                      >
                         {idx + 1}
                       </span>
                     </div>
                   </td>
 
                   {/* Outfit Info */}
-                  <td className="px-3 py-2.5">
+                  <td className="px-3 py-3">
                     <div className="flex items-center gap-3">
                       <OutfitIcon
                         iconUrl={outfit.iconUrl}
@@ -220,28 +258,51 @@ export function OutfitTable({
                       />
                       <div className="min-w-0 flex-1">
                         <div className="flex items-center gap-2">
-                          <span className="truncate font-semibold text-zinc-100 transition group-hover:text-amber-300">
+                          <span
+                            className="truncate font-semibold transition group-hover:text-[var(--accent-ink)]"
+                            style={{ color: 'var(--ink-1)' }}
+                          >
                             {outfit.name}
                           </span>
                           {outfit.inStock && (
-                            <span className="inline-flex shrink-0 items-center gap-0.5 rounded bg-emerald-500/20 px-1.5 py-0.5 font-mono text-[10px] font-bold text-emerald-300">
+                            <span
+                              className="inline-flex shrink-0 items-center gap-0.5 rounded-full px-2 py-0.5 font-mono text-[10px] font-semibold"
+                              style={{
+                                backgroundColor: 'var(--sage)',
+                                color: '#FAF9F5',
+                              }}
+                            >
                               <Zap className="h-2.5 w-2.5" />
                               IN STOCK
                             </span>
                           )}
                           {isMyPo && (
-                            <span className="inline-flex shrink-0 items-center gap-0.5 rounded bg-amber-500/20 px-1.5 py-0.5 font-mono text-[10px] font-bold text-amber-300">
+                            <span
+                              className="inline-flex shrink-0 items-center gap-0.5 rounded-full border px-2 py-0.5 font-mono text-[10px] font-semibold"
+                              style={{
+                                backgroundColor: 'var(--accent-soft)',
+                                borderColor: 'var(--accent-border)',
+                                color: 'var(--accent-ink)',
+                              }}
+                            >
                               <Pin className="h-2.5 w-2.5" />
                               MY PO
                             </span>
                           )}
                         </div>
                         <div className="mt-1 flex flex-wrap items-center gap-1.5 text-[11px]">
-                          <span className="rounded bg-white/[0.06] px-1.5 py-0.5 text-zinc-300">
+                          <span
+                            className="rounded-md px-1.5 py-0.5 font-medium"
+                            style={{
+                              backgroundColor: 'var(--bg-subtle)',
+                              color: 'var(--ink-2)',
+                            }}
+                          >
                             {outfit.className}
                           </span>
                           <span
-                            className={`rounded border px-1.5 py-0.5 text-[10px] font-medium ${tierBadgeClasses(outfit.outfitTier)}`}
+                            className="rounded-full border px-2 py-0.5 text-[10px] font-medium"
+                            style={tierBadgeStyle(outfit.outfitTier)}
                           >
                             {tierLabel(outfit.outfitTier)} · {outfit.cronStones} Crons
                           </span>
@@ -249,11 +310,22 @@ export function OutfitTable({
                             type="button"
                             onClick={(e) => handleCopy(e, outfit)}
                             title="Copy exact Central Market search name"
-                            className={`inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-[10px] font-medium transition ${
+                            className={`inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-[10px] font-medium transition ${
                               copiedId === outfit.id
-                                ? 'bg-emerald-500/20 text-emerald-300'
-                                : 'text-zinc-500 opacity-0 hover:bg-white/[0.08] hover:text-zinc-100 group-hover:opacity-100'
+                                ? 'opacity-100'
+                                : 'opacity-0 group-hover:opacity-100'
                             }`}
+                            style={
+                              copiedId === outfit.id
+                                ? {
+                                    backgroundColor: 'var(--sage-soft)',
+                                    color: 'var(--sage)',
+                                  }
+                                : {
+                                    backgroundColor: 'var(--bg-subtle)',
+                                    color: 'var(--ink-2)',
+                                  }
+                            }
                           >
                             {copiedId === outfit.id ? (
                               <>
@@ -278,11 +350,22 @@ export function OutfitTable({
                                 ? 'Unset active PO'
                                 : 'Track as my active BDO pre-order'
                             }
-                            className={`inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-[10px] font-medium transition ${
+                            className={`inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-[10px] font-medium transition ${
                               isMyPo
-                                ? 'bg-amber-500/15 text-amber-300'
-                                : 'text-zinc-500 opacity-0 hover:bg-white/[0.08] hover:text-amber-300 group-hover:opacity-100'
+                                ? 'opacity-100'
+                                : 'opacity-0 group-hover:opacity-100'
                             }`}
+                            style={
+                              isMyPo
+                                ? {
+                                    backgroundColor: 'var(--accent-soft)',
+                                    color: 'var(--accent-ink)',
+                                  }
+                                : {
+                                    backgroundColor: 'var(--bg-subtle)',
+                                    color: 'var(--ink-2)',
+                                  }
+                            }
                           >
                             <Pin className="h-2.5 w-2.5" />
                             {isMyPo ? 'Unset PO' : 'Set PO'}
@@ -293,94 +376,137 @@ export function OutfitTable({
                   </td>
 
                   {/* Fill ETA & 24h Odds */}
-                  <td className="px-3 py-2.5">
+                  <td className="px-3 py-3">
                     {outfit.expectedFillDays !== null ? (
                       <div className="space-y-1">
                         <div className="flex items-center gap-2">
                           <span
-                            className={`rounded border px-1.5 py-0.5 font-mono text-[10px] font-bold ${gradeBadgeClasses(outfit.speedGrade)}`}
+                            className="rounded-md border px-1.5 py-0.5 font-mono text-[10px] font-semibold"
+                            style={gradeBadgeStyle(outfit.speedGrade)}
                           >
                             {outfit.speedGrade}
                           </span>
-                          <span className="font-mono text-sm font-bold text-white tabular-nums">
+                          <span
+                            className="font-mono text-sm font-bold tabular-nums"
+                            style={{ color: 'var(--ink-1)' }}
+                          >
                             {formatEta(outfit.expectedFillDays, outfit.inStock)}
                           </span>
                         </div>
                         <div className="flex items-center gap-2">
-                          <div className="h-1.5 w-16 overflow-hidden rounded-full bg-zinc-800">
+                          <div
+                            className="h-1.5 w-16 overflow-hidden rounded-full"
+                            style={{ backgroundColor: 'var(--bg-recessed)' }}
+                          >
                             <div
-                              className={`h-full rounded-full ${
-                                probPct >= 40
-                                  ? 'bg-emerald-400'
-                                  : probPct >= 15
-                                    ? 'bg-amber-400'
-                                    : 'bg-zinc-500'
-                              }`}
-                              style={{ width: `${Math.max(4, probPct)}%` }}
+                              className="h-full rounded-full"
+                              style={{
+                                width: `${Math.max(4, probPct)}%`,
+                                backgroundColor:
+                                  probPct >= 40
+                                    ? 'var(--sage)'
+                                    : probPct >= 15
+                                      ? 'var(--accent)'
+                                      : 'var(--ink-3)',
+                              }}
                             />
                           </div>
-                          <span className="font-mono text-[10px] text-zinc-400 tabular-nums">
+                          <span
+                            className="font-mono text-[10px] tabular-nums"
+                            style={{ color: 'var(--ink-3)' }}
+                          >
                             {formatPct(outfit.fillProb24h)} / 24h
                           </span>
                         </div>
                       </div>
                     ) : (
-                      <span className="text-[11px] text-zinc-500">
+                      <span
+                        className="text-[11px]"
+                        style={{ color: 'var(--ink-3)' }}
+                      >
                         Click to load live PO
                       </span>
                     )}
                   </td>
 
                   {/* Max-Price POs */}
-                  <td className="px-3 py-2.5">
+                  <td className="px-3 py-3">
                     {outfit.maxPriceBuyers !== null ? (
                       <div>
                         <div className="flex items-baseline gap-1.5">
                           <span
-                            className={`font-mono text-sm font-bold tabular-nums ${
-                              outfit.maxPriceBuyers === 0
-                                ? 'text-emerald-400'
-                                : outfit.maxPriceBuyers <= 10
-                                  ? 'text-amber-300'
-                                  : outfit.maxPriceBuyers >= 100
-                                    ? 'text-rose-300'
-                                    : 'text-zinc-200'
-                            }`}
+                            className="font-mono text-sm font-bold tabular-nums"
+                            style={{
+                              color:
+                                outfit.maxPriceBuyers === 0
+                                  ? 'var(--sage)'
+                                  : outfit.maxPriceBuyers <= 10
+                                    ? 'var(--ochre)'
+                                    : outfit.maxPriceBuyers >= 100
+                                      ? 'var(--crimson)'
+                                      : 'var(--ink-1)',
+                            }}
                           >
                             {outfit.maxPriceBuyers}
                           </span>
                           {lowballCount > 0 && (
                             <span
-                              className="font-mono text-[10px] text-zinc-500"
+                              className="font-mono text-[10px]"
+                              style={{ color: 'var(--ink-3)' }}
                               title={`${lowballCount} lower-priced pre-order(s) that a max-price PO automatically jumps ahead of`}
                             >
                               (+{lowballCount} low)
                             </span>
                           )}
                         </div>
-                        <div className="font-mono text-[10px] text-zinc-500 tabular-nums">
+                        <div
+                          className="font-mono text-[10px] tabular-nums"
+                          style={{ color: 'var(--ink-3)' }}
+                        >
                           {formatPct(outfit.oddsPerSale)} per sale
                         </div>
                       </div>
                     ) : (
-                      <span className="font-mono text-zinc-600">—</span>
+                      <span
+                        className="font-mono"
+                        style={{ color: 'var(--ink-3)' }}
+                      >
+                        —
+                      </span>
                     )}
                   </td>
 
                   {/* Sales Velocity */}
-                  <td className="px-3 py-2.5">
+                  <td className="px-3 py-3">
                     <div className="flex items-center gap-1.5">
-                      <span className="font-mono text-sm font-semibold text-zinc-100 tabular-nums">
+                      <span
+                        className="font-mono text-sm font-semibold tabular-nums"
+                        style={{ color: 'var(--ink-1)' }}
+                      >
                         {outfit.estimatedSalesPerDay.toFixed(1)}
                       </span>
-                      <span className="text-[10px] text-zinc-500">/d</span>
+                      <span
+                        className="text-[10px]"
+                        style={{ color: 'var(--ink-3)' }}
+                      >
+                        /d
+                      </span>
                       {outfit.trades24h > 0 && (
-                        <span className="rounded bg-emerald-500/15 px-1.5 py-0.5 font-mono text-[10px] font-semibold text-emerald-300">
+                        <span
+                          className="rounded-full px-1.5 py-0.5 font-mono text-[10px] font-semibold"
+                          style={{
+                            backgroundColor: 'var(--sage-soft)',
+                            color: 'var(--sage)',
+                          }}
+                        >
                           +{outfit.trades24h}
                         </span>
                       )}
                     </div>
-                    <div className="text-[10px] text-zinc-500">
+                    <div
+                      className="text-[10px]"
+                      style={{ color: 'var(--ink-3)' }}
+                    >
                       {outfit.velocitySource === 'live'
                         ? 'Live observed'
                         : outfit.velocitySource === 'blended'
@@ -390,38 +516,48 @@ export function OutfitTable({
                   </td>
 
                   {/* Last Sold */}
-                  <td className="px-3 py-2.5">
+                  <td className="px-3 py-3">
                     <span
-                      className={`font-mono text-xs font-medium tabular-nums ${
-                        outfit.hoursSinceLastSale !== null &&
-                        outfit.hoursSinceLastSale <= 2
-                          ? 'text-emerald-400'
-                          : outfit.hoursSinceLastSale !== null &&
-                              outfit.hoursSinceLastSale <= 12
-                            ? 'text-amber-300'
-                            : 'text-zinc-400'
-                      }`}
+                      className="font-mono text-xs font-medium tabular-nums"
+                      style={{
+                        color:
+                          outfit.hoursSinceLastSale !== null &&
+                          outfit.hoursSinceLastSale <= 2
+                            ? 'var(--sage)'
+                            : outfit.hoursSinceLastSale !== null &&
+                                outfit.hoursSinceLastSale <= 12
+                              ? 'var(--ochre)'
+                              : 'var(--ink-2)',
+                      }}
                     >
                       {formatRelativeTime(outfit.lastSoldTime, nowSec)}
                     </span>
                   </td>
 
                   {/* Price & Cron Efficiency */}
-                  <td className="px-3 py-2.5">
-                    <div className="font-mono text-xs font-semibold text-zinc-100 tabular-nums">
+                  <td className="px-3 py-3">
+                    <div
+                      className="font-mono text-xs font-semibold tabular-nums"
+                      style={{ color: 'var(--ink-1)' }}
+                    >
                       {formatSilver(outfit.effectiveBidPrice)}
                     </div>
-                    <div className="font-mono text-[10px] text-zinc-400 tabular-nums">
+                    <div
+                      className="font-mono text-[10px] tabular-nums"
+                      style={{ color: 'var(--ink-3)' }}
+                    >
                       {formatSilver(outfit.silverPerCron)}/cron
                       {outfit.savingsPctVsNpc !== null && (
                         <span
-                          className={`ml-1 ${
-                            outfit.savingsPctVsNpc > 0
-                              ? 'text-emerald-400'
-                              : 'text-rose-400'
-                          }`}
+                          className="ml-1 font-medium"
+                          style={{
+                            color:
+                              outfit.savingsPctVsNpc > 0
+                                ? 'var(--sage)'
+                                : 'var(--crimson)',
+                          }}
                         >
-                          {outfit.savingsPctVsNpc > 0 ? '-' : '+'}
+                          {outfit.savingsPctVsNpc > 0 ? '−' : '+'}
                           {Math.abs(outfit.savingsPctVsNpc)}%
                         </span>
                       )}
@@ -429,7 +565,10 @@ export function OutfitTable({
                   </td>
 
                   {/* Lifetime Trades */}
-                  <td className="px-3 py-2.5 text-right font-mono text-xs text-zinc-300 tabular-nums">
+                  <td
+                    className="px-3 py-3 text-right font-mono text-xs tabular-nums"
+                    style={{ color: 'var(--ink-2)' }}
+                  >
                     {outfit.totalTrades.toLocaleString()}
                   </td>
                 </tr>
@@ -441,24 +580,43 @@ export function OutfitTable({
 
       {/* Pagination Footer */}
       {outfits.length > visibleCount && (
-        <div className="flex items-center justify-between border-t border-white/[0.07] bg-[#0b0e15] px-4 py-3 text-xs text-zinc-400">
+        <div
+          className="flex items-center justify-between border-t px-4 py-3 text-xs"
+          style={{
+            backgroundColor: 'var(--bg-subtle)',
+            borderColor: 'var(--border-1)',
+            color: 'var(--ink-2)',
+          }}
+        >
           <span>
-            Showing <strong className="text-zinc-200">{visible.length}</strong>{' '}
-            of <strong className="text-zinc-200">{outfits.length}</strong>{' '}
+            Showing{' '}
+            <strong style={{ color: 'var(--ink-1)' }}>{visible.length}</strong>{' '}
+            of{' '}
+            <strong style={{ color: 'var(--ink-1)' }}>{outfits.length}</strong>{' '}
             matching outfits
           </span>
           <div className="flex items-center gap-2">
             <button
               type="button"
               onClick={() => setVisibleCount((c) => c + 100)}
-              className="rounded-lg border border-white/10 bg-white/[0.04] px-3 py-1.5 text-xs font-semibold text-zinc-200 hover:bg-white/[0.08]"
+              className="rounded-xl border px-3 py-1.5 text-xs font-medium transition hover:opacity-85"
+              style={{
+                backgroundColor: 'var(--bg-surface)',
+                borderColor: 'var(--border-2)',
+                color: 'var(--ink-1)',
+              }}
             >
               Load +100
             </button>
             <button
               type="button"
               onClick={() => setVisibleCount(outfits.length)}
-              className="rounded-lg border border-amber-500/30 bg-amber-500/10 px-3 py-1.5 text-xs font-semibold text-amber-200 hover:bg-amber-500/20"
+              className="rounded-xl border px-3 py-1.5 text-xs font-medium transition hover:opacity-85"
+              style={{
+                backgroundColor: 'var(--accent-soft)',
+                borderColor: 'var(--accent-border)',
+                color: 'var(--accent-ink)',
+              }}
             >
               Show All ({outfits.length})
             </button>

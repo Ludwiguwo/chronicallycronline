@@ -74,7 +74,7 @@ const RANK_MODES: Array<{
 ];
 
 const TIER_CHIPS: Array<{ id: TierFilter; label: string; crons?: string }> = [
-  { id: 'premium', label: 'Premium', crons: '993 Crons' },
+  { id: 'premium', label: 'Premium', crons: '993' },
   { id: 'classic', label: 'Classic', crons: '801' },
   { id: 'event', label: 'Event / Box', crons: '801' },
   { id: 'awakening', label: 'Awakening', crons: '735' },
@@ -113,64 +113,85 @@ export function FilterBar({
     recencyFilter !== 'any' ||
     watchlistOnly;
 
+  const inputStyle = {
+    backgroundColor: 'var(--bg-canvas)',
+    borderColor: 'var(--border-2)',
+    color: 'var(--ink-1)',
+  };
+
   return (
     <div className="space-y-3">
       {/* Main View Tabs */}
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/[0.08] pb-3">
-        <div className="flex items-center gap-1 rounded-xl border border-white/[0.07] bg-[#10131c] p-1">
-          <button
-            type="button"
-            onClick={() => onTabChange('rankings')}
-            className={`inline-flex items-center gap-2 rounded-lg px-3.5 py-1.5 text-xs font-semibold transition ${
-              activeTab === 'rankings'
-                ? 'bg-amber-500 text-zinc-950 shadow-sm'
-                : 'text-zinc-400 hover:text-zinc-100'
-            }`}
-          >
-            <Gauge className="h-3.5 w-3.5" />
-            Outfit Rankings
-          </button>
-          <button
-            type="button"
-            onClick={() => onTabChange('classes')}
-            className={`inline-flex items-center gap-2 rounded-lg px-3.5 py-1.5 text-xs font-semibold transition ${
-              activeTab === 'classes'
-                ? 'bg-amber-500 text-zinc-950 shadow-sm'
-                : 'text-zinc-400 hover:text-zinc-100'
-            }`}
-          >
-            <Users className="h-3.5 w-3.5" />
-            By Class ({availableClasses.length})
-          </button>
-          <button
-            type="button"
-            onClick={() => onTabChange('feed')}
-            className={`inline-flex items-center gap-2 rounded-lg px-3.5 py-1.5 text-xs font-semibold transition ${
-              activeTab === 'feed'
-                ? 'bg-amber-500 text-zinc-950 shadow-sm'
-                : 'text-zinc-400 hover:text-zinc-100'
-            }`}
-          >
-            <Radio className="h-3.5 w-3.5" />
-            Live Sales Feed
-            {liveSalesCount > 0 && (
-              <span
-                className={`rounded-full px-1.5 py-0.2 font-mono text-[10px] ${
-                  activeTab === 'feed'
-                    ? 'bg-zinc-950/20 text-zinc-950'
-                    : 'bg-emerald-500/20 text-emerald-300'
-                }`}
+      <div
+        className="flex flex-wrap items-center justify-between gap-3 border-b pb-3"
+        style={{ borderColor: 'var(--border-1)' }}
+      >
+        <div
+          className="flex items-center gap-1 rounded-xl border p-1"
+          style={{
+            backgroundColor: 'var(--bg-subtle)',
+            borderColor: 'var(--border-1)',
+          }}
+        >
+          {(
+            [
+              { id: 'rankings', label: 'Outfit Rankings', icon: Gauge },
+              {
+                id: 'classes',
+                label: `By Class (${availableClasses.length})`,
+                icon: Users,
+              },
+              { id: 'feed', label: 'Live Sales Feed', icon: Radio },
+            ] as const
+          ).map((tab) => {
+            const Icon = tab.icon;
+            const active = activeTab === tab.id;
+            return (
+              <button
+                key={tab.id}
+                type="button"
+                onClick={() => onTabChange(tab.id)}
+                className="inline-flex items-center gap-1.5 rounded-lg px-3.5 py-1.5 text-xs font-medium transition"
+                style={
+                  active
+                    ? {
+                        backgroundColor: 'var(--bg-surface)',
+                        color: 'var(--ink-1)',
+                        boxShadow: 'var(--shadow-card)',
+                      }
+                    : {
+                        color: 'var(--ink-2)',
+                      }
+                }
               >
-                {liveSalesCount}
-              </span>
-            )}
-          </button>
+                <Icon
+                  className="h-3.5 w-3.5"
+                  style={{ color: active ? 'var(--accent)' : 'var(--ink-3)' }}
+                />
+                {tab.label}
+                {tab.id === 'feed' && liveSalesCount > 0 && (
+                  <span
+                    className="rounded-full px-1.5 py-0.2 font-mono text-[10px] font-semibold"
+                    style={{
+                      backgroundColor: 'var(--sage-soft)',
+                      color: 'var(--sage)',
+                    }}
+                  >
+                    {liveSalesCount}
+                  </span>
+                )}
+              </button>
+            );
+          })}
         </div>
 
         {activeTab === 'rankings' && (
-          <div className="text-xs text-zinc-400">
+          <div className="text-xs" style={{ color: 'var(--ink-3)' }}>
             Showing{' '}
-            <span className="font-mono font-semibold text-zinc-100">
+            <span
+              className="font-mono font-semibold"
+              style={{ color: 'var(--ink-1)' }}
+            >
               {totalMatching.toLocaleString()}
             </span>{' '}
             outfits
@@ -178,10 +199,10 @@ export function FilterBar({
         )}
       </div>
 
-      {/* Rankings-specific Controls */}
+      {/* Rankings Filter Surface */}
       {activeTab === 'rankings' && (
-        <div className="space-y-3 rounded-2xl border border-white/[0.07] bg-[#10131c]/90 p-3.5">
-          {/* Row 1: Ranking Mode + Tier Chips */}
+        <div className="anth-card space-y-3 rounded-2xl p-4">
+          {/* Row 1: Rank Modes & Tier Chips */}
           <div className="flex flex-col gap-3 xl:flex-row xl:items-center xl:justify-between">
             <div className="grid grid-cols-2 gap-1.5 sm:flex sm:flex-wrap">
               {RANK_MODES.map((m) => {
@@ -193,13 +214,27 @@ export function FilterBar({
                     type="button"
                     title={m.desc}
                     onClick={() => onRankModeChange(m.id)}
-                    className={`inline-flex items-center justify-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-semibold transition ${
+                    className="inline-flex items-center justify-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-medium transition"
+                    style={
                       active
-                        ? 'border-amber-500/45 bg-amber-500/15 text-amber-200'
-                        : 'border-white/[0.06] bg-white/[0.02] text-zinc-400 hover:border-white/15 hover:text-zinc-200'
-                    }`}
+                        ? {
+                            backgroundColor: 'var(--ink-1)',
+                            borderColor: 'var(--ink-1)',
+                            color: 'var(--bg-canvas)',
+                          }
+                        : {
+                            backgroundColor: 'var(--bg-canvas)',
+                            borderColor: 'var(--border-1)',
+                            color: 'var(--ink-2)',
+                          }
+                    }
                   >
-                    <Icon className="h-3.5 w-3.5" />
+                    <Icon
+                      className="h-3.5 w-3.5"
+                      style={{
+                        color: active ? 'var(--accent)' : 'var(--ink-3)',
+                      }}
+                    />
                     {m.label}
                   </button>
                 );
@@ -215,15 +250,26 @@ export function FilterBar({
                     key={chip.id}
                     type="button"
                     onClick={() => onTierFilterChange(chip.id)}
-                    className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] font-medium transition ${
+                    className="inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] font-medium transition"
+                    style={
                       active
-                        ? 'border-amber-400/50 bg-amber-500/20 text-amber-200'
-                        : 'border-white/[0.07] bg-[#0b0e15] text-zinc-400 hover:border-white/20 hover:text-zinc-200'
-                    }`}
+                        ? {
+                            backgroundColor: 'var(--accent-soft)',
+                            borderColor: 'var(--accent-border)',
+                            color: 'var(--accent-ink)',
+                          }
+                        : {
+                            backgroundColor: 'var(--bg-canvas)',
+                            borderColor: 'var(--border-1)',
+                            color: 'var(--ink-2)',
+                          }
+                    }
                   >
                     <span>{chip.label}</span>
                     {chip.crons && (
-                      <span className="hidden text-[10px] text-zinc-500 sm:inline">
+                      <span
+                        className="hidden text-[10px] opacity-70 sm:inline"
+                      >
                         ({chip.crons})
                       </span>
                     )}
@@ -236,35 +282,42 @@ export function FilterBar({
             </div>
           </div>
 
-          {/* Row 2: Search, Class, Max PO, Recency, Watchlist */}
-          <div className="flex flex-wrap items-center gap-2 border-t border-white/[0.06] pt-3">
-            {/* Search */}
-            <div className="relative min-w-[200px] flex-1">
-              <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-zinc-500" />
+          {/* Row 2: Search & Precision Controls */}
+          <div
+            className="flex flex-wrap items-center gap-2 border-t pt-3"
+            style={{ borderColor: 'var(--border-1)' }}
+          >
+            <div className="relative min-w-[210px] flex-1">
+              <Search
+                className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2"
+                style={{ color: 'var(--ink-3)' }}
+              />
               <input
                 type="text"
                 value={search}
                 onChange={(e) => onSearchChange(e.target.value)}
                 placeholder="Search outfit or class (e.g. Lahn, Checkmate, Kibelius)..."
-                className="w-full rounded-lg border border-white/[0.08] bg-[#090c12] py-1.5 pl-8 pr-7 text-xs text-zinc-100 placeholder:text-zinc-500 focus:border-amber-500/50 focus:outline-none"
+                className="w-full rounded-xl border py-1.5 pl-8 pr-7 text-xs focus:outline-none"
+                style={inputStyle}
               />
               {search && (
                 <button
                   type="button"
                   onClick={() => onSearchChange('')}
-                  className="absolute right-2 top-1/2 -translate-y-1/2 text-zinc-500 hover:text-zinc-200"
+                  className="absolute right-2.5 top-1/2 -translate-y-1/2"
+                  style={{ color: 'var(--ink-3)' }}
                 >
                   <X className="h-3.5 w-3.5" />
                 </button>
               )}
             </div>
 
-            {/* Class Select */}
             <select
               aria-label="Filter by BDO class"
               value={selectedClass}
               onChange={(e) => onClassChange(e.target.value)}
-              className="rounded-lg border border-white/[0.08] bg-[#090c12] px-2.5 py-1.5 text-xs text-zinc-200 focus:border-amber-500/50 focus:outline-none"
+              className="rounded-xl border px-2.5 py-1.5 text-xs focus:outline-none"
+              style={inputStyle}
             >
               <option value="all">All Classes</option>
               {availableClasses.map((c) => (
@@ -274,14 +327,14 @@ export function FilterBar({
               ))}
             </select>
 
-            {/* Max PO Filter */}
             <select
               aria-label="Max pre-orders cap"
               value={maxPoFilter}
               onChange={(e) =>
                 onMaxPoFilterChange(e.target.value as MaxPoFilter)
               }
-              className="rounded-lg border border-white/[0.08] bg-[#090c12] px-2.5 py-1.5 text-xs text-zinc-200 focus:border-amber-500/50 focus:outline-none"
+              className="rounded-xl border px-2.5 py-1.5 text-xs focus:outline-none"
+              style={inputStyle}
             >
               <option value="any">Any PO Queue</option>
               <option value="0">0 Max-Price POs</option>
@@ -290,14 +343,14 @@ export function FilterBar({
               <option value="50">≤ 50 Max-Price POs</option>
             </select>
 
-            {/* Recency Filter */}
             <select
               aria-label="Sold recency filter"
               value={recencyFilter}
               onChange={(e) =>
                 onRecencyFilterChange(e.target.value as RecencyFilter)
               }
-              className="rounded-lg border border-white/[0.08] bg-[#090c12] px-2.5 py-1.5 text-xs text-zinc-200 focus:border-amber-500/50 focus:outline-none"
+              className="rounded-xl border px-2.5 py-1.5 text-xs focus:outline-none"
+              style={inputStyle}
             >
               <option value="any">Sold Anytime</option>
               <option value="6h">Sold in Last 6h</option>
@@ -305,18 +358,23 @@ export function FilterBar({
               <option value="7d">Sold in Last 7d</option>
             </select>
 
-            {/* Watchlist Toggle */}
             <button
               type="button"
               onClick={() => onWatchlistOnlyChange(!watchlistOnly)}
-              className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs font-medium transition ${
+              className="inline-flex items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-medium transition"
+              style={
                 watchlistOnly
-                  ? 'border-amber-500/50 bg-amber-500/20 text-amber-200'
-                  : 'border-white/[0.08] bg-[#090c12] text-zinc-300 hover:border-white/20'
-              }`}
+                  ? {
+                      backgroundColor: 'var(--accent-soft)',
+                      borderColor: 'var(--accent-border)',
+                      color: 'var(--accent-ink)',
+                    }
+                  : inputStyle
+              }
             >
               <Star
-                className="h-3.5 w-3.5 text-amber-400"
+                className="h-3.5 w-3.5"
+                style={{ color: 'var(--accent)' }}
                 fill={watchlistOnly ? 'currentColor' : 'none'}
               />
               Watchlist ({watchlistCount})
@@ -332,7 +390,8 @@ export function FilterBar({
                   onRecencyFilterChange('any');
                   onWatchlistOnlyChange(false);
                 }}
-                className="inline-flex items-center gap-1 rounded-lg px-2 py-1.5 text-xs text-zinc-400 hover:text-white"
+                className="inline-flex items-center gap-1 rounded-xl px-2 py-1.5 text-xs font-medium hover:underline"
+                style={{ color: 'var(--ink-3)' }}
               >
                 <X className="h-3 w-3" />
                 Reset

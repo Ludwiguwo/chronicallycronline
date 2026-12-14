@@ -1,43 +1,153 @@
 @import "tailwindcss";
 
+:root {
+  color-scheme: light;
+  --font-serif: 'Source Serif 4', Georgia, 'Times New Roman', serif;
+  --font-sans: 'Inter', ui-sans-serif, system-ui, -apple-system, sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+
+  /* Anthropic Warm Alabaster Paper Palette */
+  --bg-canvas: #FAF9F5;
+  --bg-surface: #FFFFFF;
+  --bg-subtle: #F2F0E8;
+  --bg-recessed: #EAE7DC;
+  --bg-hover: #F5F3EC;
+
+  --ink-1: #141413;
+  --ink-2: #52514D;
+  --ink-3: #83817A;
+
+  --border-1: #E6E3DA;
+  --border-2: #D4D0C5;
+
+  /* Signature Terracotta / Clay Accent */
+  --accent: #D97757;
+  --accent-strong: #BE5C3B;
+  --accent-soft: #F9EDE8;
+  --accent-border: #EAC4B4;
+  --accent-ink: #9E4427;
+
+  /* Organic Supporting Tones */
+  --sage: #2A6F54;
+  --sage-soft: #E8F3EE;
+  --sage-border: #B9DCCB;
+
+  --ochre: #9A6518;
+  --ochre-soft: #F9F1E1;
+  --ochre-border: #E7D2A7;
+
+  --slate: #3A5A7E;
+  --slate-soft: #EAF0F6;
+  --slate-border: #C3D4E6;
+
+  --plum: #6C4D82;
+  --plum-soft: #F1ECF6;
+  --plum-border: #D5C5E2;
+
+  --crimson: #B44538;
+  --crimson-soft: #FBECEB;
+  --crimson-border: #EBC1BC;
+
+  --shadow-card: 0 1px 2px rgba(20, 20, 19, 0.04), 0 1px 1px rgba(20, 20, 19, 0.02);
+  --shadow-elevated: 0 12px 32px rgba(20, 20, 19, 0.12), 0 2px 6px rgba(20, 20, 19, 0.06);
+}
+
+[data-theme="dark"] {
+  color-scheme: dark;
+
+  /* Anthropic Warm Charcoal Dark Palette */
+  --bg-canvas: #191917;
+  --bg-surface: #22211E;
+  --bg-subtle: #2A2925;
+  --bg-recessed: #1E1D1B;
+  --bg-hover: #2E2D29;
+
+  --ink-1: #F4F3EE;
+  --ink-2: #B3B1A8;
+  --ink-3: #7E7C74;
+
+  --border-1: #34332E;
+  --border-2: #46453E;
+
+  --accent: #D97757;
+  --accent-strong: #E48C6F;
+  --accent-soft: rgba(217, 119, 87, 0.14);
+  --accent-border: rgba(217, 119, 87, 0.36);
+  --accent-ink: #F0A185;
+
+  --sage: #67B896;
+  --sage-soft: rgba(103, 184, 150, 0.13);
+  --sage-border: rgba(103, 184, 150, 0.32);
+
+  --ochre: #DFAA55;
+  --ochre-soft: rgba(223, 170, 85, 0.13);
+  --ochre-border: rgba(223, 170, 85, 0.32);
+
+  --slate: #7FA7D1;
+  --slate-soft: rgba(127, 167, 209, 0.13);
+  --slate-border: rgba(127, 167, 209, 0.32);
+
+  --plum: #B798D1;
+  --plum-soft: rgba(183, 152, 209, 0.13);
+  --plum-border: rgba(183, 152, 209, 0.32);
+
+  --crimson: #E07A6E;
+  --crimson-soft: rgba(224, 122, 110, 0.13);
+  --crimson-border: rgba(224, 122, 110, 0.32);
+
+  --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.25);
+  --shadow-elevated: 0 18px 44px rgba(0, 0, 0, 0.55);
+}
+
 @layer base {
-  :root {
-    font-family: 'Inter', ui-sans-serif, system-ui, -apple-system, sans-serif;
-    color-scheme: dark;
+  body {
+    font-family: var(--font-sans);
+    background-color: var(--bg-canvas);
+    color: var(--ink-1);
+    min-height: 100vh;
+    transition: background-color 180ms ease, color 180ms ease;
   }
 
   code, pre, .font-mono {
-    font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-family: var(--font-mono);
   }
 
-  body {
-    background-color: #090b10;
-    background-image:
-      radial-gradient(ellipse 80% 50% at 50% -15%, rgba(245, 158, 11, 0.09), transparent 65%),
-      radial-gradient(ellipse 60% 40% at 85% 10%, rgba(16, 185, 129, 0.05), transparent 60%);
-    min-height: 100vh;
+  ::selection {
+    background: var(--accent-soft);
+    color: var(--accent-ink);
   }
+}
+
+.font-serif-display {
+  font-family: var(--font-serif);
+  letter-spacing: -0.02em;
 }
 
 .tabular-nums {
   font-variant-numeric: tabular-nums;
 }
 
-/* Subtle dark scrollbars */
+.anth-card {
+  background-color: var(--bg-surface);
+  border: 1px solid var(--border-1);
+  box-shadow: var(--shadow-card);
+}
+
+/* Warm minimal scrollbars */
 ::-webkit-scrollbar {
   width: 8px;
   height: 8px;
 }
 
 ::-webkit-scrollbar-track {
-  background: #0c0f16;
+  background: var(--bg-canvas);
 }
 
 ::-webkit-scrollbar-thumb {
-  background: #232938;
+  background: var(--border-2);
   border-radius: 999px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: #333c52;
+  background: var(--ink-3);
 }

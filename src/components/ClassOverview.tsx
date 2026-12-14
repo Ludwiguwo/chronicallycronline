@@ -103,41 +103,60 @@ export function ClassOverview({
   );
 
   return (
-    <section className="space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-white/[0.07] bg-[#10131c] p-4">
+    <section className="space-y-5">
+      <div className="anth-card flex flex-wrap items-center justify-between gap-4 rounded-2xl p-5">
         <div>
           <div className="flex items-center gap-2">
-            <Users className="h-4 w-4 text-amber-400" />
-            <h2 className="text-sm font-bold text-white">
-              Class Selling Frequency &amp; Competition
+            <Users className="h-4 w-4" style={{ color: 'var(--accent)' }} />
+            <h2
+              className="font-serif-display text-xl font-medium"
+              style={{ color: 'var(--ink-1)' }}
+            >
+              Class selling frequency &amp; queue competition
             </h2>
           </div>
-          <p className="mt-0.5 text-xs text-zinc-400">
-            Compare which BDO classes move the most outfit boxes vs how crowded their pre-order queues are.
+          <p className="mt-1 text-xs" style={{ color: 'var(--ink-2)' }}>
+            Compare which BDO classes sell the most outfit boxes against how crowded their pre-order queues are.
           </p>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          <div className="flex rounded-lg border border-white/[0.08] bg-[#0a0d14] p-0.5 text-xs">
+          <div
+            className="flex rounded-xl border p-0.5 text-xs"
+            style={{
+              backgroundColor: 'var(--bg-subtle)',
+              borderColor: 'var(--border-1)',
+            }}
+          >
             <button
               type="button"
               onClick={() => setOnlyPremium(true)}
-              className={`rounded-md px-2.5 py-1 font-semibold transition ${
+              className="rounded-lg px-2.5 py-1 font-medium transition"
+              style={
                 onlyPremium
-                  ? 'bg-amber-500/20 text-amber-200'
-                  : 'text-zinc-400 hover:text-zinc-200'
-              }`}
+                  ? {
+                      backgroundColor: 'var(--bg-surface)',
+                      color: 'var(--ink-1)',
+                      boxShadow: 'var(--shadow-card)',
+                    }
+                  : { color: 'var(--ink-2)' }
+              }
             >
               Premium Only (993)
             </button>
             <button
               type="button"
               onClick={() => setOnlyPremium(false)}
-              className={`rounded-md px-2.5 py-1 font-semibold transition ${
+              className="rounded-lg px-2.5 py-1 font-medium transition"
+              style={
                 !onlyPremium
-                  ? 'bg-amber-500/20 text-amber-200'
-                  : 'text-zinc-400 hover:text-zinc-200'
-              }`}
+                  ? {
+                      backgroundColor: 'var(--bg-surface)',
+                      color: 'var(--ink-1)',
+                      boxShadow: 'var(--shadow-card)',
+                    }
+                  : { color: 'var(--ink-2)' }
+              }
             >
               All Cron Sets
             </button>
@@ -147,7 +166,12 @@ export function ClassOverview({
             aria-label="Sort classes"
             value={sortBy}
             onChange={(e) => setSortBy(e.target.value as ClassSort)}
-            className="rounded-lg border border-white/[0.08] bg-[#0a0d14] px-2.5 py-1.5 text-xs text-zinc-200 focus:border-amber-500/50 focus:outline-none"
+            className="rounded-xl border px-3 py-1.5 text-xs focus:outline-none"
+            style={{
+              backgroundColor: 'var(--bg-canvas)',
+              borderColor: 'var(--border-2)',
+              color: 'var(--ink-1)',
+            }}
           >
             <option value="velocity">Sort: Highest Sales/Day</option>
             <option value="fastest">Sort: Fastest Best Pick</option>
@@ -157,7 +181,7 @@ export function ClassOverview({
         </div>
       </div>
 
-      <div className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-3">
+      <div className="grid grid-cols-1 gap-3.5 md:grid-cols-2 xl:grid-cols-3">
         {classRows.map((row, idx) => {
           const barWidth = Math.max(
             4,
@@ -167,87 +191,147 @@ export function ClassOverview({
           return (
             <div
               key={row.className}
-              className="flex flex-col justify-between rounded-2xl border border-white/[0.08] bg-[#11141d] p-4 transition hover:border-white/20"
+              className="anth-card flex flex-col justify-between rounded-2xl p-4 transition-all hover:border-[var(--border-2)]"
             >
               <div>
                 <div className="flex items-start justify-between gap-2">
                   <div>
                     <div className="flex items-center gap-2">
-                      <span className="font-mono text-[11px] text-zinc-500">
+                      <span
+                        className="font-mono text-[11px]"
+                        style={{ color: 'var(--ink-3)' }}
+                      >
                         #{idx + 1}
                       </span>
                       <button
                         type="button"
                         onClick={() => onFilterByClass(row.className)}
-                        className="text-sm font-bold text-white transition hover:text-amber-300"
+                        className="font-serif-display text-base font-semibold transition hover:text-[var(--accent-ink)]"
+                        style={{ color: 'var(--ink-1)' }}
                       >
                         {row.className}
                       </button>
                     </div>
-                    <p className="mt-0.5 text-[11px] text-zinc-500">
+                    <p
+                      className="mt-0.5 text-[11px]"
+                      style={{ color: 'var(--ink-3)' }}
+                    >
                       {row.count} outfit{row.count === 1 ? '' : 's'} ·{' '}
                       {row.totalLifetimeTrades.toLocaleString()} lifetime trades
                     </p>
                   </div>
 
-                  <span className="font-mono text-xs text-zinc-400">
+                  <span
+                    className="font-mono text-[11px]"
+                    style={{ color: 'var(--ink-3)' }}
+                  >
                     {formatRelativeTime(row.latestSale, nowSec)}
                   </span>
                 </div>
 
                 {/* Velocity Bar */}
-                <div className="mt-3">
-                  <div className="mb-1 flex items-center justify-between text-[11px]">
-                    <span className="inline-flex items-center gap-1 text-zinc-400">
-                      <TrendingUp className="h-3 w-3 text-amber-400" />
+                <div className="mt-3.5">
+                  <div className="mb-1.5 flex items-center justify-between text-[11px]">
+                    <span
+                      className="inline-flex items-center gap-1"
+                      style={{ color: 'var(--ink-2)' }}
+                    >
+                      <TrendingUp
+                        className="h-3 w-3"
+                        style={{ color: 'var(--accent)' }}
+                      />
                       Combined Velocity
                     </span>
-                    <span className="font-mono font-bold text-amber-300">
+                    <span
+                      className="font-mono font-semibold tabular-nums"
+                      style={{ color: 'var(--accent-ink)' }}
+                    >
                       {row.totalEstSalesPerDay.toFixed(1)} sales/day
                       {row.totalTrades24h > 0 && (
-                        <span className="ml-1 text-emerald-400">
+                        <span
+                          className="ml-1"
+                          style={{ color: 'var(--sage)' }}
+                        >
                           (+{row.totalTrades24h} live)
                         </span>
                       )}
                     </span>
                   </div>
-                  <div className="h-2 w-full overflow-hidden rounded-full bg-zinc-800">
+                  <div
+                    className="h-2 w-full overflow-hidden rounded-full"
+                    style={{ backgroundColor: 'var(--bg-recessed)' }}
+                  >
                     <div
-                      className="h-full rounded-full bg-gradient-to-r from-amber-500 to-orange-400"
-                      style={{ width: `${barWidth}%` }}
+                      className="h-full rounded-full"
+                      style={{
+                        width: `${barWidth}%`,
+                        backgroundColor: 'var(--accent)',
+                      }}
                     />
                   </div>
                 </div>
 
                 {/* Stats Row */}
                 <div className="mt-3 grid grid-cols-2 gap-2 text-xs">
-                  <div className="rounded-lg border border-white/[0.05] bg-[#0b0e15] px-2.5 py-2">
-                    <div className="flex items-center gap-1 text-[10px] text-zinc-500">
-                      <ShieldCheck className="h-3 w-3 text-sky-400" />
+                  <div
+                    className="rounded-xl border px-3 py-2"
+                    style={{
+                      backgroundColor: 'var(--bg-canvas)',
+                      borderColor: 'var(--border-1)',
+                    }}
+                  >
+                    <div
+                      className="flex items-center gap-1 text-[10px]"
+                      style={{ color: 'var(--ink-3)' }}
+                    >
+                      <ShieldCheck
+                        className="h-3 w-3"
+                        style={{ color: 'var(--slate)' }}
+                      />
                       Avg Max-Price POs
                     </div>
                     <div
-                      className={`mt-0.5 font-mono text-sm font-bold ${
-                        row.avgMaxBuyers <= 10
-                          ? 'text-emerald-400'
-                          : row.avgMaxBuyers <= 35
-                            ? 'text-amber-300'
-                            : 'text-rose-300'
-                      }`}
+                      className="mt-0.5 font-mono text-sm font-bold tabular-nums"
+                      style={{
+                        color:
+                          row.avgMaxBuyers <= 10
+                            ? 'var(--sage)'
+                            : row.avgMaxBuyers <= 35
+                              ? 'var(--ochre)'
+                              : 'var(--crimson)',
+                      }}
                     >
                       {row.avgMaxBuyers.toFixed(1)}
-                      <span className="ml-1 text-[10px] font-normal text-zinc-500">
-                        ({row.totalMaxBuyers} total)
+                      <span
+                        className="ml-1 text-[10px] font-normal"
+                        style={{ color: 'var(--ink-3)' }}
+                      >
+                        ({row.totalMaxBuyers} tot)
                       </span>
                     </div>
                   </div>
 
-                  <div className="rounded-lg border border-white/[0.05] bg-[#0b0e15] px-2.5 py-2">
-                    <div className="flex items-center gap-1 text-[10px] text-zinc-500">
-                      <Flame className="h-3 w-3 text-emerald-400" />
+                  <div
+                    className="rounded-xl border px-3 py-2"
+                    style={{
+                      backgroundColor: 'var(--bg-canvas)',
+                      borderColor: 'var(--border-1)',
+                    }}
+                  >
+                    <div
+                      className="flex items-center gap-1 text-[10px]"
+                      style={{ color: 'var(--ink-3)' }}
+                    >
+                      <Flame
+                        className="h-3 w-3"
+                        style={{ color: 'var(--sage)' }}
+                      />
                       Fastest Fill ETA
                     </div>
-                    <div className="mt-0.5 font-mono text-sm font-bold text-white">
+                    <div
+                      className="mt-0.5 font-mono text-sm font-bold tabular-nums"
+                      style={{ color: 'var(--ink-1)' }}
+                    >
                       {formatEta(
                         row.bestOutfit?.expectedFillDays,
                         row.bestOutfit?.inStock,
@@ -262,17 +346,30 @@ export function ClassOverview({
                 <button
                   type="button"
                   onClick={() => onSelectOutfit(row.bestOutfit!)}
-                  className="mt-3 flex w-full items-center justify-between gap-2 rounded-xl border border-white/[0.06] bg-white/[0.03] px-3 py-2 text-left text-xs transition hover:border-amber-500/40 hover:bg-amber-500/10"
+                  className="mt-3 flex w-full items-center justify-between gap-2 rounded-xl border px-3 py-2 text-left text-xs transition hover:bg-[var(--bg-hover)]"
+                  style={{
+                    backgroundColor: 'var(--bg-subtle)',
+                    borderColor: 'var(--border-1)',
+                  }}
                 >
                   <div className="min-w-0">
-                    <div className="text-[10px] font-semibold uppercase tracking-wider text-zinc-500">
+                    <div
+                      className="text-[10px] font-semibold uppercase tracking-wider"
+                      style={{ color: 'var(--ink-3)' }}
+                    >
                       Best Pick
                     </div>
-                    <div className="truncate font-semibold text-zinc-100">
+                    <div
+                      className="truncate font-semibold"
+                      style={{ color: 'var(--ink-1)' }}
+                    >
                       {row.bestOutfit.name}
                     </div>
                   </div>
-                  <div className="flex shrink-0 items-center gap-1 font-mono text-[11px] font-bold text-emerald-400">
+                  <div
+                    className="flex shrink-0 items-center gap-1 font-mono text-[11px] font-semibold"
+                    style={{ color: 'var(--sage)' }}
+                  >
                     <span>{row.bestOutfit.maxPriceBuyers ?? '—'} POs</span>
                     <ArrowRight className="h-3.5 w-3.5" />
                   </div>

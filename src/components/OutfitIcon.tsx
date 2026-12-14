@@ -8,18 +8,18 @@ interface OutfitIconProps {
   size?: 'sm' | 'md' | 'lg';
 }
 
-const BORDER_BY_TIER: Record<OutfitTier, string> = {
-  premium: 'border-amber-500/45 bg-amber-950/30',
-  classic: 'border-sky-500/40 bg-sky-950/30',
-  awakening: 'border-violet-500/40 bg-violet-950/30',
-  event: 'border-emerald-500/40 bg-emerald-950/30',
-  standard: 'border-zinc-600/45 bg-zinc-900',
-  deluxe: 'border-rose-500/45 bg-rose-950/30',
+const BORDER_VAR_BY_TIER: Record<OutfitTier, string> = {
+  premium: 'var(--accent-border)',
+  classic: 'var(--slate-border)',
+  awakening: 'var(--plum-border)',
+  event: 'var(--sage-border)',
+  standard: 'var(--border-2)',
+  deluxe: 'var(--crimson-border)',
 };
 
 const SIZE_CLASSES = {
-  sm: 'h-8 w-8 rounded-md text-[10px]',
-  md: 'h-10 w-10 rounded-lg text-xs',
+  sm: 'h-8 w-8 rounded-lg text-[10px]',
+  md: 'h-10 w-10 rounded-xl text-xs',
   lg: 'h-12 w-12 rounded-xl text-sm',
 };
 
@@ -40,7 +40,11 @@ export function OutfitIcon({
 
   return (
     <div
-      className={`relative shrink-0 overflow-hidden border ${BORDER_BY_TIER[tier]} ${SIZE_CLASSES[size]} flex items-center justify-center`}
+      style={{
+        borderColor: BORDER_VAR_BY_TIER[tier],
+        backgroundColor: 'var(--bg-subtle)',
+      }}
+      className={`relative shrink-0 overflow-hidden border ${SIZE_CLASSES[size]} flex items-center justify-center`}
     >
       {!failed ? (
         <img
@@ -51,7 +55,10 @@ export function OutfitIcon({
           className="h-full w-full object-cover"
         />
       ) : (
-        <span className="font-mono font-bold text-amber-300/80">
+        <span
+          className="font-serif-display font-semibold"
+          style={{ color: 'var(--accent-ink)' }}
+        >
           {initials || 'BD'}
         </span>
       )}

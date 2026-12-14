@@ -5,7 +5,7 @@ import {
   formatEta,
   formatRelativeTime,
   formatSilver,
-  tierBadgeClasses,
+  tierBadgeStyle,
   tierLabel,
 } from '../lib/format';
 import { OutfitIcon } from './OutfitIcon';
@@ -31,7 +31,6 @@ export function LiveFeed({
     [outfits],
   );
 
-  // Latest sales directly from lastSoldTime across the market (populated immediately at Minute 0!)
   const latestMarketSales = useMemo(() => {
     return outfits
       .filter((o) => {
@@ -53,44 +52,66 @@ export function LiveFeed({
     e.stopPropagation();
     void navigator.clipboard.writeText(name);
     setCopiedId(id);
-    setTimeout(() => setCopiedId((prev) => (prev === id ? null : prev)), 1500);
+    setTimeout(
+      () => setCopiedId((prev) => (prev === id ? null : prev)),
+      1500,
+    );
   };
 
   return (
-    <section className="space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-white/[0.07] bg-[#10131c] p-4">
+    <section className="space-y-5">
+      <div className="anth-card flex flex-wrap items-center justify-between gap-4 rounded-2xl p-5">
         <div>
           <div className="flex items-center gap-2">
-            <Radio className="h-4 w-4 text-emerald-400" />
-            <h2 className="text-sm font-bold text-white">
-              Live Market Sales &amp; Activity Timeline
+            <Radio className="h-4 w-4" style={{ color: 'var(--sage)' }} />
+            <h2
+              className="font-serif-display text-xl font-medium"
+              style={{ color: 'var(--ink-1)' }}
+            >
+              Live market sales &amp; activity ledger
             </h2>
           </div>
-          <p className="mt-0.5 text-xs text-zinc-400">
-            Spot which outfits are actively being listed right now — especially during Pearl Shop weekly discounts.
+          <p className="mt-1 text-xs" style={{ color: 'var(--ink-2)' }}>
+            Spot which outfits are actively being listed right now—especially during Pearl Shop weekly discounts.
           </p>
         </div>
 
-        <div className="flex rounded-lg border border-white/[0.08] bg-[#0a0d14] p-0.5 text-xs">
+        <div
+          className="flex rounded-xl border p-0.5 text-xs"
+          style={{
+            backgroundColor: 'var(--bg-subtle)',
+            borderColor: 'var(--border-1)',
+          }}
+        >
           <button
             type="button"
             onClick={() => setOnlyPremium(true)}
-            className={`rounded-md px-2.5 py-1 font-semibold transition ${
+            className="rounded-lg px-2.5 py-1 font-medium transition"
+            style={
               onlyPremium
-                ? 'bg-amber-500/20 text-amber-200'
-                : 'text-zinc-400 hover:text-zinc-200'
-            }`}
+                ? {
+                    backgroundColor: 'var(--bg-surface)',
+                    color: 'var(--ink-1)',
+                    boxShadow: 'var(--shadow-card)',
+                  }
+                : { color: 'var(--ink-2)' }
+            }
           >
             Premium Only
           </button>
           <button
             type="button"
             onClick={() => setOnlyPremium(false)}
-            className={`rounded-md px-2.5 py-1 font-semibold transition ${
+            className="rounded-lg px-2.5 py-1 font-medium transition"
+            style={
               !onlyPremium
-                ? 'bg-amber-500/20 text-amber-200'
-                : 'text-zinc-400 hover:text-zinc-200'
-            }`}
+                ? {
+                    backgroundColor: 'var(--bg-surface)',
+                    color: 'var(--ink-1)',
+                    boxShadow: 'var(--shadow-card)',
+                  }
+                : { color: 'var(--ink-2)' }
+            }
           >
             All Tiers
           </button>
@@ -99,37 +120,56 @@ export function LiveFeed({
 
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
         {/* Column 1: Live Detected Poller Events */}
-        <div className="rounded-2xl border border-white/[0.08] bg-[#10131c] p-4">
-          <div className="flex items-center justify-between border-b border-white/[0.06] pb-3">
+        <div className="anth-card rounded-2xl p-4">
+          <div
+            className="flex items-center justify-between border-b pb-3"
+            style={{ borderColor: 'var(--border-1)' }}
+          >
             <div className="flex items-center gap-2">
-              <Sparkles className="h-4 w-4 text-emerald-400" />
-              <h3 className="text-xs font-bold uppercase tracking-wider text-zinc-200">
+              <Sparkles
+                className="h-4 w-4"
+                style={{ color: 'var(--sage)' }}
+              />
+              <h3
+                className="text-xs font-semibold uppercase tracking-[0.08em]"
+                style={{ color: 'var(--ink-2)' }}
+              >
                 Real-Time Poller Trade Detections
               </h3>
             </div>
-            <span className="font-mono text-[11px] text-zinc-500">
+            <span
+              className="font-mono text-[11px]"
+              style={{ color: 'var(--ink-3)' }}
+            >
               {filteredEvents.length} logged
             </span>
           </div>
 
           {filteredEvents.length === 0 ? (
-            <div className="py-10 text-center">
-              <p className="text-xs font-medium text-zinc-300">
+            <div className="py-12 text-center">
+              <p
+                className="font-serif-display text-sm font-medium"
+                style={{ color: 'var(--ink-1)' }}
+              >
                 Listening for new outfit sales...
               </p>
-              <p className="mx-auto mt-1.5 max-w-sm text-[11px] text-zinc-500">
-                Every 5 minutes, BDOcRONS compares total trade counters across all 1,660+ outfits and logs exact live sales here as they happen.
+              <p
+                className="mx-auto mt-1.5 max-w-sm text-xs leading-relaxed"
+                style={{ color: 'var(--ink-3)' }}
+              >
+                Every 5 minutes, BDOcRONS compares total trade counters across 1,660+ outfits and logs exact live sales here as they occur.
               </p>
             </div>
           ) : (
-            <div className="mt-3 divide-y divide-white/[0.05]">
+            <div className="mt-2">
               {filteredEvents.map((ev) => {
                 const outfit = outfitMap.get(ev.itemId);
                 return (
                   <div
                     key={ev.id}
                     onClick={() => outfit && onSelectOutfit(outfit)}
-                    className="flex cursor-pointer items-center justify-between gap-3 py-2.5 transition hover:bg-white/[0.03]"
+                    className="flex cursor-pointer items-center justify-between gap-3 border-b py-2.5 transition last:border-b-0 hover:bg-[var(--bg-hover)]"
+                    style={{ borderColor: 'var(--border-1)' }}
                   >
                     <div className="flex min-w-0 items-center gap-2.5">
                       <OutfitIcon
@@ -140,14 +180,26 @@ export function LiveFeed({
                       />
                       <div className="min-w-0">
                         <div className="flex items-center gap-1.5">
-                          <span className="rounded bg-emerald-500/20 px-1.5 py-0.5 font-mono text-[10px] font-bold text-emerald-300">
+                          <span
+                            className="rounded-full px-1.5 py-0.5 font-mono text-[10px] font-semibold"
+                            style={{
+                              backgroundColor: 'var(--sage-soft)',
+                              color: 'var(--sage)',
+                            }}
+                          >
                             +{ev.deltaTrades} SOLD
                           </span>
-                          <span className="truncate text-xs font-semibold text-zinc-100">
+                          <span
+                            className="truncate text-xs font-semibold"
+                            style={{ color: 'var(--ink-1)' }}
+                          >
                             {ev.itemName}
                           </span>
                         </div>
-                        <div className="mt-0.5 flex items-center gap-2 text-[11px] text-zinc-500">
+                        <div
+                          className="mt-0.5 flex items-center gap-2 text-[11px]"
+                          style={{ color: 'var(--ink-3)' }}
+                        >
                           <span>{ev.className}</span>
                           <span>·</span>
                           <span className="font-mono">
@@ -165,7 +217,10 @@ export function LiveFeed({
                       </div>
                     </div>
 
-                    <span className="shrink-0 font-mono text-[11px] text-zinc-400">
+                    <span
+                      className="shrink-0 font-mono text-[11px]"
+                      style={{ color: 'var(--ink-3)' }}
+                    >
                       {formatRelativeTime(ev.detectedAt, nowSec)}
                     </span>
                   </div>
@@ -175,26 +230,36 @@ export function LiveFeed({
           )}
         </div>
 
-        {/* Column 2: Most Recently Sold on Central Market (by lastSoldTime) */}
-        <div className="rounded-2xl border border-white/[0.08] bg-[#10131c] p-4">
-          <div className="flex items-center justify-between border-b border-white/[0.06] pb-3">
+        {/* Column 2: Most Recently Sold on Central Market */}
+        <div className="anth-card rounded-2xl p-4">
+          <div
+            className="flex items-center justify-between border-b pb-3"
+            style={{ borderColor: 'var(--border-1)' }}
+          >
             <div className="flex items-center gap-2">
-              <Clock className="h-4 w-4 text-amber-400" />
-              <h3 className="text-xs font-bold uppercase tracking-wider text-zinc-200">
+              <Clock className="h-4 w-4" style={{ color: 'var(--accent)' }} />
+              <h3
+                className="text-xs font-semibold uppercase tracking-[0.08em]"
+                style={{ color: 'var(--ink-2)' }}
+              >
                 Most Recently Sold (Last 48h)
               </h3>
             </div>
-            <span className="font-mono text-[11px] text-zinc-500">
+            <span
+              className="font-mono text-[11px]"
+              style={{ color: 'var(--ink-3)' }}
+            >
               {latestMarketSales.length} outfits
             </span>
           </div>
 
-          <div className="mt-3 max-h-[600px] divide-y divide-white/[0.05] overflow-y-auto pr-1">
+          <div className="mt-2 max-h-[600px] overflow-y-auto pr-1">
             {latestMarketSales.map((outfit) => (
               <div
                 key={outfit.id}
                 onClick={() => onSelectOutfit(outfit)}
-                className="group flex cursor-pointer items-center justify-between gap-3 py-2.5 transition hover:bg-white/[0.03]"
+                className="group flex cursor-pointer items-center justify-between gap-3 border-b py-2.5 transition last:border-b-0 hover:bg-[var(--bg-hover)]"
+                style={{ borderColor: 'var(--border-1)' }}
               >
                 <div className="flex min-w-0 items-center gap-2.5">
                   <OutfitIcon
@@ -205,24 +270,33 @@ export function LiveFeed({
                   />
                   <div className="min-w-0">
                     <div className="flex items-center gap-1.5">
-                      <span className="truncate text-xs font-semibold text-zinc-100 group-hover:text-amber-300">
+                      <span
+                        className="truncate text-xs font-semibold transition group-hover:text-[var(--accent-ink)]"
+                        style={{ color: 'var(--ink-1)' }}
+                      >
                         {outfit.name}
                       </span>
                       <span
-                        className={`hidden shrink-0 rounded border px-1 py-0.2 text-[9px] font-medium sm:inline-block ${tierBadgeClasses(outfit.outfitTier)}`}
+                        className="hidden shrink-0 rounded-full border px-1.5 py-0.2 text-[9px] font-medium sm:inline-block"
+                        style={tierBadgeStyle(outfit.outfitTier)}
                       >
                         {tierLabel(outfit.outfitTier)}
                       </span>
                     </div>
-                    <div className="mt-0.5 flex items-center gap-2 text-[11px] text-zinc-500">
+                    <div
+                      className="mt-0.5 flex items-center gap-2 text-[11px]"
+                      style={{ color: 'var(--ink-3)' }}
+                    >
                       <span
-                        className={`font-mono font-semibold ${
-                          outfit.maxPriceBuyers === 0
-                            ? 'text-emerald-400'
-                            : (outfit.maxPriceBuyers ?? 999) <= 10
-                              ? 'text-amber-300'
-                              : 'text-zinc-400'
-                        }`}
+                        className="font-mono font-semibold"
+                        style={{
+                          color:
+                            outfit.maxPriceBuyers === 0
+                              ? 'var(--sage)'
+                              : (outfit.maxPriceBuyers ?? 999) <= 10
+                                ? 'var(--ochre)'
+                                : 'var(--ink-2)',
+                        }}
                       >
                         {outfit.maxPriceBuyers ?? '—'} POs
                       </span>
@@ -233,10 +307,16 @@ export function LiveFeed({
                       <button
                         type="button"
                         onClick={(e) => handleCopy(e, outfit.id, outfit.name)}
-                        className="inline-flex items-center gap-0.5 text-[10px] text-zinc-500 hover:text-zinc-200"
+                        className="inline-flex items-center gap-0.5 transition hover:opacity-80"
+                        style={{
+                          color:
+                            copiedId === outfit.id
+                              ? 'var(--sage)'
+                              : 'var(--ink-3)',
+                        }}
                       >
                         {copiedId === outfit.id ? (
-                          <Check className="h-3 w-3 text-emerald-400" />
+                          <Check className="h-3 w-3" />
                         ) : (
                           <Copy className="h-3 w-3" />
                         )}
@@ -246,12 +326,14 @@ export function LiveFeed({
                 </div>
 
                 <span
-                  className={`shrink-0 font-mono text-[11px] font-semibold ${
-                    outfit.hoursSinceLastSale !== null &&
-                    outfit.hoursSinceLastSale <= 2
-                      ? 'text-emerald-400'
-                      : 'text-zinc-400'
-                  }`}
+                  className="shrink-0 font-mono text-[11px] font-semibold tabular-nums"
+                  style={{
+                    color:
+                      outfit.hoursSinceLastSale !== null &&
+                      outfit.hoursSinceLastSale <= 2
+                        ? 'var(--sage)'
+                        : 'var(--ink-3)',
+                  }}
                 >
                   {formatRelativeTime(outfit.lastSoldTime, nowSec)}
                 </span>

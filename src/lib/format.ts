@@ -1,3 +1,4 @@
+import type { CSSProperties } from 'react';
 import type { OutfitTier, SpeedGrade } from '@shared/types';
 
 export function formatSilver(amount: number | null | undefined): string {
@@ -78,7 +79,6 @@ export function formatPct(prob: number | null | undefined): string {
   if (prob === null || prob === undefined || !Number.isFinite(prob)) return '—';
   const pct = prob * 100;
   if (pct >= 99.9) return '100%';
-  if (pct >= 10) return `${pct.toFixed(1)}%`;
   if (pct >= 0.1) return `${pct.toFixed(1)}%`;
   return '<0.1%';
 }
@@ -100,38 +100,90 @@ export function tierLabel(tier: OutfitTier): string {
   }
 }
 
-export function tierBadgeClasses(tier: OutfitTier): string {
+export function tierBadgeStyle(tier: OutfitTier): CSSProperties {
   switch (tier) {
     case 'premium':
-      return 'bg-amber-500/15 text-amber-300 border-amber-500/30';
+      return {
+        backgroundColor: 'var(--accent-soft)',
+        color: 'var(--accent-ink)',
+        borderColor: 'var(--accent-border)',
+      };
     case 'classic':
-      return 'bg-sky-500/15 text-sky-300 border-sky-500/30';
+      return {
+        backgroundColor: 'var(--slate-soft)',
+        color: 'var(--slate)',
+        borderColor: 'var(--slate-border)',
+      };
     case 'awakening':
-      return 'bg-violet-500/15 text-violet-300 border-violet-500/30';
+      return {
+        backgroundColor: 'var(--plum-soft)',
+        color: 'var(--plum)',
+        borderColor: 'var(--plum-border)',
+      };
     case 'event':
-      return 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30';
+      return {
+        backgroundColor: 'var(--sage-soft)',
+        color: 'var(--sage)',
+        borderColor: 'var(--sage-border)',
+      };
     case 'standard':
-      return 'bg-zinc-500/15 text-zinc-300 border-zinc-500/30';
+      return {
+        backgroundColor: 'var(--bg-subtle)',
+        color: 'var(--ink-2)',
+        borderColor: 'var(--border-2)',
+      };
     case 'deluxe':
-      return 'bg-rose-500/15 text-rose-300 border-rose-500/30';
+      return {
+        backgroundColor: 'var(--crimson-soft)',
+        color: 'var(--crimson)',
+        borderColor: 'var(--crimson-border)',
+      };
   }
 }
 
-export function gradeBadgeClasses(grade: SpeedGrade): string {
+export function gradeBadgeStyle(grade: SpeedGrade): CSSProperties {
   switch (grade) {
     case 'INSTANT':
-      return 'bg-emerald-500/20 text-emerald-300 border-emerald-400/50 shadow-[0_0_12px_rgba(16,185,129,0.25)]';
+      return {
+        backgroundColor: 'var(--sage)',
+        color: '#FAF9F5',
+        borderColor: 'var(--sage)',
+      };
     case 'S':
-      return 'bg-emerald-500/15 text-emerald-300 border-emerald-500/35';
+      return {
+        backgroundColor: 'var(--sage-soft)',
+        color: 'var(--sage)',
+        borderColor: 'var(--sage-border)',
+      };
     case 'A':
-      return 'bg-teal-500/15 text-teal-300 border-teal-500/35';
+      return {
+        backgroundColor: 'var(--slate-soft)',
+        color: 'var(--slate)',
+        borderColor: 'var(--slate-border)',
+      };
     case 'B':
-      return 'bg-amber-500/15 text-amber-300 border-amber-500/35';
+      return {
+        backgroundColor: 'var(--ochre-soft)',
+        color: 'var(--ochre)',
+        borderColor: 'var(--ochre-border)',
+      };
     case 'C':
-      return 'bg-orange-500/15 text-orange-300 border-orange-500/30';
+      return {
+        backgroundColor: 'var(--accent-soft)',
+        color: 'var(--accent-ink)',
+        borderColor: 'var(--accent-border)',
+      };
     case 'D':
-      return 'bg-rose-500/15 text-rose-300 border-rose-500/30';
+      return {
+        backgroundColor: 'var(--crimson-soft)',
+        color: 'var(--crimson)',
+        borderColor: 'var(--crimson-border)',
+      };
     case 'UNKNOWN':
-      return 'bg-zinc-800/80 text-zinc-400 border-zinc-700';
+      return {
+        backgroundColor: 'var(--bg-subtle)',
+        color: 'var(--ink-3)',
+        borderColor: 'var(--border-1)',
+      };
   }
 }

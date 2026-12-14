@@ -23,6 +23,7 @@ import { ClassOverview } from './components/ClassOverview';
 import { LiveFeed } from './components/LiveFeed';
 
 const STORAGE_REGION_KEY = 'bdocrons:region';
+const STORAGE_THEME_KEY = 'bdocrons:theme';
 const STORAGE_WATCHLIST_PREFIX = 'bdocrons:watchlist:';
 const STORAGE_ACTIVE_PO_PREFIX = 'bdocrons:activePo:';
 
@@ -34,6 +35,16 @@ function loadInitialRegion(): RegionCode {
     // ignore storage failures
   }
   return 'eu';
+}
+
+function loadInitialTheme(): 'light' | 'dark' {
+  try {
+    const saved = localStorage.getItem(STORAGE_THEME_KEY);
+    if (saved === 'dark' || saved === 'light') return saved;
+  } catch {
+    // ignore
+  }
+  return 'light';
 }
 
 function loadWatchlist(region: RegionCode): Set<number> {
@@ -62,30 +73,30 @@ function loadActivePo(region: RegionCode): number | null {
 function tierHeadingLabel(tier: TierFilter): string {
   switch (tier) {
     case 'premium':
-      return 'Premium Sets (993 Crons)';
+      return 'Premium Sets · 993 Cron Stones';
     case 'classic':
-      return 'Classic Sets (801 Crons)';
+      return 'Classic Sets · 801 Cron Stones';
     case 'event':
-      return 'Event / Universal Boxes';
+      return 'Event & Universal Boxes';
     case 'awakening':
-      return 'Awakening Sets (735 Crons)';
+      return 'Awakening Sets · 735 Cron Stones';
     case 'standard':
-      return 'Standard Outfit Sets (543 Crons)';
+      return 'Standard Outfit Sets · 543 Cron Stones';
     case 'all_cron':
       return 'All Cron-Efficient Outfits';
     case 'deluxe':
-      return 'Deluxe / Special Sets (3.83B+)';
+      return 'Deluxe & Special Sets (3.83B+)';
   }
 }
 
 export function App() {
   const [region, setRegion] = useState<RegionCode>(loadInitialRegion);
+  const [theme, setTheme] = useState<'light' | 'dark'>(loadInitialTheme);
   const [data, setData] = useState<OutfitsResponse | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [nowSec, setNowSec] = useState(() => Math.floor(Date.now() / 1000));
 
-  // Navigation & filter state
   const [activeTab, setActiveTab] = useState<MainTab>('rankings');
   const [rankMode, setRankMode] = useState<RankMode>('fastest_fill');
   const [tierFilter, setTierFilter] = useState<TierFilter>('premium');
@@ -95,14 +106,30 @@ export function App() {
   const [recencyFilter, setRecencyFilter] = useState<RecencyFilter>('any');
   const [watchlistOnly, setWatchlistOnly] = useState(false);
 
-  // Table sort state (synchronized with RankMode presets, overridable via column clicks)
   const [sortColumn, setSortColumn] = useState<SortColumn>('eta');
   const [sortDir, setSortDir] = useState<'asc' | 'desc'>('asc');
 
-  // Drawer & user personal tracking
   const [selectedOutfit, setSelectedOutfit] = useState<OutfitMetrics | null>(null);
-  const [watchlist, setWatchlist] = useState<Set<number>>(() => loadWatchlist(region));
-  const [activePoId, setActivePoId] = useState<number | null>(() => loadActivePo(region));
+  const [watchlist, setWatchlist] = useState<Set<number>>(() =>
+    loadWatchlist(region),
+  );
+  const [activePoId, setActivePoId] = useState<number | null>(() =>
+    loadActivePo(region),
+  );
+
+  // Sync Anthropic Light / Warm Charcoal Dark theme attribute
+  useEffect(() => {
+    if (theme === 'dark') {
+      document.documentElement.setAttribute('data-theme', 'dark');
+    } else {
+      document.documentElement.removeAttribute('data-theme');
+    }
+    try {
+      localStorage.setItem(STORAGE_THEME_KEY, theme);
+    } catch {
+      // ignore
+    }
+  }, [theme]);
 
   // Ticking relative clock every 10 seconds
   useEffect(() => {
@@ -112,7 +139,6 @@ export function App() {
     return () => clearInterval(id);
   }, []);
 
-  // Load region-specific watchlist & active PO when region changes
   useEffect(() => {
     try {
       localStorage.setItem(STORAGE_REGION_KEY, region);
@@ -134,20 +160,18 @@ export function App() {
       setError(
         err instanceof Error
           ? err.message
-          : 'Could not reach local BDOcRONS API server',
+          : 'Could not reach BDOcRONS API server',
       );
     } finally {
       setLoading(false);
     }
   }, []);
 
-  // Initial load when region changes
   useEffect(() => {
     setData(null);
     void loadData(region, false);
   }, [region, loadData]);
 
-  // Adaptive auto-refresh: poll every 1.5s while syncing, every 45s when idle
   useEffect(() => {
     const isSyncing = data?.status.syncing ?? false;
     const isEmpty = !data || data.outfits.length === 0;
@@ -245,7 +269,6 @@ export function App() {
 
   const outfits = data?.outfits ?? [];
 
-  // Tier counts
   const tierCounts = useMemo<Record<TierFilter, number>>(() => {
     const counts: Record<TierFilter, number> = {
       premium: 0,
@@ -263,7 +286,6 @@ export function App() {
     return counts;
   }, [outfits]);
 
-  // Outfits matching the selected tier
   const tierOutfits = useMemo(() => {
     return outfits.filter((o) =>
       tierFilter === 'all_cron'
@@ -272,7 +294,6 @@ export function App() {
     );
   }, [outfits, tierFilter]);
 
-  // Available classes within current tier
   const availableClasses = useMemo(() => {
     const map = new Map<string, number>();
     for (const o of tierOutfits) {
@@ -283,7 +304,6 @@ export function App() {
       .sort((a, b) => a.name.localeCompare(b.name));
   }, [tierOutfits]);
 
-  // Spotlight top 3 picks for the active tier (always ranked by Fastest Fill!)
   const topPicks = useMemo(() => {
     return tierOutfits
       .filter((o) => o.expectedFillDays !== null)
@@ -322,12 +342,15 @@ export function App() {
     [outfits, activePoId],
   );
 
-  // Filtered & sorted rows for main leaderboard
   const filteredOutfits = useMemo(() => {
     const q = search.trim().toLowerCase();
 
     const list = tierOutfits.filter((o) => {
-      if (q && !o.name.toLowerCase().includes(q) && !o.className.toLowerCase().includes(q)) {
+      if (
+        q &&
+        !o.name.toLowerCase().includes(q) &&
+        !o.className.toLowerCase().includes(q)
+      ) {
         return false;
       }
       if (selectedClass !== 'all' && o.className !== selectedClass) {
@@ -347,7 +370,6 @@ export function App() {
           recencyFilter === '6h' ? 6 : recencyFilter === '24h' ? 24 : 168;
         if (o.hoursSinceLastSale > maxHrs) return false;
       }
-      // In Lowest Competition mode, prioritize outfits that actually sell (last 7d) unless user filtered otherwise
       if (
         rankMode === 'lowest_po' &&
         recencyFilter === 'any' &&
@@ -364,7 +386,6 @@ export function App() {
 
     const dir = sortDir === 'asc' ? 1 : -1;
     list.sort((a, b) => {
-      // Always pin IN STOCK items first when sorting by ETA or lowest PO
       if (
         (sortColumn === 'eta' || sortColumn === 'maxPo') &&
         sortDir === 'asc' &&
@@ -375,7 +396,7 @@ export function App() {
 
       const cmpNullable = (va: number | null, vb: number | null): number => {
         if (va === null && vb === null) return 0;
-        if (va === null) return 1; // Always push null/unenriched to bottom
+        if (va === null) return 1;
         if (vb === null) return -1;
         return (va - vb) * dir;
       };
@@ -398,7 +419,9 @@ export function App() {
         }
         case 'silverPerCron': {
           const c = cmpNullable(a.silverPerCron, b.silverPerCron);
-          return c !== 0 ? c : (a.expectedFillDays ?? 9999) - (b.expectedFillDays ?? 9999);
+          return c !== 0
+            ? c
+            : (a.expectedFillDays ?? 9999) - (b.expectedFillDays ?? 9999);
         }
         case 'totalTrades': {
           return (a.totalTrades - b.totalTrades) * dir;
@@ -426,7 +449,8 @@ export function App() {
   };
 
   const isInitialSync =
-    (loading && !data) || (data && data.outfits.length === 0 && data.status.syncing);
+    (loading && !data) ||
+    (data && data.outfits.length === 0 && data.status.syncing);
 
   return (
     <div className="flex min-h-screen flex-col">
@@ -439,35 +463,64 @@ export function App() {
         status={data?.status ?? null}
         onSyncNow={handleSyncNow}
         nowSec={nowSec}
+        theme={theme}
+        onToggleTheme={() =>
+          setTheme((prev) => (prev === 'light' ? 'dark' : 'light'))
+        }
       />
 
-      <main className="mx-auto w-full max-w-7xl flex-1 space-y-6 px-4 py-6 sm:px-6">
+      <main className="mx-auto w-full max-w-7xl flex-1 space-y-7 px-4 py-7 sm:px-6 lg:px-8">
         {error && (
-          <div className="flex items-center gap-3 rounded-xl border border-rose-500/35 bg-rose-500/10 px-4 py-3 text-xs text-rose-200">
-            <AlertTriangle className="h-4 w-4 shrink-0 text-rose-400" />
+          <div
+            className="flex items-center gap-3 rounded-2xl border px-4 py-3 text-xs"
+            style={{
+              backgroundColor: 'var(--crimson-soft)',
+              borderColor: 'var(--crimson-border)',
+              color: 'var(--crimson)',
+            }}
+          >
+            <AlertTriangle className="h-4 w-4 shrink-0" />
             <span>{error}</span>
           </div>
         )}
 
         {isInitialSync ? (
-          <div className="flex flex-col items-center justify-center rounded-2xl border border-white/[0.08] bg-[#10131c] px-6 py-20 text-center">
-            <Loader2 className="h-8 w-8 animate-spin text-amber-400" />
-            <h2 className="mt-4 text-base font-bold text-white">
+          <div className="anth-card flex flex-col items-center justify-center rounded-2xl px-6 py-20 text-center">
+            <Loader2
+              className="h-8 w-8 animate-spin"
+              style={{ color: 'var(--accent)' }}
+            />
+            <h2
+              className="font-serif-display mt-4 text-xl font-medium"
+              style={{ color: 'var(--ink-1)' }}
+            >
               Scanning {region.toUpperCase()} Central Market Pearl Outfits...
             </h2>
-            <p className="mt-1.5 max-w-md text-xs text-zinc-400">
+            <p
+              className="mt-1.5 max-w-md text-xs leading-relaxed"
+              style={{ color: 'var(--ink-2)' }}
+            >
               {data?.status.stage ||
                 'Pulling live sales timestamps and active max-price pre-order queues across all Premium & Classic outfit boxes.'}
             </p>
             {data?.status.progress ? (
               <div className="mt-5 w-64">
-                <div className="h-2 overflow-hidden rounded-full bg-zinc-800">
+                <div
+                  className="h-2 overflow-hidden rounded-full"
+                  style={{ backgroundColor: 'var(--bg-recessed)' }}
+                >
                   <div
-                    className="h-full rounded-full bg-gradient-to-r from-amber-500 to-emerald-400 transition-all duration-300"
-                    style={{ width: `${Math.max(8, data.status.progress)}%` }}
+                    className="h-full rounded-full transition-all duration-300"
+                    style={{
+                      width: `${Math.max(8, data.status.progress)}%`,
+                      backgroundColor: 'var(--accent)',
+                    }}
                   />
                 </div>
-                <div className="mt-1.5 font-mono text-[11px] text-amber-300">
+                <div
+                  className="mt-1.5 font-mono text-[11px]"
+                  style={{ color: 'var(--accent-ink)' }}
+                >
                   {data.status.progress}% complete
                 </div>
               </div>
@@ -475,7 +528,6 @@ export function App() {
           </div>
         ) : (
           <>
-            {/* Top 3 Fastest Picks Hero */}
             {activeTab === 'rankings' && (
               <TopPicks
                 topPicks={topPicks}
@@ -491,7 +543,6 @@ export function App() {
               />
             )}
 
-            {/* Main View Tabs & Filter Controls */}
             <FilterBar
               activeTab={activeTab}
               onTabChange={setActiveTab}
@@ -519,7 +570,6 @@ export function App() {
               totalMatching={filteredOutfits.length}
             />
 
-            {/* Active View Content */}
             {activeTab === 'rankings' && (
               <OutfitTable
                 outfits={filteredOutfits}
@@ -556,22 +606,40 @@ export function App() {
         )}
       </main>
 
-      {/* Subtle Methodology Footer */}
-      <footer className="mt-10 border-t border-white/[0.06] bg-[#080a0f] py-5">
-        <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-4 text-[11px] text-zinc-500 sm:px-6">
-          <div className="flex items-start gap-2">
-            <Info className="mt-0.5 h-3.5 w-3.5 shrink-0 text-amber-400/70" />
+      {/* Editorial Methodology Footer */}
+      <footer
+        className="mt-12 border-t py-6"
+        style={{
+          backgroundColor: 'var(--bg-subtle)',
+          borderColor: 'var(--border-1)',
+        }}
+      >
+        <div
+          className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-4 px-4 text-xs sm:px-6 lg:px-8"
+          style={{ color: 'var(--ink-2)' }}
+        >
+          <div className="flex items-start gap-2.5">
+            <Info
+              className="mt-0.5 h-4 w-4 shrink-0"
+              style={{ color: 'var(--accent)' }}
+            />
             <p className="max-w-3xl leading-relaxed">
-              <strong className="text-zinc-300">How Fill ETA works:</strong> In Black Desert Online, max-price Pearl pre-orders fill via random lottery among all max-price buyers (1/(N+1) odds per sale). BDOcRONS tracks live Central Market trade counts &amp; order books every 5 minutes in local SQLite, blending observed rolling 24h/7d sales with recency so you always spot low-competition, fast-moving outfit boxes.
+              <strong style={{ color: 'var(--ink-1)' }}>
+                Methodology:
+              </strong>{' '}
+              In Black Desert Online, max-price Pearl pre-orders fill via random lottery among all max-price buyers (
+              <span className="font-mono text-[11px]">1/(N+1)</span> odds per sale). BDOcRONS tracks live Central Market trade counts &amp; order books every 5 minutes, blending observed rolling 24h/7d sales with recency to surface low-competition, fast-moving outfit boxes.
             </p>
           </div>
-          <div className="font-mono text-zinc-600">
-            Data via Arsha.io Market API · Icons via Pearl Abyss CDN
+          <div
+            className="font-mono text-[11px]"
+            style={{ color: 'var(--ink-3)' }}
+          >
+            Arsha.io Market API · Pearl Abyss CDN
           </div>
         </div>
       </footer>
 
-      {/* Outfit Deep-Dive Slide-Over Drawer */}
       <OutfitDrawer
         region={region}
         initialOutfit={selectedOutfit}
