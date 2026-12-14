@@ -1,3 +1,4 @@
+import type { RefObject } from 'react';
 import {
   Coins,
   Flame,
@@ -39,6 +40,7 @@ interface FilterBarProps {
   tierCounts: Record<TierFilter, number>;
   liveSalesCount: number;
   totalMatching: number;
+  searchInputRef?: RefObject<HTMLInputElement | null>;
 }
 
 const RANK_MODES: Array<{
@@ -105,6 +107,7 @@ export function FilterBar({
   tierCounts,
   liveSalesCount,
   totalMatching,
+  searchInputRef,
 }: FilterBarProps) {
   const hasActiveFilters =
     search.trim() !== '' ||
@@ -123,16 +126,23 @@ export function FilterBar({
     <div className="space-y-3">
       {/* Main View Tabs */}
       <div
-        className="flex flex-wrap items-center justify-between gap-3 border-b pb-3"
+        className="flex flex-wrap items-end justify-between gap-3 border-b pb-3"
         style={{ borderColor: 'var(--border-1)' }}
       >
-        <div
-          className="flex items-center gap-1 rounded-xl border p-1"
-          style={{
-            backgroundColor: 'var(--bg-subtle)',
-            borderColor: 'var(--border-1)',
-          }}
-        >
+        <div className="space-y-1.5">
+          <div
+            className="font-mono text-[10px] font-semibold uppercase tracking-[0.14em]"
+            style={{ color: 'var(--ink-3)' }}
+          >
+            03 · Market Index &amp; Analytics
+          </div>
+          <div
+            className="flex items-center gap-1 rounded-xl border p-1"
+            style={{
+              backgroundColor: 'var(--bg-subtle)',
+              borderColor: 'var(--border-1)',
+            }}
+          >
           {(
             [
               { id: 'rankings', label: 'Outfit Rankings', icon: Gauge },
@@ -183,6 +193,7 @@ export function FilterBar({
               </button>
             );
           })}
+          </div>
         </div>
 
         {activeTab === 'rankings' && (
@@ -293,14 +304,15 @@ export function FilterBar({
                 style={{ color: 'var(--ink-3)' }}
               />
               <input
+                ref={searchInputRef}
                 type="text"
                 value={search}
                 onChange={(e) => onSearchChange(e.target.value)}
                 placeholder="Search outfit or class (e.g. Lahn, Checkmate, Kibelius)..."
-                className="w-full rounded-xl border py-1.5 pl-8 pr-7 text-xs focus:outline-none"
+                className="w-full rounded-xl border py-1.5 pl-8 pr-10 text-xs focus:outline-none"
                 style={inputStyle}
               />
-              {search && (
+              {search ? (
                 <button
                   type="button"
                   onClick={() => onSearchChange('')}
@@ -309,6 +321,17 @@ export function FilterBar({
                 >
                   <X className="h-3.5 w-3.5" />
                 </button>
+              ) : (
+                <kbd
+                  className="pointer-events-none absolute right-2.5 top-1/2 hidden -translate-y-1/2 rounded border px-1.5 py-0.5 font-mono text-[10px] sm:inline-block"
+                  style={{
+                    backgroundColor: 'var(--bg-subtle)',
+                    borderColor: 'var(--border-1)',
+                    color: 'var(--ink-3)',
+                  }}
+                >
+                  /
+                </kbd>
               )}
             </div>
 

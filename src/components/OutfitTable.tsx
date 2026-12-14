@@ -39,6 +39,7 @@ interface OutfitTableProps {
   watchlist: Set<number>;
   activePoId: number | null;
   nowSec: number;
+  onCopyName?: (outfit: OutfitMetrics) => void;
 }
 
 export function OutfitTable({
@@ -52,6 +53,7 @@ export function OutfitTable({
   watchlist,
   activePoId,
   nowSec,
+  onCopyName,
 }: OutfitTableProps) {
   const [visibleCount, setVisibleCount] = useState(60);
   const [copiedId, setCopiedId] = useState<number | null>(null);
@@ -60,7 +62,11 @@ export function OutfitTable({
 
   const handleCopy = (e: React.MouseEvent, outfit: OutfitMetrics) => {
     e.stopPropagation();
-    void navigator.clipboard.writeText(outfit.name);
+    if (onCopyName) {
+      onCopyName(outfit);
+    } else {
+      void navigator.clipboard.writeText(outfit.name);
+    }
     setCopiedId(outfit.id);
     setTimeout(
       () => setCopiedId((prev) => (prev === outfit.id ? null : prev)),

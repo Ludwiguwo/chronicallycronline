@@ -1,6 +1,7 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
-import { AlertTriangle, Info, Loader2 } from 'lucide-react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { AlertTriangle, Check, Info, Loader2 } from 'lucide-react';
 import {
+  REGIONS,
   VALID_REGIONS,
   type OutfitMetrics,
   type OutfitsResponse,
@@ -8,7 +9,9 @@ import {
 } from '@shared/types';
 import { fetchOutfits, triggerSync } from './lib/api';
 import { Header } from './components/Header';
-import { TopPicks } from './components/TopPicks';
+import { MarketVerdict } from './components/MarketVerdict';
+import { OpportunityMatrix } from './components/OpportunityMatrix';
+import { SurgeRadar } from './components/SurgeRadar';
 import {
   FilterBar,
   type MainTab,
@@ -117,6 +120,45 @@ export function App() {
     loadActivePo(region),
   );
 
+  // Tactile copy feedback toast
+  const [copiedId, setCopiedId] = useState<number | null>(null);
+  const [toastMsg, setToastMsg] = useState<string | null>(null);
+  const toastTimerRef = useRef<number | null>(null);
+  const searchInputRef = useRef<HTMLInputElement | null>(null);
+
+  const handleCopyName = useCallback((outfit: OutfitMetrics) => {
+    void navigator.clipboard.writeText(outfit.name);
+    setCopiedId(outfit.id);
+    setToastMsg(`Copied "${outfit.name}" — paste into Central Market`);
+    if (toastTimerRef.current !== null) {
+      window.clearTimeout(toastTimerRef.current);
+    }
+    toastTimerRef.current = window.setTimeout(() => {
+      setCopiedId(null);
+      setToastMsg(null);
+    }, 2400);
+  }, []);
+
+  // Keyboard shortcut: press '/' anywhere to jump straight to search
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key !== '/' || e.metaKey || e.ctrlKey || e.altKey) return;
+      const tag = (e.target as HTMLElement | null)?.tagName;
+      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+      e.preventDefault();
+      setActiveTab('rankings');
+      window.setTimeout(() => {
+        searchInputRef.current?.focus();
+        searchInputRef.current?.scrollIntoView({
+          behavior: 'smooth',
+          block: 'center',
+        });
+      }, 20);
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, []);
+
   // Sync Anthropic Light / Warm Charcoal Dark theme attribute
   useEffect(() => {
     if (theme === 'dark') {
@@ -131,7 +173,6 @@ export function App() {
     }
   }, [theme]);
 
-  // Ticking relative clock every 10 seconds
   useEffect(() => {
     const id = setInterval(() => {
       setNowSec(Math.floor(Date.now() / 1000));
@@ -268,6 +309,8 @@ export function App() {
   }, []);
 
   const outfits = data?.outfits ?? [];
+  const regionShortLabel =
+    REGIONS.find((r) => r.code === region)?.shortLabel ?? region.toUpperCase();
 
   const tierCounts = useMemo<Record<TierFilter, number>>(() => {
     const counts: Record<TierFilter, number> = {
@@ -320,17 +363,6 @@ export function App() {
 
   const inStockItems = useMemo(
     () => tierOutfits.filter((o) => o.inStock),
-    [tierOutfits],
-  );
-
-  const zeroPoActiveItems = useMemo(
-    () =>
-      tierOutfits.filter(
-        (o) =>
-          o.maxPriceBuyers === 0 &&
-          o.hoursSinceLastSale !== null &&
-          o.hoursSinceLastSale <= 24,
-      ),
     [tierOutfits],
   );
 
@@ -453,7 +485,7 @@ export function App() {
     (data && data.outfits.length === 0 && data.status.syncing);
 
   return (
-    <div className="flex min-h-screen flex-col">
+    <div className="paper-grain flex min-h-screen flex-col">
       <Header
         region={region}
         onRegionChange={(next) => {
@@ -469,7 +501,7 @@ export function App() {
         }
       />
 
-      <main className="mx-auto w-full max-w-7xl flex-1 space-y-7 px-4 py-7 sm:px-6 lg:px-8">
+      <main className="mx-auto w-full max-w-7xl flex-1 space-y-6 px-4 py-7 sm:px-6 lg:px-8">
         {error && (
           <div
             className="flex items-center gap-3 rounded-2xl border px-4 py-3 text-xs"
@@ -528,19 +560,44 @@ export function App() {
           </div>
         ) : (
           <>
-            {activeTab === 'rankings' && (
-              <TopPicks
-                topPicks={topPicks}
-                inStockItems={inStockItems}
-                zeroPoActiveItems={zeroPoActiveItems}
-                activePoOutfit={activePoOutfit}
-                onSelectOutfit={setSelectedOutfit}
-                onToggleWatch={handleToggleWatch}
-                onSetActivePo={handleSetActivePo}
-                watchlist={watchlist}
-                nowSec={nowSec}
-                tierHeading={tierHeadingLabel(tierFilter)}
-              />
+            {/* Editorial Front Page: Asymmetric Verdict + Live Iso-ETA Opportunity Matrix */}
+            {activeTab === 'rankings' && topPicks.length > 0 && (
+              <div className="space-y-4">
+                <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
+                  <div className="lg:col-span-7">
+                    <MarketVerdict
+                      topPicks={topPicks}
+                      allOutfits={outfits}
+                      inStockItems={inStockItems}
+                      activePoOutfit={activePoOutfit}
+                      onSelectOutfit={setSelectedOutfit}
+                      onSetActivePo={handleSetActivePo}
+                      onCopyName={handleCopyName}
+                      copiedId={copiedId}
+                      nowSec={nowSec}
+                      tierHeading={tierHeadingLabel(tierFilter)}
+                      regionLabel={regionShortLabel}
+                    />
+                  </div>
+                  <div className="lg:col-span-5">
+                    <OpportunityMatrix
+                      outfits={tierOutfits}
+                      bestPick={topPicks[0] ?? null}
+                      activePoOutfit={activePoOutfit}
+                      selectedClass={selectedClass}
+                      onSelectOutfit={setSelectedOutfit}
+                      nowSec={nowSec}
+                    />
+                  </div>
+                </div>
+
+                {/* Market Pulse Telemetry & Live Surge Radar */}
+                <SurgeRadar
+                  outfits={tierOutfits}
+                  onSelectOutfit={setSelectedOutfit}
+                  nowSec={nowSec}
+                />
+              </div>
             )}
 
             <FilterBar
@@ -568,6 +625,7 @@ export function App() {
               tierCounts={tierCounts}
               liveSalesCount={data?.recentSales.length ?? 0}
               totalMatching={filteredOutfits.length}
+              searchInputRef={searchInputRef}
             />
 
             {activeTab === 'rankings' && (
@@ -582,6 +640,7 @@ export function App() {
                 watchlist={watchlist}
                 activePoId={activePoId}
                 nowSec={nowSec}
+                onCopyName={handleCopyName}
               />
             )}
 
@@ -624,18 +683,21 @@ export function App() {
               style={{ color: 'var(--accent)' }}
             />
             <p className="max-w-3xl leading-relaxed">
-              <strong style={{ color: 'var(--ink-1)' }}>
-                Methodology:
-              </strong>{' '}
-              In Black Desert Online, max-price Pearl pre-orders fill via random lottery among all max-price buyers (
-              <span className="font-mono text-[11px]">1/(N+1)</span> odds per sale). BDOcRONS tracks live Central Market trade counts &amp; order books every 5 minutes, blending observed rolling 24h/7d sales with recency to surface low-competition, fast-moving outfit boxes.
+              <strong style={{ color: 'var(--ink-1)' }}>Methodology:</strong> In
+              Black Desert Online, max-price Pearl pre-orders fill via random
+              lottery among all max-price buyers (
+              <span className="font-mono text-[11px]">1/(N+1)</span> odds per
+              sale). BDOcRONS tracks live Central Market trade counts &amp;
+              order books every 5 minutes, blending observed rolling 24h/7d
+              sales with recency to map every outfit box onto real iso-ETA
+              wait contours.
             </p>
           </div>
           <div
             className="font-mono text-[11px]"
             style={{ color: 'var(--ink-3)' }}
           >
-            Arsha.io Market API · Pearl Abyss CDN
+            Arsha.io Market API · Pearl Abyss CDN · Press / to search
           </div>
         </div>
       </footer>
@@ -651,6 +713,22 @@ export function App() {
         isActivePo={selectedOutfit ? activePoId === selectedOutfit.id : false}
         nowSec={nowSec}
       />
+
+      {/* Tactile Floating Copy Toast */}
+      {toastMsg && (
+        <div
+          className="animate-toast fixed bottom-5 right-5 z-50 flex items-center gap-2 rounded-xl border px-3.5 py-2.5 text-xs font-medium"
+          style={{
+            backgroundColor: 'var(--ink-1)',
+            borderColor: 'var(--border-2)',
+            color: 'var(--bg-canvas)',
+            boxShadow: 'var(--shadow-elevated)',
+          }}
+        >
+          <Check className="h-3.5 w-3.5" style={{ color: 'var(--accent)' }} />
+          <span>{toastMsg}</span>
+        </div>
+      )}
     </div>
   );
 }
