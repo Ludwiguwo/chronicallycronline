@@ -87,8 +87,10 @@ export interface OutfitMetrics {
   hoursSinceLastSale: number | null;
   oddsPerSale: number | null;
   expectedFillDays: number | null;
+  reliableFillDays: number | null;
   medianFillDays: number | null;
   fillProb24h: number | null;
+  fillProb3d: number | null;
   fillProb7d: number | null;
   speedGrade: SpeedGrade;
 }

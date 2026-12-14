@@ -139,7 +139,7 @@ export function App() {
   const regionShortLabel =
     REGIONS.find((r) => r.code === region)?.shortLabel ?? region.toUpperCase();
 
-  // Rank outfits strictly by fastest expected fill wait
+  // Rank outfits by "Middle-Way" reliability: balances steady multi-day supply against PO queues
   const rankedOutfits = useMemo(() => {
     const all = data?.outfits ?? [];
     const byTier = all.filter((o) => {
@@ -152,14 +152,14 @@ export function App() {
 
     return [...byTier].sort((a, b) => {
       if (a.inStock !== b.inStock) return a.inStock ? -1 : 1;
-      const ea = a.expectedFillDays;
-      const eb = b.expectedFillDays;
-      if (ea === null && eb === null) return b.totalTrades - a.totalTrades;
-      if (ea === null) return 1;
-      if (eb === null) return -1;
-      const diff = ea - eb;
+      const ra = a.reliableFillDays ?? a.expectedFillDays;
+      const rb = b.reliableFillDays ?? b.expectedFillDays;
+      if (ra === null && rb === null) return b.totalTrades - a.totalTrades;
+      if (ra === null) return 1;
+      if (rb === null) return -1;
+      const diff = ra - rb;
       if (Math.abs(diff) > 0.01) return diff;
-      return b.estimatedSalesPerDay - a.estimatedSalesPerDay;
+      return b.totalTrades - a.totalTrades;
     });
   }, [data?.outfits, tier]);
 
@@ -375,7 +375,7 @@ export function App() {
           style={{ color: 'var(--ink-3)' }}
         >
           <span>
-            Live Central Market data via Arsha.io · Max-price POs fill by 1/(N+1) lottery
+            Live Central Market data via Arsha.io · Balanced for multi-day reliability (steady volume over 0-PO flukes &amp; 300-PO queues)
           </span>
           <span>Auto-polled every 5m</span>
         </div>

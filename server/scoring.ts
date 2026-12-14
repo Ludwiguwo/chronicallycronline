@@ -108,43 +108,37 @@ export function parseOrderBook(
 }
 
 /**
- * Cold-start prior for daily sales rate (sales/day) before 24h+ of live snapshots accumulate.
- * Combines lifetime market liquidity with exponential recency of lastSoldTime.
+ * Calm multi-day supply baseline (sales/day) calibrated to BDO Central Market's ~8-year history.
+ * Uses coarse multi-day activity bands rather than twitchy minute-by-minute lastSoldTime decay,
+ * so rankings stay stable across days instead of jumping whenever a single random box sells.
  */
 export function computePriorSalesPerDay(
   totalTrades: number,
   hoursSinceLastSale: number | null,
 ): number {
-  const lifetimeDaily = totalTrades / 1800; // ~5 years baseline
+  const lifetimeDaily = totalTrades / 4500;
 
   if (hoursSinceLastSale === null) {
-    // Unenriched item (no lastSoldTime yet): conservative estimate from lifetime volume only
-    return Math.max(0.01, Math.min(lifetimeDaily * 0.35, 15));
+    return Math.max(0.02, lifetimeDaily * 0.4);
   }
 
-  const hrs = Math.max(0.05, hoursSinceLastSale);
+  const hrs = Math.max(0, hoursSinceLastSale);
+  let activity = 1.0;
+  if (hrs <= 24) activity = 1.0;
+  else if (hrs <= 72) activity = 0.85;
+  else if (hrs <= 168) activity = 0.6;
+  else if (hrs <= 336) activity = 0.3;
+  else activity = 0.08;
 
-  // If it hasn't sold in over a week, current selling velocity is very low
-  if (hrs > 168) {
-    return Math.max(0.005, Math.min(lifetimeDaily * 0.08, 24 / hrs));
-  }
-
-  // Under a Poisson process with rate lambda/day, expected time since last sale is 24/lambda.
-  // Recency signal = 12 / (hrs + 1.5), blended geometrically with lifetime daily volume.
-  const recencySignal = 12 / (hrs + 1.5);
-  const blended = Math.sqrt(Math.max(0.03, lifetimeDaily) * recencySignal);
-  const decayFactor = hrs <= 24 ? 1.0 : 24 / hrs;
-  return Math.max(0.01, blended * decayFactor);
+  return Math.max(0.02, lifetimeDaily * activity);
 }
 
 /**
- * Empirical Bayes Poisson-Gamma velocity estimator:
- *   lambda_hat = (alpha_0 + observed_trades) / (beta_0 + observed_days)
- *
- * Because upstream Arsha.io caches individual items for 30m–4h, cache flushes can deliver
- * several hours of accumulated trades in a single poll. During the first 24h of tracking we
- * apply strong damping so cache catch-ups don't cause noisy rank whipsawing; once 24h–7d
- * of rolling history accumulates, full-day observed averages dominate cleanly.
+ * Multi-day sustained velocity estimator designed for checking the tracker every few days:
+ * - While <24h of continuous polling has accumulated: anchors to the calm multi-day baseline,
+ *   applying only a gentle capped confirmation bump if real trades were observed.
+ * - Once >=24h–7d of continuous D1 snapshots exist: blends 70% rolling multi-day observed sales
+ *   with 30% long-term baseline, completely smoothing out upstream 30m–4h Arsha cache flushes.
  */
 export function computeVelocity(
   totalTrades: number,
@@ -154,52 +148,64 @@ export function computeVelocity(
   const priorRate = computePriorSalesPerDay(totalTrades, hoursSinceLastSale);
   const obsHours = Math.max(0, deltas.observedHours);
 
-  // Require at least 2 hours of region tracking before blending deltas
-  if (obsHours < 2) {
-    return {
-      estimatedSalesPerDay: roundTo(priorRate, 2),
-      velocitySource: 'estimated',
-    };
-  }
-
   if (obsHours >= 48) {
     const days7 = Math.min(obsHours, 168) / 24;
-    const rate24h = deltas.trades24h;
     const rate7d = deltas.trades7d / days7;
-    const weightedRate = rate24h * 0.55 + rate7d * 0.45;
-    const beta0 = 0.5;
-    const effectiveDays = Math.min(days7, 5);
-    const est =
-      (priorRate * beta0 + weightedRate * effectiveDays) /
-      (beta0 + effectiveDays);
+    const rate24h = deltas.trades24h;
+    // Favor 7-day stability (65%) with 24h responsiveness (35%)
+    const observedRate = rate7d * 0.65 + rate24h * 0.35;
+    const est = observedRate * 0.7 + priorRate * 0.3;
     return {
-      estimatedSalesPerDay: roundTo(Math.max(0.005, est), 2),
+      estimatedSalesPerDay: roundTo(Math.max(0.02, est), 2),
       velocitySource: 'live',
     };
   }
 
   if (obsHours >= 24) {
     // Full 24h window smooths out multi-hour Arsha cache flushes
-    const beta0 = 0.75;
-    const est = (priorRate * beta0 + deltas.trades24h) / (beta0 + 1);
+    const est = deltas.trades24h * 0.6 + priorRate * 0.4;
     return {
-      estimatedSalesPerDay: roundTo(Math.max(0.005, est), 2),
+      estimatedSalesPerDay: roundTo(Math.max(0.02, est), 2),
       velocitySource: 'live',
     };
   }
 
-  // 2h..24h warm-up window: gently incorporate observed trades while damping single cache-flush bursts
-  const observedDays = obsHours / 24;
-  const beta0 = 2.5;
-  const dampedObserved = Math.min(
-    deltas.trades24h,
-    priorRate * (observedDays + 0.5) + 5,
-  );
-  const est = (priorRate * beta0 + dampedObserved) / (beta0 + observedDays);
+  if (obsHours >= 2 && deltas.trades24h > 0) {
+    // Gentle confirmation bump during day-1 warm-up (capped at +45% to prevent whipsawing)
+    const bump = Math.min(1.45, 1 + deltas.trades24h / (priorRate * 8 + 20));
+    return {
+      estimatedSalesPerDay: roundTo(Math.max(0.02, priorRate * bump), 2),
+      velocitySource: 'blended',
+    };
+  }
+
   return {
-    estimatedSalesPerDay: roundTo(Math.max(0.005, est), 2),
-    velocitySource: 'blended',
+    estimatedSalesPerDay: roundTo(priorRate, 2),
+    velocitySource: 'estimated',
   };
+}
+
+/**
+ * "Middle-Way" Set-and-Forget reliability score (lower = better pick to park your PO for a few days):
+ * - Adds a queue drift cushion (K = 12 POs) so low-volume 0-PO flukes that easily dry up or get
+ *   flooded overnight don't beat steady, reliable sellers.
+ * - Weights velocity by volume confidence sqrt(trades / (trades + 10000)) so proven movers
+ *   (15k–80k+ lifetime trades) outrank rare 1k-trade flukes, while overcrowded 250–320 PO giants
+ *   still drop below moderate-queue sweet spots.
+ */
+export function computeReliableFillDays(
+  inStock: boolean,
+  maxPriceBuyers: number | null,
+  estimatedSalesPerDay: number,
+  totalTrades: number,
+): number | null {
+  if (inStock) return 0;
+  if (maxPriceBuyers === null) return null;
+
+  const QUEUE_DRIFT_CUSHION = 12;
+  const volumeConfidence = Math.sqrt(totalTrades / (totalTrades + 10_000));
+  const effectiveRate = Math.max(0.01, estimatedSalesPerDay * volumeConfidence);
+  return roundTo((maxPriceBuyers + QUEUE_DRIFT_CUSHION) / effectiveRate, 2);
 }
 
 export function computeSpeedGrade(
@@ -270,23 +276,34 @@ export function buildOutfitMetrics(
 
   let oddsPerSale: number | null = null;
   let expectedFillDays: number | null = null;
+  let reliableFillDays: number | null = null;
   let medianFillDays: number | null = null;
   let fillProb24h: number | null = null;
+  let fillProb3d: number | null = null;
   let fillProb7d: number | null = null;
 
   if (inStock) {
     oddsPerSale = 1;
     expectedFillDays = 0;
+    reliableFillDays = 0;
     medianFillDays = 0;
     fillProb24h = 1;
+    fillProb3d = 1;
     fillProb7d = 1;
   } else if (maxPriceBuyers !== null) {
     const queueSize = maxPriceBuyers + 1;
     oddsPerSale = 1 / queueSize;
     const fillRatePerDay = estimatedSalesPerDay / queueSize;
     expectedFillDays = roundTo(1 / Math.max(fillRatePerDay, 0.001), 2);
+    reliableFillDays = computeReliableFillDays(
+      false,
+      maxPriceBuyers,
+      estimatedSalesPerDay,
+      row.total_trades,
+    );
     medianFillDays = roundTo(Math.LN2 / Math.max(fillRatePerDay, 0.001), 2);
     fillProb24h = roundTo(1 - Math.exp(-fillRatePerDay), 4);
+    fillProb3d = roundTo(1 - Math.exp(-3 * fillRatePerDay), 4);
     fillProb7d = roundTo(1 - Math.exp(-7 * fillRatePerDay), 4);
   }
 
@@ -342,8 +359,10 @@ export function buildOutfitMetrics(
       hoursSinceLastSale !== null ? roundTo(hoursSinceLastSale, 2) : null,
     oddsPerSale: oddsPerSale !== null ? roundTo(oddsPerSale, 4) : null,
     expectedFillDays,
+    reliableFillDays,
     medianFillDays,
     fillProb24h,
+    fillProb3d,
     fillProb7d,
     speedGrade: computeSpeedGrade(inStock, expectedFillDays),
   };

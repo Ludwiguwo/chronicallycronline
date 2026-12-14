@@ -85,7 +85,7 @@ export function HeroOutfit({
             >
               {outfit.inStock
                 ? `In Stock Now · ${regionLabel} Central Market`
-                : `Fastest ${tierLabel(outfit.outfitTier)} Box · ${regionLabel} Market`}
+                : `Most Reliable ${tierLabel(outfit.outfitTier)} Pick · ${regionLabel} Market`}
             </span>
           </div>
 
@@ -177,7 +177,7 @@ export function HeroOutfit({
         <div className="flex justify-center lg:col-span-5 lg:justify-end">
           <OrbitalDial
             expectedFillDays={outfit.expectedFillDays}
-            fillProb24h={outfit.fillProb24h}
+            fillProb3d={outfit.fillProb3d}
             inStock={outfit.inStock}
             maxPriceBuyers={outfit.maxPriceBuyers}
             oddsPerSale={outfit.oddsPerSale}

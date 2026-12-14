@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { classifyOutfit } from '../classifier.js';
 import {
   buildOutfitMetrics,
+  computeReliableFillDays,
   computeVelocity,
   parseOrderBook,
   type StoredOutfitRow,
@@ -92,7 +93,7 @@ test('computeVelocity transitions cleanly from estimated prior to live observed 
     observedHours: 0,
   });
   assert.equal(coldStart.velocitySource, 'estimated');
-  assert.ok(coldStart.estimatedSalesPerDay > 3 && coldStart.estimatedSalesPerDay < 15);
+  assert.ok(coldStart.estimatedSalesPerDay > 2 && coldStart.estimatedSalesPerDay < 6);
 
   const liveObserved = computeVelocity(14_416, 0.5, {
     trades1h: 1,
@@ -102,9 +103,9 @@ test('computeVelocity transitions cleanly from estimated prior to live observed 
     observedHours: 72,
   });
   assert.equal(liveObserved.velocitySource, 'live');
-  assert.ok(liveObserved.estimatedSalesPerDay > 10);
+  assert.ok(liveObserved.estimatedSalesPerDay > 8);
 
-  // Early 2h cache-flush burst should be damped so rankings stay stable
+  // Early 2h cache-flush burst should stay calm and capped
   const earlyBurst = computeVelocity(32_454, 1.0, {
     trades1h: 39,
     trades6h: 39,
@@ -114,8 +115,26 @@ test('computeVelocity transitions cleanly from estimated prior to live observed 
   });
   assert.equal(earlyBurst.velocitySource, 'blended');
   assert.ok(
-    earlyBurst.estimatedSalesPerDay < 25,
-    `Expected damped rate < 25/d, got ${earlyBurst.estimatedSalesPerDay}`,
+    earlyBurst.estimatedSalesPerDay < 12,
+    `Expected calm rate < 12/d, got ${earlyBurst.estimatedSalesPerDay}`,
+  );
+});
+
+test('Middle-Way reliableFillDays prefers steady moderate-queue boxes over 0-PO flukes and 300-PO giants', () => {
+  // Low-volume 0-PO fluke (1,400 trades, ~0.31/day)
+  const fluke = computeReliableFillDays(false, 0, 0.31, 1_400)!;
+  // Middle-way steady mover (47k trades, 24 POs, ~10.5/day)
+  const middleWay = computeReliableFillDays(false, 24, 10.5, 47_294)!;
+  // Overcrowded giant (90k trades, 316 POs, ~20/day)
+  const crowdedGiant = computeReliableFillDays(false, 316, 20.0, 89_686)!;
+
+  assert.ok(
+    middleWay < fluke,
+    `Middle-way (${middleWay}) should outrank 0-PO fluke (${fluke})`,
+  );
+  assert.ok(
+    middleWay < crowdedGiant,
+    `Middle-way (${middleWay}) should outrank 316-PO giant (${crowdedGiant})`,
   );
 });
 

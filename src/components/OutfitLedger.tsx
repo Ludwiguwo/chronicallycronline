@@ -256,12 +256,12 @@ export function OutfitLedger({
                     >
                       {formatEta(outfit.expectedFillDays, outfit.inStock)}
                     </div>
-                    {outfit.fillProb24h !== null && !outfit.inStock && (
+                    {outfit.fillProb3d !== null && !outfit.inStock && (
                       <div
                         className="mt-0.5 font-mono text-[10px] tabular-nums"
                         style={{ color: 'var(--ink-3)' }}
                       >
-                        {formatPct(outfit.fillProb24h)} / 24h
+                        {formatPct(outfit.fillProb3d)} / 3d
                       </div>
                     )}
                   </div>

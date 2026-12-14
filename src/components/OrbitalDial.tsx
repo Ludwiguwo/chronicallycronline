@@ -2,20 +2,20 @@ import { formatEta, formatPct } from '../lib/format';
 
 interface OrbitalDialProps {
   expectedFillDays: number | null;
-  fillProb24h: number | null;
+  fillProb3d: number | null;
   inStock: boolean;
   maxPriceBuyers: number | null;
   oddsPerSale: number | null;
 }
 
 /**
- * Bespoke architectural 24-hour fill-probability dial.
- * Minimal Swiss/Anthropic line geometry: concentric hairlines, 24-hour compass ticks,
- * and a single terracotta arc sweeping the 24h fill chance.
+ * Bespoke architectural 3-day fill-probability dial.
+ * Minimal Swiss/Anthropic line geometry: concentric hairlines, dial ticks,
+ * and a single terracotta arc sweeping your 3-day fill odds for set-and-forget POs.
  */
 export function OrbitalDial({
   expectedFillDays,
-  fillProb24h,
+  fillProb3d,
   inStock,
   maxPriceBuyers,
   oddsPerSale,
@@ -27,7 +27,7 @@ export function OrbitalDial({
   const R_ARC = 90;
   const R_INNER = 72;
 
-  const prob = inStock ? 1 : Math.min(1, Math.max(0.02, fillProb24h ?? 0));
+  const prob = inStock ? 1 : Math.min(1, Math.max(0.02, fillProb3d ?? 0));
   const circumference = 2 * Math.PI * R_ARC;
   const dashLength = circumference * prob;
 
@@ -63,7 +63,7 @@ export function OrbitalDial({
           viewBox={`0 0 ${SIZE} ${SIZE}`}
           className="overflow-visible select-none"
           role="img"
-          aria-label={`Estimated wait ${formatEta(expectedFillDays, inStock)}, ${formatPct(fillProb24h)} chance within 24 hours`}
+          aria-label={`Estimated wait ${formatEta(expectedFillDays, inStock)}, ${formatPct(fillProb3d)} chance within 3 days`}
         >
           {/* Outer hairline ring */}
           <circle
@@ -152,7 +152,7 @@ export function OrbitalDial({
             className="mt-2 font-mono text-[11px] font-medium tabular-nums"
             style={{ color: strokeColor }}
           >
-            {inStock ? 'Instant buy' : `${formatPct(fillProb24h)} in 24h`}
+            {inStock ? 'Instant buy' : `${formatPct(fillProb3d)} in 3 days`}
           </span>
         </div>
       </div>
