@@ -140,7 +140,11 @@ export function computePriorSalesPerDay(
 /**
  * Empirical Bayes Poisson-Gamma velocity estimator:
  *   lambda_hat = (alpha_0 + observed_trades) / (beta_0 + observed_days)
- * Seamlessly transitions from cold-start recency prior to exact live observed sales/day.
+ *
+ * Because upstream Arsha.io caches individual items for 30m–4h, cache flushes can deliver
+ * several hours of accumulated trades in a single poll. During the first 24h of tracking we
+ * apply strong damping so cache catch-ups don't cause noisy rank whipsawing; once 24h–7d
+ * of rolling history accumulates, full-day observed averages dominate cleanly.
  */
 export function computeVelocity(
   totalTrades: number,
@@ -150,46 +154,52 @@ export function computeVelocity(
   const priorRate = computePriorSalesPerDay(totalTrades, hoursSinceLastSale);
   const obsHours = Math.max(0, deltas.observedHours);
 
-  // Need at least 30 minutes of real tracking before blending observed deltas
-  if (obsHours < 0.5) {
+  // Require at least 2 hours of region tracking before blending deltas
+  if (obsHours < 2) {
     return {
       estimatedSalesPerDay: roundTo(priorRate, 2),
       velocitySource: 'estimated',
     };
   }
 
-  // Choose the richest observation window available:
-  // - >= 48h tracked: blend 70% recent 24h + 30% 7d rate (captures weekly pearl shop sales fast!)
-  // - 0.5h..48h tracked: use total observed window up to 24h
-  let observedDays: number;
-  let observedTrades: number;
-
   if (obsHours >= 48) {
     const days7 = Math.min(obsHours, 168) / 24;
-    const rate24h = deltas.trades24h; // per 1 day
+    const rate24h = deltas.trades24h;
     const rate7d = deltas.trades7d / days7;
-    const weightedRate = rate24h * 0.65 + rate7d * 0.35;
-    // Prior weight shrinks smoothly as more days accumulate
-    const beta0 = 0.25;
+    const weightedRate = rate24h * 0.55 + rate7d * 0.45;
+    const beta0 = 0.5;
     const effectiveDays = Math.min(days7, 5);
-    const est = (priorRate * beta0 + weightedRate * effectiveDays) / (beta0 + effectiveDays);
+    const est =
+      (priorRate * beta0 + weightedRate * effectiveDays) /
+      (beta0 + effectiveDays);
     return {
       estimatedSalesPerDay: roundTo(Math.max(0.005, est), 2),
       velocitySource: 'live',
     };
-  } else {
-    observedDays = Math.min(obsHours, 24) / 24;
-    observedTrades = deltas.trades24h;
-    // Prior pseudo-observation weight: 0.5 days (12 hours)
-    const beta0 = 0.5;
-    const alpha0 = priorRate * beta0;
-    const est = (alpha0 + observedTrades) / (beta0 + observedDays);
-    const source: VelocitySource = obsHours >= 18 ? 'live' : 'blended';
+  }
+
+  if (obsHours >= 24) {
+    // Full 24h window smooths out multi-hour Arsha cache flushes
+    const beta0 = 0.75;
+    const est = (priorRate * beta0 + deltas.trades24h) / (beta0 + 1);
     return {
       estimatedSalesPerDay: roundTo(Math.max(0.005, est), 2),
-      velocitySource: source,
+      velocitySource: 'live',
     };
   }
+
+  // 2h..24h warm-up window: gently incorporate observed trades while damping single cache-flush bursts
+  const observedDays = obsHours / 24;
+  const beta0 = 2.5;
+  const dampedObserved = Math.min(
+    deltas.trades24h,
+    priorRate * (observedDays + 0.5) + 5,
+  );
+  const est = (priorRate * beta0 + dampedObserved) / (beta0 + observedDays);
+  return {
+    estimatedSalesPerDay: roundTo(Math.max(0.005, est), 2),
+    velocitySource: 'blended',
+  };
 }
 
 export function computeSpeedGrade(

@@ -103,6 +103,20 @@ test('computeVelocity transitions cleanly from estimated prior to live observed 
   });
   assert.equal(liveObserved.velocitySource, 'live');
   assert.ok(liveObserved.estimatedSalesPerDay > 10);
+
+  // Early 2h cache-flush burst should be damped so rankings stay stable
+  const earlyBurst = computeVelocity(32_454, 1.0, {
+    trades1h: 39,
+    trades6h: 39,
+    trades24h: 39,
+    trades7d: 39,
+    observedHours: 2.1,
+  });
+  assert.equal(earlyBurst.velocitySource, 'blended');
+  assert.ok(
+    earlyBurst.estimatedSalesPerDay < 25,
+    `Expected damped rate < 25/d, got ${earlyBurst.estimatedSalesPerDay}`,
+  );
 });
 
 test('buildOutfitMetrics never treats unenriched null order books as 0 competition', () => {
