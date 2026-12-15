@@ -8,12 +8,14 @@ import {
   formatRelativeTime,
   formatSilver,
 } from '../lib/format';
+import type { BuyStrategy } from './HeroOutfit';
 
 export type SimpleTier = 'premium' | 'classic' | 'all';
 
 interface OutfitLedgerProps {
   region: RegionCode;
   outfits: OutfitMetrics[];
+  strategy: BuyStrategy;
   tier: SimpleTier;
   onTierChange: (tier: SimpleTier) => void;
   search: string;
@@ -28,6 +30,7 @@ interface OutfitLedgerProps {
 export function OutfitLedger({
   region,
   outfits,
+  strategy,
   tier,
   onTierChange,
   search,
@@ -42,6 +45,7 @@ export function OutfitLedger({
   const [checkingId, setCheckingId] = useState<number | null>(null);
   const [showAll, setShowAll] = useState(false);
 
+  const isShort = strategy === 'short';
   const visible = showAll ? outfits : outfits.slice(0, 24);
 
   const handleToggleRow = async (outfit: OutfitMetrics) => {
@@ -50,7 +54,6 @@ export function OutfitLedger({
       return;
     }
     setExpandedId(outfit.id);
-    // If order book isn't loaded yet (e.g. lower-volume classic set), fetch it live inline
     if (outfit.ordersSyncedAt === null) {
       setCheckingId(outfit.id);
       try {
@@ -81,8 +84,8 @@ export function OutfitLedger({
   };
 
   return (
-    <section className="pb-12">
-      {/* Quiet Editorial Section Header — Only 2 Minimal Controls */}
+    <section className="pb-14">
+      {/* Quiet Section Header — Tier Switcher & Borderless Search */}
       <div
         className="flex flex-wrap items-end justify-between gap-4 border-b pb-3.5"
         style={{ borderColor: 'var(--border-2)' }}
@@ -92,10 +95,13 @@ export function OutfitLedger({
             className="font-serif-display text-2xl font-normal"
             style={{ color: 'var(--ink-1)' }}
           >
-            {search.trim() ? 'Matching Boxes' : 'Next Fastest'}
+            {search.trim()
+              ? 'Matching Boxes'
+              : isShort
+                ? 'Next Short-Term Buys'
+                : 'Next Long-Term Picks'}
           </h2>
 
-          {/* Text-only Tier Underline Switcher */}
           <div className="flex items-center gap-4 text-xs">
             {(
               [
@@ -117,7 +123,7 @@ export function OutfitLedger({
                   style={{
                     color: active ? 'var(--ink-1)' : 'var(--ink-3)',
                     borderBottom: active
-                      ? '2px solid var(--accent)'
+                      ? `2px solid ${isShort ? 'var(--cron)' : 'var(--accent)'}`
                       : '2px solid transparent',
                   }}
                 >
@@ -128,7 +134,6 @@ export function OutfitLedger({
           </div>
         </div>
 
-        {/* Borderless Inline Search */}
         <div
           className="relative flex w-full items-center border-b pb-1 sm:w-64"
           style={{ borderColor: 'var(--border-2)' }}
@@ -166,11 +171,13 @@ export function OutfitLedger({
         <div className="col-span-6 pl-9">Outfit Box</div>
         <div className="col-span-2 text-right">Est. Wait</div>
         <div className="col-span-1 text-right">POs</div>
-        <div className="col-span-2 text-right">Last Sold</div>
+        <div className="col-span-2 text-right">
+          {isShort ? '24h Sales' : 'Last Sold'}
+        </div>
         <div className="col-span-1" />
       </div>
 
-      {/* Clean Hairline-Ruled Rows */}
+      {/* Hairline-Ruled Rows */}
       {visible.length === 0 ? (
         <div
           className="py-16 text-center text-sm"
@@ -188,6 +195,12 @@ export function OutfitLedger({
             const sortedOrders = [...outfit.orders].sort(
               (a, b) => b.price - a.price,
             );
+            const rowWait = isShort
+              ? outfit.shortTermFillDays
+              : outfit.expectedFillDays;
+            const rowProb = isShort
+              ? outfit.shortTermFillProb24h
+              : outfit.fillProb3d;
 
             return (
               <div
@@ -238,7 +251,9 @@ export function OutfitLedger({
                         </span>
                         <span>·</span>
                         <span>
-                          {formatRelativeTime(outfit.lastSoldTime, nowSec)}
+                          {isShort
+                            ? `+${outfit.trades24h} / 24h`
+                            : formatRelativeTime(outfit.lastSoldTime, nowSec)}
                         </span>
                       </div>
                     </div>
@@ -250,18 +265,18 @@ export function OutfitLedger({
                       className="font-serif-display text-lg font-medium leading-none tabular-nums"
                       style={{
                         color: outfit.inStock
-                          ? 'var(--sage)'
+                          ? 'var(--cron)'
                           : 'var(--ink-1)',
                       }}
                     >
-                      {formatEta(outfit.expectedFillDays, outfit.inStock)}
+                      {formatEta(rowWait, outfit.inStock)}
                     </div>
-                    {outfit.fillProb3d !== null && !outfit.inStock && (
+                    {rowProb !== null && !outfit.inStock && (
                       <div
                         className="mt-0.5 font-mono text-[10px] tabular-nums"
                         style={{ color: 'var(--ink-3)' }}
                       >
-                        {formatPct(outfit.fillProb3d)} / 3d
+                        {formatPct(rowProb)} / {isShort ? '24h' : '3d'}
                       </div>
                     )}
                   </div>
@@ -272,7 +287,7 @@ export function OutfitLedger({
                       style={{
                         color:
                           outfit.maxPriceBuyers === 0
-                            ? 'var(--sage)'
+                            ? 'var(--cron)'
                             : 'var(--ink-1)',
                       }}
                     >
@@ -280,12 +295,21 @@ export function OutfitLedger({
                     </span>
                   </div>
 
-                  {/* Last Sold */}
+                  {/* 24h Sales (Short-Term) or Last Sold (Long-Term) */}
                   <div
                     className="hidden text-right font-mono text-xs tabular-nums sm:col-span-2 sm:block"
-                    style={{ color: 'var(--ink-2)' }}
+                    style={{
+                      color:
+                        isShort && outfit.trades24h > 0
+                          ? 'var(--cron)'
+                          : 'var(--ink-2)',
+                    }}
                   >
-                    {formatRelativeTime(outfit.lastSoldTime, nowSec)}
+                    {isShort
+                      ? outfit.trades24h > 0
+                        ? `+${outfit.trades24h} (${formatRelativeTime(outfit.lastSoldTime, nowSec)})`
+                        : formatRelativeTime(outfit.lastSoldTime, nowSec)
+                      : formatRelativeTime(outfit.lastSoldTime, nowSec)}
                   </div>
 
                   {/* 1-Click Copy */}
@@ -299,7 +323,7 @@ export function OutfitLedger({
                       }}
                       className="inline-flex cursor-pointer items-center justify-center rounded-lg p-1.5 transition hover:bg-[var(--bg-surface)]"
                       style={{
-                        color: isCopied ? 'var(--sage)' : 'var(--ink-3)',
+                        color: isCopied ? 'var(--cron)' : 'var(--ink-3)',
                       }}
                     >
                       {isCopied ? (
@@ -311,13 +335,12 @@ export function OutfitLedger({
                   </div>
                 </div>
 
-                {/* Quiet Inline Detail Accordion — Zero Modals or Drawers */}
+                {/* Inline Detail Accordion */}
                 {isExpanded && (
                   <div
                     className="grid grid-cols-1 gap-4 border-t px-4 py-4 text-xs sm:grid-cols-3 sm:pl-12"
                     style={{ borderColor: 'var(--border-1)' }}
                   >
-                    {/* Live Order Book Tiers */}
                     <div>
                       <div
                         className="font-mono text-[10px] uppercase tracking-[0.12em]"
@@ -326,10 +349,7 @@ export function OutfitLedger({
                         Live Order Book
                       </div>
                       {sortedOrders.length === 0 ? (
-                        <p
-                          className="mt-1.5"
-                          style={{ color: 'var(--ink-3)' }}
-                        >
+                        <p className="mt-1.5" style={{ color: 'var(--ink-3)' }}>
                           {isChecking ? 'Checking live orders...' : 'No orders'}
                         </p>
                       ) : (
@@ -353,7 +373,6 @@ export function OutfitLedger({
                       )}
                     </div>
 
-                    {/* Real Market Numbers */}
                     <div>
                       <div
                         className="font-mono text-[10px] uppercase tracking-[0.12em]"
@@ -366,15 +385,14 @@ export function OutfitLedger({
                         style={{ color: 'var(--ink-2)' }}
                       >
                         <div>
-                          Pace:{' '}
+                          Long-term pace:{' '}
                           <strong style={{ color: 'var(--ink-1)' }}>
-                            {outfit.estimatedSalesPerDay.toFixed(1)}/day
-                          </strong>{' '}
-                          ({outfit.velocitySource === 'live' ? '24h live' : 'est.'})
+                            {outfit.estimatedSalesPerDay.toFixed(1)}/d
+                          </strong>
                         </div>
                         <div>
-                          Tracked 24h:{' '}
-                          <strong style={{ color: 'var(--ink-1)' }}>
+                          Last 24h:{' '}
+                          <strong style={{ color: 'var(--cron)' }}>
                             +{outfit.trades24h}
                           </strong>{' '}
                           · Lifetime:{' '}
@@ -385,7 +403,6 @@ export function OutfitLedger({
                       </div>
                     </div>
 
-                    {/* Cron Yield + Live Check */}
                     <div className="flex flex-col justify-between gap-2 sm:items-end">
                       <div className="sm:text-right">
                         <div
@@ -424,7 +441,6 @@ export function OutfitLedger({
         </div>
       )}
 
-      {/* Quiet Expand Link */}
       {outfits.length > 24 && (
         <div className="mt-6 text-center">
           <button

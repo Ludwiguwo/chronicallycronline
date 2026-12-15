@@ -4,6 +4,7 @@ import { classifyOutfit } from '../classifier.js';
 import {
   buildOutfitMetrics,
   computeReliableFillDays,
+  computeShortTermMetrics,
   computeVelocity,
   parseOrderBook,
   type StoredOutfitRow,
@@ -136,6 +137,34 @@ test('Middle-Way reliableFillDays prefers steady moderate-queue boxes over 0-PO 
     middleWay < crowdedGiant,
     `Middle-way (${middleWay}) should outrank 316-PO giant (${crowdedGiant})`,
   );
+});
+
+test('Short-Term metrics surface low-PO boxes actively selling today over stale or crowded boxes', () => {
+  const hotLowPo = computeShortTermMetrics(
+    false,
+    3,
+    2.0,
+    { trades1h: 2, trades6h: 5, trades24h: 12, trades7d: 12, observedHours: 20 },
+    3.5,
+  );
+  const crowded = computeShortTermMetrics(
+    false,
+    180,
+    1.0,
+    { trades1h: 4, trades6h: 12, trades24h: 35, trades7d: 35, observedHours: 20 },
+    18,
+  );
+  const stale = computeShortTermMetrics(
+    false,
+    0,
+    96,
+    { trades1h: 0, trades6h: 0, trades24h: 0, trades7d: 0, observedHours: 20 },
+    0.5,
+  );
+
+  assert.ok(hotLowPo.shortTermFillDays! < crowded.shortTermFillDays!);
+  assert.ok(hotLowPo.shortTermFillDays! < stale.shortTermFillDays!);
+  assert.ok(hotLowPo.shortTermFillProb24h! > 0.7);
 });
 
 test('buildOutfitMetrics never treats unenriched null order books as 0 competition', () => {

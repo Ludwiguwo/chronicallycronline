@@ -1,60 +1,73 @@
 @import "tailwindcss";
 
+/* Default: Black Desert Online Obsidian, Burnished Gold & Cron Stone Jade */
 :root {
-  color-scheme: light;
+  color-scheme: dark;
   --font-serif: 'Source Serif 4', Georgia, 'Times New Roman', serif;
   --font-sans: 'Inter', ui-sans-serif, system-ui, -apple-system, sans-serif;
   --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
 
-  /* Anthropic Warm Alabaster Paper */
-  --bg-canvas: #FAF9F5;
-  --bg-surface: #FFFFFF;
-  --bg-subtle: #F1EFE7;
-  --bg-hover: #F3F1E9;
+  /* BDO Central Market Obsidian & Warm Antique Bronze */
+  --bg-canvas: #11100E;
+  --bg-surface: #1A1815;
+  --bg-subtle: #211E1A;
+  --bg-hover: #26221C;
 
-  --ink-1: #141413;
-  --ink-2: #52514C;
-  --ink-3: #87857D;
-  --ink-ghost: #EAE6DC;
+  /* BDO Tooltip Parchment Ivory */
+  --ink-1: #EFE8D8;
+  --ink-2: #B7AA92;
+  --ink-3: #807563;
 
-  --border-1: #E5E2D8;
-  --border-2: #CFCBC0;
+  /* Antique Brass Hairlines */
+  --border-1: #2C2720;
+  --border-2: #443B2E;
 
-  /* Signature Terracotta & Calm Sage */
-  --accent: #D97757;
-  --accent-ink: #A64728;
-  --accent-soft: #F8ECE6;
+  /* BDO Burnished Enhancement Gold */
+  --accent: #D4A147;
+  --accent-ink: #E8BC6B;
+  --accent-soft: rgba(212, 161, 71, 0.13);
 
-  --sage: #2A6F54;
-  --sage-soft: #E7F2EC;
+  /* BDO Cron Stone Crystal Jade */
+  --cron: #5CB8A5;
+  --cron-soft: rgba(92, 184, 165, 0.13);
+
+  /* Black Spirit Crimson */
+  --spirit: #D46158;
+  --spirit-soft: rgba(212, 97, 88, 0.13);
 }
 
-[data-theme="dark"] {
-  color-scheme: dark;
+/* Optional: Calpheon / Valencia Parchment Light Mode */
+[data-theme="light"] {
+  color-scheme: light;
 
-  /* Anthropic Warm Obsidian Paper */
-  --bg-canvas: #181816;
-  --bg-surface: #21201D;
-  --bg-subtle: #272622;
-  --bg-hover: #252420;
+  --bg-canvas: #F6F1E6;
+  --bg-surface: #FFFDF8;
+  --bg-subtle: #EDE5D4;
+  --bg-hover: #EFE8DA;
 
-  --ink-1: #F3F2EC;
-  --ink-2: #AFADA4;
-  --ink-3: #76746C;
-  --ink-ghost: #262521;
+  --ink-1: #1C1813;
+  --ink-2: #554C3E;
+  --ink-3: #857A68;
 
-  --border-1: #2F2E29;
-  --border-2: #44423B;
+  --border-1: #DFD6C3;
+  --border-2: #C7BA9F;
 
-  --accent: #D97757;
-  --accent-ink: #EE9B7E;
-  --accent-soft: rgba(217, 119, 87, 0.14);
+  --accent: #A97722;
+  --accent-ink: #8C6014;
+  --accent-soft: rgba(169, 119, 34, 0.12);
 
-  --sage: #67B896;
-  --sage-soft: rgba(103, 184, 150, 0.13);
+  --cron: #1F7A68;
+  --cron-soft: rgba(31, 122, 104, 0.11);
+
+  --spirit: #AD3F37;
+  --spirit-soft: rgba(173, 63, 55, 0.10);
 }
 
 @layer base {
+  html {
+    scroll-behavior: smooth;
+  }
+
   body {
     font-family: var(--font-sans);
     background-color: var(--bg-canvas);
@@ -73,14 +86,14 @@
   }
 }
 
-/* Tactile fine stationery grain */
-.paper-grain::before {
+/* Subtle BDO warm stone / parchment texture */
+.bdo-texture::before {
   content: '';
   position: fixed;
   inset: 0;
   pointer-events: none;
   z-index: 40;
-  opacity: 0.024;
+  opacity: 0.025;
   background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
 }
 

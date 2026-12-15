@@ -1,4 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
-  <rect width="64" height="64" rx="16" fill="#D97757"/>
-  <text x="32" y="34" dy="0.28em" text-anchor="middle" font-family="Georgia, 'Times New Roman', serif" font-size="27" font-weight="600" letter-spacing="-1.5" fill="#FAF9F5">CC</text>
+  <rect width="64" height="64" rx="16" fill="#171512"/>
+  <rect x="2" y="2" width="60" height="60" rx="14" fill="none" stroke="#D4A147" stroke-width="2.5"/>
+  <text x="32" y="34" dy="0.28em" text-anchor="middle" font-family="Georgia, 'Times New Roman', serif" font-size="26" font-weight="600" letter-spacing="-1.5" fill="#E8BC6B">CC</text>
 </svg>

@@ -208,6 +208,69 @@ export function computeReliableFillDays(
   return roundTo((maxPriceBuyers + QUEUE_DRIFT_CUSHION) / effectiveRate, 2);
 }
 
+/**
+ * Short-Term Buy momentum estimator (for snagging an outfit today):
+ * Emphasizes real recent 24h observed sales + freshness of last sale,
+ * paired against the raw live queue (maxPriceBuyers + 1) with no drift cushion.
+ */
+export function computeShortTermMetrics(
+  inStock: boolean,
+  maxPriceBuyers: number | null,
+  hoursSinceLastSale: number | null,
+  deltas: TradeDeltas,
+  longTermRate: number,
+): {
+  shortTermSalesPerDay: number;
+  shortTermFillDays: number | null;
+  shortTermFillProb24h: number | null;
+} {
+  const obsDays = Math.max(0.25, Math.min(deltas.observedHours || 0, 24) / 24);
+  const hrs = hoursSinceLastSale ?? 9999;
+
+  // Freshness decay so an outfit actively selling in the last few hours outranks a stale 20h-old dump
+  const freshness = hrs <= 72 ? 1 / (1 + hrs / 10) : 0.05;
+
+  let shortRate: number;
+  if (deltas.observedHours >= 2 && deltas.trades24h > 0) {
+    // Normalize recent observed trades to a daily pace, gently smoothed against short windows
+    const liveDaily = deltas.trades24h / Math.max(obsDays, 0.5);
+    shortRate = Math.max(0.05, liveDaily * freshness * 0.8 + longTermRate * 0.2);
+  } else if (hrs <= 24) {
+    const recencySignal = 8 / (hrs + 2.5);
+    shortRate = Math.max(0.05, Math.sqrt(Math.max(0.08, longTermRate) * recencySignal));
+  } else {
+    shortRate = Math.max(0.02, longTermRate * freshness);
+  }
+
+  const roundedRate = roundTo(shortRate, 2);
+
+  if (inStock) {
+    return {
+      shortTermSalesPerDay: roundedRate,
+      shortTermFillDays: 0,
+      shortTermFillProb24h: 1,
+    };
+  }
+
+  if (maxPriceBuyers === null) {
+    return {
+      shortTermSalesPerDay: roundedRate,
+      shortTermFillDays: null,
+      shortTermFillProb24h: null,
+    };
+  }
+
+  // Only items that actually sold recently (<= 48h) or had live 24h trades stay competitive in Short-Term
+  const stalePenalty = hrs > 48 && deltas.trades24h === 0 ? 4 : 1;
+  const queue = maxPriceBuyers + 1;
+  const fillRate = shortRate / (queue * stalePenalty);
+  return {
+    shortTermSalesPerDay: roundedRate,
+    shortTermFillDays: roundTo(1 / Math.max(fillRate, 0.001), 2),
+    shortTermFillProb24h: roundTo(1 - Math.exp(-fillRate), 4),
+  };
+}
+
 export function computeSpeedGrade(
   inStock: boolean,
   expectedFillDays: number | null,
@@ -272,6 +335,18 @@ export function buildOutfitMetrics(
     row.total_trades,
     hoursSinceLastSale,
     deltas,
+  );
+
+  const {
+    shortTermSalesPerDay,
+    shortTermFillDays,
+    shortTermFillProb24h,
+  } = computeShortTermMetrics(
+    inStock,
+    maxPriceBuyers,
+    hoursSinceLastSale,
+    deltas,
+    estimatedSalesPerDay,
   );
 
   let oddsPerSale: number | null = null;
@@ -355,13 +430,16 @@ export function buildOutfitMetrics(
     observedHours: roundTo(deltas.observedHours, 2),
     velocitySource,
     estimatedSalesPerDay,
+    shortTermSalesPerDay,
     hoursSinceLastSale:
       hoursSinceLastSale !== null ? roundTo(hoursSinceLastSale, 2) : null,
     oddsPerSale: oddsPerSale !== null ? roundTo(oddsPerSale, 4) : null,
     expectedFillDays,
     reliableFillDays,
+    shortTermFillDays,
     medianFillDays,
     fillProb24h,
+    shortTermFillProb24h,
     fillProb3d,
     fillProb7d,
     speedGrade: computeSpeedGrade(inStock, expectedFillDays),

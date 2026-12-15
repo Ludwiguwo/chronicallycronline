@@ -9,11 +9,12 @@ import {
 } from '@shared/types';
 import { fetchOutfits, triggerSync } from './lib/api';
 import { formatRelativeTime } from './lib/format';
-import { HeroOutfit } from './components/HeroOutfit';
+import { HeroOutfit, type BuyStrategy } from './components/HeroOutfit';
 import { OutfitLedger, type SimpleTier } from './components/OutfitLedger';
+import { MethodGuide } from './components/MethodGuide';
 
 const STORAGE_REGION_KEY = 'bdocrons:region';
-const STORAGE_THEME_KEY = 'bdocrons:theme';
+const STORAGE_THEME_KEY = 'chronicallycronline:theme';
 
 const PRIMARY_REGIONS: RegionCode[] = ['eu', 'na', 'sea', 'kr'];
 
@@ -27,19 +28,21 @@ function loadInitialRegion(): RegionCode {
   return 'eu';
 }
 
-function loadInitialTheme(): 'light' | 'dark' {
+function loadInitialTheme(): 'dark' | 'light' {
   try {
     const saved = localStorage.getItem(STORAGE_THEME_KEY);
-    if (saved === 'dark' || saved === 'light') return saved;
+    if (saved === 'light' || saved === 'dark') return saved;
   } catch {
     // ignore
   }
-  return 'light';
+  // Default to authentic BDO Obsidian & Burnished Gold dark palette
+  return 'dark';
 }
 
 export function App() {
   const [region, setRegion] = useState<RegionCode>(loadInitialRegion);
-  const [theme, setTheme] = useState<'light' | 'dark'>(loadInitialTheme);
+  const [theme, setTheme] = useState<'dark' | 'light'>(loadInitialTheme);
+  const [strategy, setStrategy] = useState<BuyStrategy>('long');
   const [data, setData] = useState<OutfitsResponse | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -51,8 +54,8 @@ export function App() {
   const copyTimerRef = useRef<number | null>(null);
 
   useEffect(() => {
-    if (theme === 'dark') {
-      document.documentElement.setAttribute('data-theme', 'dark');
+    if (theme === 'light') {
+      document.documentElement.setAttribute('data-theme', 'light');
     } else {
       document.documentElement.removeAttribute('data-theme');
     }
@@ -139,7 +142,7 @@ export function App() {
   const regionShortLabel =
     REGIONS.find((r) => r.code === region)?.shortLabel ?? region.toUpperCase();
 
-  // Rank outfits by "Middle-Way" reliability: balances steady multi-day supply against PO queues
+  // Rank outfits according to the selected strategy (Long-Term Middle-Way vs Short-Term Buy)
   const rankedOutfits = useMemo(() => {
     const all = data?.outfits ?? [];
     const byTier = all.filter((o) => {
@@ -152,23 +155,34 @@ export function App() {
 
     return [...byTier].sort((a, b) => {
       if (a.inStock !== b.inStock) return a.inStock ? -1 : 1;
-      const ra = a.reliableFillDays ?? a.expectedFillDays;
-      const rb = b.reliableFillDays ?? b.expectedFillDays;
-      if (ra === null && rb === null) return b.totalTrades - a.totalTrades;
-      if (ra === null) return 1;
-      if (rb === null) return -1;
-      const diff = ra - rb;
+
+      const scoreA =
+        strategy === 'short'
+          ? (a.shortTermFillDays ?? a.expectedFillDays)
+          : (a.reliableFillDays ?? a.expectedFillDays);
+      const scoreB =
+        strategy === 'short'
+          ? (b.shortTermFillDays ?? b.expectedFillDays)
+          : (b.reliableFillDays ?? b.expectedFillDays);
+
+      if (scoreA === null && scoreB === null) {
+        return b.totalTrades - a.totalTrades;
+      }
+      if (scoreA === null) return 1;
+      if (scoreB === null) return -1;
+      const diff = scoreA - scoreB;
       if (Math.abs(diff) > 0.01) return diff;
-      return b.totalTrades - a.totalTrades;
+      return strategy === 'short'
+        ? b.trades24h - a.trades24h
+        : b.totalTrades - a.totalTrades;
     });
-  }, [data?.outfits, tier]);
+  }, [data?.outfits, tier, strategy]);
 
   const winner = rankedOutfits[0] ?? null;
 
   const ledgerOutfits = useMemo(() => {
     const q = search.trim().toLowerCase();
     if (!q) {
-      // Exclude #1 since it owns the Hero poster above
       return rankedOutfits.slice(1);
     }
     return rankedOutfits.filter(
@@ -186,12 +200,9 @@ export function App() {
   const isOtherRegion = !PRIMARY_REGIONS.includes(region);
 
   return (
-    <div className="paper-grain flex min-h-screen flex-col">
-      {/* Ultra-Minimal Single-Line Architectural Masthead */}
-      <header
-        className="border-b"
-        style={{ borderColor: 'var(--border-1)' }}
-      >
+    <div className="bdo-texture flex min-h-screen flex-col">
+      {/* Minimal Single-Line Masthead */}
+      <header className="border-b" style={{ borderColor: 'var(--border-1)' }}>
         <div className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-3 px-5 py-4 sm:px-8">
           <div className="flex items-center gap-3">
             <span
@@ -203,7 +214,10 @@ export function App() {
               style={{ color: 'var(--ink-1)' }}
             >
               Chronically
-              <span className="italic font-normal" style={{ color: 'var(--accent)' }}>
+              <span
+                className="italic font-normal"
+                style={{ color: 'var(--accent)' }}
+              >
                 Cronline
               </span>
             </span>
@@ -223,7 +237,14 @@ export function App() {
           </div>
 
           <div className="flex items-center gap-4">
-            {/* Inline Region Switcher */}
+            <a
+              href="#guide"
+              className="hidden font-mono text-[11px] transition hover:underline sm:inline-block"
+              style={{ color: 'var(--ink-3)' }}
+            >
+              Guide ↓
+            </a>
+
             <nav
               aria-label="Server region"
               className="flex items-center gap-2.5 font-mono text-xs"
@@ -237,7 +258,7 @@ export function App() {
                     onClick={() => setRegion(code)}
                     className="cursor-pointer uppercase transition"
                     style={{
-                      color: active ? 'var(--accent)' : 'var(--ink-3)',
+                      color: active ? 'var(--accent-ink)' : 'var(--ink-3)',
                       fontWeight: active ? 600 : 400,
                     }}
                   >
@@ -254,7 +275,7 @@ export function App() {
                 }}
                 className="cursor-pointer bg-transparent font-mono text-xs focus:outline-none"
                 style={{
-                  color: isOtherRegion ? 'var(--accent)' : 'var(--ink-3)',
+                  color: isOtherRegion ? 'var(--accent-ink)' : 'var(--ink-3)',
                   fontWeight: isOtherRegion ? 600 : 400,
                 }}
               >
@@ -283,34 +304,38 @@ export function App() {
               </select>
             </nav>
 
-            {/* Minimal Theme Dot */}
             <button
               type="button"
               onClick={() =>
-                setTheme((t) => (t === 'light' ? 'dark' : 'light'))
+                setTheme((t) => (t === 'dark' ? 'light' : 'dark'))
+              }
+              title={
+                theme === 'dark'
+                  ? 'Switch to parchment light theme'
+                  : 'Switch to BDO obsidian dark theme'
               }
               aria-label="Toggle color theme"
               className="cursor-pointer rounded-full p-1.5 transition hover:bg-[var(--bg-subtle)]"
               style={{ color: 'var(--ink-3)' }}
             >
-              {theme === 'light' ? (
-                <Moon className="h-3.5 w-3.5" />
-              ) : (
+              {theme === 'dark' ? (
                 <Sun className="h-3.5 w-3.5" />
+              ) : (
+                <Moon className="h-3.5 w-3.5" />
               )}
             </button>
           </div>
         </div>
       </header>
 
-      {/* Main Broadsheet Container */}
+      {/* Main Content */}
       <main className="mx-auto w-full max-w-5xl flex-1 px-5 sm:px-8">
         {error && (
           <div
             className="mt-6 border-l-2 pl-3 text-xs"
             style={{
-              borderColor: 'var(--accent)',
-              color: 'var(--accent-ink)',
+              borderColor: 'var(--spirit)',
+              color: 'var(--spirit)',
             }}
           >
             {error}
@@ -341,6 +366,8 @@ export function App() {
             {winner && (
               <HeroOutfit
                 outfit={winner}
+                strategy={strategy}
+                onStrategyChange={setStrategy}
                 regionLabel={regionShortLabel}
                 copied={copiedId === winner.id}
                 onCopy={() => handleCopy(winner)}
@@ -351,6 +378,7 @@ export function App() {
             <OutfitLedger
               region={region}
               outfits={ledgerOutfits}
+              strategy={strategy}
               tier={tier}
               onTierChange={setTier}
               search={search}
@@ -361,21 +389,20 @@ export function App() {
               nowSec={nowSec}
               startRank={search.trim() ? 1 : 2}
             />
+
+            <MethodGuide />
           </>
         )}
       </main>
 
-      {/* Whisper-Quiet Single-Line Footer */}
-      <footer
-        className="border-t py-5"
-        style={{ borderColor: 'var(--border-1)' }}
-      >
+      {/* Quiet Single-Line Footer */}
+      <footer className="border-t py-5" style={{ borderColor: 'var(--border-1)' }}>
         <div
           className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-2 px-5 font-mono text-[11px] sm:px-8"
           style={{ color: 'var(--ink-3)' }}
         >
           <span>
-            Live Central Market data via Arsha.io · Balanced for multi-day reliability (steady volume over 0-PO flukes &amp; 300-PO queues)
+            Live Central Market data via Arsha.io · Icons via Pearl Abyss CDN
           </span>
           <span>Auto-polled every 5m</span>
         </div>
