@@ -1,0 +1,31 @@
+{
+  "name": "cronline-loot",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Local English loot log reader for Chronically Cronline",
+  "type": "module",
+  "main": "main.js",
+  "dependencies": {
+    "@tesseract.js-data/eng": "1.0.0",
+    "tesseract.js": "7.0.0"
+  },
+  "devDependencies": {
+    "@electron/packager": "20.3.1",
+    "@napi-rs/canvas": "1.2.1",
+    "electron": "45.8.2",
+    "esbuild": "0.28.2",
+    "playwright-core": "1.66.1"
+  },
+  "scripts": {
+    "catalog": "node scripts/catalog.js",
+    "prepare": "npm run catalog",
+    "start": "node scripts/start.js",
+    "package": "node scripts/package.js",
+    "test": "node --test",
+    "smoke": "node verify/smoke.js"
+  },
+  "engines": {
+    "node": ">=22.12.0"
+  },
+  "productName": "Cronline Loot"
+}
