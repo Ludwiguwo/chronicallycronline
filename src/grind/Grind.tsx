@@ -32,7 +32,7 @@ import { incomplete, shortSilver } from './receipt';
 import { Sharing } from './Sharing';
 import { SupplyPicker } from './SupplyPicker';
 import { setDuration, supplyTotals } from './supplies';
-import { Receipt, ExactReceipt } from './Receipt';
+import { Receipt, ExactReceipt } from './GrindReceipt';
 import { useSupplyPricing } from './useSupplyPricing';
 import { Duration } from './Duration';
 import './grind.css';

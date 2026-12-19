@@ -2,7 +2,7 @@ import { useLayoutEffect, useRef, useState } from 'react';
 import type { RegionCode } from '../../shared/types';
 import { grindDuration as clock } from './grindDuration';
 import { shortSilver, incomplete } from './receipt';
-import { ExactReceipt, Receipt } from './Receipt';
+import { ExactReceipt, Receipt } from './GrindReceipt';
 import { SupplyIcon, SupplyPicker } from './SupplyPicker';
 import { setDuration, supplyTotals, validSupplies } from './supplies';
 import { useSupplyPricing } from './useSupplyPricing';
