@@ -1,0 +1,150 @@
+.gear-presets {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.gear-presets h2 { margin: 0; }
+.gear-presets p { margin: 0; }
+.gear-presets-controls,
+.gear-presets-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: end;
+}
+.gear-presets-controls > .field { flex: 1 1 150px; min-width: 0; }
+.gear-presets .field > :is(input, select) { width: 100%; min-width: 0; }
+.gear-presets .btn { max-width: 100%; white-space: normal; }
+.gear-presets-check { display: flex; gap: 6px; align-items: center; min-height: 36px; }
+.gear-presets-grid,
+.gear-presets-consumable-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr));
+  align-items: start;
+  gap: 10px;
+}
+.gear-presets-item,
+.gear-presets-picker,
+.gear-presets-consumable,
+.gear-presets-summary {
+  min-width: 0;
+  padding: 10px;
+  border: 1px solid var(--border-1);
+  border-radius: 6px;
+  background: var(--bg-subtle);
+}
+.gear-presets-summary { border-inline-start: 3px solid var(--accent); }
+.gear-presets-item-head,
+.gear-presets-consumable-head,
+.gear-presets-catalog-effect {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 10px;
+}
+.gear-presets-item-head small,
+.gear-presets-catalog-effect small { color: var(--ink-2); }
+.gear-presets-effects {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+.gear-presets-effects li,
+.gear-presets-chip {
+  padding: 2px 6px;
+  border: 1px solid var(--border-2);
+  border-radius: 4px;
+  background: var(--bg-canvas);
+  color: var(--ink-1);
+  font-size: .82rem;
+}
+.gear-presets-price { max-width: 12rem; }
+.gear-presets-consumable { display: grid; gap: 9px; }
+.gear-presets-consumable-picker,
+.gear-presets-consumable-effects,
+.gear-presets-consumable-source {
+  display: grid;
+  gap: 7px;
+}
+.gear-presets-consumable-fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 110px), 1fr));
+  align-items: end;
+  gap: 6px;
+}
+.gear-presets-consumable-price { color: var(--accent-ink); margin-inline-start: auto; }
+.gear-presets input:focus-visible,
+.gear-presets select:focus-visible,
+.gear-presets button:focus-visible,
+.gear-presets a:focus-visible { outline: 2px solid var(--accent-ink); outline-offset: 2px; }
+@media (max-width: 600px) {
+  .gear-presets-controls > .field:first-child { flex-basis: 100%; }
+  .gear-presets-controls > button,
+  .gear-presets-actions > button { min-height: 40px; }
+  .gear-presets-consumable-price { margin-inline-start: 0; }
+}
+.gear-presets-disclosure {
+  border-top: 1px solid var(--border-1);
+  padding-top: 8px;
+}
+.gear-presets-disclosure > summary {
+  cursor: pointer;
+  width: fit-content;
+}
+.gear-presets-disclosure[open] > summary { margin-bottom: 8px; }
+.gear-presets-disclosure textarea { width: 100%; resize: vertical; }
+.gear-presets-disclosure summary:focus-visible,
+.gear-presets-disclosure textarea:focus-visible {
+  outline: 2px solid var(--accent-ink);
+  outline-offset: 2px;
+}
+.gear-presets-sockets {
+  --socket-gap: clamp(4px, 1vw, 8px);
+  display: grid;
+  gap: var(--socket-gap);
+  width: min(100%, 42rem);
+  margin-inline: auto;
+}
+.gear-presets-socket-row {
+  display: flex;
+  gap: var(--socket-gap);
+  justify-content: center;
+}
+.gear-presets-socket {
+  flex: 0 1 calc((100% - 5 * var(--socket-gap)) / 6);
+  display: grid;
+  align-content: center;
+  gap: 3px;
+  min-width: 0;
+  min-height: 48px;
+  padding: 4px;
+  border: 1px solid var(--border-2);
+  border-radius: 5px;
+  background: var(--bg-canvas);
+  color: var(--ink-2);
+  cursor: pointer;
+}
+.gear-presets-socket > * {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.gear-presets-socket > span { font-size: .68rem; }
+.gear-presets-socket > strong { font-size: .75rem; }
+.gear-presets-socket[data-occupied=true] { color: var(--ink-1); background: var(--bg-subtle); }
+.gear-presets-socket[data-kind=outfit] { border-style: dashed; }
+.gear-presets-socket[aria-pressed=true] {
+  border-color: var(--accent-ink);
+  background: var(--bg-hover);
+  color: var(--accent-ink);
+}
+.gear-presets-dawn {
+  display: grid;
+  gap: 6px;
+  margin-top: 6px;
+  padding-top: 8px;
+  border-top: 1px solid var(--border-1);
+  text-align: center;
+}

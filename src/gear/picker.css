@@ -1,0 +1,11 @@
+.picker-controls { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:8px; align-items:center; }
+.picker-levels { display:flex; gap:4px; padding:3px; overflow-x:auto; scrollbar-width:thin; }
+.picker-levels-detail { flex-wrap:wrap; }
+.picker-levels .btn { flex:none; padding-inline:8px; }
+.picker-sources .btn[aria-pressed=true], .picker-levels .btn[aria-pressed=true] { border-color:var(--accent); color:var(--accent-ink); }
+.picker-preview { display:grid; gap:4px; min-height:76px; padding:8px; border:1px solid var(--border-1); border-radius:6px; }
+.picker-level-preview .picker-preview { margin-top:4px; }
+.picker-sets ul { padding-inline-start:18px; margin-block:3px; }
+@media (max-width:460px) {
+  .picker-controls { grid-template-columns:minmax(0,1fr); }
+}

@@ -1,0 +1,62 @@
+.gear-comparison {
+  display:grid;
+  gap:16px;
+  min-width:0;
+  font-variant-numeric:tabular-nums;
+}
+.gear-comparison p { margin:0; }
+.gear-comparison-pair {
+  display:grid;
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  gap:12px;
+}
+.gear-comparison-link { display:flex; align-items:center; gap:8px; width:fit-content; }
+.gear-comparison-fields {
+  display:grid;
+  grid-template-columns:repeat(auto-fit,minmax(min(100%,170px),1fr));
+  align-items:end;
+  gap:10px;
+  min-width:0;
+  margin:0;
+  padding:10px;
+  border:1px solid var(--border-2);
+  border-radius:6px;
+}
+.gear-comparison-fields legend { color:var(--ink-2); padding:0 4px; font-size:.875rem; }
+.gear-comparison :is(select,input:not([type=checkbox])) { width:100%; min-width:0; }
+.gear-comparison input[aria-invalid=true] { border-color:var(--spirit); }
+.gear-comparison-input-error { grid-column:1 / -1; }
+.gear-comparison-table { width:100%; border-collapse:collapse; table-layout:fixed; }
+.gear-comparison-table caption {
+  padding:2px 0 8px;
+  text-align:left;
+  font-weight:700;
+}
+.gear-comparison-table th,.gear-comparison-table td {
+  border-bottom:1px solid var(--border-1);
+  padding:8px 6px;
+  text-align:right;
+  overflow-wrap:anywhere;
+}
+.gear-comparison-table th:first-child { width:36%; text-align:left; }
+.gear-comparison-table thead th { color:var(--ink-2); font-size:.8125rem; }
+.gear-comparison-table tbody th { font-weight:500; }
+.gear-comparison-spot { width:min(100%,420px); }
+.gear-comparison-pvp {
+  display:grid;
+  grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr));
+  gap:10px;
+  margin:0;
+}
+.gear-comparison-pvp div { padding:10px; background:var(--bg-subtle); border-radius:6px; }
+.gear-comparison-pvp dt { color:var(--ink-2); font-size:.8125rem; }
+.gear-comparison-pvp dd { margin:3px 0 0; font-size:1.2rem; font-weight:700; }
+.gear-comparison-assumptions { color:var(--ink-2); font-size:.875rem; }
+.gear-comparison-assumptions summary { cursor:pointer; }
+.gear-comparison-assumptions p { margin-top:8px; }
+
+@media (max-width:520px) {
+  .gear-comparison-table { font-size:.8125rem; }
+  .gear-comparison-table th,.gear-comparison-table td { padding-inline:3px; }
+  .gear-comparison-pair:has(> fieldset) { grid-template-columns:1fr; }
+}

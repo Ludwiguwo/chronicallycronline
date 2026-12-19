@@ -1,6 +1,7 @@
 import { equipmentById, equipmentFor, equipmentModifiers, tierName, type Equipment, type EquipmentTier } from './catalog';
 import type { Build, Piece, Selection } from './model';
 import type { RegionCode } from '../../shared/types';
+import { solareOptions } from './solare';
 
 export function resolve(selection?: Selection) {
   if (!selection) return;
@@ -26,9 +27,11 @@ export function equip(item: Equipment, tier: EquipmentTier, caphras = 0): Piece 
 
 export function changeClass(draft: Build, className: string) {
   const removed: string[] = [];
-  const pieces = draft.pieces.map(p => {
+  const pieces = draft.pieces.map((p, slot) => {
     const classes = resolve(p.equipment)?.item.classes;
-    if (!classes?.length || classes.includes(className)) return p;
+    const compatible = p.solare ? slot >= 3 || solareOptions(slot, className).includes(p.solare.name) :
+      !classes?.length || classes.includes(className);
+    if (compatible) return p;
     removed.push(p.name);
     return { name: '', cost: 0, ap: 0, aap: 0, dp: 0, all: 0, monster: 0, dr: 0 };
   });

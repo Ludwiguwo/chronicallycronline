@@ -1,0 +1,130 @@
+.gear-life {
+  container-type: inline-size;
+  gap: 14px;
+  min-width: 0;
+}
+
+.gear-life-header {
+  display: grid;
+  grid-template-columns: minmax(140px, 1fr) minmax(0, 3fr);
+  align-items: start;
+  gap: 14px;
+}
+
+.gear-life-totals {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  margin: 0;
+  border: 1px solid var(--border-1);
+  border-radius: 6px;
+  background: var(--bg-surface);
+}
+
+.gear-life-totals > div {
+  padding: 8px 12px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.gear-life-totals > div + div {
+  border-inline-start: 1px solid var(--border-1);
+}
+
+.gear-life-totals dt,
+.gear-life-slot > span {
+  color: var(--ink-2);
+  font-size: .75rem;
+}
+
+.gear-life-totals dd {
+  margin: 0;
+  font-size: 1.25rem;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+}
+
+.gear-life-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 8px;
+}
+
+.gear-life .btn[aria-pressed=true] {
+  border-color: var(--accent);
+  color: var(--accent-ink);
+}
+
+.gear-life-base,
+.gear-life-tool {
+  inline-size: min(100%, 220px);
+}
+
+.gear-life-equipment {
+  display: grid;
+  grid-template-columns: minmax(0, 3fr) minmax(240px, 2fr);
+  align-items: start;
+  gap: 12px;
+}
+
+.gear-life-slots {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.gear-life-slot.btn {
+  display: grid;
+  gap: 2px;
+  justify-content: stretch;
+  min-height: 48px;
+  padding: 6px 9px;
+  text-align: start;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.gear-life-slot > strong {
+  font-size: .8125rem;
+}
+
+.gear-life-editor,
+.gear-life-copy {
+  min-width: 0;
+  padding: 10px 12px;
+  border: 1px solid var(--border-1);
+  border-radius: 6px;
+  background: var(--bg-surface);
+}
+
+.gear-life-editor h3 {
+  margin: 0;
+  font-size: 1rem;
+}
+
+.gear-life-fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.gear-life-copy[open] > summary {
+  margin-bottom: 8px;
+}
+
+.gear-life-copy > small {
+  display: block;
+  margin-top: 6px;
+}
+
+@container (max-width: 630px) {
+  .gear-life-equipment { grid-template-columns: minmax(0, 1fr); }
+  .gear-life-slots { max-block-size: 15rem; overflow: auto; padding: 3px; }
+}
+
+@container (max-width: 480px) {
+  .gear-life-header { grid-template-columns: minmax(0, 1fr); gap: 8px; }
+  .gear-life-totals > div { padding-inline: 8px; }
+  .gear-life-totals dd { font-size: 1rem; }
+  .gear-life-actions .btn { min-height: 44px; }
+}

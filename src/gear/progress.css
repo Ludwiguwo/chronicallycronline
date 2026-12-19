@@ -1,0 +1,87 @@
+.gear-progress .gear-progress-heading,
+.gear-progress .row {
+  flex-wrap: wrap;
+  gap: 8px 14px;
+}
+.gear-progress h3 { font-size: 1rem; }
+.gear-progress h4 { font-size: .9rem; }
+.gear-progress .gear-progress-grid {
+  display: grid;
+  gap: 8px;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 235px), 1fr));
+  align-items: start;
+}
+.gear-progress .gear-progress-passives {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 290px), 1fr));
+}
+.gear-progress .gear-progress-card {
+  min-width: 0;
+  border: 1px solid var(--border-1);
+  border-radius: 6px;
+  background: var(--bg-subtle);
+}
+.gear-progress .gear-progress-card > summary {
+  cursor: pointer;
+  padding: 9px 10px;
+}
+.gear-progress .gear-progress-card > summary span:last-child {
+  margin-inline-start: 8px;
+  color: var(--ink-2);
+  font-size: .8rem;
+  white-space: nowrap;
+}
+.gear-progress .gear-progress-body {
+  display: grid;
+  gap: 6px;
+  padding: 9px 10px;
+}
+.gear-progress details[open] > .gear-progress-body {
+  border-top: 1px solid var(--border-1);
+}
+.gear-progress .gear-progress-check {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding-block: 4px;
+  min-height: 28px;
+  cursor: pointer;
+}
+.gear-progress .gear-progress-check > input {
+  flex: 0 0 auto;
+  margin-top: .2em;
+}
+.gear-progress .gear-progress-check small {
+  display: block;
+  color: var(--ink-2);
+}
+.gear-progress .gear-progress-effects {
+  padding: 8px 10px;
+  border-inline-start: 2px solid var(--accent);
+  background: var(--accent-soft);
+}
+.gear-progress .gear-progress-fame {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+.gear-progress .gear-progress-fame li {
+  border-top: 1px solid var(--border-1);
+  padding-block: 4px;
+}
+.gear-progress .gear-progress-fame li > span { display: block; padding: 4px 0; }
+.gear-progress progress { display: block; width: 100%; accent-color: var(--accent); }
+.gear-progress .btn[aria-pressed=true] { border-color: var(--accent); color: var(--accent-ink); }
+.gear-progress :focus-visible { outline: 2px solid var(--accent-ink); outline-offset: 2px; }
+@media (max-width: 540px) {
+  .gear-progress .gear-progress-check { min-height: 36px; }
+}
+.gear-progress .gear-progress-rank {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+.gear-progress .gear-progress-rank small {
+  display: block;
+  color: var(--ink-2);
+}

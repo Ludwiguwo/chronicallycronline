@@ -17,6 +17,7 @@ export type Change = {
   sid?: number;
   reward?: string;
   estimate?: boolean;
+  marketEquipment?: true;
   purchase?: { key: string; quantity: number; stock: number };
 };
 type Route = { cost: number; changes: Change[]; attack: number; defense: number; rewards: string[] };
@@ -42,7 +43,7 @@ export function candidates({ draft, options }: Plans, goal: Goal, limits: Limits
     return (stats[goal.hand] < goal.attack && attack > 0) || (stats.dp < goal.defense && defense > 0);
   }
   for (const [slot, before] of draft.pieces.entries()) {
-    if (slot > 13 || limits.locks.includes(slot) || before.market === 'reprice') continue;
+    if (slot > 13 || limits.locks.includes(slot) || before.market === 'reprice' || before.solare) continue;
     const manual = (options ?? []).filter(o => o.slot === slot && o.className === className &&
       (!o.estimate || (before.equipment && !before.equipment.caphras && o.piece.equipment?.id === before.equipment.id &&
         o.piece.equipment.level === before.equipment.level + 1)));
@@ -112,10 +113,14 @@ export function candidates({ draft, options }: Plans, goal: Goal, limits: Limits
     }
   }
   for (const [i, reward] of journals.entries()) {
-    if (available.includes(reward.id) && useful(reward.ap, reward.dp)) {
+    if (!available.includes(reward.id)) continue;
+    const claimed = totals({ ...draft, claimed: [...draft.claimed ?? [], reward.id] });
+    const attack = claimed[goal.hand] - stats[goal.hand];
+    const defense = claimed.dp - stats.dp;
+    if (useful(attack, defense)) {
       // Negative slots keep independent family rewards separate from gear.
       actions.push({ slot: -1 - i, piece: { ...empty, cost: 0, name: reward.name },
-        attack: reward.ap, defense: reward.dp, cost: 0, reward: reward.id, source: 'Family reward' });
+        attack, defense, cost: 0, reward: reward.id, source: 'Family reward' });
     }
   }
   return actions;
@@ -155,6 +160,7 @@ export function priceChanges(actions: Change[], draft: Build, prices: Prices, re
       (price.currentStock < price.count ? ' / order needed' : ' / ' + price.currentStock.toLocaleString() + ' listed');
     if (stock && price.currentStock < price.count) return { ...action, source };
     return { ...action, source, cost: price.quoted.cost, piece: price.quoted,
+      ...(!price.material && !action.reward && !action.estimate ? { marketEquipment: true as const } : {}),
       purchase: stock ? { key: price.id + ':' + price.sid, quantity: price.count, stock: price.currentStock } : undefined };
   });
 }

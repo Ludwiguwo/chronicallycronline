@@ -232,11 +232,11 @@ Export a [private browser backup](#storage-regions-and-backup) before
 switching machines. [Withdrawal keys](#optional-community-estimates) stay
 in the original browser.
 
-**Pending Gear correction.** The current diagram misplaces PC equipment.
-Check the [Pearl Abyss slot reference](https://s1.pearlcdn.com/NAEU/Upload/WIKI/eab4fcf4e5820230309101758700.png)
-and [equipment update](https://www.sa.playblackdesert.com/pt-BR/News/Notice/Detail?groupContentNo=8594)
-for current positions and paired slots. Keep crystals, lightstones and
-the Tome separate. Omit the bottom-right combat tool.
+Gear has 18 editable slots. The PC equipment wheel has 15 outer slots
+and the Alchemy stone alone at the center. Edit the Lightstone set and
+Crystal preset outside the wheel. The Adventurer’s Tome appears as a
+static reference. See the [Pearl Abyss slot reference](https://s1.pearlcdn.com/NAEU/Upload/WIKI/eab4fcf4e5820230309101758700.png)
+and [equipment update](https://www.sa.playblackdesert.com/pt-BR/News/Notice/Detail?groupContentNo=8594).
 
 ### Verification and production build
 

@@ -1,6 +1,12 @@
 import { journals } from './rewards';
 import { attack, defense } from './brackets';
 import type { RegionCode } from '../../shared/types';
+import { auxiliarySheetAdjustments, type Auxiliary } from './auxiliary';
+import type { Character } from './character';
+import type { LifeGear } from './lifeGear';
+import { presetReplacesSlot, type Presets } from './presets';
+import { progressSheetAdjustments, type Progress } from './progress';
+import { solarePiece, type Solare } from './solare';
 
 export const levels = ['Base', 'PRI', 'DUO', 'TRI', 'TET', 'PEN', 'HEX', 'SEP', 'OCT', 'NOV', 'DEC'];
 export const groups = ['Weapons', 'Armor', 'Accessories', 'Extras'] as const;
@@ -9,7 +15,7 @@ export type Stat = 'ap' | 'aap' | 'dp' | 'all' | 'monster' | 'dr';
 type MarketPrice = { region: RegionCode; id: number; sid: number; listing: string };
 export type Selection = { id: number; level: number; caphras: number };
 export type Piece = Record<Stat, number> & {
-  name: string; cost: number; equipment?: Selection;
+  name: string; cost: number; equipment?: Selection; solare?: Solare;
   // Absent for manually entered amounts, owned items and pre-quote backups.
   market?: MarketPrice | 'reprice';
 };
@@ -63,6 +69,12 @@ export function preset(slot: Slot, level: number): Piece {
 
 export function editPiece(piece: Piece, changes: Partial<Piece> | null): Piece {
   if (!changes) return { ...empty };
+  if (changes.solare) return solarePiece(changes.solare);
+  if (piece.solare) {
+    const switching = changes.equipment || (changes.name !== undefined && changes.name !== piece.name) ||
+      Object.hasOwn(changes, 'solare');
+    return switching ? { ...empty, ...changes } : piece;
+  }
   const next = { ...piece, ...changes };
   if (piece.equipment && (changes.name !== undefined || changes.equipment)) {
     next.cost = 0;
@@ -90,6 +102,11 @@ export type Build = {
   limits?: Limits;
   className?: string; claimed?: string[];
   name: string; ap: number; aap: number; dp: number; pieces: Piece[]; revision?: number;
+  character?: Character;
+  presets?: Presets;
+  progress?: Progress;
+  auxiliary?: Auxiliary;
+  lifeGear?: LifeGear;
 };
 export type Plans = {
   options?: { slot: number; piece: Piece; className: string; estimate?: true }[];
@@ -122,9 +139,15 @@ export function totals(build: Build) {
     aap += reward.ap;
     dp += reward.dp;
   }
+  const progress = progressSheetAdjustments(build);
+  const auxiliary = auxiliarySheetAdjustments(build);
+  ap += progress.ap + auxiliary.ap;
+  aap += progress.ap + auxiliary.ap;
+  dp += progress.dp + auxiliary.dp;
   let cost = 0, all = 0, monster = 0, dr = 0;
   const missing: number[] = [];
   for (const [i, piece] of build.pieces.entries()) {
+    if (build.presets && presetReplacesSlot(build, i)) continue;
     ap += piece.ap;
     aap += piece.aap + (i === 0 ? 0 : piece.ap);
     dp += piece.dp;

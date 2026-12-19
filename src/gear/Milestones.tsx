@@ -13,6 +13,8 @@ import { exchangeFor, handoff, ingredients, requirement, resolve } from './equip
 import { linkBuild } from './estimates';
 import { equipmentSearch, searchText } from './search';
 import { usePrices } from './prices';
+import { saleOptions } from './financing';
+import ResalePreview from './ResalePreview';
 import { candidates, craftCost, priceChanges, preview, priceIds, rank, type Change, type Goal } from './routes';
 
 type Props = Pick<ToolProps, 'region' | 'params'> & {
@@ -203,6 +205,9 @@ export default function Milestones({ plans, params, region, apply, edit, silverP
   const after = selected && preview(draft, selected);
   const projected = after && totals(after);
   const funding = selected && budgetGap(selected.cost, budget, silverPerHour);
+  const resale = selected ? saleOptions(draft, selected.changes) : [];
+  const resaleKey = selected && resale.length ? JSON.stringify([region, draft, target, active, selected.cost,
+    selected.changes.map(({ slot, piece, reward, marketEquipment, estimate }) => [slot, piece, reward, marketEquipment, estimate])]) : undefined;
   function setTarget(v: string, h = hand) {
     choose(v);
     setHand(h);
@@ -282,6 +287,8 @@ export default function Milestones({ plans, params, region, apply, edit, silverP
               <span key={k}>{statNames[k]} <b>{stats[k]} &rarr; {projected[k]}</b></span>)}
           </div>
           <div>{selected.changes.map(action => <Action key={action.slot} action={action} region={region} draft={draft}/>)}</div>
+          {!!resale.length && <ResalePreview key={resaleKey} draft={draft} options={resale} purchase={selected.cost}
+            budget={budget} region={region} prices={quotes.prices}/>}
           <div className="row">
             <button className="btn primary" onClick={() => apply(after, false)}>Apply to draft</button>
             {selected.cost > 0 && <button className="btn" onClick={() => apply(after, true)}>Apply &amp; fund</button>}
@@ -341,7 +348,7 @@ export default function Milestones({ plans, params, region, apply, edit, silverP
         <details className="note">
           <summary>How totals work</summary>
           <p>Compares equipped families, selected combat gear, exact Caphras steps, eligible reforms and your alternatives. One change per slot with no sheet loss. Monster AP and bonus DR can fall. Activated buffs and set effects excluded.</p>
-          <p>Uses Arsha regional base prices, which can lag 30 minutes. Orders may wait. Use the stock filter for immediate supply. Assumes no resale. Totals include unchanged draft costs. Materials add to the existing slot cost. Other choices replace it. Enter all-in costs for crafts or enhancement, including repairs and failures.</p>
+          <p>Uses Arsha regional base prices, which can lag 30 minutes. Orders may wait. Use the stock filter for immediate supply. Purchase totals include unchanged draft costs and determine ranking and funding. The optional resale estimate shows the upfront amount with extraction fees and the net cost after sales. Materials add to the existing slot cost. Other choices replace it. Enter all-in costs for crafts or enhancement, including repairs and failures.</p>
           <p>PC NA/EU reference &middot; Dec 19, 2026. Other servers can differ. Check the linked item pages and your in-game rewards.</p>
         </details>
       </div>

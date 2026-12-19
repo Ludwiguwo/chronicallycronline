@@ -121,7 +121,7 @@ export function gearContext(params: URLSearchParams, region: RegionCode, draft: 
   const rev = single(params, 'rev');
   if (!name.trim() || name.length > 100 || single(params, 'region') !== region ||
       !slots[slot] || single(params, 'slot') !== String(slot) ||
-      draft.pieces[slot].name !== name || rev !== String(draft.revision ?? 0)) return null;
+      draft.pieces[slot].solare || draft.pieces[slot].name !== name || rev !== String(draft.revision ?? 0)) return null;
   const selection = draft.pieces[slot].equipment;
   const { manual, expected } = target(slot, name, selection);
   const suffix = '&' + new URLSearchParams({ slot: String(slot), piece: name, region, rev });
