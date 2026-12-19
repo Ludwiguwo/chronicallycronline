@@ -1,5 +1,9 @@
 import type { OrderTier, RegionCode } from './types.js';
 
+// Local filter key while Arsha's item endpoint leads its category index.
+// Never sent upstream as a supplier category.
+export const WRAITH_GROUP = 100_010;
+
 export interface MarketItem {
   id: number;
   name: string;
@@ -10,6 +14,7 @@ export interface MarketItem {
 
 export interface CatalogItem extends MarketItem {
   mainCategory: number;
+  subCategory?: number;
 }
 
 export interface Listing extends MarketItem {
@@ -30,13 +35,28 @@ interface Snapshot {
 
 export interface MarketResults extends Snapshot {
   items: CatalogItem[];
+  // All regional subcategory counts before search, filters and pagination.
+  categories?: Record<string, Record<string, number>>;
+  wraithGroup?: number;
   total: number;
 }
 
+export interface MarketVolume {
+  outfits?: boolean;
+  first: number;
+  count: number;
+  trades: number;
+}
+
 export interface MarketDetail extends Snapshot {
+  volume?: MarketVolume | null;
   variants: Listing[];
   orders: OrderTier[] | null;
   history: { timestamp: number; price: number }[] | null;
+}
+
+export interface DropPrices extends Snapshot {
+  prices: [number, number][];
 }
 
 export interface MarketQuotes extends Snapshot {

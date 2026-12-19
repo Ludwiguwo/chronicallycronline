@@ -36,7 +36,12 @@ export const startingPlan: {
   stones: 3670, unit: NPC_CRON_PRICE, materials: 0, repair: 0,
 };
 
-export function forecast(plan: typeof startingPlan) {
+export function forecast(plan: typeof startingPlan, options: {
+  chanceAt?: (failures: number) => number;
+  freeProtection?: number;
+  downgradeRisk?: number;
+  regrade?: number;
+} = {}) {
   const { cap, accrued, chance, gain, attempts, unit, materials, repair } = plan;
   const stones = plan.protected === false ? 0 : plan.stones;
   const remaining = cap - accrued;
@@ -44,16 +49,24 @@ export function forecast(plan: typeof startingPlan) {
   let expected = 0;
   let within = 0;
   let protectedAttempts = 0;
+  let freeAttempts = 0;
+  let maxCrons = 0;
   let anvil = 0;
   const outcomes = [];
   for (let i = 0; i <= remaining; i++) {
     // Pay only when we reach this attempt. Protection buys nothing when
     // success is guaranteed. Restoration is due on failure only.
     const guaranteed = i === remaining;
-    const probability = guaranteed ? 1 : Math.min(1, (chance + gain * i) / 100);
+    const probability = guaranteed ? 1 : Math.min(1, (options.chanceAt?.(i) ?? chance + gain * i) / 100);
     if (guaranteed) anvil = reach;
     expected += reach;
-    if (probability < 1) protectedAttempts += reach;
+    if (probability < 1) {
+      if (i < (options.freeProtection ?? 0)) freeAttempts += reach;
+      else {
+        protectedAttempts += reach;
+        maxCrons += stones;
+      }
+    }
     reach *= 1 - probability;
     const cumulative = 1 - reach;
     if (i < attempts) within = cumulative;
@@ -64,11 +77,14 @@ export function forecast(plan: typeof startingPlan) {
   const protection = crons * unit;
   const supplies = expected * materials;
   const restoration = (expected - 1) * repair;
-  const maxCrons = (outcomes.length - 1) * stones;
+  const downgrades = (expected - 1) * (options.downgradeRisk ?? 0);
+  const regrade = options.downgradeRisk ? (options.regrade ?? 0) : 0;
+  const recovery = downgrades * regrade;
   return {
     within, expected, anvil, crons, protection, supplies, restoration, outcomes, maxCrons,
-    total: protection + supplies + restoration,
-    worst: outcomes.length * materials + maxCrons * unit + (outcomes.length - 1) * repair,
+    protectedAttempts, freeAttempts, downgrades, recovery,
+    total: protection + supplies + restoration + recovery,
+    worst: outcomes.length * materials + maxCrons * unit + (outcomes.length - 1) * (repair + regrade),
   };
 }
 

@@ -1,8 +1,38 @@
 import { REGIONS } from '../../shared/types';
+import { identified } from '../gear/identity';
 import { yieldFor, caphras, presets, startingCaphras, startingCrons, startingPlan } from './model';
 
 const integer = (v: number, max: number, min = 0) => Number.isSafeInteger(v) && v >= min && v <= max;
 const pct = (v: number) => Number.isFinite(v) && v >= 0 && v <= 100;
+
+// Keep equipment separate from both the original manual plan and the outfit
+// quote. Backups and old links can continue to restore those independently.
+export type Target = {
+  equipment: number; level: number; fs?: number; pity?: number; tries?: number;
+  off?: number; stone?: number; heat?: number; crystals?: number; gain?: number; purchase?: number;
+  materials?: number; repair?: number; regrade?: number; unit?: number;
+};
+
+export const limits = {
+  fs: 10000, pity: 1000, tries: 1001, off: 1, stone: 1, heat: 2, crystals: 1000, purchase: 2,
+  gain: 100, materials: 1e12, repair: 1e12, regrade: 5e13, unit: 50_000_000,
+};
+
+export function validTarget(value: unknown): value is Target {
+  const p = value as Target;
+  const item = p && identified(p.equipment);
+  if (!item || !integer(p.level, 25) || !item.labels[p.level]) return false;
+  if (p.stone || p.heat || p.crystals) {
+    if (!/^(Fallen God's|Labreska's|Ator's|Dahn's) /.test(item.name)) return false;
+    if ((p.stone || p.heat) && (p.level !== 3 || (p.stone && p.heat))) return false;
+    if (p.crystals && (p.level !== 4 || p.off)) return false;
+  }
+  return (p.level > 0 || !p.pity) &&
+    Object.entries(limits).every(([key, max]) => {
+      const n = p[key as keyof Target];
+      return n === undefined || integer(n, max, key === 'tries' ? 1 : 0);
+    });
+}
 
 export function validPlan(value: unknown) {
   const p = value as typeof startingPlan;
@@ -40,6 +70,7 @@ export function validCaphras(value: unknown) {
 
 export const validators: Record<string, (v: unknown) => boolean> = Object.fromEntries(
   REGIONS.flatMap(({ code }) => [
-    ['enhance.' + code, validPlan], ['crons.' + code, validCrons], ['caphras.' + code, validCaphras],
+    ['enhance.' + code, validPlan], ['enhanceTarget.' + code, validTarget],
+    ['crons.' + code, validCrons], ['caphras.' + code, validCaphras],
   ]),
 );

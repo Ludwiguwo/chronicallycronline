@@ -3,12 +3,13 @@
 Checked 19 December 2026 for the [web grind log](grind-buffs.md).
 The [catalog](../src/grind/catalog.ts) holds the names, keys, durations,
 conflict groups, prices for fixed-cost items and source IDs. This is a
-curated PvE list. Use a custom line for event editions, Immortal variants,
+curated PvE list with 99 selectable items (85 market and 14 fixed-cost).
+Use a custom line for event editions, unlisted Immortal variants,
 exceptions such as Whale Tendon Elixir, and other unlisted items.
 
 ## Market and effect checks
 
-All 80 market items matched the English item name, exact ID, SID 0 and a
+All 85 market items matched the English item name, exact ID, SID 0 and a
 positive base price in both [EU](https://api.arsha.io/v2/eu/item?id=9692,795,734&lang=en)
 and [NA](https://api.arsha.io/v2/na/item?id=9692,795,734&lang=en).
 Other regions were not sampled. The log uses a regional base price as an
@@ -33,6 +34,15 @@ buffs in the game.
   and its four species variants use one bottle per 20 minutes, regardless
   of how many Fairy slots the game assigns. Each catalog draught replaces
   other draughts and the listed elixir rotation.
+- [Immortal Harmony](https://bdodb.wiki/items/immortal-harmony-draught) (1400)
+  and its party variants [Human](https://bdodb.wiki/items/party-immortal-harmony-draught-human) (1402),
+  [Demihuman](https://bdodb.wiki/items/party-immortal-harmony-draught-demihuman) (1404),
+  [Kamasylvia](https://bdodb.wiki/items/party-immortal-harmony-draught-kamasylvia) (1406)
+  and [Edania](https://bdodb.wiki/items/party-immortal-harmony-draught-edania) (1408)
+  each last 20 minutes. Each has its own market price. A 60-minute run
+  costs three bottles, with a fourth counted as soon as the next interval
+  starts. Presets and Use last recalculate counts and request fresh market
+  quotes. Saved sessions keep the price recorded at the time.
 - [Detection](https://bdocodex.com/us/item/698/) and
   [Sharp Detection](https://bdocodex.com/us/item/699/) illustrate the
   10-minute and 15-minute grades. Selecting a grade replaces the other.
@@ -72,9 +82,13 @@ In game a [higher active tier](https://bdocodex.com/us/item/761899/) can
 prevent a lower one from applying. Access costs for invitations and the
 Secret Book of Old Moon are excluded.
 
+Four historical potion entries remain readable in saved data and backups.
+The picker excludes them from new selections, presets applied to new runs
+and Use last.
+
 [HP 524](https://bdoatlas.com/item/524/hp-potion-extra-large/) and
 [MP 526](https://bdoatlas.com/item/526/mp-potion-extra-large/) are each
-1,250 silver from a general goods vendor. Count actual uses.
+1,250 silver from a general goods vendor.
 [Ornette 40770](https://bdocodex.com/us/item/40770/) and
 [Odore 40771](https://bdocodex.com/us/item/40771/) are reusable.
 Their purchase price is excluded from session costs.
@@ -82,7 +96,7 @@ Their purchase price is excluded from session costs.
 ## Artwork register
 
 All [local PNGs](../public/bdo/supplies/) are original, byte-for-byte
-Pearl Abyss files. For the 80 market entries and four potions the filename
+Pearl Abyss files. For the 85 market entries and four potions the filename
 is the item ID above or in the catalog, with the original URL
 `https://s1.pearlcdn.com/NAEU/TradeMarket/Common/img/BDO/item/{id}.png`.
 For example, [795.png](https://s1.pearlcdn.com/NAEU/TradeMarket/Common/img/BDO/item/795.png)

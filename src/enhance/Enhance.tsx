@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { lazy, useState } from 'react';
 import { ArrowRight, SlidersHorizontal } from 'lucide-react';
 import type { ToolProps } from '../lib/tools';
 import { useStored } from '../lib/storage';
@@ -8,8 +8,10 @@ import { validCrons, validPlan } from './validation';
 import { reviewYield } from './offer';
 import { Art, Goal, Input, Preview, number, percent, silver } from './shared';
 import Caphras from './Caphras';
-import Crons from './Crons';
+import { Odds } from './Odds';
 import './enhance.css';
+
+const Decisions = lazy(() => import('./Decisions'));
 
 const items = [
   ['Blackstar weapon', 'tools/715001.png'],
@@ -17,27 +19,6 @@ const items = [
   ['Kharazad necklace', 'gear/11697.png'],
   ['Custom', null],
 ] as const;
-
-function Probabilities({ outcomes, attempts }: {
-  outcomes: ReturnType<typeof forecast>['outcomes']; attempts: number;
-}) {
-  const count = outcomes.length;
-  if (count < 2) return null;
-  const gap = count <= 60 ? 0.12 : 0;
-  return <div className="enh-chart" aria-hidden="true">
-    <div><span>100%</span><span>50%</span><span>0%</span></div>
-    <svg viewBox={`0 0 ${count} 100`} preserveAspectRatio="none">
-      {[0, 50, 100].map(y => <line key={y} x2={count} y1={y} y2={y} stroke="var(--border-2)" />)}
-      {outcomes.map(({ step, cumulative }) =>
-        <rect key={step} x={step - 1 + gap / 2} width={1 - gap}
-          y={100 * (1 - cumulative)} height={100 * cumulative}
-          fill={step <= attempts ? 'var(--accent)' : 'var(--ink-3)'}>
-          <title>Try {step}: {percent(cumulative)} cumulative</title>
-        </rect>)}
-    </svg>
-    <div className="between"><span>Try 1</span><span>Try {count}</span></div>
-  </div>;
-}
 
 function Plan({ region, params }: ToolProps) {
   const [saved, save] = useStored('enhance.' + region, startingPlan, validPlan);
@@ -67,7 +48,6 @@ function Plan({ region, params }: ToolProps) {
   const applied = params.get('region') === region && params.get('rate') === String(plan.unit);
   const r = forecast(plan);
   const maxSteps = r.outcomes.length;
-  const quantile = (p: number) => r.outcomes.find(row => row.cumulative >= p)!.step;
   const next = r.outcomes[0];
   const protect = plan.protected !== false && !!plan.stones;
   const omitted = [
@@ -77,7 +57,6 @@ function Plan({ region, params }: ToolProps) {
   const illustrative = plan.chance === startingPlan.chance;
   const one = plan.materials + (r.maxCrons ? plan.unit * plan.stones : 0);
   const purchase = compareCrons(crons);
-  const currentStep = Math.min(plan.attempts, maxSteps);
 
   return <div className="stack enhance">
     {preview ? <Preview title={plan.preset} back="#/enhance" accept={() => save(plan)}/> :
@@ -188,32 +167,7 @@ function Plan({ region, params }: ToolProps) {
           </dl>
           <p className="note">Totals cover all attempts until success at your rates. A guaranteed try costs materials only. The goal uses expected spending.</p>
         </details>
-        <div className="between">
-          <h2>Success by try {currentStep}</h2>
-          <strong className="value gold">{percent(r.within)}</strong>
-        </div>
-        <Probabilities outcomes={r.outcomes} attempts={plan.attempts}/>
-        <div className="enh-slider">
-          <Input label="Planned attempts" value={plan.attempts} min={1} max={1001} set={attempts => patch({ attempts })}/>
-          <input type="range" min={1} max={maxSteps} step={1} disabled={maxSteps === 1} aria-label="Cumulative odds by attempt"
-            value={currentStep} onChange={e => patch({ attempts: Number(e.target.value) })}/>
-        </div>
-        <dl className="enh-results">
-          <div><dt>Expected attempts</dt><dd>{number(r.expected)}</dd></div>
-          <div><dt>Tries for 50% / 90%</dt><dd>{quantile(.5)} / {quantile(.9)}</dd></div>
-          <div><dt>Chance of reaching Anvil</dt><dd>{percent(r.anvil)}</dd></div>
-        </dl>
-        <details>
-          <summary>Attempt probabilities</summary>
-          <div className="scroll enh-odds">
-            <table className="data-table">
-              <thead><tr><th>Try</th><th>Chance</th><th>By this try</th></tr></thead>
-              <tbody>{r.outcomes.map(row =>
-                <tr key={row.step} className={row.step === currentStep ? 'gold' : undefined}><td>{row.step}{row.guaranteed && ' (Anvil)'}</td>
-                  <td>{percent(row.probability)}</td><td>{percent(row.cumulative)}</td></tr>)}</tbody>
-            </table>
-          </div>
-        </details>
+        <Odds r={r} attempts={plan.attempts} set={attempts => patch({ attempts })}/>
       </section>
     </div>
     <p className="note">PC presets from <a className="text-link" href="https://bdodb.wiki/items/blackstar-amulet?level=20" target="_blank" rel="noreferrer">BDO Database</a>, Dec 2026. Verify regional values in game.</p>
@@ -221,7 +175,6 @@ function Plan({ region, params }: ToolProps) {
 }
 
 export default function Enhance(props: ToolProps) {
-  if (props.tool === 'crons') return <Crons {...props}/>;
   if (props.tool === 'caphras') return <Caphras {...props}/>;
-  return <Plan {...props}/>;
+  return <Decisions {...props} manual={<Plan {...props}/>}/>;
 }

@@ -1,3 +1,4 @@
+import { journals } from './rewards';
 import { attack, defense } from './brackets';
 import type { RegionCode } from '../../shared/types';
 
@@ -6,8 +7,9 @@ export const groups = ['Weapons', 'Armor', 'Accessories', 'Extras'] as const;
 type Group = typeof groups[number];
 export type Stat = 'ap' | 'aap' | 'dp' | 'all' | 'monster' | 'dr';
 type MarketPrice = { region: RegionCode; id: number; sid: number; listing: string };
+export type Selection = { id: number; level: number; caphras: number };
 export type Piece = Record<Stat, number> & {
-  name: string; cost: number;
+  name: string; cost: number; equipment?: Selection;
   // Absent for manually entered amounts, owned items and pre-quote backups.
   market?: MarketPrice | 'reprice';
 };
@@ -62,7 +64,11 @@ export function preset(slot: Slot, level: number): Piece {
 export function editPiece(piece: Piece, changes: Partial<Piece> | null): Piece {
   if (!changes) return { ...empty };
   const next = { ...piece, ...changes };
-  if (changes.name !== undefined) {
+  if (piece.equipment && (changes.name !== undefined || changes.equipment)) {
+    next.cost = 0;
+    next.market = 'reprice';
+    if (!changes.equipment) delete next.equipment;
+  } else if (changes.name !== undefined) {
     // Presets supply a default zero. Keep a player's own budget, but a
     // Market quote applies only to the named piece that was confirmed.
     next.cost = piece.cost;
@@ -76,10 +82,17 @@ export function editPiece(piece: Piece, changes: Partial<Piece> | null): Piece {
   return next;
 }
 
+export type Limits = {
+  includeEmpty: boolean; available: string[]; locks: number[]; stock: boolean;
+};
+
 export type Build = {
+  limits?: Limits;
+  className?: string; claimed?: string[];
   name: string; ap: number; aap: number; dp: number; pieces: Piece[]; revision?: number;
 };
 export type Plans = {
+  options?: { slot: number; piece: Piece; className: string; estimate?: true }[];
   draft: Build; builds: Build[]; compare: string; budget: number;
 };
 export function blank(): Build {
@@ -103,6 +116,12 @@ export function revise(draft: Build, changes: Partial<Build>): Build {
 
 export function totals(build: Build) {
   let { ap, aap, dp } = build;
+  for (const reward of journals) {
+    if (!build.claimed?.includes(reward.id)) continue;
+    ap += reward.ap;
+    aap += reward.ap;
+    dp += reward.dp;
+  }
   let cost = 0, all = 0, monster = 0, dr = 0;
   const missing: number[] = [];
   for (const [i, piece] of build.pieces.entries()) {

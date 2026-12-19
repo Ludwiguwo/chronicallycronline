@@ -8,8 +8,10 @@ import {
   type SpeedGrade,
   type VelocitySource,
 } from '../shared/types.js';
+import { computePriorSalesPerDay } from '../shared/marketSupply.js';
 import { classifyOutfit } from './classifier.js';
 import { outfitPrice, parseOrderBook } from '../shared/outfits.js';
+export { computePriorSalesPerDay };
 export { parseOrderBook, type ParsedOrderBook } from '../shared/outfits.js';
 
 export interface StoredOutfitRow {
@@ -38,32 +40,6 @@ export interface TradeDeltas {
   trades24h: number;
   trades7d: number;
   observedHours: number;
-}
-
-/**
- * Calm multi-day supply baseline (sales/day) calibrated to BDO Central Market's ~8-year history.
- * Uses coarse multi-day activity bands rather than twitchy minute-by-minute lastSoldTime decay,
- * so rankings stay stable across days instead of jumping whenever a single random box sells.
- */
-export function computePriorSalesPerDay(
-  totalTrades: number,
-  hoursSinceLastSale: number | null,
-): number {
-  const lifetimeDaily = totalTrades / 4500;
-
-  if (hoursSinceLastSale === null) {
-    return Math.max(0.02, lifetimeDaily * 0.4);
-  }
-
-  const hrs = Math.max(0, hoursSinceLastSale);
-  let activity = 1.0;
-  if (hrs <= 24) activity = 1.0;
-  else if (hrs <= 72) activity = 0.85;
-  else if (hrs <= 168) activity = 0.6;
-  else if (hrs <= 336) activity = 0.3;
-  else activity = 0.08;
-
-  return Math.max(0.02, lifetimeDaily * activity);
 }
 
 /**

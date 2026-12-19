@@ -5,8 +5,8 @@ import { Plus, Search, Trash2 } from 'lucide-react';
 import { ItemIcon } from '../components/ItemIcon';
 import { Amount } from './Amount';
 import { LootIcon } from './LootIcon';
-import { MAX_SILVER, type Drop, type Loot } from './model';
-import { drops, lootNames } from './rates';
+import { MAX_LINES, MAX_SILVER, type Drop, type Loot } from './model';
+import { allDrops, lootNames } from './rates';
 import { vendorItems } from './lootImport';
 import { useStored } from '../lib/storage';
 import { defaults, validBonus } from '../market/validation';
@@ -44,7 +44,7 @@ export function LootFields({ loot, patch, spot, vendorSpot, region, fileAction, 
   spot?: string; vendorSpot?: string; region?: RegionCode;
 }) {
   const trash = vendorItems[vendorSpot ?? spot ?? ''];
-  const featured = spot ? drops(spot) : [];
+  const featured = region && spot ? allDrops(spot) : [];
   function add() {
     patch({ drops: [...loot.drops, { item: '', quantity: 1, unitNet: 0 }] });
   }
@@ -56,14 +56,14 @@ export function LootFields({ loot, patch, spot, vendorSpot, region, fileAction, 
       </div>
       <div>
         {fileAction}
-        <p className="note">{loot.price.toLocaleString()} each</p>
+        <p className="note">{loot.price ? loot.price.toLocaleString() + ' each' : 'No vendor price'}</p>
       </div>
     </div>
     {supplies}
     <div className="stack grind-loot">
       <div className="between">
         <h2>Loot</h2>
-        <button className="btn small" disabled={loot.drops.length >= 30} onClick={add}>
+        <button className="btn small" disabled={loot.drops.length >= MAX_LINES} onClick={add}>
           <Plus size={15}/> Add drop
         </button>
       </div>
@@ -74,13 +74,13 @@ export function LootFields({ loot, patch, spot, vendorSpot, region, fileAction, 
           <Amount title="Other expenses (silver)" value={loot.costs} set={costs => patch({ costs })}/>
         </div>
       </details>
-      {region && !!featured.length && <Suggestions key={region + ':' + spot} items={featured} region={region}
+      {region && !!featured.length && <Suggestions key={region + ':' + spot} items={featured} region={region} loot={loot} zone={spot!}
         selected={loot.drops} set={drops => patch({ drops })}/>}
       {loot.drops.map((drop, index) => {
-        if (!drop.sid && featured.some(d => d.id === drop.id && d.name === drop.item) &&
-            loot.drops.find(d => d.id === drop.id && d.item === drop.item && !d.sid) === drop) return null;
+        if (featured.some(d => d.id === drop.id && d.name === drop.item && d.sid === (drop.sid ?? 0)) &&
+            loot.drops.find(d => d.id === drop.id && d.item === drop.item && (drop.sid ?? 0) === (d.sid ?? 0)) === drop) return null;
         function update(change: Partial<Drop>) {
-          patch({ drops: loot.drops.map((item, i) => i === index ? { ...item, ...change } : item) });
+          patch({ drops: loot.drops.map((item, i) => i === index ? { ...item, ...change, kept: change.unitNet ? false : item.kept } : item) });
         }
         return <div className="grind-drop" key={index}>
           <div className="row"><DropIcon drop={drop}/>
@@ -100,7 +100,7 @@ export function LootFields({ loot, patch, spot, vendorSpot, region, fileAction, 
           <SalePrice key={drop.id ?? drop.item} drop={drop} update={update}/>
         </div>;
       })}
-      {loot.drops.some(d => d.quantity && !d.unitNet) && <p className="gold">Unpriced drops excluded. Add a price or check the market.</p>}
+      {loot.drops.some(d => d.quantity && !d.unitNet && !d.kept) && <p className="gold">Unpriced drops excluded. Add a price or check the market.</p>}
       {loot.trash > 0 && !loot.price && <p className="gold">Unpriced trash excluded. Enter the vendor price below.</p>}
       <details className="grind-options" open={loot.trash > 0 && !loot.price || undefined}>
         <summary>Notes and vendor price / {loot.price.toLocaleString()} per trash</summary>

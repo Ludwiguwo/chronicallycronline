@@ -1,3 +1,4 @@
+import { bonusPercent } from '../market/tax';
 import { useEffect, useState } from 'react';
 import { ArrowLeft, ArrowRight, ChevronRight, Search } from 'lucide-react';
 import { nextReset } from '../calendar/schedule';
@@ -104,7 +105,7 @@ function Planner({ book, save, row, collection, fromPlan, back }: BookProps & {
 export default function Imperial({ region, params }: ToolProps) {
   const [book, save] = useStored('craft.' + region, initial, validBook);
   const [bonus] = useStored('market.bonus', defaults, validBonus);
-  const collection = (bonus.valuePack ? 30 : 0) + (bonus.ring ? 5 : 0) + bonus.extra;
+  const collection = bonusPercent(bonus);
   const [now, setNow] = useState(Date.now);
   useEffect(() => {
     const id = setInterval(() => setNow(Date.now()), 15_000);

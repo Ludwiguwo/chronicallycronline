@@ -41,8 +41,9 @@ remainder that affects the next buff charge must be understandable.
    loot entry. A player should see how to enter trash and choose buffs
    without scrolling past a setup form. Start with nothing charged.
    Keep importing loot within reach.
-2. Show food, draughts and elixirs, perfumes, scrolls and recovery potions
-   in familiar groups. Support checked icons, touch and keyboard use,
+2. Lead with the Harmony Draught that matches the spot. Keep food, other
+   draughts and elixirs, perfumes and scrolls in familiar groups.
+   Support checked icons, touch and keyboard use,
    short names and durations. Replacing an incompatible item should visibly
    remove the previous selection and its cost. Compatible elixirs can coexist.
 3. Keep the selected icons, counts and supply total visible when the picker
@@ -74,10 +75,12 @@ including zero. Make it easy to restore the estimate. A free event item
 can have a positive count and zero cost. For unlisted supplies, accept
 an item, quantity and unit price.
 
-HP and resource potions depend on damage and skills. Use the number
-consumed or the difference between two known stack counts. Never assume
-continuous use at the fastest possible cooldown. [Infinite potions](https://www.blackdesertfoundry.com/infinite-potions-guide/)
-have no per-use purchase cost.
+Keep recovery potions out of the new-run picker. Preserve costs and
+quantities from older runs and backups, including free [infinite
+potions](https://www.blackdesertfoundry.com/infinite-potions-guide/).
+Use the [drop forecast choices](player-decisions.md#where-should-i-grind-with-my-buffs)
+in both Spots and the log. Choosing tent luck should account for the rate
+bonus and purchase once. An already paid buff can have zero expense.
 
 ## Price and duration checks
 
@@ -95,7 +98,7 @@ the region, overrides and any newer changes to the draft.
 | Harmony Draught | 20 minutes. One bottle uses 15 Fairy slots. | [BDO Atlas 1399](https://bdoatlas.com/item/1399/harmony-draught/) |
 | Perfume of Courage | 20 minutes. Can accompany a draught. | [BDO Atlas 734](https://bdoatlas.com/item/734/perfume-of-courage/) |
 | Adventurer's Luck I to V | 60 minutes. 10M to 50M silver by tier. | [Pearl Abyss campsite](https://www.sa.playblackdesert.com/pt-BR/Wiki?wikiNo=120) |
-| Extra Large HP and MP potions | 1,250 silver each from a vendor | [HP 524](https://bdoatlas.com/item/524/hp-potion-extra-large/) and [MP 526](https://bdoatlas.com/item/526/mp-potion-extra-large/) |
+| Legacy Extra Large HP and MP entries | Preserve the saved price, including the 1,250 silver vendor default | [HP 524](https://bdoatlas.com/item/524/hp-potion-extra-large/) and [MP 526](https://bdoatlas.com/item/526/mp-potion-extra-large/) |
 
 ## Prove the whole run
 
@@ -119,7 +122,8 @@ the original values remain.
 At 30 minutes, check 871M per hour. Change the meal count to zero for an
 already active meal. Net should rise to 436M. Changing only a sale-tax
 setting must leave the supplies unchanged. Check a loss, a missing quote,
-a manual unit price and a paid potion alongside an infinite potion.
+a manual unit price and a legacy run with a paid potion alongside an
+infinite potion. Neither potion should appear in a new-run catalog.
 
 Save, reload, edit, restore a backup and repeat with a reviewed companion
 import. Apply a preset after import without retyping the loot. Preserve old

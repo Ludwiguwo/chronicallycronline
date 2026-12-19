@@ -1,3 +1,4 @@
+import { bonusPercent } from '../market/tax';
 import { useEffect, useRef, useState } from 'react';
 import { ArrowLeft, ArrowUpRight, ChevronRight, Hammer, Plus, RefreshCw, Trash2 } from 'lucide-react';
 import type { MarketQuotes } from '../../shared/market';
@@ -36,7 +37,7 @@ function usePrices(region: Props['region']) {
     void load();
     return () => controller.abort();
   }, [region, revision]);
-  const prices = workerPrices(data, region, (bonus.valuePack ? 30 : 0) + (bonus.ring ? 5 : 0) + bonus.extra);
+  const prices = workerPrices(data, region, bonusPercent(bonus));
   const status = loading ? 'Checking market' : !prices.size ? 'No prices. Enter net silver' :
     (data!.stale ? 'Stale prices' : prices.size < nodes.length ? 'Partial prices' : 'Base prices') + ' at ' +
     new Date(data!.fetchedAt).toLocaleString(undefined, { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });

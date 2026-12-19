@@ -1,5 +1,6 @@
 import { REGIONS, type RegionCode } from '../../shared/types';
 import { MARKET_PAGE_SIZE, WATCH_LIMIT, type MarketDetail, type MarketItem, type MarketResults } from '../../shared/market';
+import { fameBonus } from './tax';
 import type { Watch } from './watch';
 
 const whole = (n: unknown): n is number => Number.isSafeInteger(n) && Number(n) >= 0;
@@ -23,7 +24,10 @@ export function validMarket(value: unknown, region: RegionCode, query: URLSearch
     whole(row.minEnhance) && whole(row.maxEnhance) && row.minEnhance <= row.maxEnhance) ||
     new Set(data.variants.map(row => row.id + ':' + row.sid)).size !== data.variants.length) return false;
   if (query.has('ids')) return true;
+  const volume = data.volume;
   return data.variants.length > 0 &&
+    (volume == null || (timestamp(volume.first) && volume.first <= data.fetchedAt &&
+      whole(volume.trades) && whole(volume.count) && volume.count > 0 && volume.count <= 337)) &&
     (data.history === null || (Array.isArray(data.history) && data.history.length <= 180 &&
       data.history.every(point => point && timestamp(point.timestamp) && whole(point.price) && point.price > 0))) &&
     (data.orders === null || (Array.isArray(data.orders) && data.orders.every(order =>
@@ -42,11 +46,12 @@ export function validWatchlist(value: unknown): value is Watch[] {
     new Set(value.map(w => w.id + ':' + w.sid)).size === value.length;
 }
 
-export const defaults = { valuePack: true, ring: false, extra: 0 };
+export const defaults: { valuePack: boolean; ring: boolean; extra: number; fame?: number } = { valuePack: true, ring: false, extra: 0 };
 export function validBonus(v: unknown) {
   const b = v as typeof defaults;
   return !!b && typeof b.valuePack === 'boolean' && typeof b.ring === 'boolean' &&
-    Number.isFinite(b.extra) && b.extra >= 0 && b.extra <= 15;
+    (b.fame === undefined || whole(b.fame)) &&
+    Number.isFinite(b.extra) && b.extra >= 0 && b.extra + fameBonus(b.fame ?? 0) <= 15;
 }
 
 export const validators: Record<string, (value: unknown) => boolean> = {

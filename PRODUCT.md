@@ -41,9 +41,11 @@ answer to prioritize missing data, awkward steps and incomplete tools.
 - **Trust.** Make the source, age and assumptions behind an answer easy
   to check. Distinguish estimates from personal results. Keep planning
   usable while prices load or a service is unavailable.
-- **Quality.** Compare the same task with the strongest available BDO
-  alternative on phone and desktop. Record what took fewer steps, what
-  was easier to understand and where the other tool still does better.
+- **Desktop first.** Compare the desktop workflow with the strongest BDO
+  alternative. Put related inputs, alternatives and results in view
+  together so a player can act without scrolling back to check a number.
+  Prioritize mouse and keyboard use. Keep essential actions usable on
+  phones with a short follow-up check.
 
 ## Capabilities and Constraints
 

@@ -4,9 +4,9 @@ import type { RegionCode } from '../../shared/types';
 import { Modal } from '../components/Controls';
 import { grindDuration as duration } from './grindDuration';
 import { readLootFile, vendorItems, type LootFile } from './lootImport';
-import { fresh, MAX_SILVER, profit, unpriced, type Draft, type Profile, type Loot } from './model';
+import { fresh, MAX_SILVER, profit, unpriced, zoneId, type Draft, type Profile, type Loot } from './model';
 import { SPOTS } from './spots';
-import { lootNames } from './rates';
+import { allDrops, lootNames } from './rates';
 import { unitProceeds } from './quotes';
 import { LootIcon } from './LootIcon';
 import { useLootQuotes } from './Suggestions';
@@ -23,12 +23,13 @@ const itemIds = new Map(Object.entries(lootNames).map(([id, name]) => [name, Num
 function Review({ file, profile, protectedDraft, replace, close }: Props & { file: LootFile; close: () => void }) {
   const spot = SPOTS.find(s => s.id === file.spotId)!;
   const items = file.drops.map(d => ({ ...d, id: d.id ?? itemIds.get(d.item) }));
-  const ids = items.flatMap(d => d.id ? [d.id] : []).join(',');
+  const local = new Map(allDrops(spot.id).filter(d => !d.sid && !d.market).map(d => [d.id, d.vendor]));
+  const ids = items.flatMap(d => d.id && !local.has(d.id) ? [d.id] : []).join(',');
   const { quotes, bonus, status } = useLootQuotes(file.region, ids);
   const draft: Draft = {
     ...fresh(spot), banked: file.durationMs, trash: file.trash,
     drops: items.map(d => {
-      const net = d.id && unitProceeds(quotes?.prices.get(d.id), bonus);
+      const net = d.id && (local.has(d.id) ? local.get(d.id) : unitProceeds(quotes?.prices.get(d.id), bonus));
       return { ...d, unitNet: net && net * d.quantity <= MAX_SILVER ? net : 0 };
     }),
   };
@@ -38,12 +39,12 @@ function Review({ file, profile, protectedDraft, replace, close }: Props & { fil
   const sameLoot = (loot: Loot) => loot.trash === draft.trash && loot.drops.length === draft.drops.length &&
     draft.drops.every(d => loot.drops.some(other => d.item === other.item && d.quantity === other.quantity));
   const duplicate = profile.draft.spotId === spot.id && profile.draft.banked === draft.banked && sameLoot(profile.draft);
-  const saved = profile.history.some(s => s.spot === spot.name && s.durationMs === draft.banked && sameLoot(s));
+  const saved = profile.history.some(s => zoneId(s) === spot.id && s.durationMs === draft.banked && sameLoot(s));
   const loading = !!ids && quotes === undefined;
   return <>
     <div>
       <strong>{spot.name} / {file.region.toUpperCase()}</strong>
-      <p>{duration(file.durationMs)} / {file.trash.toLocaleString()} x {vendorItems[spot.id]} at {spot.price.toLocaleString()} silver</p>
+      <p>{duration(file.durationMs)} / {file.trash.toLocaleString()} x {vendorItems[spot.id] || 'trash'} at {spot.price ? spot.price.toLocaleString() + ' silver' : 'unknown price'}</p>
     </div>
     {status}
     <div className="grind-import-list">

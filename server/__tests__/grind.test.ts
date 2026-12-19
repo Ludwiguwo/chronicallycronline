@@ -89,8 +89,9 @@ test('spot selection combines sheet filters, territory and insensitive text, exc
   const filtered = filterSpots(SPOTS, 'eLvIa', 'Serendia', 260, 340);
   assert.ok(filtered.some(s => s.name.startsWith('Orc Camp')));
   assert.ok(filtered.every(s => s.area === 'Serendia' && s.ap <= 260 && s.dp && s.dp <= 340));
-  assert.equal(filterSpots(SPOTS, 'Gyfin', '', 360, 500).length, 0);
-  assert.equal(filterSpots(SPOTS, 'Gyfin', '', 360, 0).length, 1);
+  assert.deepEqual(filterSpots(SPOTS, 'Gyfin', '', 360, 500).map(s => s.id), ['gyfin-rhasia-temple-upper']);
+  assert.deepEqual(filterSpots(SPOTS, 'Gyfin', '', 360, 0).map(s => s.id),
+    ['gyfin-rhasia-temple-underground', 'gyfin-rhasia-temple-upper']);
   assert.equal(new Set(SPOTS.map(s => s.id)).size, SPOTS.length);
 });
 
@@ -108,7 +109,7 @@ test('regional backups reject invalid legacy timestamps, unknown spots, malforme
 
 test('drop search resolves the correct variant and compatible rates without using vendor silver as income', () => {
   const match = filterSpots(SPOTS, 'shard of the FURIOUS', 'Serendia', 260, 340);
-  assert.equal(match.length, 1);
+  assert.deepEqual(match.map(s => s.id), ['orc-camp-elvia', 'castle-ruins-elvia']);
   const [orc] = match;
   const ref = benchmark(orc.id)!;
   assert.equal(ref.slug, 'orc-camp');
@@ -116,12 +117,20 @@ test('drop search resolves the correct variant and compatible rates without usin
   assert.ok(ref.silver > ref.trash * orc.price);
   assert.equal(profit(fresh(orc)), 0);
   assert.deepEqual(filterSpots(SPOTS, "dehkia's fragment", 'Valencia', 310, 400)
-    .map(s => s.id), ['roud-sulfur-mine-dehkia']);
+    .map(s => s.id), ['roud-sulfur-mine-dehkia', 'aakman-temple-dehkia',
+      'hystria-ruins-dehkia', 'pila-ku-jail-dehkia']);
 });
 
 test('zone records have distinct source variants and intact local drop files, with no stale rework estimates', () => {
   const slugs = new Set<string>();
-  const missing = new Set(['gyfin-rhasia-temple-underground', 'jade-starlight-forest', 'honglim-base']);
+  const missing = new Set([
+    'gyfin-rhasia-temple-underground', 'jade-starlight-forest', 'honglim-base', 'orzekea-elvia',
+    'eretheas-limbo', 'navarn-steppe', 'shultz-guard', 'winter-tree-fossil-normal',
+    'abandoned-iron-mine', 'bumblin-buccaneers', 'canyon-of-corruption', 'catfishman-camp',
+    'cyclops-land', 'elric-shrine', 'hasrah-cliff', 'helms-post', 'hexe-sanctuary',
+    'manes-hideout', 'mansha-forest', 'north-kaia-mountain', 'pirate-island', 'rhutum-outstation',
+    'sausan-garrison', 'soldiers-cemetery', 'wandering-rogue-den',
+  ]);
   for (const zone of SPOTS) {
     const ref = benchmark(zone.id);
     if (!ref) assert.ok(missing.delete(zone.id), zone.name);

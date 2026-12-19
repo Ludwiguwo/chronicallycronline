@@ -1,10 +1,22 @@
+import { dropIds } from '../shared/dropIds.js';
+import type { VolumeStore } from './marketVolume.js';
 import { VALID_REGIONS, type RegionCode, type OrderTier } from '../shared/types.js';
 import {
-  MARKET_PAGE_SIZE, WATCH_LIMIT, type CatalogItem, type Listing, type MarketDetail,
+  MARKET_PAGE_SIZE, WATCH_LIMIT, WRAITH_GROUP, type CatalogItem, type DropPrices, type Listing, type MarketDetail,
   type MarketItem, type MarketQuotes, type MarketResults,
 } from '../shared/market.js';
 
-type ResponseBody = MarketResults | MarketDetail | MarketQuotes | { error: string };
+const dropCatalog = new Set(Object.values(dropIds).flat());
+
+// Agent's Awakening debuted on Dec 17. Only regional listings with actual
+// positive base-tier quotes supplement a lagging category index.
+const wraith = new Map([
+  [731131, 'Blackstar'], [933202, 'Dandelion'], [933201, 'Wailing'],
+  [933203, 'Whispering'], [933210, 'Dragon Slayer'], [933211, "Hughol's"],
+].map(([id, family]) => [Number(id), family + ' Wraith Scythe'] as const));
+const wraithIds = [...wraith.keys()];
+
+type ResponseBody = DropPrices | MarketResults | MarketDetail | MarketQuotes | { error: string };
 type Cached<T> = { value: T; fetchedAt: number };
 
 const integer = (n: unknown): n is number => Number.isSafeInteger(n) && Number(n) >= 0;
@@ -26,7 +38,9 @@ function catalog(data: unknown): CatalogItem[] {
   const items: CatalogItem[] = [];
   for (const raw of data) {
     const item = baseItem(raw);
-    if (item && integer(raw.mainCategory)) items.push({ ...item, mainCategory: raw.mainCategory });
+    if (item && integer(raw.mainCategory)) items.push({
+      ...item, mainCategory: raw.mainCategory, subCategory: integer(raw.subCategory) ? raw.subCategory : undefined,
+    });
   }
   if (!items.length) throw new Error('Empty catalog');
   return items.sort((a, b) => b.totalTrades - a.totalTrades);
@@ -107,11 +121,14 @@ export function createMarketHandler(request = arsha) {
   const quotes = cache<Listing[]>(64, 60_000);
   const details = cache<Pick<MarketDetail, 'variants' | 'orders' | 'history'>>(100, 60_000);
 
-  async function lookup(query: URLSearchParams): Promise<ResponseBody> {
+  async function lookup(query: URLSearchParams, observe?: VolumeStore): Promise<ResponseBody> {
     const region = query.get('region') as RegionCode;
     if (!VALID_REGIONS.has(region) || query.getAll('region').length !== 1) return { error: 'Invalid market region' };
-    if (['id', 'ids', 'sid', 'q', 'page'].some(key => query.getAll(key).length > 1)) {
+    if (['id', 'ids', 'sid', 'q', 'page', 'main', 'sub', 'stock', 'sort'].some(key => query.getAll(key).length > 1)) {
       return { error: 'Repeated query parameter' };
+    }
+    if (query.has('grind') && (query.get('grind') !== 'prices' || query.size !== 2)) {
+      return { error: 'Invalid price selection' };
     }
     const id = query.get('id');
     const ids = query.get('ids');
@@ -134,7 +151,9 @@ export function createMarketHandler(request = arsha) {
         };
       });
       if (!value.variants.length) return { error: 'Item unavailable in this market' };
-      return { region, stale, fetchedAt, ...value };
+      const listing = value.variants.find(v => v.sid === Number(sid));
+      const volume = !stale && observe && listing ? await observe(region, listing, fetchedAt, value.variants.length === 1).catch(() => null) : null;
+      return { region, stale, fetchedAt, ...value, volume };
     }
     if (query.has('sid')) return { error: 'Missing item ID' };
     if (ids !== null) {
@@ -147,19 +166,71 @@ export function createMarketHandler(request = arsha) {
     const q = (query.get('q') ?? '').trim().toLowerCase();
     const page = query.get('page') ?? '1';
     if (q.length > 128 || !/^[1-9]\d{0,3}$/.test(page)) return { error: 'Invalid search or page' };
-    const { value, stale, fetchedAt } = await search(region, async () => catalog(await request(`${region}/market?lang=en`)));
+    const main = query.get('main');
+    const sub = query.get('sub');
+    const stock = query.get('stock') ?? '';
+    const sort = query.get('sort') ?? 'trades';
+    if ((main !== null && !validId(main)) || (sub !== null && (!main || !validId(sub))) ||
+      !['', 'listed', 'empty'].includes(stock) || !['trades', 'price', 'stock', 'name'].includes(sort)) {
+      return { error: 'Invalid category, stock or sort' };
+    }
+    let { value, stale, fetchedAt } = await search(region, async () => catalog(await request(`${region}/market?lang=en`)));
+    if (query.has('grind')) {
+      // The public catalog gives the base tier only. One cached regional
+      // read covers every zone. No per-player item lists enter this route.
+      const prices: [number, number][] = value.filter(item => dropCatalog.has(item.id)).map(item => [item.id, item.basePrice]);
+      return { region, stale, fetchedAt, prices };
+    }
     const words = q.split(/\s+/);
-    const results = !q ? value : value.filter(item => {
+    const wraithGroup = value.find(row => row.mainCategory === 10 && row.subCategory &&
+      wraith.get(row.id) === row.name)?.subCategory ?? WRAITH_GROUP;
+    if (main === '10' || (!main && q.length >= 2 && wraithIds.some(id =>
+        q === String(id) || words.every(word => wraith.get(id)!.toLowerCase().includes(word))))) {
+      const indexed = value.filter(item => wraith.has(item.id));
+      const present = new Set(indexed.map(item => item.id));
+      if (present.size < wraith.size) {
+        const path = `${region}/item?id=${wraithIds.join(',')}&lang=en`;
+        const supplement = await quotes(path, async () => listings(await request(path), wraithIds)).catch(() => null);
+        const extra: CatalogItem[] = [];
+        for (const row of supplement?.value ?? []) {
+          if (row.sid || present.has(row.id) || wraith.get(row.id) !== row.name) continue;
+          present.add(row.id);
+          extra.push({ ...baseItem(row)!, mainCategory: 10, subCategory: wraithGroup });
+        }
+        if (extra.length && supplement) {
+          value = value.concat(extra).sort((a,b) => b.totalTrades - a.totalTrades);
+          stale ||= supplement.stale;
+          fetchedAt = Math.min(fetchedAt, supplement.fetchedAt);
+        }
+      }
+    }
+    const categories: NonNullable<MarketResults['categories']> = {};
+    for (const row of value) {
+      const group = categories[row.mainCategory] ??= {};
+      const subId = row.subCategory ?? 0;
+      group[subId] = (group[subId] ?? 0) + 1;
+    }
+    const results = value.filter(item => {
+      if ((main && item.mainCategory !== Number(main)) ||
+          (sub && (Number(sub) === WRAITH_GROUP ? !wraith.has(item.id) : item.subCategory !== Number(sub))) ||
+          (stock && (stock === 'listed') !== (item.currentStock > 0))) return false;
+      if (!q) return true;
       const name = item.name.toLowerCase();
       return String(item.id) === q || words.every(word => name.includes(word));
-    }).sort((a,b) => Number(b.name.toLowerCase() === q) - Number(a.name.toLowerCase() === q));
+    });
+    if (q || sort !== 'trades') results.sort((a,b) => {
+      if (sort === 'price') return a.basePrice - b.basePrice;
+      if (sort === 'stock') return b.currentStock - a.currentStock;
+      if (sort === 'name') return a.name.localeCompare(b.name, 'en');
+      return Number(b.name.toLowerCase() === q) - Number(a.name.toLowerCase() === q);
+    });
     const offset = (Number(page) - 1) * MARKET_PAGE_SIZE;
-    return { region, stale, fetchedAt, items: results.slice(offset, offset + MARKET_PAGE_SIZE), total: results.length };
+    return { region, stale, fetchedAt, categories, wraithGroup, items: results.slice(offset, offset + MARKET_PAGE_SIZE), total: results.length };
   }
 
-  return async (query: URLSearchParams) => {
+  return async (query: URLSearchParams, observe?: VolumeStore) => {
     try {
-      const body = await lookup(query);
+      const body = await lookup(query, observe);
       const status = 'error' in body ? (body.error.startsWith('Item unavailable') ? 404 : 400) : 200;
       return { status, body };
     } catch {

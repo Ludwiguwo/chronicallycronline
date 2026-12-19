@@ -1,33 +1,24 @@
 import { useEffect, useImperativeHandle, useRef, useState, type Ref } from 'react';
-import { Diamond, Gem, Hexagon, Package, Plus, Sparkles, ArrowRight, BookCopy, MapPin, RotateCcw, Save, Search, Shield, Sword, Swords, Trash2 } from 'lucide-react';
+import { Diamond, Gem, Hexagon, Package, Plus, Sparkles, ArrowRight, BookCopy, MapPin, Save, Shield, Sword, Swords, Trash2 } from 'lucide-react';
 import type { ToolProps } from '../lib/tools';
 import { useStored } from '../lib/storage';
 import { formatSilver } from '../lib/format';
 import { useGrindSummary } from '../grind/summary';
 import { timeToGoal } from '../grind/grindDuration';
 import {
-  blank, budgetGap, editPiece, empty, initial, levels, limit, maxCost, preset, priceEdit, revise, saveBuild,
-  slots, totals, type Build, type Piece, type Stat,
+  blank, budgetGap, empty, initial, levels, limit, maxCost, revise, saveBuild,
+  slots, totals, type Build, type Piece,
 } from './model';
-import { validators } from './validation';
-import { applyQuote, gearDestination, gearOffer, listingTitle } from './quote';
-import { ItemIcon } from '../components/ItemIcon';
+import { validPlans, validators } from './validation';
+import { applyQuote, gearOffer, listingTitle } from './quote';
+import { EquipmentIcon } from './EquipmentIcon';
+import { changeClass, resolve, sameItem } from './equipment';
+import { estimateOffer } from './estimates';
+import { gearClasses } from './catalog';
+import { PieceEditor, Amount, hasPiece, pieceSummary, statNames } from './PieceEditor';
+import { allRewards, journals, logs, changes } from './rewards';
+import Milestones from './Milestones';
 import './gear.css';
-
-const statNames: Record<Stat, string> = {
-  ap: 'AP', aap: 'AAP', dp: 'DP', all: 'All AP', monster: 'Monster AP', dr: 'DR',
-};
-
-function Amount({ value, label, prefix = '', set, max = 999, signed = false }: {
-  value: number; label: string; prefix?: string; set: (n: number) => void; max?: number; signed?: boolean;
-}) {
-  const min = signed ? -max : 0;
-  return <label className="field">{label}
-    <input type="number" aria-label={(prefix + ' ' + label).trim()} min={min} max={max}
-      inputMode={signed ? 'text' : 'numeric'} value={value || ''} placeholder="0"
-      onChange={event => set(Math.max(min, Math.min(max, Math.trunc(Number(event.target.value) || 0))))}/>
-  </label>;
-}
 
 function Delta({ current, original }: { current: number | null; original?: number | null }) {
   if (current === null || original == null || original === current) return null;
@@ -99,90 +90,26 @@ function GearArt({ index }: { index: number }) {
     : <Fallback aria-hidden size={24}/>;
 }
 
-function PieceEditor({ index, piece, edit, region, revision }: {
-  index: number; piece: Piece; edit: (changes: Partial<Piece> | null) => void; region: ToolProps['region'];
-  revision?: number;
-}) {
-  const slot = slots[index];
-  const choices = slot.item ? levels.slice(0, slot.group === 'Armor' ? 6 : 11).map((_, i) => preset(slot, i)) : [];
-  const link = gearDestination(region, index, piece.name.trim() ? piece.name : '', revision);
-  const pending = piece.market === 'reprice';
-  const [invalidPrice, setInvalidPrice] = useState('');
-  const [custom, setCustom] = useState(!slot.item || (hasPiece(piece) &&
-    !choices.some(p => p.name === piece.name && slot.fields.every(k => p[k] === piece[k]))));
-  return <section className="gear-editor stack">
-    <div className="between">
-      <div className="row">
-        {custom && slot.item ? <Package size={32}/> : <GearArt index={index}/>}
-        <div><span className="note">{slot.label}</span><h2>{custom ? 'Custom ' + (slot.item ? 'item' : 'bonuses') : slot.item}</h2></div>
-      </div>
-      <button className="icon-btn" title={'Clear ' + slot.label} onClick={() => {
-        if (window.confirm('Clear ' + slot.label.toLowerCase() + ' stats and cost from the draft?')) edit(null);
-      }} disabled={!hasPiece(piece)}><RotateCcw size={16}/></button>
-    </div>
-    {slot.item && <div className="row">
-      <button className={'btn small' + (custom ? '' : ' active')} aria-pressed={!custom} onClick={() => setCustom(false)}>Equip preset</button>
-      <button className={'btn small' + (custom ? ' active' : '')} aria-pressed={custom} onClick={() => setCustom(true)}>Custom item</button>
-    </div>}
-    {!custom ? <div>
-      <div className="gear-levels">
-        {choices.map((p, level) => {
-          const active = p.name === piece.name && slot.fields.every(k => p[k] === piece[k]);
-          return <button key={level} aria-pressed={active} className={'btn' + (active ? ' active' : '')}
-            title={pieceSummary(p, index)} onClick={() => edit(p)}>
-            <strong>{levels[level]}</strong><span>{p[slot.fields[0]]} {statNames[slot.fields[0]]}</span>
-          </button>;
-        })}
-      </div>
-    </div> : slot.item ? <p className="note">Adjust the item name and displayed stats below.</p> : <p className="note">Enter net bonuses for this slot. All AP, monster AP and DR stay separate from the sheet.</p>}
-    <label className="field">Item name
-      <input aria-label={slot.label + ' name'} value={piece.name} maxLength={100}
-        placeholder="Choose a level or enter your own item" onChange={e => { setCustom(true); edit({ name: e.target.value }); }}/>
-    </label>
-    <div className="gear-inputs">
-      {slot.fields.map(stat => <Amount key={stat} label={statNames[stat]} prefix={slot.label}
-        value={piece[stat]} signed set={n => { setCustom(true); edit({ [stat]: n }); }}/>)}
-      <label className="field">Upgrade cost (silver)
-        <input aria-label={slot.label + ' Upgrade cost (silver)'} inputMode="numeric"
-          value={pending ? invalidPrice : piece.cost || ''} placeholder={pending ? 'Price needed' : '0'}
-          aria-invalid={pending && !!invalidPrice} onChange={event => {
-            const raw = event.target.value;
-            const changes = priceEdit(raw);
-            setInvalidPrice(changes.market ? raw : '');
-            edit(changes);
-          }}/>
-      </label>
-    </div>
-    {pending && <p className="gold" role="status">{invalidPrice ?
-      'Enter a whole silver amount from 0 to ' + maxCost.toLocaleString() + '.' :
-      'Price needed. Enter a cost' + (link?.label === 'Market' ? ' or check the Market' : '') + ' to update your budget.'}</p>}
-    <div className="between">
-      {pending ? <button className="btn small" onClick={() => edit({ cost: 0 })}>Mark owned (0)</button> :
-        <span className="note">{piece.market && piece.market !== 'reprice'
-          ? region.toUpperCase() + ' Market · ' + listingTitle(piece.market) : 'Use zero for owned items.'}</span>}
-      {link && (piece.name.trim() || slot.item) && <a className="btn small" href={link.href}>
-        {link.label === 'Market' ? <Search size={16}/> : <ArrowRight size={16}/>}{link.label}
-      </a>}
-    </div>
-  </section>;
-}
-
-function Equipment({ draft, patch, base, region, start, ref }: {
+function Equipment({ draft, patch, base, region, start, plan, ref }: {
   draft: Build; patch: (build: Partial<Build>) => void; base?: Summary; region: ToolProps['region']; start: number;
-  ref: Ref<(slot: number) => void>;
+  plan: (index: number, p: Piece) => void;
+  ref: Ref<(slot: number, proposed?: Piece) => void>;
 }) {
   const [index, setIndex] = useState(start);
+  const className = draft.className ?? 'Warrior';
   const sheet = index < 0;
   const stage = useRef<HTMLDivElement>(null);
   const readout = useRef<HTMLDivElement>(null);
   const editor = useRef<HTMLDivElement>(null);
   const wheel = useRef<HTMLDivElement>(null);
+  const [suggestion, suggest] = useState<Piece>();
   const [outside, setOutside] = useState(false);
-  useImperativeHandle(ref, () => (slot: number) => {
+  useImperativeHandle(ref, () => (slot: number, proposed?: Piece) => {
+    suggest(proposed);
     setIndex(slot);
     requestAnimationFrame(() => {
       editor.current?.focus({ preventScroll: true });
-      editor.current?.scrollIntoView({ block: 'center' });
+      editor.current?.scrollIntoView({ block: 'start' });
     });
   }, []);
   useEffect(() => {
@@ -196,7 +123,13 @@ function Equipment({ draft, patch, base, region, start, ref }: {
     return () => observer.disconnect();
   }, []);
   function choose(i: number) {
+    suggest(undefined);
     setIndex(i);
+    const params = new URLSearchParams(location.hash.split('?')[1]);
+    if (!params.has('price')) {
+      params.set('slot', String(i));
+      history.replaceState(null, '', '#/gear?' + params);
+    }
     if (window.matchMedia('(max-width:780px)').matches) {
       requestAnimationFrame(() => {
         editor.current?.focus({ preventScroll: true });
@@ -206,38 +139,49 @@ function Equipment({ draft, patch, base, region, start, ref }: {
   }
   function backToSlots() {
     const control = stage.current?.querySelector<HTMLButtonElement>(sheet ?
-      '.between button[aria-pressed=true]' : '.gear-tile[aria-pressed=true]');
+      '.gear-stage button[aria-pressed=true]' : '.gear-tile[aria-pressed=true]');
     control?.focus({ preventScroll: true });
     stage.current?.scrollIntoView({ block: 'start' });
   }
   const stats = totals(draft);
   const used = draft.pieces.filter(hasPiece).length;
   const hasSheet = !!(draft.ap || draft.aap || draft.dp);
-  function edit(changes: Partial<Piece> | null) {
+  function edit(piece: Piece) {
     if (!used && hasSheet && !window.confirm('Equipped stats are added to your entered sheet. Continue only if this item is excluded from those values.')) return;
-    patch({ pieces: draft.pieces.map((p, i) => i === index ? editPiece(p, changes) : p) });
+    suggest(undefined);
+    patch({ pieces: draft.pieces.map((p, i) => i === index ? piece : p) });
+    backToSlots();
   }
   return <section className="panel gear-work">
     <div className="gear-stage" ref={stage}>
       <div className="between">
-        <div className="row">
-          <button className={'btn small' + (!sheet ? ' active' : '')} aria-pressed={!sheet} onClick={() => setIndex(0)}>Equipment</button>
-          <button className={'btn small' + (sheet ? ' active' : '')} aria-pressed={sheet} onClick={() => choose(-1)}>Sheet stats</button>
-        </div>
-        <span className="note">{used} equipped</span>
+        <select aria-label="Character class" value={className} onChange={e => {
+          const next = e.target.value;
+          const { pieces, removed } = changeClass(draft, next);
+          if (removed.length && !window.confirm('Switch to ' + next + ' and unequip ' + removed.join(', ') +
+            ' from the draft? Saved builds stay intact.')) return;
+          suggest(undefined);
+          patch({ pieces, className: next });
+        }}>
+          {gearClasses.map(c => <option key={c}>{c}</option>)}
+        </select>
+        <button className={'btn small' + (sheet ? ' active' : '')} aria-pressed={sheet} onClick={() => choose(sheet ? 0 : -1)}>
+          {sheet ? 'Equipment' : 'Sheet stats'}
+        </button>
       </div>
       <div className="gear-wheel" ref={wheel}>
         {slots.map((slot, i) => {
           const piece = draft.pieces[i];
-          const text = pieceSummary(piece, i);
+          const text = pieceSummary(piece);
           const isEmpty = !hasPiece(piece);
-          const level = slot.item && levels.find(v => piece.name === v + ' ' + slot.item);
+          const entry = resolve(piece.equipment);
+          const level = entry?.tier.label ?? (slot.item && levels.find(v => piece.name === v + ' ' + slot.item));
           const [left, top] = position(i);
           return <button key={i} style={{ left: left + '%', top: top + '%' }} aria-pressed={index === i}
             className={'gear-tile' + (isEmpty ? ' empty' : '')}
             title={slot.label + ' / ' + text} aria-label={slot.label + ': ' + text} onClick={() => choose(i)}>
-            {isEmpty || level ? <GearArt index={i}/> : <Package size={22} aria-hidden/>}
-            {isEmpty ? <Plus size={14} className="gear-add"/> : <small>{level || 'Edit'}</small>}
+            {entry ? <EquipmentIcon id={entry.item.id}/> : isEmpty || level ? <GearArt index={i}/> : <Package size={22} aria-hidden/>}
+            {isEmpty ? <Plus size={14} className="gear-add"/> : <small>{entry?.step ? 'C' + entry.step.level : level || 'Edit'}</small>}
           </button>;
         })}
       </div>
@@ -268,30 +212,37 @@ function Equipment({ draft, patch, base, region, start, ref }: {
         <Amount label="Base DP" value={draft.dp} set={dp => patch({ dp })}/>
       </div>
 
-    </div> : <PieceEditor index={index} key={index} piece={draft.pieces[index]} region={region}
-      revision={draft.revision} edit={edit}/>}
+      <h2>Family bonuses</h2>
+      <p className="note">Select completed rewards excluded from your base stats.
+        {' '}<a className="text-link" href={logs} target="_blank" rel="noreferrer">Journals</a>
+        {' / '}<a className="text-link" href={changes} target="_blank" rel="noreferrer">Dec 17 migration</a>
+      </p>
+      {journals.map(j => <label key={j.id} className="gear-reward">
+        <input type="checkbox" checked={!!draft.claimed?.includes(j.id)} onChange={event => {
+          const claimed = draft.claimed ?? [];
+          patch({ claimed: event.target.checked ? [...claimed, j.id] : claimed.filter(v => v !== j.id) });
+        }}/>
+        <span>{j.name} &middot; +{j.ap} AP / +{j.dp} DP <small className="note">{j.need}</small></span>
+      </label>)}
+    </div> : <PieceEditor index={index} key={index + ':' + draft.revision + ':' + JSON.stringify(suggestion)} proposed={suggestion} original={draft.pieces[index]} region={region}
+      revision={draft.revision} edit={edit} className={className} back={() => { suggest(undefined); backToSlots(); }} plan={plan}/>}
     </div>
   </section>;
-}
-
-function hasPiece(piece: Piece) {
-  return !!piece.market || (Object.keys(empty) as (keyof Piece)[]).some(k => piece[k] !== empty[k]);
-}
-
-function pieceSummary(piece: Piece, i: number) {
-  const stats = slots[i].fields.filter(k => piece[k]).map(k => piece[k] + ' ' + statNames[k]);
-  const cost = piece.market === 'reprice' ? 'Price needed' : piece.cost ? formatSilver(piece.cost) + ' silver' : '';
-  return [piece.name, ...stats, cost].filter(Boolean).join(' · ') || 'Empty';
 }
 
 function Compare({ draft, original }: { draft: Build; original: Build }) {
   const different = slots.flatMap((slot, i) => {
     const current = draft.pieces[i], before = original.pieces[i];
-    return (current.market === 'reprice') !== (before.market === 'reprice') ||
+    return current.equipment?.caphras !== before.equipment?.caphras ||
+      current.equipment?.id !== before.equipment?.id || (current.market === 'reprice') !== (before.market === 'reprice') ||
       (Object.keys(empty) as (keyof Piece)[]).some(k => current[k] !== before[k]) ?
-      [{ slot: slot.label, from: pieceSummary(before, i), to: pieceSummary(current, i) }] : [];
+      [{ slot: slot.label, from: pieceSummary(before), to: pieceSummary(current) }] : [];
   });
   const base = (b: Build) => `${b.ap} AP · ${b.aap} AAP · ${b.dp} DP`;
+  if (draft.className !== original.className || draft.claimed?.join() !== original.claimed?.join()) {
+    const character = (b: Build) => [b.className ?? 'Warrior', ...(b.claimed ?? []).map(id => allRewards.find(r => r.id === id)?.name)].join(' / ');
+    different.unshift({ slot: 'Character', from: character(original), to: character(draft) });
+  }
   if (base(draft) !== base(original)) different.unshift({ slot: 'Base', from: base(original), to: base(draft) });
   const current = totals(draft).cost, previous = totals(original).cost;
   const costDelta = current === null || previous === null ? null : current - previous;
@@ -314,19 +265,35 @@ export default function Gear({ region, params }: ToolProps) {
   const [plans, save] = useStored('gear.' + region, initial, validators['gear.' + region]);
   const { draft, compare, builds, budget } = plans;
   const [manage, setManage] = useState(false);
+  const [expanded, toggle] = useState(params.has('spot') || params.has('target'));
+  const planner = useRef<HTMLDivElement>(null);
   const [revision, resetSelection] = useState(0);
   const [message, setMessage] = useState('');
   const budgetTitle = useRef<HTMLHeadingElement>(null);
-  const openSlot = useRef<(slot: number) => void>(null);
+  const openSlot = useRef<(slot: number, proposed?: Piece) => void>(null);
   const selected = builds.find(b => b.name === compare);
   const stats = totals(draft);
   const originalStats = selected && totals(selected);
   const showBrackets = Boolean(originalStats || stats.ap || stats.aap || stats.dp || stats.monster || stats.dr || stats.all);
   const { silverPerHour, partial } = useGrindSummary(region);
   const gap = budgetGap(stats.cost, budget, silverPerHour);
+  const estimate = estimateOffer(params, region, draft);
+  const [handled, dismiss] = useState(false);
   const offer = gearOffer(params, region, draft);
   const slot = Number(params.get('slot'));
-  const start = params.getAll('slot').length === 1 && params.get('slot') === String(slot) && slots[slot] ? slot : 0;
+  const start = params.getAll('slot').length === 1 && params.get('slot') === String(slot) && (slot === -1 || slots[slot]) ? slot : 0;
+  useEffect(() => {
+    const saved = history.state?.gearPreview;
+    if (saved && saved.region === region && saved.revision === draft.revision && Number.isInteger(saved.slot) && slots[saved.slot] &&
+        saved.piece?.equipment && validPlans({ ...initial, draft: { ...draft,
+          pieces: draft.pieces.map((p, i) => i === saved.slot ? saved.piece : p) } }, region)) {
+      openSlot.current?.(saved.slot, saved.piece);
+      return;
+    }
+    if (!params.has('slot') || ['price', 'piece', 'target', 'spot', 'estimate'].some(k => params.has(k)) ||
+        !window.matchMedia('(max-width:780px)').matches) return;
+    openSlot.current?.(start);
+  }, [start]); // Hash navigation remounts this tool.
   function patch(changes: Partial<Build>) {
     setMessage('');
     save(p => ({ ...p, draft: revise(p.draft, changes) }));
@@ -334,13 +301,51 @@ export default function Gear({ region, params }: ToolProps) {
   function load(build: Build) {
     if (JSON.stringify({ ...draft, revision: undefined }) !== JSON.stringify(blank()) &&
         !window.confirm('Replace the current draft? Saved builds will stay intact.')) return;
-    patch(structuredClone(build));
+    patch({ className: undefined, claimed: undefined, limits: undefined, ...structuredClone(build) });
     resetSelection(value => value + 1);
   }
+  function plan(index: number, piece: Piece, estimate?: true) {
+    const className = draft.className ?? 'Warrior';
+    const options = (plans.options ?? []).filter(o => o.className !== className || o.slot !== index || o.estimate !== estimate ||
+      !sameItem(o.piece.equipment, piece.equipment));
+    if (options.length >= 60) {
+      window.alert('Remove an earlier comparison to add more.');
+      return;
+    }
+    save({ ...plans, options: [...options, { slot: index, piece, className, estimate }] });
+    if (estimate) dismiss(true);
+    resetSelection(value => value + 1);
+    toggle(true);
+    requestAnimationFrame(() => planner.current?.scrollIntoView({ block: 'start' }));
+  }
+  function apply(build: Build, fund: boolean) {
+    const next = revise(draft, build);
+    const cost = totals(next).cost;
+    save({ ...plans, draft: next });
+    toggle(false);
+    resetSelection(value => value + 1);
+    if (fund && cost) location.hash = '#/grind?goal=' + cost + '&region=' + region + '&from=gear&rev=' + next.revision;
+  }
   return <div className="stack gear">
+    {!handled && params.has('estimate') && <section className="panel stack">
+      {estimate?.slots.length ? <>
+        <div className="gear-object">
+          <EquipmentIcon id={estimate.piece.equipment!.id} size={42}/>
+          <div><h2>{estimate.piece.name}</h2><strong className="gold">{estimate.piece.cost.toLocaleString()} silver</strong> expected</div>
+        </div>
+        <p className="note">Enhancement average for one level in {region.toUpperCase()}. Uses the supplied stacks, pity and costs. Adds to the current slot expense. Actual attempts may cost more.</p>
+        <div className="row">
+          {estimate.slots.map(i => <button key={i} className="btn primary" onClick={() => plan(i, estimate.piece, true)}>
+            Compare {slots[i].label.toLowerCase()}
+          </button>)}
+          <button className="btn" onClick={() => dismiss(true)}>Cancel</button>
+        </div>
+      </> : <p role="alert">This estimate needs the same region and draft with a priced item one level below the target.
+        {' '}<button className="text-link" onClick={() => dismiss(true)}>Dismiss</button></p>}
+    </section>}
     {(params.has('price') || params.has('piece') || params.has('sid')) && (offer ? <section className="panel stack">
       <div className="row">
-        <ItemIcon id={offer.id} eager/>
+        <EquipmentIcon id={offer.id} eager/>
         <div><h2>{listingTitle(offer)}</h2><p>{region.toUpperCase()} base price · {offer.price.toLocaleString()} silver</p></div>
       </div>
       <p>{offer.label} · {offer.name} · {draft.pieces[offer.slot].market === 'reprice'
@@ -362,7 +367,7 @@ export default function Gear({ region, params }: ToolProps) {
         </a>
       </div>
     </section> : <p className="panel" role="alert">This price does not match the listing, region or current draft.
-      {' '}<a href={'#/gear?slot=' + start} className="text-link">Back to {slots[start].label} to check the price</a></p>)}
+      {' '}<a href={'#/gear?slot=' + start} className="text-link">Back to {slots[start]?.label ?? 'sheet'} to check the price</a></p>)}
     <div className="between gear-tools">
       <div>
         <span className="note">{selected ? 'Draft vs ' + selected.name : 'Local draft'}</span>
@@ -416,7 +421,14 @@ export default function Gear({ region, params }: ToolProps) {
       </div>}
       {message && <p role="status">{message}</p>}
     </section>}
-    <Equipment key={revision} ref={openSlot} draft={draft} patch={patch} base={originalStats} region={region} start={start}/>
+    <div ref={planner}>
+      <Milestones plans={plans} region={region} params={params} expanded={expanded} toggle={toggle} apply={apply}
+        changeLimits={limits => save(p => ({ ...p, draft: { ...p.draft, limits } }))}
+        setBudget={budget => save({ ...plans, budget })} edit={(i, p) => openSlot.current?.(i, p)}
+        remove={i => save({ ...plans, options: plans.options?.filter((_, j) => i !== j) })}
+        silverPerHour={silverPerHour} partial={partial}/>
+    </div>
+    <Equipment key={revision} ref={openSlot} draft={draft} patch={patch} base={originalStats} region={region} start={start} plan={plan}/>
     {showBrackets && <section className="panel stack">
       <div className="between">
         <h2>Bracket bonuses</h2>

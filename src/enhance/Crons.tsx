@@ -6,7 +6,8 @@ import {
   compareCrons, cronRate, pieces, selection, sets,
   startingCrons, startingPlan, yieldFor, type Extraction,
 } from './model';
-import { validCrons, validPlan } from './validation';
+import { validCrons, validPlan, type Target } from './validation';
+import { targetLink } from './target';
 import { changeYield, clearQuote, linkedOffer, reviewYield } from './offer';
 import { Quote, useRankedSet } from './RankedSet';
 import { Art, Goal, Input, number, silver } from './shared';
@@ -26,24 +27,27 @@ function CostRow({ label, count, value, quantity, lowest }: {
   </div>;
 }
 
-export default function Crons(props: ToolProps) {
-  const { region, params } = props;
+export default function Crons(props: ToolProps & { equipment?: { plan: Target; count: number } }) {
+  const { region, params, equipment } = props;
   const [saved, save] = useStored('crons.' + region, startingCrons, validCrons);
   const [plan, savePlan] = useStored('enhance.' + region, startingPlan, validPlan);
-  const [preview, setPreview] = useState<Extraction | null>(() => linkedOffer(params, region, saved));
-  const p = reviewYield(preview ?? saved);
+  const [preview, setPreview] = useState<Extraction | null>(() =>
+    params.get('from') === 'gear' ? null : linkedOffer(params, region, saved));
+  const inputs = reviewYield(preview ?? saved);
+  const p = equipment ? { ...inputs, target: equipment.count } : inputs;
   const pending = p.confirmed === false;
   const patch = (change: Partial<Extraction>) => {
-    if (preview) setPreview({ ...p, ...change });
+    if (preview || equipment) setPreview({ ...p, ...change });
     else save(prev => ({ ...reviewYield(prev), ...change }));
   };
   const mask = p.mask ?? selection(p.stones);
   const current = sets.find(([, , bits]) => bits === mask);
   const select = (mask: number) => patch(changeYield(p, yieldFor(mask), mask));
-  const suggest = !p.price && !pending && current && p.owned < p.target;
+  const heated = (equipment?.plan.heat ?? 0) * 1000;
+  const suggest = !p.price && !pending && current && p.owned + heated < p.target;
   const { quote, loading, retry } = useRankedSet(region, suggest ? p.stones : undefined);
   const proposal = quote ? { ...p, ...quote } : p;
-  const { need, vendorCost, offer } = compareCrons(proposal);
+  const { need, vendorCost, offer } = compareCrons({ ...proposal, owned: p.owned + heated });
   const cost = offer?.best ?? vendorCost;
   const rate = cronRate(proposal);
   const boxes = offer?.boxes ?? 0;
@@ -53,16 +57,17 @@ export default function Crons(props: ToolProps) {
   const tied = offer && (offer.allOutfits === vendorCost || (offer.full > 0 && offer.mixed === vendorCost));
 
   return <div className="stack enhance">
-    {!preview && (params.has('price') || params.has('target')) && <p role="alert" className="negative">
+    {!preview && (params.has('price') || (params.has('target') && params.get('from') !== 'gear')) && <p role="alert" className="negative">
       Invalid quote or different region. Showing local inputs. <a className="text-link" href="#/outfits">Find a new quote</a>
     </p>}
     <div className="enh-pair enh-extraction">
       <section className="panel stack enh-recommend">
         <div className="between">
           <h2>{need ? number(need) + ' Crons to buy' : 'Covered by inventory'}</h2>
-          {(preview || quote) && <span className="note">{preview ? 'Unsaved preview' : 'Quote preview'}</span>}
+          {(preview || quote || equipment) && <span className="note">{quote ? 'Quote preview' : 'Purchase preview'}</span>}
         </div>
         <div aria-live="polite" aria-atomic="true">
+          {!!heated && <p className="note">Includes {number(heated)} Crons from heating, separate from owned Crons.</p>}
           <div className="between enh-purchase">
             <strong>
               {!need ? 'No purchase needed' : boxes > 0
@@ -90,9 +95,9 @@ export default function Crons(props: ToolProps) {
             : (suggest ? 'No matching quote. ' : '') + 'Enter a price to compare.'}</p>
           {suggest && !loading && <button className="btn small" onClick={retry}>Retry</button>}
         </div>}
-        {!pending && (quote || preview) && <div className="row">
+        {!pending && (quote || preview || equipment) && <div className="row">
           {quote && <button className="btn primary" onClick={() => patch(quote)}>Use quote</button>}
-          {preview && <>
+          {(preview || equipment) && <>
             <a className={quote ? 'btn' : 'btn primary'} href="#/crons" onClick={() => save(p)}>
               {quote ? 'Save target' : 'Save inputs'}
             </a>
@@ -106,7 +111,8 @@ export default function Crons(props: ToolProps) {
           <a className="text-link" href="#/outfits">Find outfits</a>
         </div>
         <div className="fields">
-          <Input label="Target Crons" value={p.target} min={1} max={1e8} set={target => patch({ target })}/>
+          {equipment ? <label className="field">Target Crons<output className="value">{number(p.target)}</output></label> :
+            <Input label="Target Crons" value={p.target} min={1} max={1e8} set={target => patch({ target })}/>}
           <Input label="Owned Crons" value={p.owned} max={1e8} set={owned => patch({ owned })}/>
           <Input label="Silver per outfit" value={p.price} max={50e9} hint={quote ? 'Override quote' : 'Enter a quote'}
             set={price => patch({ ...clearQuote, price, confirmed: pending ? false : undefined })}/>
@@ -156,14 +162,15 @@ export default function Crons(props: ToolProps) {
         </details>}
         <div className="between"><span>Break-even outfit price</span><strong>{silver(p.vendor * p.stones)}</strong></div>
         <div className="row">
-          <a className="btn primary" href={`#/enhance?rate=${rate}&region=${region}`} onClick={() => {
-            if (preview || quote) save(proposal);
-            savePlan(prev => ({ ...prev, unit: rate }));
+          <a className="btn primary" href={equipment ? targetLink('enhance', region, { ...equipment.plan, unit: rate }, params)
+            : `#/enhance?rate=${rate}&region=${region}`} onClick={() => {
+            if (preview || quote || equipment) save(proposal);
+            if (!equipment) savePlan(prev => ({ ...prev, unit: rate }));
           }}>Use {number(rate)} per Cron <ArrowRight size={15}/></a>
-          <Goal region={region} amount={cost}/>
+          <Goal region={region} amount={cost} target={equipment?.plan}/>
         </div>
-        <p className="note">{(preview || quote) && 'Applying the rate saves this preview. '}
-          {plan.preset} / {plan.protected === false || !plan.stones
+        <p className="note">{(preview || quote || equipment) && 'Applying the rate saves this preview. '}
+          {!equipment && plan.preset + ' / '}{!equipment && (plan.protected === false || !plan.stones)
             ? 'Protection is off. This rate applies when enabled.'
             : 'Enhancement uses the lower rounded replacement rate.'}
           The goal buys whole sets and vendor stones after inventory.</p>

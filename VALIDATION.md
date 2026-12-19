@@ -1,5 +1,100 @@
 # Website acceptance checks
 
+## Desktop drop buffs, 19 December 2026
+
+With synthetic profiles and mocked API responses, the Zephyros Castle
+EU reference rose from 11,865 to 15,820 trash/h and 1,966,445,786 to
+2,468,651,686 silver/h before costs when switching blue to gold. Herald's
+Crystal stayed at 4.65/h. A delayed price update repriced both sides.
+Log carried one 50M tent cost for an hour. Entered counts and existing
+drafts survived buff changes and zone handoffs.
+
+Mouse and keyboard checks covered focus return at 1280x800 and 1600x900
+in both themes. Eight axe scans found no violations in the tested states.
+Phone coverage was one quick tap check at 390x844. Typecheck, tests
+(214/214) and build passed with a Vite chunk size warning. The detector
+returned an empty list.
+
+## Player decisions, 19 December 2026
+
+The [acceptance brief](docs/player-decisions.md) covers the website.
+The frozen local build passed `npm run typecheck`, `npm test` (209 of 209)
+and `npm run build`. Vite issued one size warning. Both the main bundle
+(802.73 kB) and lazy equipment catalog (1,302.18 kB) exceeded 500 kB
+after minification. The earlier detector run returned an empty list.
+
+### Decisions exercised
+
+- **Calendar and tasks.** Offline, the final NA Holiday Gift Box at
+  05:45 UTC on December 31 appeared at 06:45 in Vienna and 00:45 in
+  New York. The cake deadline stayed separate. The gift disappeared
+  after 09:00 UTC. Daily progress survived Vienna midnight and cleared
+  at UTC midnight. An old 4/4 Crystal exchange became 4/8. Four further
+  Crystals and four Embers left Shrine clears unchanged. Both exchange
+  counters reset Thursday. Tests covered separate Class 5 and Cliff limits.
+- **Market and Tax.** In EU, 5,000 Potato bid units at 3,000 gave a
+  low-confidence 2 to 12 minute scenario for one unit. Entering 5,001
+  trades per day gave about a day. Selling 1,000 at 2,800 returned
+  2,366,000. Deboreka Necklace showed an unknown wait when 241 listed
+  units disagreed with 263 in the book. TET Deboreka Ring x13 retained
+  quantity on Back. Checked both sides of all three Fame thresholds and
+  a net target of 123,456,789,012,345. After fixing a stale Tax link,
+  switching Blackstar Wraith Scythe from TET to PEN and opening the
+  copied address in a fresh profile restored seven at 17,300,000,000
+  each on 320 dark and 1440 light. Order scenarios cannot predict fills.
+- **Grind and loot.** The [loot audit](docs/monster-drops.md) covers
+  114 spots and 448 distinct item IDs. Both Zephyrus and Zephyros Castle
+  resolved to one 90-minute comparison. With +100% rate and amount and
+  Value Pack, Distorted Fragment led EU rare drops and Herald's Crystal
+  led NA. Changing scrolls preserved rare yields. A capped setup passed
+  +500% rate and +250% amount to the log with one 50M tent cost for an
+  hour. Players still enter actual drops and review imports.
+- **Gear, Enhancement and Crons.** The [PC equipment snapshot](docs/equipment-data.md)
+  covers 4,142 items and 48,063 tiers. Agent's NOV Fiery Sovereign Wraith
+  Scythe showed 155 AAP. At 300 failstacks, going from OCT to NOV averaged 55.53
+  paid tries and 153,271 Crons with a 455,400 maximum. At 310 stacks and
+  15 pity the maximum fell to 414,000. Checked full pity, return from
+  Crons, equip and reload. Offline journal options showed +10 DR for
+  zero silver. Applying Gumiho preserved the saved build. Tests covered
+  partial Caphras infusion and missing prices. Players must confirm
+  personal journal progress, stacks and pity.
+
+### Data continuity and runtime checks
+
+- Restored ten synthetic records exported from `53de283` on a phone
+  viewport and re-exported identical records. All 97 legacy loot ID
+  names survived. Saving, editing, import, restore and contribution
+  preview sent no samples. Tested offline retry after reload and
+  withdrawal with local history retained. Exports excluded removal keys.
+- Upgraded isolated Express and local D1 databases twice. Legacy records,
+  market data and five grouped samples survived migration 0004 and its
+  rerun. Both integrity checks passed using the local backing file for
+  D1 because Wrangler refused the integrity pragma. On fresh stores,
+  withdrawal before or after upload blocked delayed retries (409).
+  Re-sharing under a new key succeeded (200) and retrying did not
+  duplicate the sample. Protection covers the latest 4,096 withdrawals.
+- Built Express and local Wrangler each served the expected main script
+  and seven checked JavaScript files matched the build by hash. Each
+  returned 188 unique positive prices per region for EU and NA, 12
+  events, 1,671 outfits, two order rows and 90 history entries. Checked
+  202 art files per runtime (188 loot, five Immortal, eight Gear and one
+  gift). No published groups remained after cleanup.
+
+### Browser coverage and limits
+
+Headless Chromium checks used synthetic profiles and subsets of 320,
+390, 981, 1390 and 1440 CSS pixels in light and dark themes. Checks
+included keyboard search, skip navigation, Escape focus, blocked storage,
+offline states and icon fallbacks. External requests were blocked and
+browser contribution writes intercepted. After a button label fix and
+retries of four interrupted views, axe reported no remaining violations
+in the scanned states. Physical devices, live game changes, external
+services and production databases were outside this pass.
+
+## Historical checks
+
+The sections below retain earlier results and their original test counts.
+
 19 December 2026. Local checkout, Node.js 24 and headless Chromium with
 Europe/Vienna local time. No production deployment or remote D1 changes.
 Use the [README commands](README.md#local-development) and a fresh browser

@@ -29,7 +29,7 @@ const Outfits = lazy(() => import('./components/Outfits'));
 
 function Tool(props: ToolProps) {
   switch (props.tool) {
-    case 'bosses': case 'tasks': case 'weekly': return <Calendar {...props}/>;
+    case 'bosses': case 'tasks': return <Calendar {...props}/>;
     case 'events': return <Events {...props}/>;
     case 'market': case 'tax': return <Market {...props}/>;
     case 'grind': case 'spots': return <Grind {...props}/>;
@@ -81,7 +81,7 @@ function Navigation({ current, pins, close, edit }: {
 }
 
 const dockLabels: Record<string, string> = {
-  bosses: 'Boss', market: 'Market', tax: 'Tax', grind: 'Grind', spots: 'Spots', enhance: 'Enhance',
+  bosses: 'Boss', tasks: 'Tasks', market: 'Market', tax: 'Tax', grind: 'Grind', spots: 'Spots', enhance: 'Enhance',
   crons: 'Cron', imperial: 'Imperial', horses: 'Horse',
 };
 

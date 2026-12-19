@@ -1,3 +1,4 @@
+import { bonusPercent } from '../market/tax';
 import { useEffect, useState } from 'react';
 import { ChevronRight, Plus, Search } from 'lucide-react';
 import type { RegionCode } from '../../shared/types';
@@ -23,7 +24,7 @@ export function RecipeList({ book, region, params }: {book: Notebook; region: Re
     history.replaceState(history.state, '', '#/recipes' + (filters.size ? '?' + filters : ''));
   }, [skill, search, sort]);
   const [bonus] = useStored('market.bonus', defaults, validBonus);
-  const collection = (bonus.valuePack ? 30 : 0) + (bonus.ring ? 5 : 0) + bonus.extra;
+  const collection = bonusPercent(bonus);
   const ids = recipes.flatMap(r => [r, ...r.ingredients]).map(i => i.id).filter(Boolean).join(',');
   const prices = useQuotes(region, ids);
   const term = search.trim().toLowerCase();

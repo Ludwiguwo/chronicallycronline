@@ -6,15 +6,12 @@ import { ExactReceipt, Receipt } from './Receipt';
 import { SupplyIcon, SupplyPicker } from './SupplyPicker';
 import { setDuration, supplyTotals, validSupplies } from './supplies';
 import { useSupplyPricing } from './useSupplyPricing';
+import { applyBuffs, tentLevel, dropDefaults, dropBonus } from './dropBuffs';
 import { SPOTS } from './spots';
 import { vendorItems } from './lootImport';
 import { Duration } from './Duration';
 import { DropIcon, LootFields } from './LootFields';
-import { bySpot, gross, profit, rate, totals, unpriced, type Session } from './model';
-
-function zoneId(session: Session) {
-  return SPOTS.find(s => s.name === session.spot)?.id;
-}
+import { bySpot, gross, profit, rate, totals, unpriced, zoneId, type Session } from './model';
 
 function Edit({ session, region, onSave }: {
   session: Session; region: RegionCode; onSave: (session?: Session) => void;
@@ -47,10 +44,16 @@ function Edit({ session, region, onSave }: {
       <Duration value={entry.durationMs} set={durationMs => set(current => ({
         ...current, durationMs, supplies: setDuration(current.supplies ?? [], durationMs),
       }))}/>
-      <LootFields loot={entry} vendorSpot={zoneId(entry)}
+      <LootFields loot={entry} region={region} spot={zoneId(entry)}
         patch={change => set(current => ({ ...current, ...change }))}
-        supplies={<SupplyPicker lines={lines} durationMs={entry.durationMs} pricing={pricing}
-          onChange={supplies => set(current => ({ ...current, supplies }))}/>}/>
+        supplies={<SupplyPicker spotId={zoneId(entry)} buffs={entry.buffs} setBuffs={buffs => set(current => ({
+          ...current, ...applyBuffs(buffs, current.supplies ?? [], current.durationMs), zone: zoneId(current),
+        }))}
+          lines={lines} durationMs={entry.durationMs} pricing={pricing}
+          onChange={supplies => set(current => ({ ...current, supplies,
+            buffs: !current.buffs && !tentLevel(supplies) ? undefined
+              : { ...(current.buffs ?? dropDefaults), camp: tentLevel(supplies) },
+          }))}/>}/>
       <ExactReceipt loot={entry} durationMs={entry.durationMs}/>
     </div>
   </div>;
@@ -58,17 +61,19 @@ function Edit({ session, region, onSave }: {
 
 function RunReceipt({ run }: { run: Session }) {
   const { total, partial } = supplyTotals(run.supplies);
+  const effects = run.buffs && dropBonus(run.buffs, SPOTS.find(s => s.id === zoneId(run))?.area === 'Edania', run.supplies);
   const trash = vendorItems[zoneId(run) ?? ''] || 'Trash';
   return <div className="grind-bill">
     <div><strong>Loot</strong><strong>{gross(run).toLocaleString()}</strong></div>
+    {effects && <div className="note"><span>Drop buffs</span><span>+{effects.rate}% rate / +{effects.amount}% amount</span></div>}
     {!!run.trash && <div>
       <span>{trash}<small>{run.trash.toLocaleString()} x {run.price ? run.price.toLocaleString() : '?'}</small></span>
       <strong>{run.price ? (run.trash * run.price).toLocaleString() : 'Unpriced'}</strong>
     </div>}
     {run.drops.map((drop, i) => <div key={i}>
       <DropIcon drop={drop}/>
-      <span>{drop.item || 'Drop'}<small>{drop.quantity.toLocaleString()} x {drop.unitNet ? drop.unitNet.toLocaleString() + ' net' : '?'}</small></span>
-      <strong>{drop.quantity && !drop.unitNet ? 'Unpriced' : (drop.quantity * drop.unitNet).toLocaleString()}</strong>
+      <span>{drop.item || 'Drop'}<small>{drop.quantity.toLocaleString()}{!drop.kept && (' x ' + (drop.unitNet ? drop.unitNet.toLocaleString() + ' net' : '?'))}</small></span>
+      <strong>{drop.kept ? 'Kept' : drop.quantity && !drop.unitNet ? 'Unpriced' : (drop.quantity * drop.unitNet).toLocaleString()}</strong>
     </div>)}
     {!!run.extra && <div><span>Other loot</span><strong>{run.extra.toLocaleString()}</strong></div>}
     {!!run.supplies?.length && <>

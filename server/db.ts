@@ -1,4 +1,6 @@
 import { DatabaseSync } from 'node:sqlite';
+import { sqliteVolume } from './marketVolume.js';
+import { sqlitePool } from './pool.js';
 import fs from 'node:fs';
 import path from 'node:path';
 import type {
@@ -39,6 +41,8 @@ export interface OrderUpdateInput {
 
 export class MarketDatabase {
   private db: DatabaseSync;
+  readonly marketVolume: ReturnType<typeof sqliteVolume>;
+  readonly pool: ReturnType<typeof sqlitePool>;
 
   constructor(dbPath?: string) {
     const resolvedPath =
@@ -48,6 +52,13 @@ export class MarketDatabase {
     }
     this.db = new DatabaseSync(resolvedPath);
     this.initSchema();
+    this.marketVolume = sqliteVolume(this.db);
+    // Both the source server and the built dist-server use the Worker migration.
+    for (const schema of ['migrations/0002_pool.sql', 'migrations/0004_pool_withdrawals.sql']) {
+      const local = new URL('../' + schema, import.meta.url);
+      this.db.exec(fs.readFileSync(fs.existsSync(local) ? local : new URL('../../' + schema, import.meta.url), 'utf8'));
+    }
+    this.pool = sqlitePool(this.db);
   }
 
   private initSchema(): void {

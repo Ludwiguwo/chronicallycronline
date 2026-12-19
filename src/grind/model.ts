@@ -1,8 +1,9 @@
 import { SPOTS, type Spot } from './spots';
 import { supplyTotals, validPresets, validSupplies } from './supplies';
 import type { Supply, SupplyPreset } from './supplyTypes';
+import { dropDefaults, forPlanning, tentLevel, validSetup, type DropSetup, type DropPlan } from './dropBuffs';
 
-export type Drop = { id?: number; sid?: number; item: string; quantity: number; unitNet: number };
+export type Drop = { id?: number; sid?: number; item: string; quantity: number; unitNet: number; kept?: boolean; counted?: boolean };
 export type Loot = {
   trash: number;
   price: number;
@@ -10,12 +11,13 @@ export type Loot = {
   extra: number;
   costs: number;
   supplies?: Supply[];
+  buffs?: DropSetup;
   notes: string;
 };
 // Keep the backup schema. "banked" is the entered duration in milliseconds.
 // A non-null legacy timestamp means the player must verify the duration.
 export type Draft = Loot & { spotId: string; banked: number; started: number | null };
-export type Session = Loot & { spot: string; durationMs: number; ended: number };
+export type Session = Loot & { spot: string; zone?: string; durationMs: number; ended: number };
 export type Profile = {
   custom: Spot[];
   draft: Draft;
@@ -23,6 +25,8 @@ export type Profile = {
   goal: number;
   opening: number;
   presets?: SupplyPreset[];
+  plan?: DropPlan;
+  forecast?: import('./forecast').Source;
 };
 
 export function fresh(spot: Spot): Draft {
@@ -38,7 +42,7 @@ export const initial: Profile = {
 
 export function hasDraft(draft: Draft) {
   return !!(draft.started !== null || draft.banked || draft.trash || draft.drops.length ||
-    draft.notes || draft.extra || draft.costs || draft.supplies?.length);
+    draft.notes || draft.extra || draft.costs || draft.supplies?.length || draft.buffs);
 }
 
 export function needsDuration(draft: Draft) {
@@ -57,7 +61,7 @@ export function profit(loot: Loot): number {
 // Zero-valued lines still use the existing arithmetic and save format. Only
 // a positive quantity can make a result partial, including older sessions.
 export function unpricedLoot(loot: Loot): boolean {
-  return (loot.trash > 0 && !loot.price) || loot.drops.some(d => d.quantity > 0 && !d.unitNet);
+  return (loot.trash > 0 && !loot.price) || loot.drops.some(d => d.quantity > 0 && !d.unitNet && !d.kept);
 }
 
 export function unpriced(loot: Loot): boolean {
@@ -74,12 +78,25 @@ export function totals(sessions: Session[]) {
   return { net, durationMs, perHour: rate(net, durationMs), partial: sessions.some(unpriced) };
 }
 
+// Original saves stored a display name only. Match the old spelling without
+// changing the receipt or treating an explicitly identified custom zone as it.
+export function zoneId(run: Session) {
+  return run.zone ?? (run.spot === 'Zephyrus Castle' ? 'zephyrus-castle'
+    : SPOTS.find(s => s.name === run.spot)?.id);
+}
+
+export function sessionName(run: Session) {
+  const id = zoneId(run);
+  return SPOTS.find(s => s.id === id)?.name ?? run.spot;
+}
+
 export function bySpot(sessions: Session[]) {
   const groups = new Map<string, Session[]>();
   for (const entry of sessions) {
-    const group = groups.get(entry.spot) ?? [];
+    const name = sessionName(entry);
+    const group = groups.get(name) ?? [];
     group.push(entry);
-    groups.set(entry.spot, group);
+    groups.set(name, group);
   }
   return Array.from(groups, ([spot, sessions]) => ({
     spot, count: sessions.length, ...totals(sessions),
@@ -104,13 +121,14 @@ export function summarize(profile: Profile) {
   };
 }
 
-export function saveSession(profile: Profile, now: number): Profile {
+export function saveSession(profile: Profile, now: number, region = ''): Profile {
   const { banked, started, spotId, ...loot } = profile.draft;
   const durationMs = banked;
   const spot = findSpot(profile, spotId);
   if (!spot || started !== null || !count(durationMs) || !durationMs || !count(now)
     || !validLoot(loot, durationMs) || !Number.isSafeInteger(profit(loot))) return profile;
-  const entry = { ...loot, spot: spot.name, ended: now, durationMs };
+  const entry = { ...loot, spot: spot.name, zone: spot.id, ended: now, durationMs,
+    buffs: { ...forPlanning(loot.buffs ?? dropDefaults, region, now), camp: tentLevel(loot.supplies) } };
   if (loot.supplies) entry.supplies = loot.supplies.map(line => ({ ...line }));
   return {
     ...profile,
@@ -120,6 +138,9 @@ export function saveSession(profile: Profile, now: number): Profile {
 }
 
 export const MAX_SILVER = 999_999_999_999_999;
+// This guards local storage and backup size. It is separate from the
+// companion v1 file contract (30) and larger than any built-in table.
+export const MAX_LINES = 256;
 const count = (n: unknown, max = MAX_SILVER): n is number =>
   typeof n === 'number' && Number.isSafeInteger(n) && n >= 0 && n <= max;
 const str = (v: unknown, max = 80): v is string => typeof v === 'string' && v.length <= max;
@@ -130,9 +151,12 @@ function validLoot(v: unknown, durationMs: number): v is Loot {
   return record(v) && count(v.trash, 1_000_000) && count(v.price, 100_000_000)
     && count(v.extra) && count(v.costs) && str(v.notes, 240)
     && (v.supplies === undefined || validSupplies(v.supplies, durationMs))
-    && Array.isArray(v.drops) && v.drops.length <= 30
+    && (v.buffs === undefined || validSetup(v.buffs))
+    && Array.isArray(v.drops) && v.drops.length <= MAX_LINES
     && v.drops.every(d => record(d) && (d.id === undefined || count(d.id, 999_999_999))
-      && (d.sid === undefined || (d.id && count(d.sid, 99))) && str(d.item) && count(d.quantity, 1_000_000)
+      && (d.sid === undefined || (d.id && count(d.sid, 99))) && str(d.item, d.id ? 140 : 80) && count(d.quantity, 1_000_000)
+      && (d.counted === undefined || typeof d.counted === 'boolean')
+      && (d.kept === undefined || d.kept === false || (d.kept === true && d.unitNet === 0))
       && count(d.unitNet) && count(d.quantity * d.unitNet));
 }
 
@@ -147,9 +171,12 @@ export function validProfile(v: unknown): boolean {
     ids.add(spot.id);
   }
   return str(d.spotId) && ids.has(d.spotId) && count(d.banked)
+    && (v.forecast === undefined || v.forecast === 'Reference' || v.forecast === 'My runs' || v.forecast === 'Community')
+    && (v.plan === undefined || (record(v.plan) && str(v.plan.spot) && validSetup(v.plan.setup)))
     && (d.started === null || count(d.started)) && validLoot(d, d.banked)
     && (v.presets === undefined || validPresets(v.presets))
     && count(v.goal) && count(v.opening)
-    && v.history.every(s => record(s) && str(s.spot) && count(s.durationMs) && s.durationMs > 0
+    && v.history.every(s => record(s) && str(s.spot) && (s.zone === undefined || str(s.zone))
+      && count(s.durationMs) && s.durationMs > 0
       && count(s.ended) && validLoot(s, s.durationMs) && Number.isSafeInteger(profit(s)));
 }

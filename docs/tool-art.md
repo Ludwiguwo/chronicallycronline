@@ -21,7 +21,7 @@ They do not indicate which rewards are currently available.
 | --- | --- | --- | --- |
 | Events | [Event] Enhancement Help Kit V | [event-kit.png](https://s1.pearlcdn.com/TR/Upload/News/553b61acd1e20250219122701836.png) | [Announcement](https://blackdesert.pearlabyss.com/TR/en-us/News/Notice/Detail?_boardNo=19521) |
 | Weeklies | Garmoth's Heart | [44362.png](https://s1.pearlcdn.com/NAEU/TradeMarket/Common/img/BDO/item/44362.png) | - |
-| Dailies | Scroll Written in Ancient Language | [40228.png](https://s1.pearlcdn.com/NAEU/TradeMarket/Common/img/BDO/item/40228.png) | [Guide](https://blackdesert.pearlabyss.com/TR/en-us/Game/Wiki?_masterWikiNo=698) |
+| Dailies & Weeklies | Scroll Written in Ancient Language | [40228.png](https://s1.pearlcdn.com/NAEU/TradeMarket/Common/img/BDO/item/40228.png) | [Guide](https://blackdesert.pearlabyss.com/TR/en-us/Game/Wiki?_masterWikiNo=698) |
 | Outfits | Glorious Shudad Premium Outfit Box | [590399.png](https://s1.pearlcdn.com/NAEU/TradeMarket/Common/img/BDO/item/590399.png) | - |
 | Central Market | Sealed Golden Treasure Chest | [16242.png](https://s1.pearlcdn.com/NAEU/TradeMarket/Common/img/BDO/item/16242.png) | [Announcement](https://blackdesert.pearlabyss.com/Asia/en-US/News/Notice/Detail?_boardNo=1297) |
 | Market tax | Cron Castle Gold Coin | [24838.png](https://s1.pearlcdn.com/NAEU/TradeMarket/Common/img/BDO/item/24838.png) | - |

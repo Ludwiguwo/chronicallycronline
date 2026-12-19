@@ -71,8 +71,9 @@ test('staggered ordinary meals and independent camp purchases keep their own rat
 
 test('the full catalog matches tile labels and separate words across categories', () => {
   const search = (query: string) => SUPPLIES.filter(item => matchesSupply(item, query)).map(item => item.key);
-  assert.deepEqual(search('Harmony Kama'), ['harmony-kamasylvia']);
-  assert.deepEqual(search('[Kamasylvia] - HARMONY'), ['harmony-kamasylvia']);
+  assert.deepEqual(search('Harmony Kama'), ['harmony-kamasylvia', 'immortal-harmony-kamasylvia']);
+  assert.deepEqual(search('[Kamasylvia] - HARMONY'), ['harmony-kamasylvia', 'immortal-harmony-kamasylvia']);
+  assert.deepEqual(search('Edania imm harmony'), ['immortal-harmony-edania']);
   assert.deepEqual(search('Frenzy Corr'), ['frenzy-corruption']);
   assert.deepEqual(search('Frenzy Draught of Corruption'), ['frenzy-corruption']);
   assert.deepEqual(search('HP (XL)'), ['hp']);
@@ -80,4 +81,16 @@ test('the full catalog matches tile labels and separate words across categories'
   assert.deepEqual(search('missing item'), []);
   assert.equal(search(' ').length, SUPPLIES.length);
   for (const item of SUPPLIES) assert.ok(matchesSupply(item, item.shortName ?? item.name), item.name);
+});
+
+test('Immortal Harmony replaces the current draught and uses its own regional listing', () => {
+  for (const [i, suffix] of ['', '-human', '-demihuman', '-kamasylvia', '-edania'].entries()) {
+    const key = 'immortal-harmony' + suffix;
+    const lines = select('harmony' + suffix, key);
+    assert.equal(lines.length, 1);
+    assert.equal(itemFor(lines[0].key)?.marketId, 1400 + 2 * i);
+    assert.equal(lines[0].uses, 4);
+    assert.equal(lines[0].unit, null);
+    assert.deepEqual(select(key, 'frenzy').map(l => l.key), ['frenzy']);
+  }
 });

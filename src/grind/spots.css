@@ -83,3 +83,51 @@
   .spot-name { font-size:14px; }
 }
 @container (max-width:620px) { .spot-mine { grid-column:1/-1; } }
+.spot-forecast {
+  display:grid;
+  grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);
+  align-items:center;
+  gap:10px 24px;
+  padding:12px 14px;
+  background:var(--bg-surface);
+  border-radius:9px;
+  margin-bottom:8px;
+}
+.spot-forecast .stack { gap:5px; }
+.spot-forecast .switcher { width:100%; }
+.spot-forecast .switcher button { flex:1; padding-inline:5px; min-height:32px; }
+.spot-yields > div {
+  display:grid; grid-template-columns:minmax(0,1fr) minmax(76px,.2fr) minmax(84px,.2fr);
+  align-items:center; gap:5px; padding-block:6px; border-bottom:1px solid var(--border-2);
+}
+.spot-yields :is(a,.spot-drop) { display:flex; align-items:center; gap:8px; }
+.spot-yields a:hover { color:var(--accent-ink); }
+.spot-yields small { display:block; font-size:12px; color:var(--ink-3); }
+.spot-yields > div > :nth-child(n+2) { white-space:nowrap; text-align:right; }
+@container (max-width:860px) {
+  .spot-forecast { grid-template-columns:1fr; gap:4px; padding:9px; }
+}
+@container (max-width:510px) {
+  .spot-yields > div { grid-template-columns:minmax(0,1fr) 64px 65px; font-size:13px; }
+  .spot-yields :is(a,.spot-drop) { gap:4px; }
+  .spot-forecast .switcher button { font-size:12px; padding-inline:3px; }
+}
+.spot-details.stack { gap:8px; }
+.spot-pricing { display:flex; align-items:center; gap:5px; justify-content:space-between; }
+.spot-pricing .icon-btn { flex-shrink:0; }
+@container (max-width:350px) {
+  .spot-forecast .drop-controls > .drop-gauges > [aria-label="Agris"],
+  .spot-forecast .drop-open .drop-full-title { display:none; }
+  .spot-forecast .drop-open .drop-compact-title { display:block; white-space:nowrap; }
+  .spot-forecast { gap:3px; padding:5px; margin-bottom:5px; }
+  .spot-forecast .stack { gap:2px; }
+  .spot-forecast .spot-pricing { font-size:12px; line-height:1.28; }
+  .spot-pricing .icon-btn { min-height:32px; height:32px; width:32px; min-width:32px; }
+  .spot-grid:not(.spot-head) { padding-block:5px; gap:0 6px; }
+  .spot-icons { min-height:34px; }
+  .spot-rate { line-height:1.3; }
+}
+.spot-basis summary { font-size:13px; }
+.spot-basis[open] > * + * { margin-top:6px; }
+.spot-yields > div:first-child { padding-top:0; }
+.spot-details .drop-find { margin-bottom:0; }

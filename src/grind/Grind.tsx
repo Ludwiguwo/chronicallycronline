@@ -9,13 +9,17 @@ import { bonusPercent } from './quotes';
 import { defaults, validBonus } from '../market/validation';
 import { initial, totals } from '../gear/model';
 import { validators as gearValidators } from '../gear/validation';
+import { identified } from '../gear/identity';
 import { gearGoal } from '../gear/quote';
 import {
-  findSpot, saveSession, needsDuration, MAX_SILVER, profit, rate, summarize, unpriced,
-  type Draft, type Profile,
+  MAX_LINES, findSpot, saveSession, sessionName, needsDuration, MAX_SILVER, profit, rate, summarize, unpriced,
+  type Draft, type Profile, type Session,
 } from './model';
 import { DIRECTORY, filterSpots, PATCH, SPOTS, type Spot } from './spots';
-import { benchmark, drops, GARMOTH } from './rates';
+import { applyBuffs, atSpot, dropDefaults, forPlanning, tentLevel, type DropSetup } from './dropBuffs';
+import { useDropPrices, useEventWindow, usePool } from './useForecast';
+import { estimate, personalRates } from './forecast';
+import { benchmark, allDrops, matchesDrop, GARMOTH } from './rates';
 import Explorer from './Explorer';
 import { Amount, amount } from './Amount';
 import { LootIcon } from './LootIcon';
@@ -24,6 +28,7 @@ import History from './History';
 import { ImportLoot } from './ImportLoot';
 import { grindDuration as clock, timeToGoal } from './grindDuration';
 import { incomplete, shortSilver } from './receipt';
+import { Sharing } from './Sharing';
 import { SupplyPicker } from './SupplyPicker';
 import { setDuration, supplyTotals } from './supplies';
 import { Receipt, ExactReceipt } from './Receipt';
@@ -37,10 +42,16 @@ function Picks({ profile, select, region }: {
 }) {
   const [expanded, setExpanded] = useState(false);
   const [query, setQuery] = useState('');
+  const source = profile.forecast ?? 'Reference';
+  const { pool } = usePool(region, source);
+  const { prices } = useDropPrices(region);
+  const [bonus] = useStored('market.bonus', defaults, validBonus);
+  const current = { ...dropDefaults, ...profile.draft.buffs, camp: tentLevel(profile.draft.supplies) };
+  const now = useEventWindow();
   const [gear] = useStored('gear.' + region, initial, gearValidators['gear.' + region]);
   const { ap, aap, dp } = totals(gear.draft);
   const all = [...profile.custom, ...SPOTS];
-  const recent = [...new Set(profile.history.map(s => s.spot))].slice(0, 5);
+  const recent = [...new Set(profile.history.map(sessionName))].slice(0, 5);
   const suitable = filterSpots(all, '', '', Math.max(ap, aap, 0), Math.max(0, dp));
   const options = filterSpots(all, query, '', 0, 0);
   const preferred = [
@@ -62,13 +73,14 @@ function Picks({ profile, select, region }: {
     <input type="search" value={query} aria-label="Find zone or loot" placeholder="Find a zone or loot" onChange={e => setQuery(e.target.value)}/>
     <div className="grind-choices">
       {options.slice(0, expanded || query ? undefined : 7).map(s => {
-        const ref = benchmark(s.id);
-        const icons = drops(s.id);
-        const first = icons.find(d => d.name.toLowerCase().includes(query.trim().toLowerCase())) ?? icons[0];
+        const setup = atSpot({ setup: current, spot: profile.draft.spotId }, s.id, region, now);
+        const sample = source === 'My runs' ? personalRates(s, profile.history) : pool?.spots.find(p => p.spot === s.id);
+        const { rows, total } = estimate(s, setup, bonus, source, prices, sample);
+        const first = rows.find(d => matchesDrop(d, query)) ?? rows[0];
         return <button key={s.id} aria-pressed={s.id === profile.draft.spotId} onClick={() => select(s)}>
           {first ? <LootIcon id={first.id} size={36}/> : <MapPin size={28}/>}
           <span><strong>{s.name}</strong><small>{s.ap} AP / {s.dp ?? '?'} DP{recent.includes(s.name) && ' / Recent'}</small></span>
-          <span>{ref && <><strong>{formatSilver(ref.silver)}/h</strong><small>{ref.source}</small></>}</span>
+          <span>{total != null && <><strong>~{formatSilver(total)}/h</strong><small>{source}</small></>}</span>
         </button>;
       })}
       {options.length > 7 && !query && <button className="btn small ghost" onClick={() => setExpanded(!expanded)}>
@@ -87,6 +99,7 @@ function consumeRequest() {
 function Log({ region, params }: ToolProps) {
   const [profile, save] = useGrind(region);
   const { draft, history, goal, opening } = profile;
+  const [newRun, setNewRun] = useState<Session>();
   const [feedback, setFeedback] = useState('');
   const [saveError, setSaveError] = useState('');
   const key = 'gear.' + region;
@@ -94,6 +107,12 @@ function Log({ region, params }: ToolProps) {
   const fromGear = params.getAll('from').includes('gear');
   const offer = fromGear ? gearGoal(params, region, gear.draft)
     : !params.has('region') || params.get('region') === region ? amount(params.get('goal')) : 0;
+  const equipment = params.getAll('equipment');
+  const levels = params.getAll('level');
+  const goalItem = !fromGear && equipment.length === 1 && levels.length === 1 &&
+    /^[1-9]\d*$/.test(equipment[0]) && /^\d+$/.test(levels[0]) && params.get('region') === region
+      ? identified(Number(equipment[0])) : undefined;
+  const targetTier = goalItem?.labels[Number(levels[0])];
   const canTransfer = fromGear && !!offer && !opening && !history.length && gear.budget > 0;
   const [transfer, setTransfer] = useState(0);
   const [bonus] = useStored('market.bonus', defaults, validBonus);
@@ -133,18 +152,45 @@ function Log({ region, params }: ToolProps) {
   });
   const ready = !needsDuration(draft) && Number.isSafeInteger(net);
   const pricingPending = pricing.loading && supplyTotals(supplies).partial;
-  const pending = draft.drops.findIndex(d => d.item === item && !d.unitNet && (!d.id || d.id === id) &&
+  const pending = draft.drops.findIndex(d => d.item === item && !d.unitNet && !d.kept && (!d.id || d.id === id) &&
     (d.sid === undefined || d.sid === sid));
   const validCount = !!drop && /^\d+$/.test(count) && units > 0 && units <= 1_000_000 &&
     units * drop.received <= MAX_SILVER;
-  const items = drops(spot.id);
+  const items = allDrops(spot.id);
+  const now = useEventWindow();
+  const plan = profile.plan && atSpot(profile.plan, spot.id, region, now);
+  const effects = draft.buffs && forPlanning(draft.buffs, region, now);
+  const transferPlan = !protectedDraft && params.get('setup') === '1' && params.get('region') === region;
+  function changeZone(target: Spot) {
+    const buffs = transferPlan
+      ? (profile.plan ? atSpot(profile.plan, target.id, region) : { ...dropDefaults, scroll: 2 })
+      : draft.buffs && atSpot({ setup: draft.buffs, spot: spot.id }, target.id, region);
+    return { spotId: target.id, price: target.price,
+      ...(transferPlan && buffs ? applyBuffs(buffs, [], draft.banked) : { buffs }) };
+  }
+  function changeBuffs(buffs: DropSetup) {
+    save(p => {
+      const updated = applyBuffs(buffs, p.draft.supplies ?? [], p.draft.banked);
+      return { ...p, draft: { ...p.draft, ...updated }, plan: { spot: p.draft.spotId, setup: updated.buffs } };
+    });
+  }
+  function changeSupplies(lines: NonNullable<Draft['supplies']>) {
+    save(p => {
+      const camp = tentLevel(lines);
+      const draft = { ...p.draft, supplies: lines };
+      if (camp === tentLevel(p.draft.supplies)) return { ...p, draft };
+      const buffs = { ...(draft.buffs ?? dropDefaults), camp };
+      return { ...p, draft: { ...draft, buffs }, plan: { spot: draft.spotId, setup: buffs } };
+    });
+  }
 
   useEffect(() => {
     if (!suggestion || handled.current) return;
     if (suggestion.id !== spot.id && protectedDraft) return;
     handled.current = true;
-    if (suggestion.id !== spot.id) {
-      save(p => ({ ...p, draft: { ...p.draft, spotId: suggestion.id, price: suggestion.price } }));
+    if (suggestion.id !== spot.id || transferPlan) {
+      save(p => JSON.stringify(p.draft) === JSON.stringify(draft)
+        ? { ...p, draft: { ...p.draft, ...changeZone(suggestion) } } : p);
     }
     consumeRequest();
   }, [suggestion, spot.id, protectedDraft, save]);
@@ -154,7 +200,7 @@ function Log({ region, params }: ToolProps) {
         !window.confirm('Move this session to ' + target.name + ' and replace its trash value? Duration and loot will stay.')) return;
     setRequest(null);
     setChanging(false);
-    if (target.id !== spot.id) patch({ spotId: target.id, price: target.price });
+    if (target.id !== spot.id) patch(changeZone(target));
     if (params.has('spot')) consumeRequest();
     window.scrollTo(0, 0);
   }
@@ -185,11 +231,11 @@ function Log({ region, params }: ToolProps) {
     return accepted;
   }
   function saveRun() {
-    let saved = false;
+    let saved: Session | undefined;
     save(p => {
       if (JSON.stringify(p.draft) !== JSON.stringify(draft)) return p;
-      const next = saveSession(p, Date.now());
-      saved = next !== p;
+      const next = saveSession(p, Date.now(), region);
+      if (next !== p) saved = next.history[0];
       return next;
     });
     if (!saved) {
@@ -197,6 +243,7 @@ function Log({ region, params }: ToolProps) {
       return;
     }
     setSaveError('');
+    setNewRun(saved);
     setFeedback('Session saved to history.');
     setChanging(false);
     setRequest(null);
@@ -217,7 +264,7 @@ function Log({ region, params }: ToolProps) {
         {pending >= 0 && draft.drops[pending].quantity * drop.received <= MAX_SILVER &&
           <button className="btn" onClick={() => addQuote(true)}>Apply price to drop ({draft.drops[pending].quantity} owned)</button>}
         {!validCount ? <span role="alert">Return to Market and enter a whole quantity from 1 to {Math.min(1_000_000,
-          Math.floor(MAX_SILVER / (drop.received || 1))).toLocaleString()}.</span> : draft.drops.length < 30
+          Math.floor(MAX_SILVER / (drop.received || 1))).toLocaleString()}.</span> : draft.drops.length < MAX_LINES
           ? <button className="btn primary" onClick={() => addQuote(false)}>Add drop to session</button>
           : <span>Remove a drop before adding another.</span>}
       </> : <p>Invalid quote or different region. <a className="text-link" href="#/market">Find a price</a></p>}
@@ -238,6 +285,7 @@ function Log({ region, params }: ToolProps) {
     {offer > 0 && (offer !== goal || canTransfer) && <div className="between grind-offer">
       <div>
         <strong className="gold">Proposed silver goal</strong>
+        {targetTier && goalItem && <p>{targetTier} {goalItem.name}</p>}
         {canTransfer ? <label className="row">
           <input type="checkbox" checked={transfer === gear.budget} onChange={event => setTransfer(event.target.checked ? gear.budget : 0)}/>
           Use {gear.budget.toLocaleString()} from Gear as starting balance
@@ -274,6 +322,8 @@ function Log({ region, params }: ToolProps) {
         history?.scrollIntoView();
       }}>Review history</button>
     </div>}
+    <Sharing key={region} region={region}
+      run={!hasDraft && newRun && JSON.stringify(newRun) === JSON.stringify(history[0]) ? newRun : undefined}/>
     <div className="stack">
       <section className={'panel grind-entry' + (hasDraft ? ' has-draft' : '')}>
         <button type="button" className="grind-selected" aria-expanded={changing}
@@ -292,8 +342,11 @@ function Log({ region, params }: ToolProps) {
       <section className="panel stack grind-form">
         <Duration value={draft.banked} recovered={draft.started !== null}
           set={banked => patch({ banked, started: null, supplies: setDuration(supplies, banked) })}/>
-        <LootFields region={region} loot={draft} patch={patch} spot={spot.id}
-          supplies={<SupplyPicker lines={supplies} durationMs={draft.banked} onChange={supplies => patch({ supplies })}
+        {draft.buffs && ((draft.buffs.ball && !effects?.ball) || (draft.buffs.dellus && !effects?.dellus)) &&
+          <p className="note">An event buff is unavailable here or has ended. This log excludes it.</p>}
+        <LootFields region={region} loot={{ ...draft, buffs: effects }} patch={patch} spot={spot.id}
+          supplies={<SupplyPicker spotId={spot.id} buffs={effects} plan={plan}
+            setBuffs={changeBuffs} lines={supplies} durationMs={draft.banked} onChange={changeSupplies}
             pricing={pricing} presets={profile.presets} last={history[0]?.supplies}
             savePreset={preset => save(p => ({ ...p, presets: [
               ...(p.presets ?? []).filter(s => s.slot !== preset.slot), preset,

@@ -2,8 +2,8 @@
 
 # Chronically Cronline
 
-Today and 19 tools for Black Desert Online on PC and console. See the next
-boss, log a grind, log weekly clears and find events before they end.
+Today and 18 tools for Black Desert Online on PC and console. See the next
+boss, choose activities before reset, value a grind and compare upgrades.
 Press `Ctrl+K` or `Cmd+K` to search by task. On a phone, choose **Tools**
 from the bottom bar. The star next to a tool title pins it for quick access.
 
@@ -18,13 +18,13 @@ select a tool or item. Your saved character data stays in your browser.
 
 | Routes | What you can do | Reference and limits |
 | --- | --- | --- |
-| `#/home`, `#/bosses`, `#/tasks`, `#/weekly` | Check simultaneous spawns, change timezone, filter by boss or day, log repeat clears, hide tasks, add reminders and undo removals. | [Schedule and reset sources](src/calendar/SOURCES.md). Console timetables are partial. Verified reward counters cover NA and EU PC. Console and other PC regions have personal reminders. Maintenance can change spawns. |
+| `#/home`, `#/bosses`, `#/tasks`, `#/weekly` | Browse a local week or day, filter encounters, track claims and choose personal reminders. The weekly link opens the weekly view of Dailies & Weeklies. | [Schedule and reset sources](src/calendar/SOURCES.md). NA/EU PC has 91 selectable activities on Dec 19, including 13 limited-time choices. Other regions have personal reminders. Console schedules are partial. Check maintenance dates. |
 | `#/events` | Search by reward, track a deadline on Today, hide or restore an event and check the official notice. | [Event sources](src/events/SOURCES.md). Selected NA/EU PC gameplay events from publisher announcements, plus regional links for other servers. The offline list continues to age by UTC. |
 | `#/outfits`, `#/crons` | Rank outfit boxes, switch buying strategy, filter by tier or name, copy the name, inspect the order book, snapshots, price history and recent sales. Preview whole sets, vendor top-ups and savings. | [Verified yields and exceptions](docs/extraction-data.md). Check uncertain pieces before comparing. |
-| `#/market`, `#/tax` | Search by English name or ID, inspect a specific enhancement level, watch prices, estimate net sales, target price and break-even. Send a quote to a cost calculation or grind session. | [Arsha and tax details](src/market/SOURCES.md). A watch checks its saved threshold on market open or refresh. No background notifications. |
-| `#/spots`, `#/grind` | Search 45 monster zones by loot and gear or add a custom spot. Log hours, minutes, loot and supplies. Compare net silver per hour and track a goal. | [Zone and loot sources](src/grind/SOURCES.md). 40 BDOGT Casual and two Garmoth Average estimates. Honglim, Underground Gyfin and Jade use editable trash-only projections after the December 17 reworks. Missing DP stays unknown. |
-| `#/gear` | Edit 18 slots, save and compare builds, check AP, awakening AP and DP brackets, and price the next upgrade against recorded earnings. | [Equipment and bracket tables](src/gear/SOURCES.md). Enter net bonuses for crystals, artifacts and lightstones. |
-| `#/enhance`, `#/caphras` | Model expected and maximum spend, a changing success chance, Agris Essence and guaranteed attempts. Price Caphras levels after progress and inventory. | [Enhancement sources](src/enhance/SOURCES.md). 21 PC presets and custom inputs. The player supplies the success chance and any recovery costs. |
+| `#/market`, `#/tax` | Browse categories and favorites by region or search by name or ID. Inspect tiers, stock, price history and demand. Choose a listing directly in Tax to calculate proceeds, target price and break-even. | [Arsha and tax details](src/market/SOURCES.md). Supply scenarios carry uncertainty. Matching can be random. Watch thresholds refresh on visits. The site cannot place an order. |
+| `#/spots`, `#/grind` | Search 114 zones by loot or gear. Change scrolls and buffs, compare expected drops, then log actual time, counts and supplies. Track a silver goal. | [Loot coverage](docs/monster-drops.md). 84 zone projections use item counts. 89 separate historical benchmarks have different samples. Four reworks omit old forecasts. Unmeasured yields and missing prices stay unknown. |
+| `#/gear` | Edit 18 slots, compare builds and find the lowest priced route among eligible upgrades for a bracket or chosen zone. Check class, level, reforms, rewards and funding before applying. | [Equipment data](docs/equipment-data.md) and [upgrade comparison](docs/gear-decisions.md). 4,142 items across 32 classes. Some effects and unlisted costs need manual inputs. |
+| `#/enhance`, `#/crons`, `#/caphras` | Select equipment and target, enter stacks and pity, compare expected attempts, maximum protection and purchase costs, then return an estimate to Gear. Price Caphras after progress and inventory. | [Odds and protection](docs/enhancement-decisions.md). 8,233 steps list Cron costs. Missing mechanics and material costs limit estimates. [Manual calculators and Caphras](src/enhance/SOURCES.md) remain available. |
 | `#/recipes`, `#/imperial` | Scale 43 cooking, alchemy and processing recipes or enter a custom batch. Compare production with buying, apply inventory to a shopping list and evaluate 25 box options. | [Recipes and delivery](src/craft/SOURCES.md). Check yields, mastery, stock and editable prices. Cooking and alchemy use separate allowances. |
 | `#/workers`, `#/horses`, `#/barter`, `#/energy` | Compare daily worker income per contribution point, estimate training time and horse proceeds, reorder island stops to check cargo and parley, and time energy recovery. | [Life skill assumptions](src/life/SOURCES.md). Player-entered cycles and sailing legs. No automatic pathfinding or game-client access. |
 
@@ -35,8 +35,10 @@ boundary tests together when the game changes.
 
 ### Connected workflows
 
-- Pick a slot in Gear or enter sheet totals. Open compatible zones, search
-  for a featured drop and choose **Log**. Enter hours, minutes or both.
+- Pick a slot in Gear or enter sheet totals. Search by common shorthand
+  such as `NOV sov`, `pen BS`, `Eklete`, `TET debo` or `disto`.
+  Selecting a match with an explicit tier preselects that level.
+  Open compatible zones, search for a drop and choose **Log**. Enter hours, minutes or both.
   Count the named trash item and drops. Choose the supplies you used or
   recall a preset. Check the receipt for loot, costs, net silver and silver
   per hour before saving. Today shows the draft and saved results.
@@ -48,8 +50,10 @@ boundary tests together when the game changes.
   a grind goal. A new log can use the gear budget as its opening balance.
   An unconfirmed proposal expires on a draft change. A goal you already
   accepted stays in the log.
-- Log a collected boss reward in the timer. Weeklies and Today share the
-  updated count. Thursday and Sunday activities reset independently. No
+- Track Morning Light Boss Token exchanges separately from the next
+  encounter. One token buys one Ember up to four times a week or eight
+  Crystals up to eight times. The schedule, checklist and Today share
+  progress. Thursday and Sunday activities reset independently. No
   game account is connected and the site cannot claim an in-game reward.
 - Open a set from Outfits or Market, or preview a ranked quote in Crons.
   Confirm pieces or an in-game yield for uncertain boxes. Adjust the target
@@ -60,7 +64,7 @@ boundary tests together when the game changes.
   cost and keeps the existing balance and earnings.
 - Select a market item and enhancement listing. **Add to grind loot** proposes
   the chosen quantity at its after-tax price using your saved bonuses.
-  The log fetches regional prices for featured drops and rounds down per
+  The log fetches regional prices for recognized listings and rounds down per
   item. For other drops, enter a known net value or calculate it from the
   sale price. The average rate uses total net divided by total entered hours.
 - Plan a batch, enter stock and overrides, then compare imperial delivery.
@@ -76,10 +80,17 @@ away is never inferred. Saved runs and older backups keep their prices.
 The log preserves recorded seconds and milliseconds unless you explicitly
 drop them or choose a new duration shortcut.
 
-Each new run starts with supplies off. Pick common items directly or open
+In Spots, compare the **Reference**, **My runs** and **Community** sources.
+The [forecast model](docs/drop-forecasts.md) treats chance and extra junk
+separately. Primary junk comes first. Other drops sort by expected units
+per hour times net unit price before rounding. Your actual quantities
+never come from a forecast. Logging a selected plan carries its buffs
+into an empty draft. A paid tent tier creates one matching expense.
+
+A blank log starts with supplies off. Pick common items directly or open
 the catalog and use **Find supplies** across all groups. The log estimates
 timed uses from the run length. Change the count if a buff was already
-active. Enter the number of HP or MP potions consumed. Save up to three
+active. Historical potion charges stay on their original runs. Save up to three
 setups per region or choose **Use last**. Each recall resets counts for
 the new run and requests regional prices, keeping personal price overrides.
 See [supply data and assumptions](docs/grind-supplies.md).
@@ -115,6 +126,24 @@ Treat the backup as private. It contains names, notes and financial plans.
 The server stores public market observations separately. Market queries use
 the local API and item images can load from the Pearl Abyss trade CDN.
 
+### Optional community estimates
+
+Saving a run is local. After saving a new session, choose **Review anonymous
+sample** to see its zone, market region, rounded minutes, drop bonuses,
+trash and counted base items. Only **Share this one sample** sends those
+measurements, the rules version and a random removal key. There is no
+background sharing. Names, notes, prices, builds and play timestamps stay
+out of the payload. A sample is a run. One person can share several runs.
+
+**Manage shared samples** lets you withdraw a contribution from the active
+pool on the same browser. Removal keys live separately under `cc.removal.v1.`
+and stay out of profile exports. Withdraw before clearing site data.
+Deleting a local run leaves a shared sample in place. [D1 recovery
+history](https://developers.cloudflare.com/d1/reference/time-travel/) can
+retain earlier database states for seven or thirty days, depending on plan.
+The latest 4,096 distinct withdrawal key digests block delayed uploads until eviction.
+See the [sampling, retention and privacy limits](docs/drop-forecasts.md).
+
 ### Event and market services
 
 Both backends support `GET /api/events?region=eu`. A supported response
@@ -123,13 +152,15 @@ the upstream service is unavailable. The client also carries a reviewed
 list. Other valid regions return `supported: false`. Invalid or repeated
 regions return HTTP 400. See the [refresh procedure](src/events/SOURCES.md).
 
-Express and the Worker share `GET /api/market`. Examples:
+Express and the Worker share the market and community endpoints.
 
 ```bash
 curl 'http://127.0.0.1:3001/api/health'
 curl 'http://127.0.0.1:3001/api/market?region=eu&q=caphras'
 curl 'http://127.0.0.1:3001/api/market?region=eu&id=10010&sid=20'
 curl 'http://127.0.0.1:3001/api/market?region=eu&ids=721003,16001'
+curl 'http://127.0.0.1:3001/api/market?region=eu&grind=prices'
+curl 'http://127.0.0.1:3001/api/grind-pool?region=eu'
 ```
 
 Arsha v2 can cache data for 30 minutes. The market API uses bounded per-process
@@ -177,7 +208,8 @@ npm start
 
 Type checking covers the React client, Node server and Cloudflare Worker.
 Tests run with Node's test runner through `tsx`. The built Express service
-serves `dist/` on the API port. Vite loads individual tool screens on demand.
+serves `dist/` on the API port. Keep the `migrations/` directory beside
+`dist-server/` for the shared SQLite schema. Vite loads tool screens on demand.
 The interface uses Inter and Source Serif 4 from Fontsource and Lucide for
 controls. [Artwork sources and usage](docs/artwork.md) lists the official
 Black Desert backgrounds, boss portraits and in-game icons, with their

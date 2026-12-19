@@ -1,0 +1,129 @@
+.drop-controls { container-type:inline-size; min-width:0; }
+.drop-gauges,.drop-checks,.drop-fields { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; }
+.drop-gauge,.drop-open,.drop-check { display:flex; align-items:center; gap:5px; font-size:13px; font-variant-numeric:tabular-nums; }
+.drop-gauge { gap:2px; padding:3px; background:var(--bg-subtle); border:1px solid var(--border-1); border-radius:8px; }
+.drop-gauge span { flex:1; padding-inline:5px; color:var(--ink-2); }
+.drop-gauge button { padding:5px 7px; color:var(--ink-2); min-height:32px; border:1px solid transparent; border-radius:5px; }
+.drop-gauge button[aria-pressed=true] { border-color:var(--accent-ink); color:var(--accent-ink); background:var(--accent-soft); }
+.drop-gauge button:hover,.drop-open:hover,.drop-check:hover { background:var(--bg-hover); }
+.drop-open { margin-top:3px; width:100%; min-height:38px; justify-content:space-between; color:var(--ink-2); }
+.drop-open span { margin-right:auto; }
+.drop-open .drop-compact-title { display:none; }
+.drop-open strong { color:var(--accent-ink); white-space:nowrap; }
+@container (max-width:475px) {
+  .drop-gauges { grid-template-columns:1fr; gap:4px; }
+  .drop-gauge button { flex:0 1 21%; padding:5px 3px; white-space:nowrap; }
+  .drop-open { font-size:12px; }
+}
+@container (max-width:295px) { .drop-open svg { display:none; } }
+.drop-gauge span { display:flex; align-items:center; gap:4px; white-space:nowrap; }
+.agris-art { width:22px; height:22px; flex:none; border-radius:50%; background:url('/bdo/supplies/agris.png') -31.625px -4.125px / 401.5px auto; }
+.drop-open { border-radius:6px; border:1px solid var(--border-2); background:var(--bg-surface); padding:5px 8px; margin-top:5px; }
+.drop-open svg { flex:none; color:var(--accent-ink); }
+@container (min-width:476px) and (max-width:561px) {
+  .drop-gauge button { padding-inline:4px; font-size:12px; }
+  .drop-gauge span { padding-inline:2px; font-size:12px; }
+  .drop-gauge :is(i,img) { display:none; }
+}
+@container (max-width:295px) {
+  .drop-open { padding-inline:5px; gap:4px; }
+  .drop-open svg:last-child { display:block; }
+  .drop-gauge span { padding-inline:2px; font-size:12px; }
+}
+
+/* Keep the summary and actions outside the scrolling workspace. */
+.drop-config { width:min(1160px,96%); height:min(744px,94%); max-height:94%; container-type:inline-size; }
+.drop-config .dialog-content.stack {
+  height:100%; padding:0; gap:0;
+  grid-template-columns:auto minmax(0,1fr) auto;
+  grid-template-rows:auto minmax(0,1fr) auto;
+}
+.drop-config .dialog-content > .between { display:contents; }
+.drop-config .dialog-content > .between h2 { grid-area:1/1; align-self:center; padding:12px 20px; }
+.drop-config .dialog-content > .between button { grid-area:1/3; align-self:center; margin:8px 12px; }
+.drop-summary { grid-area:1/2; display:flex; align-items:center; flex-wrap:wrap; gap:4px 20px; padding-block:8px; font-size:13px; }
+.drop-summary span { display:flex; align-items:baseline; gap:6px; white-space:nowrap; }
+.drop-summary strong { color:var(--accent-ink); font-size:18px; }
+.drop-summary small, .drop-column h3 small, .drop-tent small { color:var(--ink-2); font-size:12px; font-weight:400; }
+.drop-summary small.gold { color:var(--accent-ink); }
+.drop-workspace, .drop-actions { grid-column:1/-1; border-top:1px solid var(--border-1); }
+.drop-workspace { display:grid; grid-template-columns:minmax(0,2fr) minmax(0,1fr); grid-template-rows:minmax(0,1fr); }
+.drop-actions { display:flex; align-items:center; gap:16px; padding:10px 20px; }
+.drop-actions .primary { margin-left:auto; min-width:112px; }
+
+.drop-options {
+  display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:28px; padding:16px 20px 8px;
+  overflow:auto; overscroll-behavior:contain; scroll-padding-block:12px;
+}
+.drop-config :is(input,select,button,summary) { scroll-margin-block:0; }
+.drop-column section { display:grid; grid-template-columns:minmax(0,1fr); gap:8px; }
+.drop-column section + section { margin-top:20px; border-top:1px solid var(--border-2); padding-top:16px; }
+.drop-column h3 { display:flex; align-items:baseline; flex-wrap:wrap; justify-content:space-between; gap:4px; margin-bottom:4px; }
+.drop-column .note { line-height:1.4; overflow-wrap:anywhere; }
+.drop-column :is(input[type=number],select) { font-size:13px; padding:5px 6px; min-height:34px; }
+.drop-column .grind-options { border-top:1px solid var(--border-1); }
+.drop-column .grind-options summary { color:var(--accent-ink); font-size:13px; }
+.drop-config .drop-gauges { grid-template-columns:1fr; }
+.drop-config .drop-gauge { display:grid; grid-template-columns:minmax(max-content,36%) repeat(3,minmax(0,1fr)); }
+.drop-config .drop-gauge button { padding-inline:2px; white-space:nowrap; }
+.drop-config .drop-gauge span { font-size:13px; }
+.drop-config .drop-item-art { width:26px; height:26px; flex:none; object-fit:contain; }
+.drop-shortcuts .field { grid-template-columns:auto minmax(0,1fr); gap:12px; align-items:center; }
+.drop-picks { display:grid; grid-auto-flow:column; grid-auto-columns:minmax(0,1fr); gap:6px; margin-top:6px; }
+.drop-picks .btn { flex-wrap:wrap; padding:4px 2px; gap:4px; font-size:12px; }
+.drop-checks { gap:2px 8px; }
+.drop-checks > :nth-child(n+5) { grid-column:1/-1; }
+.drop-check { cursor:pointer; min-height:30px; gap:6px; color:var(--ink-1); }
+.drop-tent { display:flex; align-items:center; gap:8px; margin-block:4px; }
+.drop-tent .supply-icon { width:32px; height:32px; flex:none; }
+.drop-tent label { flex:1; grid-template-columns:auto minmax(0,1fr); align-items:center; gap:8px; }
+
+@container (min-width:1051px) {
+  .drop-column .grind-options .drop-fields { grid-template-columns:repeat(4,minmax(0,1fr)); align-items:end; }
+}
+@container (min-width:676px) and (max-width:1140px) {
+  .drop-sources { grid-template-columns:minmax(0,1fr); }
+  .drop-sources .field { grid-template-columns:40% minmax(0,1fr); align-items:center; }
+}
+@container (max-width:1050px) {
+  .drop-options { gap:16px; padding-inline:12px; }
+  .drop-summary { gap:2px 12px; }
+  .drop-picks .btn { flex-direction:column; }
+  .drop-tent label { grid-template-columns:minmax(0,1fr); gap:4px; }
+}
+@container (width < 900px) {
+  .drop-workspace { display:block; overflow:auto; overscroll-behavior:contain; scroll-padding-block:12px; }
+  .drop-options { overflow:visible; }
+  .drop-summary small { flex:1 0 100%; }
+}
+@container (max-width:675px) {
+  .drop-config .dialog-content.stack { grid-template-rows:auto auto minmax(0,1fr) auto; }
+  .drop-config .dialog-content > .between h2 { padding:8px 12px; }
+  .drop-config .dialog-content > .between button { margin:2px 8px; }
+  .drop-summary { grid-area:2/1/3/-1; padding:0 12px 8px; justify-content:space-between; }
+  .drop-options { grid-template-columns:minmax(0,1fr); }
+  .drop-column + .drop-column { border-top:1px solid var(--border-2); padding-top:16px; }
+  .drop-actions { padding:8px 12px; }
+  .drop-actions .note { display:none; }
+  .drop-check { min-height:36px; }
+  .drop-column :is(input[type=number],select) { font-size:16px; min-height:40px; }
+}
+@container (max-width:470px) {
+  .drop-fields { grid-template-columns:minmax(0,1fr); }
+  .drop-shortcuts .field { grid-template-columns:minmax(0,1fr); gap:4px; }
+}
+@container (max-width:355px) {
+  .drop-summary span { flex-direction:column; gap:0; }
+  .drop-checks { grid-template-columns:minmax(0,1fr); }
+}
+@container (max-width:310px) {
+  .drop-config .drop-gauge { grid-template-columns:repeat(3,minmax(0,1fr)); }
+  .drop-config .drop-gauge span { grid-column:1/-1; }
+  .drop-actions { gap:4px; }
+  .drop-actions .primary { min-width:80px; }
+}
+@media (max-height:420px) {
+  .drop-actions { padding-block:4px; }
+  .drop-summary { padding-block:2px; }
+  .drop-summary strong { font-size:14px; }
+}

@@ -4,6 +4,7 @@ import { REGIONS } from '../../shared/types';
 import type { Profile } from '../lib/profile';
 import { searchTools, toolById, tools } from '../lib/tools';
 import { MAX_BACKUP_SIZE, makeBackup, parseBackup, restoreBackup, useSaveWarning, useStored, type Validators } from '../lib/storage';
+import { FameFields } from '../market/FameFields';
 import { defaults, validBonus } from '../market/validation';
 import { ToolArt } from './ToolArt';
 
@@ -181,12 +182,9 @@ function Bonuses() {
     <label><input type="checkbox" checked={bonus.valuePack}
       onChange={e => setBonus({ ...bonus, valuePack: e.target.checked })}/> Value Pack <b>+30%</b></label>
     <label><input type="checkbox" checked={bonus.ring}
-      onChange={e => setBonus({ ...bonus, ring: e.target.checked })}/> Merchant's Ring or Old Moon Trade Pass <b>+5%</b></label>
-    <label>Family Fame or events (%)
-      <input type="number" min="0" max="15" step="0.01" value={bonus.extra} inputMode="decimal"
-        onFocus={e => e.currentTarget.select()}
-        onChange={e => setBonus({ ...bonus, extra: Math.min(15, Math.max(0, Number(e.target.value))) })}/>
-    </label>
+      onChange={e => setBonus({ ...bonus, ring: e.target.checked })}/> Rich Merchant's Ring <b>+5%</b></label>
+    <FameFields bonus={bonus} setBonus={setBonus}/>
+    <p className="note">Apply a one-time Old Moon Trade Pass in Market tax.</p>
   </section>;
 }
 

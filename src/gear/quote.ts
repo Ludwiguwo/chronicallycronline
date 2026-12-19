@@ -1,6 +1,7 @@
 import type { Listing } from '../../shared/market';
 import type { RegionCode } from '../../shared/types';
-import { levels, maxCost, revise, slots, totals, type Build } from './model';
+import { identified, typedIdentity } from './identity';
+import { levels, maxCost, revise, slots, totals, type Build, type Selection } from './model';
 
 // Only these verified armor listings use Base through PEN as SIDs 0-5.
 const armor = [719897, 719898, 719899, 719900].map((id, i) =>
@@ -14,15 +15,31 @@ export function armorTier(item: Listing) {
 
 // Keep the canonical (+3) in links and backups. Show the same TRI label as Market.
 export function listingTitle({ id, sid, listing }: { id: number; sid: number; listing: string }) {
-  const known = armor.find(a => a.id === id);
-  return known ? known.item + ' (' + levels[sid] + ')' : listing;
+  const item = identified(id);
+  return item?.market.includes(sid) && listing === canonical(item.name, sid)
+    ? item.name + (item.variant ? ' (' + item.variant + ')' : '') + ' (' + item.labels[sid] + ')' : listing;
 }
 
 function compact(name: string) {
   return name.normalize('NFKC').toLowerCase().replace(/[^a-z0-9+]/g, '');
 }
 
-function target(slot: number, name: string) {
+function canonical(name: string, sid: number) {
+  return name + ' (' + (sid ? '+' + sid : 'Base') + ')';
+}
+
+function target(slot: number, name: string, selection?: Selection, legacy = false) {
+  if (selection) {
+    const item = identified(selection.id);
+    const expected = item && !selection.caphras && item.market.includes(selection.level) &&
+      item.slot === ([10, 12, 15].includes(slot) ? slot - 1 : slot)
+      ? { item: item.name, id: item.id, slot, sid: selection.level } : null;
+    return { manual: false, expected };
+  }
+  if (!legacy) {
+    const typed = typedIdentity(slot, name);
+    if (typed !== undefined) return { manual: false, expected: typed };
+  }
   const clean = compact(name);
   const known = armor.find(a => clean.replaceAll('+', '').includes(compact(a.item)));
   if (!known) return { manual: true, expected: null };
@@ -35,20 +52,27 @@ function target(slot: number, name: string) {
   return { manual: false, expected: slot === known.slot && sid >= 0 ? { ...known, sid } : null };
 }
 
-export function matchesListing(slot: number, name: string, id: number, sid: number, listing: string) {
-  const { expected, manual } = target(slot, name);
-  if (!manual && (!expected || expected.id !== id || expected.sid !== sid)) return false;
+export function matchesListing(slot: number, name: string, id: number, sid: number, listing: string,
+  selection?: Selection, legacy = false) {
+  const { expected, manual } = target(slot, name, selection, legacy);
+  if (!manual) return !!expected && expected.id === id && expected.sid === sid &&
+    listing === canonical(expected.item, sid);
+  if (!legacy) {
+    const item = identified(id);
+    if (item) return item.market.includes(sid) && listing === canonical(item.name, sid) &&
+      item.slot === ([10, 12, 15].includes(slot) ? slot - 1 : slot);
+  }
   const known = armor.find(a => a.id === id);
   if (known) return sid <= 5 && listing === known.item + ' (' + (sid ? '+' + sid : 'Base') + ')';
-  return target(slot, listing).manual;
+  return target(slot, listing, undefined, legacy).manual;
 }
 
-export function gearSearch(region: RegionCode, slot: number, name: string, revision = 0) {
+export function gearSearch(region: RegionCode, slot: number, name: string, revision = 0, selection?: Selection) {
   const clean = name.trim();
   const level = clean.split(/[: ]/)[0].toUpperCase();
   const term = levels.some(l => l.toUpperCase() === level) || /^\+\d+$/.test(level)
     ? clean.slice(level.length).replace(/^:?\s*/, '') : clean;
-  const { expected } = target(slot, name);
+  const { expected } = target(slot, name, selection, !selection);
   const params = new URLSearchParams(expected
     ? { id: String(expected.id), sid: String(expected.sid) } : { q: term || clean });
   if (clean) {
@@ -98,10 +122,11 @@ export function gearContext(params: URLSearchParams, region: RegionCode, draft: 
   if (!name.trim() || name.length > 100 || single(params, 'region') !== region ||
       !slots[slot] || single(params, 'slot') !== String(slot) ||
       draft.pieces[slot].name !== name || rev !== String(draft.revision ?? 0)) return null;
-  const { manual, expected } = target(slot, name);
+  const selection = draft.pieces[slot].equipment;
+  const { manual, expected } = target(slot, name, selection);
   const suffix = '&' + new URLSearchParams({ slot: String(slot), piece: name, region, rev });
   return { slot, name, label: slots[slot].label, suffix, manual, expected,
-    requested: expected ? gearSearch(region, slot, name, draft.revision) : null };
+    requested: expected ? gearSearch(region, slot, name, draft.revision, selection) : null };
 }
 
 // Check raw fields before Market can default a missing SID to Base or coerce
@@ -117,7 +142,7 @@ export function gearOffer(params: URLSearchParams, region: RegionCode, draft: Bu
       !/^[1-9]\d*$/.test(single(params, 'price')) || price > maxCost ||
       params.size !== 8) return null;
 
-  if (!matchesListing(context.slot, context.name, id, sid, listing)) return null;
+  if (!matchesListing(context.slot, context.name, id, sid, listing, draft.pieces[context.slot].equipment)) return null;
   return { ...context, listing, id, sid, price };
 }
 
@@ -130,7 +155,7 @@ export function gearQuote(params: URLSearchParams, region: RegionCode, draft: Bu
   quote.set('price', String(item.basePrice));
   quote.set('name', item.name + ' (' + tier + ')');
   const offer = gearOffer(quote, region, draft);
-  if (!offer || (armor.some(a => a.id === item.id) && !armorTier(item))) return null;
+  if (!offer || item.sid !== item.minEnhance || item.sid !== item.maxEnhance) return null;
   return '#/gear?' + quote;
 }
 

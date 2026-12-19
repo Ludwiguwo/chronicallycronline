@@ -1,6 +1,9 @@
 # Enhancement inputs
 
-Checked 19 December 2026. The presets are PC references. Confirm the selected
+Checked 19 December 2026. For the equipment picker, failstack calculation,
+family rules, price lookups and return to Gear, see
+[Enhancement decisions](../../docs/enhancement-decisions.md). The manual
+calculator presets below are PC references. Confirm the selected
 region and platform in the game client, especially on console.
 
 - [Pearl Abyss Ancient Anvil](https://www.sa.playblackdesert.com/pt-BR/Wiki?wikiNo=395)
@@ -24,13 +27,13 @@ region and platform in the game client, especially on console.
   [cost equalization](https://garmoth.com/guides/post/complete-gearing-guide).
   Custom mode accepts any remaining stone count.
 
-The success forecast models repeated attempts at one level, with optional
+The manual forecast models repeated attempts at one level, with optional
 linear chance growth in percentage points per failure. Each attempt costs
 materials multiplied by the probability of reaching it. Protection applies
 only to uncertain attempts. Each failure also incurs the entered recovery
 cost, which can include a regrade estimate. The model omits stack soft caps,
-other enhancement levels, hammer inventory, events and resale. No live market
-prices are assumed for enhancement. Linked quotes stay in preview until saved or applied.
+other enhancement levels, hammer inventory, events and resale. This manual mode
+uses the player's prices. Linked quotes stay in preview until saved or applied.
 The enhancement rate uses the cheaper replenishment source per stone. The
 Cron purchase comparison separately minimizes cash outlay over whole boxes
 and vendor top-ups after deducting owned stones. Stored inputs are per region.

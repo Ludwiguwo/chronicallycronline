@@ -93,7 +93,7 @@ function ResetList({ region, now }: Live) {
   const [period, setPeriod] = useState<'weekly' | 'daily'>('weekly');
   const current = tasks.filter(t => t.period === period);
   const stats = total(current);
-  const target = period === 'weekly' ? 'weekly' : 'tasks';
+  const target = period === 'weekly' ? 'weekly' : 'tasks?period=daily';
   const reset = Math.min(...current.map(t => t.resetAt));
   const order = [...current].sort((a,b) => a.resetAt - b.resetAt);
   return <section className="today-reset">

@@ -1,9 +1,10 @@
 # Chronically Cronline product plan
 
-The [whole-site redesign brief](docs/player-workflows.md) sets the current
-product priorities and acceptance criteria for every tool and shared flow.
-The original feature plan below records the starting point. The README
-describes the implemented tools, supported data and local development commands.
+The [player decision brief](docs/player-decisions.md) sets the current
+priorities for scheduling, the market, grinding and equipment. It updates
+the [whole-site design brief](docs/player-workflows.md). The original
+feature plan below records the starting point. The README describes current
+coverage and development commands.
 
 ## What should a player be able to do?
 
@@ -63,10 +64,10 @@ acceptance targets, not a claim that every dataset or region is complete.
 
 ## UI and interaction review
 
-The design team reviews the running product independently at integration and
-after refinements. Start with a new profile, then repeat with saved work, large
-values and long names. Compare the same journeys on phone and desktop in both
-themes. Use actual screens and keyboard, pointer and touch interactions.
+The design team reviews the running desktop product independently at
+integration and after refinements. Start with a new profile, then repeat with
+saved work, large values and long names. Check both themes using the keyboard
+and mouse. Present desktop examples first.
 
 | Player decision | What to look for |
 | --- | --- |
@@ -76,8 +77,8 @@ themes. Use actual screens and keyboard, pointer and touch interactions.
 | What will I earn? | A player can change a quantity and see its effect on profit or net proceeds without repeatedly scrolling the full form. Losses and stale prices remain identifiable without color. |
 | Can I resume where I left off? | Search, favorites and the mobile menu lead to the same tools. Dismissing a dialog returns focus to its trigger. A draft and its entered duration survive a round trip to the market. |
 
-Inspect narrow layouts, intermediate tablet widths, zoom, missing art, empty
-states and slow requests. Review the first viewport and the last action of
+Inspect zoom, missing art, empty states and slow requests. Give the main
+actions a brief phone check. Review the first viewport and the last action of
 each flow. Record specific obstacles, fix them, then revisit the affected
 screens with the same data and viewport.
 
@@ -110,18 +111,19 @@ screens with the same data and viewport.
   both API runtimes, mobile and desktop navigation, keyboard controls, reload,
   failure recovery and one complete workflow per workstream. Confirm the
   original tracker still works with a populated region.
-- Keep personal data on the device. Preserve existing settings and market
-  history. If a release must be reversed, restore the previous client and API
-  together, retaining saved data and the D1 database.
+- Save personal records on the device. Contributing an anonymous sample is a
+  separate choice after saving. Preserve existing settings and market history.
+  If a release must be reversed, restore the previous client and API together,
+  retaining saved data and the D1 database.
 
 ## Follow-on opportunities
 
 These are candidates for further expansion. Each depends on data or ongoing
 operations beyond the basic calculators.
 
-1. **Upgrade comparisons.** Rank buy, enhance and Caphras paths by net silver
-   per bracket gained, including resale proceeds. Convert the gap to hours
-   using the player's recorded sessions. Show uncertainty when samples are few.
+1. **Upgrade financing.** Extend milestone pricing with optional resale of
+   replaced gear. Distinguish silver needed up front from the cost after the
+   sale, including tax and any extraction costs.
 2. **Build detail.** Validate crystal groups, lightstone combinations, food
    and draught conflicts, skill prerequisites and PvP caps by ruleset. Add
    shareable, read-only builds that exclude personal history and balances.

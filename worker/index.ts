@@ -1,4 +1,6 @@
 import { marketHandler } from '../server/market.js';
+import { d1Volume } from '../server/marketVolume.js';
+import { d1Pool, poolRequest } from '../server/pool.js';
 import { eventHandler } from '../server/events.js';
 import { outfitId } from '../shared/outfits.js';
 import {
@@ -116,6 +118,14 @@ export default {
   ): Promise<Response> {
     const url = new URL(request.url);
 
+    if (url.pathname === '/api/grind-pool') {
+      const { status, body } = await poolRequest(d1Pool(env.DB), {
+        method: request.method, query: url.searchParams, site: request.headers.get('sec-fetch-site'),
+        type: request.headers.get('content-type'), length: request.headers.get('content-length'), body: request.body,
+      });
+      return Response.json(body, { status, headers: { 'Cache-Control': 'no-store' } });
+    }
+
     if (request.method === 'OPTIONS' && url.pathname.startsWith('/api/')) {
       return new Response(null, {
         status: 204,
@@ -155,7 +165,7 @@ export default {
     }
 
     if (url.pathname === '/api/market' && request.method === 'GET') {
-      const { status, body } = await marketHandler(url.searchParams);
+      const { status, body } = await marketHandler(url.searchParams, env?.DB && d1Volume(env.DB));
       return jsonResponse(body, status);
     }
 

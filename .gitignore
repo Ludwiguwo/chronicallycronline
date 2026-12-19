@@ -3,6 +3,8 @@ dist/
 dist-server/
 .wrangler/
 data/
+!src/gear/data/
+!src/grind/data/
 *.sqlite
 *.sqlite-shm
 *.sqlite-wal

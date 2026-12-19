@@ -172,6 +172,11 @@ test('regional backups restore legacy expenses alongside saved, preset and draft
   const eu = { ...saved, draft: { ...draft, supplies: recall(presets[0].lines, banked) } };
   writeStored('grind.eu', eu);
   writeStored('grind.na', legacy);
+  const immortal = { ...line('immortal-harmony-edania', banked), source: 'market' as const,
+    checkedAt: now, unit: 191_000_000 };
+  const party = saveSession({ ...initial, draft: { ...draft, supplies: [immortal] },
+    presets: [makePreset(1, 'Edania', [immortal])] }, now);
+  writeStored('grind.kr', party);
   const backup = makeBackup(validators);
   store.clear();
   restoreBackup(backup, validators);
@@ -180,6 +185,15 @@ test('regional backups restore legacy expenses alongside saved, preset and draft
   assert.equal(restored.history[0].durationMs, banked);
   assert.equal(summarize(restored).totalNet, 435_499_900);
   assert.deepEqual(readStored('grind.na', initial, validProfile), legacy);
+  const imported = readStored('grind.kr', initial, validProfile);
+  const receipt = imported.history[0].supplies!;
+  assert.deepEqual(supplyTotals(receipt), { total: 382_000_000, partial: false });
+  for (const lines of [receipt, imported.presets![0].lines]) {
+    assert.deepEqual(recall(lines, 20 * minute), [line('immortal-harmony-edania', 20 * minute)]);
+    assert.equal(recall(lines, 20 * minute)[0].uses, 1);
+    assert.equal(recall(lines, banked)[0].uses, 2);
+  }
+  assert.deepEqual(receipt, [immortal]);
   const broken = JSON.parse(backup);
   broken.data['grind.eu'].history[0].supplies[1].uses = 1;
   assert.throws(() => restoreBackup(JSON.stringify(broken), validators), /Invalid/);

@@ -29,18 +29,73 @@ catalog. Files are in `public/bdo/gear/`.
 | Fallen God's Armor | 719898 | [719898.png](https://s1.pearlcdn.com/NAEU/TradeMarket/Common/img/BDO/item/719898.png) |
 | Dahn's Gloves | 719899 | [719899.png](https://s1.pearlcdn.com/NAEU/TradeMarket/Common/img/BDO/item/719899.png) |
 | Ator's Shoes | 719900 | [719900.png](https://s1.pearlcdn.com/NAEU/TradeMarket/Common/img/BDO/item/719900.png) |
+| Apeiron Necklace | 11733 | [11733.png](https://s1.pearlcdn.com/NAEU/TradeMarket/Common/img/BDO/item/11733.png) |
+| Apeiron Earring | 11898 | [11898.png](https://s1.pearlcdn.com/NAEU/TradeMarket/Common/img/BDO/item/11898.png) |
+| Apeiron Ring | 12144 | [12144.png](https://s1.pearlcdn.com/NAEU/TradeMarket/Common/img/BDO/item/12144.png) |
+| Apeiron Belt | 12298 | [12298.png](https://s1.pearlcdn.com/NAEU/TradeMarket/Common/img/BDO/item/12298.png) |
+| Ekleta Earring | 11896 | [11896.png](https://s1.pearlcdn.com/KR/Upload/News/0074ceaaa4620260807164942985.png) |
+| Ekleta Necklace | 11731 | [11731.png](https://s1.pearlcdn.com/KR/Upload/News/bc6d038225020260807164942625.png) |
+| Ekleta Belt | 12296 | [12296.png](https://s1.pearlcdn.com/KR/Upload/News/2c30022940c20260807164943493.png) |
+| Ekleta Ring | 12142 | [12142.png](https://s1.pearlcdn.com/KR/Upload/News/e672bc47fe420260807164943227.png) |
+| Edana - Heavensmite (helmet) | 930601 | [930601.png](https://s1.pearlcdn.com/KR/Upload/News/f1048858bc420250730181417418.png) |
+| Edana - Abyssveil (armor) | 930602 | [930602.png](https://s1.pearlcdn.com/KR/Upload/News/17c4552a16120250730181413259.png) |
+| Edana - Oathgrip (gloves) | 930603 | [930603.png](https://s1.pearlcdn.com/KR/Upload/News/1cce2042a1620250730181408064.png) |
+| Edana - Furystride (shoes) | 930604 | [930604.png](https://s1.pearlcdn.com/KR/Upload/News/236beef0c5620250730181400858.png) |
 
-## Featured loot
+Pearl Abyss published the 44 x 44 Ekleta and Edana icons in its
+[August 2026 accessory update](https://www.sa.playblackdesert.com/pt-BR/News/Detail?countryType=pt-BR&groupContentNo=8438)
+and [August 2025 armor update](https://www.sa.playblackdesert.com/pt-br/News/Detail?groupContentNo=6639).
+The local filenames use the item IDs in the [equipment catalog](equipment-data.md).
+
+The four Apeiron icons are unchanged 44 x 44 PNGs from the official
+Central Market. Their IDs and names match the
+[EU market catalog](https://api.arsha.io/v2/eu/market?lang=en).
+The icon identifies the accessory family and slot. The item label
+distinguishes a reformed accessory from its base version.
+
+The [Shai reform table](https://www.sa.playblackdesert.com/pt-br/Wiki?wikiNo=404)
+shows an enhanced Fiery Primordial Artina Sol. Its PEN badge would
+misidentify other levels. Keep the item name visible when the official
+item image is unavailable.
+
+## Drop buffs
+
+The Drop buffs controls in Spots and the grind log use unchanged images
+in `public/bdo/supplies/`. The loot scroll control uses the 39 x 36
+[collection.png](https://s1.playblackdesert.com/web/Static/Common/img/wiki/ico_table_item_1.png)
+from day 3 of the [December login rewards](https://www.naeu.playblackdesert.com/en-US/News/Detail?groupContentNo=10862&countryType=en-US).
+The [Agris Fever guide](https://blackdesert.pearlabyss.com/tr/en-Us/Game/Wiki?_masterWikiNo=95)
+provides the 584 x 475 [agris.png](https://s1.pearlcdn.com/NAEU/Upload/WIKI/2bc6c9c541920221223125144089.png)
+screenshot. CSS displays the 32 x 32 icon at x=46, y=6 as a 22 px circle.
+
+The dialog pairs named quick picks with the full lists of choices.
+The quick picks and checkboxes use the 44 x 44 PNGs listed below.
+Unverified choices and failed images leave the text control available.
+The [EU catalog](https://api.arsha.io/v2/eu/market?lang=en) confirms
+the two market IDs. The other links identify the individual scrolls
+in official reward tables.
+
+| Subject | Official source | Original image by local filename |
+| --- | --- | --- |
+| Blessing of Kamasylve | Central Market 17081 (15 days) | [17081.png](https://s1.pearlcdn.com/NAEU/TradeMarket/Common/img/BDO/item/17081.png) |
+| Girin's Tear | Central Market 15736 | [15736.png](https://s1.pearlcdn.com/NAEU/TradeMarket/Common/img/BDO/item/15736.png) |
+| Golden Blessing of Agris | [Seal of Challenge exchange](https://blackdesert.pearlabyss.com/ASIA/en-US/News/Notice/Detail?_boardNo=3240) | [golden-agris.png](https://s1.pearlcdn.com/KR/Upload/News/afef78bf58b20220819142623509.png) |
+| Blessing of Old Moon Scroll | [Days 3 and 10](https://blackdesert.pearlabyss.com/Console/en-US/News/Notice/Detail?_boardNo=12017) | [blessing-old-moon.png](https://s1.pearlcdn.com/NAEU/Upload/News/7075b5ce44c20241106100736596.png) |
+| Supreme Old Moon Scroll | [Asia rewards](https://blackdesert.pearlabyss.com/Asia/en-US/News/Notice/Detail?_boardNo=2932) | [supreme-old-moon.png](https://s1.pearlcdn.com/KR/Upload/News/6a738c6451a20211102122116439.png) |
+| J's Special Scroll | [Calpheon Ball gifts](https://blackdesert.pearlabyss.com/Console/en-us/News/Notice/Detail?_boardNo=10806) | [special-scroll.png](https://s1.pearlcdn.com/KR/Upload/News/bbec790f9d720220214164542593.png) |
+| Old Moon Fortune Scroll | [Asia item table](https://blackdesert.pearlabyss.com/Asia/en-US/News/Notice/Detail?_boardNo=3428) | [old-moon-fortune.png](https://s1.pearlcdn.com/NAEU/Upload/News/2df4fae6bf320221115124537847.png) |
+
+## Zone loot
 
 The [lootNames register](../src/grind/rates.ts) maps each subject to
-its numeric market ID. Each corresponding `public/bdo/grind/{id}.png`
+its numeric ID. [LootIcon](../src/grind/LootIcon.tsx) lists the 188
+local icons for drops priced in the 19 December 2026 EU reference.
+Each corresponding `public/bdo/grind/{id}.png`
 is the unchanged original from
 `https://s1.pearlcdn.com/NAEU/TradeMarket/Common/img/BDO/item/{id}.png`.
 For example, the [Shard of the Furious Night](https://s1.pearlcdn.com/NAEU/TradeMarket/Common/img/BDO/item/8145.png)
 appears for Orc Camp. The [zone references](../src/grind/SOURCES.md) supply
 drop associations. Names and IDs were cross-checked against the
-[Arsha EU catalog](https://api.arsha.io/v2/eu/market?lang=en) before fetching
-each Pearl Abyss icon. This selection favors recognizable drops and omits
-vendor items unavailable on the market CDN. Additional market drops
+[Arsha EU catalog](https://api.arsha.io/v2/eu/market?lang=en). Additional drops
 use the same source directly by item ID. Manual entries without an ID
 retain a plain text label.

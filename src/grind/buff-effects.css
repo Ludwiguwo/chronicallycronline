@@ -1,0 +1,58 @@
+.buff-effects {
+  min-width:0;
+  min-height:0;
+  overflow:auto;
+  overscroll-behavior:contain;
+  padding:16px;
+  background:var(--bg-subtle);
+  color:var(--ink-2);
+  font-size:13px;
+  overflow-wrap:anywhere;
+}
+.buff-effects h3 { color:var(--ink-1); font-size:18px; line-height:1.25; margin-bottom:10px; }
+.buff-effects h3 small { font-size:13px; font-weight:500; color:var(--ink-2); }
+.buff-estimate {
+  position:sticky;
+  top:-16px;
+  padding-block:16px 10px;
+  margin-top:-16px;
+  background:var(--bg-subtle);
+  z-index:1;
+}
+.buff-hourly,.buff-change,.buff-item { display:flex; gap:8px; align-items:center; }
+.buff-hourly,.buff-change { justify-content:space-between; flex-wrap:wrap; }
+.buff-hourly { margin-bottom:4px; }
+.buff-hourly strong {
+  display:block;
+  color:var(--accent-ink);
+  font-size:21px;
+  font-weight:650;
+  line-height:1.3;
+  letter-spacing:-.02em;
+}
+.buff-change { margin-top:8px; }
+.buff-change span { font-weight:600; }
+.buff-breakdown { width:100%; margin-top:8px; border-block:1px solid var(--border-2); }
+.buff-breakdown :is(th,td) { text-align:right; padding-block:8px; }
+.buff-breakdown :is(th,td):not(:first-child) { padding-left:8px; white-space:nowrap; }
+.buff-breakdown th:first-child { text-align:left; }
+.buff-breakdown thead th,.buff-breakdown small,.buff-basis { color:var(--ink-3); font-size:12px; }
+.buff-breakdown th { font-weight:500; }
+.buff-breakdown tbody th,.buff-breakdown tbody td:last-child,.buff-supply strong { color:var(--ink-1); }
+.buff-breakdown tbody tr { border-top:1px solid var(--border-1); }
+.buff-breakdown td:last-child { font-weight:600; }
+.buff-breakdown small { display:block; font-weight:400; }
+.buff-basis,.buff-supply { margin-top:14px; }
+.buff-basis p + p,.buff-supply p { margin-top:3px; }
+@container (width < 900px) {
+  .buff-effects { overflow:visible; }
+  .buff-estimate { position:static; }
+}
+@container (max-width:400px) {
+  .buff-effects { padding-inline:10px; }
+  .buff-item > [aria-hidden] { display:none; }
+  .buff-breakdown :is(th,td):not(:first-child) { padding-left:4px; white-space:normal; }
+}
+@media (max-height:520px) {
+  .buff-estimate { position:static; }
+}

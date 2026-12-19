@@ -1,45 +1,24 @@
-import { useState } from 'react';
-import { ArrowDown, ArrowUp, ChevronDown, Plus, NotebookPen, Search, SlidersHorizontal, Trash2 } from 'lucide-react';
+import { useMemo, useRef, useState } from 'react';
+import { ArrowDown, ArrowUp, ChevronDown, RefreshCw, Plus, NotebookPen, Search, SlidersHorizontal, Trash2 } from 'lucide-react';
 import type { ToolProps } from '../lib/tools';
-import { formatSilver } from '../lib/format';
+import { defaults, validBonus } from '../market/validation';
+import { atSpot, dropDefaults, forPlanning } from './dropBuffs';
+import { buildForecasts, editPlan, priceLabel, selectedPreview } from './buffPreview';
+import { DropControls } from './DropControls';
+import { SpotForecast } from './SpotForecast';
+import type { Source } from './forecast';
+import { useDropPrices, useEventWindow, usePool } from './useForecast';
 import { useGrind } from './summary';
 import { bySpot } from './model';
 import { shortSilver } from './receipt';
 import { useStored } from '../lib/storage';
 import { initial, totals } from '../gear/model';
 import { validPlans } from '../gear/validation';
-import { DIRECTORY, filterSpots, PATCH, SPOTS, type Spot } from './spots';
-import { benchmark, drops, GARMOTH } from './rates';
+import { filterSpots, PATCH, SPOTS, type Spot } from './spots';
+import { matchesDrop } from './rates';
 import { LootIcon } from './LootIcon';
 import { Amount, amount } from './Amount';
 import './spots.css';
-
-function Details({ spot, personal, partial }: { spot: Spot; personal?: number | null; partial?: boolean }) {
-  const ref = benchmark(spot.id);
-  const [trash, setTrash] = useState(0);
-  return <div className="spot-details stack">
-    <div className="between">
-      <strong>{spot.area} / {spot.price.toLocaleString()} per trash</strong>
-      <a className="btn small" href={'#/grind?spot=' + spot.id}>Log manually</a>
-    </div>
-    {ref ? <div className="note">
-      <a className="text-link" target="_blank" rel="noreferrer" href={ref.hours ? GARMOTH : DIRECTORY + '/' + ref.slug}>{ref.source}</a>
-      {' / '}{ref.silver.toLocaleString()} silver/h at {ref.trash.toLocaleString()} trash/h
-      {ref.hours ? ' over ' + ref.hours.toLocaleString() + ' recorded hours' : ' (tier estimate)'}.
-      {' '}Checked Dec 19, 2026. Gear, buffs and prices vary.
-    </div> : <div className="row">
-      <Amount title="Your trash/h" value={trash} set={setTrash} max={1000000}/>
-      <strong>{trash ? (trash * spot.price).toLocaleString() : '-'} silver/h from trash only</strong>
-      <span className="note">{spot.id.startsWith('custom-') ? 'Custom spot' : 'Awaiting data after the Dec 17 rework.'}</span>
-    </div>}
-    {personal != null && <span>Your net {personal.toLocaleString()} silver/h{partial && ' (partial, check saved runs)'}</span>}
-    {!!drops(spot.id).length && <div className="spot-links">
-      {drops(spot.id).map(item => <a key={item.id} href={'#/market?id=' + item.id}>
-        <LootIcon id={item.id} size={28}/>{item.name}
-      </a>)}
-    </div>}
-  </div>;
-}
 
 export default function Explorer({ region, params }: ToolProps) {
   const [profile, save] = useGrind(region);
@@ -55,13 +34,29 @@ export default function Explorer({ region, params }: ToolProps) {
   const [plans] = useStored('gear.' + region, initial, validPlans);
   const [filters, setFilters] = useState(false);
   const [open, setOpen] = useState(params.get('spot'));
+  const openBuffs = useRef<(() => void) | null>(null);
   const [pinned, setPinned] = useState(params.get('spot'));
   const [sort, setSort] = useState('estimate');
   const [desc, setDesc] = useState(true);
+  const [bonus] = useStored('market.bonus', defaults, validBonus);
+  const [source, choose] = useState<Source>(profile.forecast ?? 'Reference');
+  const { pool, retry } = usePool(region, source);
+  const { prices, loading, refresh } = useDropPrices(region);
+  const now = useEventWindow();
+  const plan = profile.plan ?? { setup: { ...dropDefaults, scroll: 2 }, spot: '' };
+  const link = (id: string) => '#/grind?spot=' + id + '&setup=1&region=' + region;
+  const forecasts = useMemo(() => buildForecasts(spots, plan, profile.history, source, prices, bonus, pool, now),
+    [bonus, profile, source, prices, pool, now]);
+  const preview = selectedPreview(filtered, open, forecasts);
+  const zone = preview?.spot;
+  const setup = zone ? atSpot(plan, zone.id, region, now)
+    : { ...forPlanning(plan.setup, region, now), node: 0, edana: false };
+  const areaSpot = spots.find(s => s.id === plan.spot && (plan.setup.node > 0 || (s.area === 'Edania' && plan.setup.edana)));
+  const estimated = filtered.filter(s => forecasts.get(s.id)?.forecast.total != null).length;
   function metric(s: Spot) {
     if (sort === 'rate') return logs.get(s.name)?.perHour;
     if (sort === 'price' || sort === 'ap') return s[sort];
-    return benchmark(s.id)?.silver;
+    return forecasts.get(s.id)?.forecast.total;
   }
   filtered.sort((a, b) => {
     if (a.id === pinned) return -1;
@@ -108,7 +103,7 @@ export default function Explorer({ region, params }: ToolProps) {
       <span className="spot-result note">{filtered.length} zones</span>
       <div className="spot-order">
         <select aria-label="Sort zones by" value={sort} onChange={e => { setPinned(null); setSort(e.target.value); }}>
-          <option value="estimate">Est. silver/h</option>
+          <option value="estimate">Est. loot/h</option>
           <option value="rate">My net/h</option>
           <option value="ap">Sheet AP</option>
           <option value="price">Trash value</option>
@@ -151,14 +146,40 @@ export default function Explorer({ region, params }: ToolProps) {
           {error && <span role="alert" className="negative">{error}</span>}
         </div>
       </form>}
+    <div className="spot-forecast">
+      <DropControls region={region} zone={zone?.name} edania={zone?.area === 'Edania'} preview={preview}
+        openRef={openBuffs} setup={setup}
+        set={setup => save(p => ({ ...p, plan: editPlan(p.plan ?? plan, zone?.id, setup) }))}/>
+      <div className="stack">
+        <div className="switcher" role="group" aria-label="Estimate source">
+          {(['Reference', 'My runs', 'Community'] as const).map(s =>
+            <button key={s} aria-pressed={s === source} onClick={() => { choose(s); save(p => ({ ...p, forecast: s })); }}>{s}</button>)}
+        </div>
+        {source === 'Community' && <p role="status" className="note">
+          {pool === undefined ? 'Checking this region...' : pool === null ? 'Pool unavailable. Local data is unchanged.'
+            : 'Groups of 5 runs from ' + region.toUpperCase() + ' / no personal blend.'}
+          {pool !== undefined && <> <button className="text-link" onClick={() => retry(n => n + 1)}>Refresh</button></>}
+        </p>}
+        {source === 'My runs' && <p className="note">Recorded buffs and positive trash counts only. Uncounted drops have no estimate.</p>}
+        <div className="spot-pricing note">
+          <span>{estimated} of {filtered.length} zones / {source === 'Reference' ? 'Garmoth' : region.toUpperCase() + ' runs'}
+            {' / '}{priceLabel(prices)}
+            {' '}after <a href="#/tax" className="text-link">tax</a>, before costs.
+          </span>
+          <button className="icon-btn" disabled={loading} onClick={refresh} aria-label="Refresh regional prices">
+            <RefreshCw size={15}/></button>
+        </div>
+        {areaSpot && <p className="note">Area effects at {areaSpot.name} only.</p>}
+      </div>
+    </div>
     <div className="spot-grid spot-head note">
       <span>Monster zone</span><span>AP / DP</span><span>Featured loot</span>
-      <span>{sort === 'price' ? 'Silver/trash' : logs.size ? 'My net/h' : 'Trash/h'}</span><span>Est. silver/h</span>
+      <span>{sort === 'price' ? 'Silver/trash' : logs.size ? 'My net/h' : 'Trash/h'}</span><span>Est. loot/h</span>
     </div>
     {filtered.map(s => {
-      const ref = benchmark(s.id);
-      const matches = (name: string) => Number(name.toLowerCase().includes(search.trim().toLowerCase()));
-      const items = drops(s.id).sort((a, b) => matches(b.name) - matches(a.name));
+      const f = forecasts.get(s.id)!.forecast;
+      const matches = search.trim() ? f.rows.filter(d => matchesDrop(d, search)) : [];
+      const items = (matches.length ? matches : f.rows).filter((d, i, rows) => rows.findIndex(r => r.id === d.id) === i);
       const personal = logs.get(s.name)?.perHour;
       const partial = logs.get(s.name)?.partial;
       const expanded = open === s.id;
@@ -169,20 +190,21 @@ export default function Explorer({ region, params }: ToolProps) {
           </button>
           <span className="spot-gear">{s.ap}<small> AP</small> / {s.dp ?? '?'}<small> DP</small></span>
           {items.length ? <button className="spot-icons" aria-label={'Featured loot at ' + s.name} aria-expanded={expanded} onClick={() => setOpen(expanded ? null : s.id)}>{items.slice(0, 3).map(d => <LootIcon key={d.id} id={d.id} size={30}/>)}</button> : <span className="spot-icons note">Custom</span>}
-          <span className="spot-other">{sort === 'price' ? s.price.toLocaleString() : logs.size ? shortSilver(personal) : ref?.trash.toLocaleString() ?? '-'}
+          <span className="spot-other">{sort === 'price' ? (s.price || '-').toLocaleString() : logs.size ? shortSilver(personal) : f.trash?.toLocaleString() ?? '-'}
             {partial && sort !== 'price' && <small className="block gold">Partial</small>}</span>
           <span className="spot-rate">
-            {ref ? <>
-              <strong title={ref.silver.toLocaleString()}>{formatSilver(ref.silver)}<small>/h</small></strong>
-              <small>{ref.source}</small>
-            </> : <button className="text-link" onClick={() => setOpen(s.id)}>Estimate</button>}
+            {f.total != null ? <>
+              <strong title={f.total.toLocaleString()}>{shortSilver(f.total)}<small>/h</small></strong>
+              <small>{f.samples ? f.samples + (f.samples === 1 ? ' run' : ' runs') : (f.hours?.toLocaleString() ?? '?') + 'h sample'}</small>
+            </> : <button className="text-link" onClick={() => setOpen(expanded ? null : s.id)}>{source === 'Reference' ? 'Details' : 'No sample'}</button>}
             {(personal != null || sort === 'price') && <small className="spot-phone">{sort === 'price' ? s.price.toLocaleString() + ' each' :
               shortSilver(personal) + '/h ' + (partial ? 'partial' : 'mine')}</small>}
           </span>
-          <a className="btn small spot-log" href={'#/grind?spot=' + s.id} aria-label={'Log session at ' + s.name}><NotebookPen size={15}/><span>Log</span></a>
+          <a className="btn small spot-log" href={link(s.id)} aria-label={'Log session at ' + s.name}><NotebookPen size={15}/><span>Log</span></a>
         </div>
         {expanded && <>
-          <Details spot={s} personal={personal} partial={partial}/>
+          <SpotForecast spot={s} forecast={f} personal={personal} partial={partial} query={search} link={link(s.id)}
+            openBuffs={() => openBuffs.current?.()}/>
           {s.id.startsWith('custom-') && <button className="btn ghost small" disabled={profile.draft.spotId === s.id} onClick={() => {
             if (window.confirm('Delete this custom spot? Saved sessions will remain.')) {
               save(p => ({ ...p, custom: p.custom.filter(z => z.id !== s.id) }));

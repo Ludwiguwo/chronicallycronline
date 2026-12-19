@@ -3,6 +3,7 @@ import { useState } from 'react';
 // Center the face (percent of the original image) in the circle at the given
 // image height (percent of the circle). See docs/boss-art.md for sources.
 const frames = new Map<string, [x: number, y: number, height: number]>([
+  ['Holiday Gift Box', [65, 63, 117]],
   ['Bulgasal', [62, 30, 225]],
   ['Garmoth', [64, 48, 160]],
   ['Golden Pig King', [63, 27, 225]],
@@ -26,7 +27,7 @@ export function BossPortrait({ name, size = 40, large = false }: { name: string;
     <span aria-hidden="true" className="boss-portrait" style={{ width: size, height: size }}>
       {frame && failed !== name ? (
         <img
-          src={`/bdo/${large ? 'encounters' : 'bosses'}/${name.toLowerCase().replaceAll(' ', '-')}.webp`}
+          src={name === 'Holiday Gift Box' ? '/bdo/calendar/gift.jpg' : `/bdo/${large ? 'encounters' : 'bosses'}/${name.toLowerCase().replaceAll(' ', '-')}.webp`}
           alt=""
           style={{ height: `${frame[2]}%`, transform: `translate(-${frame[0]}%, -${frame[1]}%)` }}
           onError={() => setFailed(name)}

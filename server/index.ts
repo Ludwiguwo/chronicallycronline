@@ -1,4 +1,5 @@
 import { marketHandler } from './market.js';
+import { poolRequest } from './pool.js';
 import { eventHandler } from './events.js';
 import { outfitId } from '../shared/outfits.js';
 import express from 'express';
@@ -31,6 +32,14 @@ function parseRegion(raw: unknown): RegionCode | null {
 
 export function createApp(db: MarketDatabase, poller: MarketPoller) {
   const app = express();
+  // Keep the new same-origin endpoint outside general CORS and body parsing.
+  app.all('/api/grind-pool', async (req, res) => {
+    const { status, body } = await poolRequest(db?.pool, {
+      method: req.method, query: new URL(req.originalUrl, 'http://localhost').searchParams,
+      site: req.get('sec-fetch-site'), type: req.get('content-type'), length: req.get('content-length'), body: req,
+    });
+    res.set('Cache-Control', 'no-store').status(status).json(body);
+  });
   app.use(cors());
   app.use(express.json());
 
@@ -53,7 +62,7 @@ export function createApp(db: MarketDatabase, poller: MarketPoller) {
   });
 
   app.get('/api/market', async (req, res) => {
-    const { status, body } = await marketHandler(new URL(req.originalUrl, 'http://localhost').searchParams);
+    const { status, body } = await marketHandler(new URL(req.originalUrl, 'http://localhost').searchParams, db?.marketVolume);
     res.set('Cache-Control', 'no-store').status(status).json(body);
   });
 

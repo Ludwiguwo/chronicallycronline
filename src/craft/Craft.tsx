@@ -1,3 +1,4 @@
+import { bonusPercent } from '../market/tax';
 import { useState } from 'react';
 import { ArrowRight, ChevronLeft, Copy, Plus, Trash2 } from 'lucide-react';
 import type { RegionCode } from '../../shared/types';
@@ -40,7 +41,7 @@ function Batch({ book, save, recipe, region }: BookProps & { recipe?: Recipe; re
     save({ ...book, plans: { ...book.plans, [key]: { ...plan, [field]: value ?? 0 } } });
   const custom = book.custom;
   const rows = recipe ? recipe.ingredients.map((ing, i) => ({ ...items[i], units: ing.units })) : custom.rows;
-  const total = estimate(plan, rows, product.price, (bonus.valuePack ? 30 : 0) + (bonus.ring ? 5 : 0) + bonus.extra);
+  const total = estimate(plan, rows, product.price, bonusPercent(bonus));
   const shopping = total.rows.filter(row => row.buy).map(row => row.buy + ' x ' + row.name).join('\n');
   const valid = plan.batches > 0 && total.output > 0 && rows.every(row => row.name.trim() && row.units > 0);
   const customRows = (rows: typeof custom.rows) => save({ ...book, custom: { ...custom, rows } });

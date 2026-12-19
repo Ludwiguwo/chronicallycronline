@@ -150,9 +150,10 @@ Provide accurate region coverage, including official regional links where
 no structured data is verified. Never substitute NA/EU PC for console or
 other regions. Keep references compact whenever data is partial.
 
-For NA/EU PC include [Garmoth's three claims and one each for Golden Pig King,
-Sangoon, Bulgasal and Uturi](https://senseos.gg/guides/black-desert/bdo-world-bosses/)
-on Thursday 00:00 UTC. Include separate [Donghae and Hwanghae](https://senseos.gg/guides/black-desert/bdo-black-shrine/)
+For NA/EU PC keep Garmoth claims and track [Morning Light token
+exchanges](https://www.blackdesertfoundry.com/world-bosses-loml-guide/).
+The individual Morning Light world boss quests were retired. Include
+separate [Donghae and Hwanghae](https://senseos.gg/guides/black-desert/bdo-black-shrine/)
 counters of five on the Sunday server reset. Verify assumptions for server
 time, other regions and additional activities. Check [Edana](https://www.naeu.playblackdesert.com/en-US/Wiki?wikiNo=457),
 [reset rules](https://senseos.gg/guides/black-desert/bdo-maintenance-and-resets/)
@@ -166,7 +167,7 @@ a spawn with a claim or imply the app can claim in-game rewards.
    first-visit screens for different jobs, including a dense list, a spatial
    equipment view and a time-sensitive action. Have the independent design
    team challenge the first pass early. Fix issues before propagating them.
-2. Exercise every row of the table in a phone and desktop layout. Record
+2. Exercise every row of the table on desktop. Record
    the visible answer, first action, action after editing, and any friction
    the reviewer fixed. Reject screens that still require reading a paragraph,
    entering a wall of numbers or hunting below the fold for their purpose.
@@ -176,8 +177,9 @@ a spawn with a claim or imply the app can claim in-game rewards.
    Crons to upgrade to savings, listing to proceeds or loot, gear comparison
    to a suitable zone, and ingredients to imperial margin. Check back and
    cancel, interruptions, switching regions, legacy import and offline data.
-4. Validate both themes, small phones through desktop, zoom, touch, keyboard,
-   focus, contrast and long numbers. Test source freshness, reset boundaries,
+4. Validate both desktop themes, zoom, keyboard, mouse, focus, contrast
+   and long numbers. Spot-check key actions on a phone for touch and
+   legibility. Test source freshness, reset boundaries,
    timers, calculations, malformed responses, asset failure and production
    build. Verify both local server paths for API changes. Ship evidence of
    the new flows, including remaining limitations. A test count alone does

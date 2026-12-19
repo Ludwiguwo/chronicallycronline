@@ -1,5 +1,9 @@
 import { useState, useSyncExternalStore } from 'react';
 import { Check, ChevronDown, ChevronUp, Package, Pencil, Plus, RefreshCw, X } from 'lucide-react';
+import { DropControls } from './DropControls';
+import { dropDefaults, tentLevel, type DropSetup } from './dropBuffs';
+import { spotLoot } from './rates';
+import { SPOTS } from './spots';
 import { Modal } from '../components/Controls';
 import { formatRelativeTime } from '../lib/format';
 import { grindDuration } from './grindDuration';
@@ -10,6 +14,10 @@ import { addSupply, autoUses, makePreset, MAX_NAME, MAX_PRESET_NAME, MAX_SUPPLIE
 import type { Supply, SupplyItem, SupplyPreset, SupplyPricing } from './supplyTypes';
 
 type Props = {
+  spotId?: string;
+  buffs?: DropSetup;
+  setBuffs: (setup: DropSetup) => void;
+  plan?: DropSetup;
   lines: Supply[];
   durationMs: number;
   onChange: (lines: Supply[]) => void;
@@ -35,11 +43,19 @@ export function SupplyIcon({ line, size = 32 }: { line: Pick<Supply, 'key'>; siz
   </span>;
 }
 
-const grouped = [...new Set(SUPPLIES.map(item => item.group))].map(group => ({
-  group, items: SUPPLIES.filter(item => item.group === group),
-}));
+const available = SUPPLIES.filter(item => item.group !== 'Potions');
+const activeLine = (line: Supply) => itemFor(line.key)?.group !== 'Potions';
+function groupsFor(spotId?: string) {
+  const species = spotLoot(spotId ?? '')?.species;
+  const preferred = species && species !== 'Normal' ? 'harmony-' + species.toLowerCase() : 'harmony';
+  return [...new Set(available.map(item => item.group))].map(group => ({
+    group, items: available.filter(item => item.group === group)
+      .sort((a, b) => Number(b.key === preferred) - Number(a.key === preferred)),
+  }));
+}
 
-function Catalog({ lines, tile, entry }: {
+function Catalog({ grouped, lines, tile, entry }: {
+  grouped: ReturnType<typeof groupsFor>;
   lines: Supply[]; tile: (item: SupplyItem) => React.ReactNode; entry: (line: Supply) => React.ReactNode;
 }) {
   const [query, setQuery] = useState('');
@@ -76,7 +92,10 @@ function Catalog({ lines, tile, entry }: {
   </div>;
 }
 
-export function SupplyPicker({ lines, durationMs, onChange, presets = [], savePreset, last, pricing }: Props) {
+export function SupplyPicker({ spotId, buffs, setBuffs, plan, lines, durationMs, onChange, presets = [], savePreset, last, pricing }: Props) {
+  const grouped = groupsFor(spotId);
+  const effects = { ...dropDefaults, ...buffs, camp: tentLevel(lines) };
+  const zone = SPOTS.find(s => s.id === spotId);
   const compact = useSyncExternalStore(subscribePhone, () => phone && phone.matches, () => false);
   const [open, setOpen] = useState(true);
   const [chosen, setChosen] = useState<number>();
@@ -86,7 +105,7 @@ export function SupplyPicker({ lines, durationMs, onChange, presets = [], savePr
   const [notice, setNotice] = useState('');
   const { total, partial } = supplyTotals(lines);
   const selection = recall(lines, 0);
-  const matches = presets.filter(p => p.lines.length === selection.length && p.lines.every(l =>
+  const matches = presets.filter(p => selection.length && p.lines.filter(activeLine).length === selection.length && p.lines.filter(activeLine).every(l =>
     selection.some(current => current.key === l.key && current.source === l.source && current.unit === l.unit)));
   const active = matches.find(p => p.slot === chosen) ?? matches[0];
 
@@ -103,8 +122,9 @@ export function SupplyPicker({ lines, durationMs, onChange, presets = [], savePr
   }
   function apply(saved: Supply[], slot?: number) {
     setChosen(slot);
-    onChange(recall(saved, durationMs));
-    setNotice('');
+    const items = saved.filter(activeLine);
+    onChange(recall(items, durationMs));
+    setNotice(items.length < saved.length ? 'Legacy potion charges stay on the original run.' : '');
     setOpen(false);
   }
   function tile(item: SupplyItem) {
@@ -134,6 +154,10 @@ export function SupplyPicker({ lines, durationMs, onChange, presets = [], savePr
         {open ? <>Hide items <ChevronUp size={15}/></> : <>Choose items <ChevronDown size={15}/></>}
       </button>
     </div>
+    <DropControls region={pricing.region} zone={zone?.name} edania={zone?.area === 'Edania'} supplies={lines}
+      setup={effects} set={setBuffs} historical={!savePreset}/>
+    {plan && JSON.stringify(plan) !== JSON.stringify(effects) &&
+      <button className="text-link" onClick={() => setBuffs(plan)}>Use planned buffs{plan.camp > 0 && plan.camp !== effects.camp ? ' + Luck (' + plan.camp * 10 + 'M/h)' : ''}</button>}
     {savePreset && <div className="supply-presets">
       <button className={'btn small' + (!lines.length ? ' active' : '')} aria-pressed={!lines.length}
         onClick={() => { setChosen(undefined); onChange([]); setNotice(''); }}>Off</button>
@@ -157,17 +181,17 @@ export function SupplyPicker({ lines, durationMs, onChange, presets = [], savePr
       <span>{!lines.length && savePreset && !presets.length ? 'Pick items to save a preset' : lines.length + ' selected'}</span>
       <strong className={partial ? 'gold' : ''}>{partial && 'Partial / '}{total.toLocaleString()} silver</strong>
     </div>
-    {lines.length > 0 && notice && <p className="gold note" role="status">{notice}</p>}
+    {notice && <p className="gold note" role="status">{notice}</p>}
     {open && compact && <div className="supply-compact">
-      {!browse && <div className="supply-shelf">{grouped.map(({ items }) => tile(items[0]))}</div>}
+      {!browse && <div className="supply-shelf">{grouped.flatMap(({ group, items }) => items.slice(0, group === 'Draughts & elixirs' ? 2 : 1)).map(tile)}</div>}
       <button className="btn small" aria-expanded={browse} onClick={() => setBrowse(!browse)}>
-        {browse ? 'Quick picks' : 'Browse all ' + SUPPLIES.length + ' items'}
+        {browse ? 'Quick picks' : 'Browse all ' + available.length + ' items'}
         {browse ? <ChevronUp size={15}/> : <ChevronDown size={15}/>}
       </button>
     </div>}
-    {open && (!compact || browse) ? <Catalog lines={lines} tile={tile} entry={entry}/> :
-      lines.filter(line => itemFor(line.key)).map(entry)}
-    {lines.filter(line => !itemFor(line.key)).map(entry)}
+    {open && (!compact || browse) ? <Catalog grouped={grouped} lines={lines.filter(activeLine)} tile={tile} entry={entry}/> :
+      lines.filter(line => activeLine(line) && itemFor(line.key)).map(entry)}
+    {lines.filter(line => !itemFor(line.key) || !activeLine(line)).map(entry)}
     {lines.length >= MAX_SUPPLIES && <p className="gold note">Remove an item before adding more.</p>}
     <div className="between">
       <button className="btn small" disabled={lines.length >= MAX_SUPPLIES}

@@ -8,51 +8,147 @@ Checked 19 December 2026. These are recurring schedules, subject to patch change
 - [NA/EU quest reset times](https://senseos.gg/guides/black-desert/bdo-maintenance-and-resets/) use midnight UTC and Thursday midnight UTC. The personal checklist follows these boundaries for NA/EU PC and console. Elsewhere it assumes midnight and Thursday midnight on each schedule's fixed server clock (SEA/TH UTC+8, KR UTC+9, RU UTC+3, SA UTC-3). These are reminder defaults, not verified per-activity limits. [SA seasonal quests](https://www.sa.playblackdesert.com/pt-br/Wiki?wikiNo=225) and [RU Garmoth rewards](https://www.ru.playblackdesert.com/Wiki/Default?wikiNo=172) document Thursday boundaries.
 - The estimated in-game clock uses the [bdo-clock](https://npm.io/package/bdo-clock) dawn reference and [BDOGT](https://bdogt.com/timers) day/night durations. All countdowns depend on the device clock.
 
-## Completion rules
+## Limited-time schedule
 
-Rechecked on 19 December 2026. A spawn is a scheduled opportunity. The
-tracker only records what the player enters, per region on this device.
-None of these actions submit claims to Pearl Abyss.
+NA/EU PC only. The [17 December Pearl Abyss bulletin](https://store.steampowered.com/news/app/582660/view/1852363463733220)
+and [Holiday Spirit in Velia](https://www.naeu.playblackdesert.com/en-US/News/Detail?groupContentNo=10986)
+give EU 07:30, 16:30 and 21:30 UTC and NA 08:30, 15:30 and 21:45 Pacific.
+The promotion stays in PST. Sunday's late NA spawn is Monday 05:45 UTC,
+00:45 New York and 06:45 Vienna. `timedEvents` translates the publisher
+schedule to UTC slots. The week and Today query the same grouped instants.
+Every browser date is computed from the instant before grouping. The clock
+in a repeated hour can show the same time twice. Open a slot for its UTC offset.
 
-- NA/EU PC uses Thursday 00:00 UTC for three Garmoth bundles and one
-  regional quest reward from each of Golden Pig King, Sangoon, Bulgasal
-  and Uturi. These four do not require finishing the Morning Light story.
-  See [World bosses](https://senseos.gg/guides/black-desert/bdo-world-bosses/)
-  and [the publisher's reference](https://www.naeu.playblackdesert.com/en-US/Wiki?wikiNo=482).
-  Rawr-Rawr has a weekly quest but its exact reset hour was not confirmed
-  in the [reset reference](https://senseos.gg/guides/black-desert/bdo-maintenance-and-resets/).
-  We show its spawns and leave the reminder optional via Add task.
-- The [Throne of Edana](https://www.naeu.playblackdesert.com/en-US/Wiki?wikiNo=457)
-  entry tracks the PvE weekly boss quest. One eligible castle across
-  Inner and Outer Edania counts, with a Thursday 00:00 UTC reset.
-  Eligibility varies by gear and castle. This is separate from the PvP
-  contest and hunting zone quests. Direct retrieval of the publisher page
-  was limited, so we used [BDFoundry's boss requirements](https://www.blackdesertfoundry.com/edania-weekly-bosses-guide/),
-  the [Inner Edania update](https://www.blackdesertfoundry.com/global-lab-updates-11th-september-2026/)
-  and the reset reference above.
-- [Donghae and Hwanghae](https://senseos.gg/guides/black-desert/bdo-black-shrine/)
-  have separate five-clear budgets per Family at Sunday 00:00 server time.
-  The implementation uses **Sunday 00:00 UTC** for both NA/EU PC modes.
-  [BDFoundry's party limits](https://www.blackdesertfoundry.com/black-shrine-party-guide/)
-  explicitly give that UTC time. Donghae uses the same server midnight
-  based on the shared Sunday rule and NA/EU's daily reset. Neither
-  Europe/Berlin nor America/Los_Angeles civil midnight is used. Log only
-  successful clears that consume an attempt. For instance, a repeat on
-  the same solo character and difficulty for a better ranking is free.
-- The previous daily and guild entries remain personal reminders. Feeding
-  workers is an example of a routine with no automatic in-game deadline.
-  [Player priorities](https://www.reddit.com/r/blackdesertonline/comments/1snt71g/dailyweeklies_list/)
-  informed activity selection only. Regions outside NA/EU PC keep their
-  existing personal lists and clocks. We do not project PC limits there.
+The publisher specifies after 17 December maintenance until before 31 December
+maintenance. We estimate the bounds as 13:00 and 09:00 UTC respectively, using
+the [normal winter slot](https://senseos.gg/guides/black-desert/bdo-maintenance-and-resets/).
+This includes the provisional NA 05:45 and EU 07:30 UTC on 31 December.
+Check that week's notice and update the window if maintenance moves. The
+cake quest expires separately after 30 December 23:59 UTC and renews on
+Thursday at 00:00 UTC. No boss entry implies a quest completion.
 
-When patch notes change, check the exact UTC boundary, eligibility and
-whether progress is shared, then update the defaults in `checklist.ts`,
-reserved IDs in `validation.ts`, and reset tests in
-`server/__tests__/calendar.test.ts`. Preserve existing IDs. Older
-`tasks.<region>` arrays had a single completion timestamp. A checked
-legacy Garmoth row stays complete (3/3 for NA/EU PC) until its boundary,
-and a player can subtract claims. Removed legacy defaults stay hidden.
-Hiding retains progress. Up to 200 personal tasks fit alongside defaults.
+## Checklist coverage
+
+Rechecked 19 December 2026. NA/EU PC has 91 selectable rows including
+personal routines and 13 event tasks. There are 36 daily, 50 weekly and
+5 one-time goals. Progress comes only from the player, stored per region.
+Console and other PC regions retain their six reminder defaults, custom
+tasks and clocks without assuming NA/EU PC eligibility. This is a selection
+of activities. Individual account eligibility and other quests remain manual.
+
+Use the sources on each row in `catalog.ts` to recheck changed objectives.
+
+- [Garmoth](https://senseos.gg/guides/black-desert/bdo-world-bosses/)
+  gives three weekly bundles. [Rawr-Rawr](https://garmoth.com/guides/post/rawr-rawr-world-boss)
+  has a weekly quest for its box. The optional reminder uses Thursday
+  00:00 UTC as an assumption because the update did not confirm the hour.
+- [Morning Light](https://garmoth.com/guides/post/loml-world-bosses/)
+  moved former quest rewards to drops. The older reset reference still
+  mentions regional quests. The [December 2025 exchange table](https://www.kr.playblackdesert.com/ko-KR/News/Detail?countryType=ko-KR&groupContentNo=14989)
+  gives one Ember or eight Primordial Crystals for one shared token.
+  The [6 August 2026 patch](https://blackdesert.pearlabyss.com/Asia/en-US/News/Notice/Detail?_boardNo=19666)
+  raised the Crystal limit from four to eight trades per week (64 Crystals).
+  The Ember limit remains four. Also checked the [SA patch](https://www.sa.playblackdesert.com/pt-BR/News/Detail?groupContentNo=8394).
+  These publisher updates take precedence over the older four-trade
+  figure still shown in [BDFoundry's exchange table](https://www.blackdesertfoundry.com/world-bosses-loml-guide/).
+  A saved 4/4 becomes 4/8 until reset. Dark Bonghwang can replace
+  Sangoon, Uturi, Bulgasal or Golden Pig King at their scheduled time
+  and location. There is no separate spawn to count down. The unlimited
+  gold exchange has no counter. Thursday 00:00 UTC is assumed for exchanges.
+  Existing pig, sangoon, bulgasal and uturi rows remain in backups as
+  inactive history. They cannot establish how many tokens were traded.
+- [Throne of Edana](https://www.blackdesertfoundry.com/edania-weekly-bosses-guide/)
+  tracks one eligible PvE boss quest across castles per Thursday week.
+  See the [Inner Edania changes](https://www.blackdesertfoundry.com/global-lab-updates-11th-september-2026/).
+  [Donghae and Hwanghae](https://senseos.gg/guides/black-desert/bdo-black-shrine/)
+  have independent five-clear budgets per Family. Log only successful
+  clears consuming attempts. Use Sunday server midnight interpreted as
+  [00:00 UTC](https://www.blackdesertfoundry.com/black-shrine-party-guide/).
+  [Altar of Blood](https://www.sa.playblackdesert.com/Pt-BR/Wiki?wikiNo=435)
+  pays for the best stage. Entries are unlimited.
+- Each [Outer](https://www.blackdesertfoundry.com/edania-monster-zones-guide/)
+  and [Inner](https://www.blackdesertfoundry.com/edania-inner-monster-zones-guide/)
+  Edania zone quest has an independent weekly completion. Both tables
+  confirm five eligible quests each, with Thursday 00:00 UTC renewal.
+  Each row links to the current BDO Database quest and its list of qualifying
+  For the Throne quests. For example, [Purify Zephyros](https://bdodb.wiki/quests/weekly-purify-zephyros)
+  accepts Tenebraum, Zephyros or any of four Inner Thrones.
+  [Distortion in Voidekaia](https://bdodb.wiki/quests/weekly-distortion-in-voidekaia)
+  requires Aresion. Mark the zone only when its kill quest is complete.
+  This does not mark the separate weekly Throne boss quest. Eligibility
+  is checked by the player. The link to the grind tool uses its saved
+  Zephyrus Castle spelling.
+- [Pearl Abyss's 17 December patch](https://blackdesert.pearlabyss.com/Asia/en-us/News/Notice/Detail?_boardNo=34962)
+  and [Garmoth's HYPERBOOST notes](https://garmoth.com/guides/post/hyperboost-olvia-academy-changes)
+  distinguish Cliff's reward after Emma Bartali's Journal from four successive
+  2,000-monster quests. Track one step at a time starting at I. Each completion
+  unlocks the following step on the next Thursday at 00:00 UTC for NA/EU.
+  A stored steps field persists through missed weeks. IV finishes the series.
+  Cliff's two Distorted Black Stones of Origin guarantee II to III or heat
+  individually into 1,000 Crons. The Silent Crystal protects III to IV.
+- [Olvia Academy Class 5](https://blackdesert.pearlabyss.com/Asia/en-us/News/Notice/Detail?_boardNo=34962)
+  has a separate weekly quest acceptance window. The [global PC schedule](https://www.blackdesertfoundry.com/global-lab-updates-12th-december-2026/)
+  agrees on 17 December 2026 after maintenance (estimated 13:00 UTC)
+  through 30 June 2027 at 23:59 UTC. Both opt-in rows disappear on
+  1 July at 00:00 UTC. Only enrolled students can participate before
+  graduating. See [Pearl Abyss section 7](https://www.sa.playblackdesert.com/PT-BR/Wiki?wikiNo=482)
+  and [Foundry's weekly table](https://www.blackdesertfoundry.com/olvia-academy-guide/).
+  Count up to three bulletin board completions each Thursday week starting
+  at 00:00 UTC. Players check unfinished assignments in game because
+  each one uses a slot after reset. Cliff's one separate weekly requires
+  A Faint Presence under the December patch. The 100-kill update applies
+  only to the similarly named Combat Course quest.
+- [Liana's rank tables](https://grumpygreen.cricket/liana/) give one
+  assigned objective each for cooking and alchemy. Preserve the existing
+  vinegar and reagent row IDs across ranks. Checked the [Guru delivery](https://bdodb.wiki/quests/daily-cooking-striving-towards-imperial-delivery-variant-6)
+  and [Master+ oil](https://bdodb.wiki/quests/daily-alchemy-striving-towards-imperial-delivery-variant-12)
+  records and the other cooking and alchemy variants. Search includes
+  the objectives under each rank.
+- [Serendia Elvia](https://www.blackdesertfoundry.com/elvias-realm-hadum-server-guide/)
+  and [Calpheon Elvia](https://www.blackdesertfoundry.com/calpheon-elvias-realm-guide/)
+  have a selection of one level 60+ PvE daily per zone. The former needs
+  Obsidian Ashes. [Red Battlefield](https://www.blackdesertfoundry.com/red-battlefield-guide/)
+  uses the current weekly token exchanges and an optional daily personal
+  match reminder. The [2025 rework](https://www.blackdesertfoundry.com/global-lab-updates-21st-march-2025/)
+  removed the older token quests. The daily and weekly additions discussed
+  at [Calpheon Ball](https://www.blackdesertfoundry.com/calpheon-ball-2026-notes/)
+  are excluded pending a confirmed live schedule.
+- The [Atlas checklist](https://bdoatlas.com/trackers/checklist/) provides
+  the weekly Atoraxxion chests and Pit of the Undying. Also checked
+  [Gladios](https://www.sa.playblackdesert.com/PT-BR/Wiki?wikiNo=433).
+  [Infinite potion quests](https://www.blackdesertfoundry.com/infinite-potions-guide/)
+  use separate counters. The [permanent September 2024 change](https://garmoth.com/guides/post/the-infinite-hp-potion)
+  in section 12 permits all six, superseding the earlier one-choice rule.
+- [Training quests](https://www.blackdesertfoundry.com/dreamy-horses-tier-10/)
+  give separate daily and weekly Royal Fern Root opportunities. Wapra
+  and Liana are alternatives. [Horse racing](https://www.blackdesertfoundry.com/horse-racing-guide/)
+  tracks the three sequential Rider of Honor quests separately from Become the Best.
+- For Oquilla, [current sailing objectives](https://bdoguide.com/en/sailing/sailing-quests/)
+  supersede older BDFoundry adult/young pairs. We list the three adult
+  dailies and the separate adult weeklies. Choosing Young Sea Monster Hunter
+  instead precludes those adult dailies. [Chowder](https://bdoatlas.com/quest/3704/13/weekly-how-to-recover-sailors/)
+  is now 20 per Thursday week. [Barter refresh](https://senseos.gg/guides/black-desert/bdo-sailing-and-bartering/)
+  resets at 06:00 UTC.
+- The BDO quest records for 9039/1 and 3704/12 list a level 100 requirement.
+  Their availability was unclear. Use the newer Gathering 9039/31-35 and
+  Lively Iliya Island entries instead. Cooking, alchemy and hunting show
+  the requirements for specific variants. Custom targets can cover others.
+- The [event register](../events/SOURCES.md) supplies reviewed IDs and
+  bounds for all event tasks except the Academy, cake and second Red Battlefield
+  round. That round runs [between 17 and 24 December maintenance](https://store.steampowered.com/news/app/582660/view/1851729137116175).
+  [Twitch campaigns](https://twitch-drops.fenrisapps.com/games/black-desert)
+  change daily at 12:00 UTC. One-time rows retain completion until their
+  deadline, including the personal goal of collecting and trading Trial
+  seals. This goal does not assert an exchange limit. Eligibility checks
+  and amendments after the reviewed event list require manual review.
+
+When patches change, review both schedules and event tasks. Retain reserved
+IDs, including expired events, for old backups. `tasks.<region>` keeps the
+existing format with an additional `once` period restricted to event IDs.
+Up to 200 custom reminders fit alongside defaults. A checked legacy Garmoth
+row counts as 3/3 for NA/EU PC until the old boundary. Hiding keeps counts.
+Run `node_modules/.bin/tsx --test server/__tests__/calendar.test.ts` and
+check a UTC rollover, past and future weeks, and local daylight changes.
 
 ## Activity artwork
 
@@ -74,3 +170,11 @@ Cron Stone, Valencia Meal, Beer and Scroll Written in Ancient Language.
 Missing icons and custom reminders display a clipboard next to the name.
 [Boss portraits](../../docs/boss-art.md) retain their matching names and
 initial fallback. Follow the [fan-site conditions](../../docs/artwork.md).
+
+The Holiday Gift Box uses the [official Steam bulletin screenshot](https://clan.akamai.steamstatic.com/images/28674304/79524d5e5a3a2d76313daa1b4400cf07988e4275.jpg)
+published directly below the named boss objective. The 880 x 355 JPEG at
+`public/bdo/calendar/gift.jpg` is unchanged. The portrait uses CSS framing.
+Event rows reuse the [publisher thumbnails](../../docs/event-art.md), and
+other activity icons reuse the [registered tool icons](../../docs/tool-art.md).
+Black Desert artwork (c) Pearl Abyss Corp. All rights reserved. Unofficial,
+noncommercial fan use under the conditions linked above.

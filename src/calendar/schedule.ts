@@ -4,7 +4,7 @@ import { bosses, timetables } from './timetables';
 export type Period = 'daily' | 'weekly';
 const minute = 60_000;
 const hour = 60 * minute;
-const day = 24 * hour;
+export const day = 24 * hour;
 const week = 7 * day;
 const pad = (n: number) => String(n).padStart(2, '0');
 
@@ -47,7 +47,25 @@ export function gameClock(nowMs: number) {
   };
 }
 
-interface Spawn {
+export const gift = 'Holiday Gift Box';
+// The two maintenance hours are estimates. See SOURCES.md.
+export const holidayStart = Date.parse('2026-12-17T13:00Z');
+export const holidayEnd = Date.parse('2026-12-31T09:00Z');
+export const cakeEnd = Date.parse('2026-12-31T00:00Z');
+export const holidaySource = 'https://www.naeu.playblackdesert.com/en-US/News/Detail?groupContentNo=10986';
+
+// UTC wall times, repeated daily inside a half-open event window. Do not
+// derive the viewer's date from either the server date or the notice date.
+export const timedEvents: {
+  name: string; start: number; end: number; source: string;
+  times: Partial<Record<RegionCode, string[]>>;
+}[] = [{
+  name: gift, start: holidayStart, end: holidayEnd, source: holidaySource,
+  // Pacific remains PST throughout. 21:45 PT crosses into the next UTC day.
+  times: { eu: ['07:30', '16:30', '21:30'], na: ['05:45', '16:30', '23:30'] },
+}];
+
+export interface Spawn {
   at: number;
   names: string[];
 }
@@ -66,11 +84,12 @@ function toInstant(formatter: Intl.DateTimeFormat, wall: number) {
   return adjusted < first && adjusted !== wall - offsetAt(adjusted) ? first : adjusted;
 }
 
-const cache = new Map<RegionCode, { start: number; events: Spawn[] }>();
+const cache = new Map<string, Spawn[]>();
 
 function timetable(region: RegionCode, start: number) {
-  const saved = cache.get(region);
-  if (saved?.start === start) return saved.events;
+  const key = region + start;
+  const saved = cache.get(key);
+  if (saved) return saved;
   const { zone, slots, utcRawr } = timetables[region];
   const clock = new Intl.DateTimeFormat('en-GB', { timeZone: zone, hour: '2-digit', hourCycle: 'h23' });
   const grouped = new Map<number, string[]>();
@@ -78,7 +97,7 @@ function timetable(region: RegionCode, start: number) {
     grouped.set(at, [...grouped.get(at) ?? [], ...names]);
   }
   // Cover a rolling seven days from any point today plus both zone boundaries.
-  for (let date = start - day; date <= start + 8 * day; date += day) {
+  for (let date = start - 2 * day; date <= start + 9 * day; date += day) {
     const weekday = (new Date(date).getUTCDay() + 6) % 7;
     for (const [time, schedule] of Object.entries(slots)) {
       const row = schedule.split(' ')[weekday];
@@ -86,10 +105,18 @@ function timetable(region: RegionCode, start: number) {
       const [h, m] = time.split(':').map(Number);
       add(toInstant(clock, date + h * hour + m * minute), [...row].map(code => bosses[code]));
     }
+    for (const event of timedEvents) {
+      for (const time of event.times[region] ?? []) {
+        const [h, m] = time.split(':').map(Number);
+        const at = date + h * hour + m * minute;
+        if (at >= event.start && at < event.end) add(at, [event.name]);
+      }
+    }
     if (utcRawr !== undefined) add(date + utcRawr * hour, [bosses.R]);
   }
   const events = Array.from(grouped, ([at, names]) => ({ at, names })).sort((a, b) => a.at - b.at);
-  cache.set(region, { start, events });
+  if (cache.size > 20) cache.clear();
+  cache.set(key, events);
   return events;
 }
 
@@ -97,4 +124,26 @@ export function upcomingBosses(region: RegionCode, nowMs: number, limit = 3) {
   return timetable(region, Math.floor(nowMs / day) * day)
     .filter(({ at }) => at > nowMs && at <= nowMs + week)
     .slice(0, limit);
+}
+
+// A date key is midnight UTC on the *displayed* civil date. Only these keys
+// use fixed 24-hour increments. Actual spawn instants retain their offsets.
+export function calendarClock(timeZone: string) {
+  const format = (options: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat('en-GB', { ...options, timeZone });
+  const calendar = new Intl.DateTimeFormat('sv-SE', { timeZone });
+  return {
+    dateKey: (at: number) => Date.parse(calendar.format(at) + 'T00:00Z'),
+    date: format({ weekday: 'short', day: 'numeric', month: 'short' }),
+    time: format({ hour: '2-digit', minute: '2-digit' }),
+    exact: format({ weekday: 'short', month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit', timeZoneName: 'shortOffset' }),
+  };
+}
+
+export function calendarWeek(region: RegionCode, active: number, clock: ReturnType<typeof calendarClock>) {
+  const start = active - ((new Date(active).getUTCDay() + 6) % 7) * day;
+  const dates = Array.from({ length: 7 }, (_, i) => start + i * day);
+  const slots = timetable(region, start).map(event => ({
+    ...event, date: clock.dateKey(event.at), time: clock.time.format(event.at),
+  })).filter(event => dates.includes(event.date));
+  return { dates, slots };
 }
