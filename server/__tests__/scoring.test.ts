@@ -23,7 +23,7 @@ test('classifyOutfit identifies Premium, Classic, Awakening, Standard, Event, an
   assert.equal(classic.outfitTier, 'classic');
   assert.equal(classic.cronStones, 801);
 
-  const awake = classifyOutfit(617000, '[Wukong] Karmic Blaze Awakening Set', 1_500_000_000, 1);
+  const awake = classifyOutfit(617426, '[Wukong] Karmic Blaze Awakening Set', 1_500_000_000, 1);
   assert.equal(awake.className, 'Wukong');
   assert.equal(awake.outfitTier, 'awakening');
   assert.equal(awake.cronStones, 735);
@@ -35,11 +35,16 @@ test('classifyOutfit identifies Premium, Classic, Awakening, Standard, Event, an
 
   const deluxe = classifyOutfit(620901, '[Warrior] Lifeguard Outfit Set', 3_830_000_000, 1);
   assert.equal(deluxe.outfitTier, 'deluxe');
+  assert.equal(deluxe.cronStones, 0);
+
+  const standard = classifyOutfit(617427, '[Wukong] Karmic Blaze Outfit Set', 1_100_000_000, 1);
+  assert.equal(standard.outfitTier, 'standard');
+  assert.equal(standard.cronStones, 543);
 
   const shudad = classifyOutfit(590399, 'Glorious Shudad Premium Outfit Box', 2_020_000_000, 1);
   assert.equal(shudad.className, 'Universal');
   assert.equal(shudad.outfitTier, 'premium');
-  assert.equal(shudad.cronStones, 993);
+  assert.equal(shudad.cronStones, 0);
 });
 
 test('parseOrderBook ignores lowball bids below competitive cap and isolates top-tier buyers', () => {

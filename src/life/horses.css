@@ -1,0 +1,35 @@
+.ride-plan, .ride-pair { display: grid; gap: 14px; align-items: start; }
+.ride-plan { grid-template-columns: minmax(0, 4fr) minmax(0, 5fr); }
+.ride-pair { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: end; }
+.ride-pace summary { padding-block: 9px; margin-block: -6px; cursor: pointer; }
+.ride-pace[open] > div { margin-top: 12px; }
+.ride-finish {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding-block: 14px;
+  border-block: 1px solid var(--border-1);
+}
+.ride-horse {
+  flex: 0 0 clamp(80px, 9vw, 124px);
+  aspect-ratio: 1;
+  background: var(--bg-subtle) url('/bdo/ember-steed.jpg') 81% 26% / 235% auto;
+  border-radius: 6px;
+}
+.ride-finish .row { margin-bottom: 6px; }
+.ride-finish .value { font-size: clamp(24px, 2.4vw, 36px); }
+.ride-offer { display: grid; gap: 10px; align-self: stretch; grid-template-rows: subgrid; grid-row: span 4; }
+.ride-offer h3 { flex-wrap: nowrap; }
+.ride-offer > div { align-self: end; }
+.ride-offer strong { display: block; }
+.ride-offer .value { font-size: clamp(17px, 1.65vw, 22px); }
+.ride-result { background: var(--bg-subtle); padding: 10px 12px; border-radius: 5px; font-weight: 550; }
+@media (max-width: 960px), (min-width: 981px) and (max-width: 1100px) {
+  .ride-plan { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+}
+@media (max-width: 520px) {
+  .ride-pair { gap: 10px; }
+  .ride-offer h3 { font-size: .875rem; gap: 5px; }
+  .ride-offer img { width: 28px; }
+  .ride-finish { padding-block: 10px; }
+}

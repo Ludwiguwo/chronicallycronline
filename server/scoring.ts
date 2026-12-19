@@ -9,6 +9,8 @@ import {
   type VelocitySource,
 } from '../shared/types.js';
 import { classifyOutfit } from './classifier.js';
+import { outfitPrice, parseOrderBook } from '../shared/outfits.js';
+export { parseOrderBook, type ParsedOrderBook } from '../shared/outfits.js';
 
 export interface StoredOutfitRow {
   region: RegionCode;
@@ -36,75 +38,6 @@ export interface TradeDeltas {
   trades24h: number;
   trades7d: number;
   observedHours: number;
-}
-
-export interface ParsedOrderBook {
-  orders: OrderTier[];
-  maxPriceBuyers: number;
-  totalBuyers: number;
-  totalSellers: number;
-  effectiveBidPrice: number;
-}
-
-/**
- * Parses BDO's GetBiddingInfoList order book to separate true max-price competitors
- * from lowball bids that a max-price pre-order automatically jumps ahead of.
- */
-export function parseOrderBook(
-  rawOrders: OrderTier[] | null | undefined,
-  basePrice: number,
-  priceMax: number,
-  lastSoldPrice: number,
-): ParsedOrderBook {
-  const orders = Array.isArray(rawOrders)
-    ? [...rawOrders]
-        .filter((o) => Number.isFinite(o.price))
-        .sort((a, b) => b.price - a.price)
-    : [];
-
-  const totalBuyers = orders.reduce((sum, o) => sum + (o.buyers || 0), 0);
-  const totalSellers = orders.reduce((sum, o) => sum + (o.sellers || 0), 0);
-
-  // In BDO Central Market, max allowed bid is +7.5% above basePrice, capped at priceMax.
-  // Any buyer bidding >= 105% of basePrice (or at priceMax) is competing in the top RNG tier.
-  // Lower bids (e.g. 1.87B on a 2.02B base item) are instantly outbid by placing a max-price PO.
-  const competitiveFloor = Math.min(
-    priceMax || basePrice,
-    Math.round(basePrice * 1.05),
-  );
-  const topCompetitiveTiers = orders.filter(
-    (o) => o.price >= competitiveFloor && o.buyers > 0,
-  );
-
-  // Use the highest active competitive tier (if multiple exist, only the highest price tier receives sales)
-  const highestActiveCompetitiveTier = topCompetitiveTiers[0] ?? null;
-  const maxPriceBuyers = highestActiveCompetitiveTier
-    ? highestActiveCompetitiveTier.buyers
-    : 0;
-
-  // Determine the realistic bid price needed to win the top tier
-  const theoreticalCap =
-    basePrice > 0
-      ? Math.min(
-          priceMax || Math.round(basePrice * 1.075),
-          Math.floor((basePrice * 1.075) / 10_000_000) * 10_000_000,
-        )
-      : priceMax;
-
-  const effectiveBidPrice =
-    highestActiveCompetitiveTier?.price ||
-    (lastSoldPrice >= basePrice ? lastSoldPrice : 0) ||
-    theoreticalCap ||
-    priceMax ||
-    basePrice;
-
-  return {
-    orders,
-    maxPriceBuyers,
-    totalBuyers,
-    totalSellers,
-    effectiveBidPrice,
-  };
 }
 
 /**
@@ -314,11 +247,9 @@ export function buildOutfitMetrics(
     row.last_sold_price || 0,
   );
 
-  const effectiveBidPrice = hasOrderData
-    ? parsedBook.effectiveBidPrice
-    : row.last_sold_price >= row.base_price
-      ? row.last_sold_price
-      : row.price_max || Math.round(row.base_price * 1.075);
+  const effectiveBidPrice = outfitPrice(
+    hasOrderData ? parsedBook : null, row.base_price, row.price_max, row.last_sold_price,
+  );
 
   const maxPriceBuyers = hasOrderData ? row.max_price_buyers : null;
   const totalBuyers = hasOrderData ? row.total_buyers : null;
@@ -389,7 +320,7 @@ export function buildOutfitMetrics(
 
   const npcEquivalent = cls.cronStones * NPC_CRON_PRICE;
   const silverSavedVsNpc =
-    effectiveBidPrice > 0 ? npcEquivalent - effectiveBidPrice : null;
+    silverPerCron !== null ? npcEquivalent - effectiveBidPrice : null;
   const savingsPctVsNpc =
     silverSavedVsNpc !== null && npcEquivalent > 0
       ? roundTo((silverSavedVsNpc / npcEquivalent) * 100, 1)

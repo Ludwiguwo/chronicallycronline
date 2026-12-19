@@ -1,0 +1,41 @@
+.worker-board { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(355px, 1fr); align-items: start; gap: 18px; }
+.worker-board > section:first-child { gap: 9px; }
+.worker-board > section:focus-visible { outline-offset: 3px; }
+.worker-list { border-radius: 6px; background: var(--bg-surface); }
+.worker-line {
+  display: grid; align-items: center; gap: 7px; width: 100%; padding: 8px 12px;
+  grid-template-columns: minmax(0,1fr) 40px 90px 90px 20px; text-align: right;
+}
+.worker-line > :first-child { text-align: left; }
+.worker-line strong { font-weight: 630; }
+button.worker-line { border-top: 1px solid var(--border-1); }
+button.worker-line:hover { background: var(--bg-hover); }
+button.worker-line[aria-current] { background: var(--accent-soft); }
+.worker-product { display: flex; gap: 10px; align-items: center; }
+.worker-product .note { display: block; }
+.worker-editor { gap: 11px; position: sticky; top: 10px; }
+.worker-returns { display: grid; gap: 6px; padding: 12px; background: var(--bg-nav); border-radius: 5px; }
+.worker-returns .between > :last-child { text-align: right; }
+.worker-pair { grid-template-columns: repeat(2, minmax(0,1fr)); gap: 8px; }
+.worker-identity { grid-template-columns: minmax(0,1fr) minmax(110px, 36%); gap: 8px; }
+.worker-back { display: none; }
+.worker-status { grid-row: 2; }
+@media (max-width: 1150px) {
+  .worker-line { grid-template-columns: minmax(0,1fr) 32px 68px 74px 18px; gap: 4px; padding: 8px; }
+}
+@media (max-width: 840px) {
+  .worker-board { grid-template-columns: minmax(0,1fr); }
+  .worker-editor { position: static; }
+  .worker-back { display: inline-flex; }
+  .worker-board.editing > section:first-child, .worker-board:not(.editing) .worker-editor { display: none; }
+}
+@media (max-width: 480px) {
+  .worker-line { font-size: .8125rem; grid-template-columns: minmax(0,1fr) 26px 62px 63px 18px; }
+  .worker-product { gap: 6px; }
+  .worker-line .note, .worker-line.note { font-size: .75rem; }
+}
+@media (max-width: 379px) {
+  .worker-line { grid-template-columns: minmax(0,1fr) 28px 66px 18px; }
+  .worker-line > :nth-child(3) { display: none; }
+  .worker-editor h2 { display: none; }
+}

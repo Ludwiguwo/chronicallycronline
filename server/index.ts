@@ -1,3 +1,6 @@
+import { marketHandler } from './market.js';
+import { eventHandler } from './events.js';
+import { outfitId } from '../shared/outfits.js';
 import express from 'express';
 import cors from 'cors';
 import fs from 'node:fs';
@@ -19,11 +22,11 @@ import {
 
 const PORT = Number(process.env.PORT || 3001);
 
-function parseRegion(raw: unknown): RegionCode {
+function parseRegion(raw: unknown): RegionCode | null {
   if (typeof raw === 'string' && VALID_REGIONS.has(raw.toLowerCase())) {
     return raw.toLowerCase() as RegionCode;
   }
-  return 'eu';
+  return raw == null ? 'eu' : null;
 }
 
 export function createApp(db: MarketDatabase, poller: MarketPoller) {
@@ -44,8 +47,19 @@ export function createApp(db: MarketDatabase, poller: MarketPoller) {
     });
   });
 
+  app.get('/api/events', async (req, res) => {
+    const { status, body } = await eventHandler(new URL(req.originalUrl, 'http://localhost').searchParams);
+    res.set('Cache-Control', 'no-store').status(status).json(body);
+  });
+
+  app.get('/api/market', async (req, res) => {
+    const { status, body } = await marketHandler(new URL(req.originalUrl, 'http://localhost').searchParams);
+    res.set('Cache-Control', 'no-store').status(status).json(body);
+  });
+
   app.get('/api/outfits', (req, res) => {
     const region = parseRegion(req.query.region);
+    if (!region) return void res.status(400).json({ error: 'Invalid region' });
     void poller.ensureRegionSynced(region);
 
     const nowSec = Math.floor(Date.now() / 1000);
@@ -89,8 +103,9 @@ export function createApp(db: MarketDatabase, poller: MarketPoller) {
 
   app.get('/api/outfits/:id', async (req, res) => {
     const region = parseRegion(req.query.region);
-    const itemId = Number(req.params.id);
-    if (!Number.isInteger(itemId) || itemId <= 0) {
+    if (!region) return void res.status(400).json({ error: 'Invalid region' });
+    const itemId = outfitId(req.params.id);
+    if (itemId === null) {
       res.status(400).json({ error: 'Invalid item ID' });
       return;
     }
@@ -144,12 +159,14 @@ export function createApp(db: MarketDatabase, poller: MarketPoller) {
 
   app.post('/api/sync', (req, res) => {
     const region = parseRegion(req.query.region ?? req.body?.region);
+    if (!region) return void res.status(400).json({ error: 'Invalid region' });
     void poller.syncRegion(region, true);
     res.json({ status: poller.getRegionStatus(region) });
   });
 
   app.get('/api/feed', (req, res) => {
     const region = parseRegion(req.query.region);
+    if (!region) return void res.status(400).json({ error: 'Invalid region' });
     const limit = Math.min(100, Math.max(1, Number(req.query.limit) || 50));
     res.json({
       region,

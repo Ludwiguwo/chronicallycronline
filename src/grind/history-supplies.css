@@ -1,0 +1,60 @@
+.grind-exact { display:flex; flex-wrap:wrap; gap:8px 18px; justify-content:space-between; border-top:1px solid var(--border-1); padding-top:12px; }
+.grind-exact strong { display:block; font-size:17px; }
+.grind-exact > div:last-child { text-align:end; }
+.grind-history .grind-bill { display:grid; gap:2px; }
+.grind-bill > div { display:flex; align-items:center; gap:10px; padding-block:6px; border-bottom:1px solid var(--border-1); }
+.grind-bill > div > span:not(.supply-icon, .item-icon) { flex:1; min-width:0; }
+.grind-bill small { display:block; font-size:13px; color:var(--ink-2); }
+.grind-bill > div > strong { min-width:0; max-width:42%; text-align:right; }
+.grind-history .grind-form, .grind-history .grind-earnings, .grind-exact, .grind-form > .between { grid-column:1/-1; }
+.grind-bill > div { justify-content:space-between; }
+.grind-bill > .grind-exact { border:0; }
+.grind-edit-bar { background:var(--bg-surface); padding-block:8px; }
+.grind-edit-bar .row { margin-left:auto; }
+.grind-history:has(.grind-edit) { scroll-margin-top:12px; }
+@media (min-height:600px) {
+  .grind-edit-bar { position:sticky; top:0; z-index:2; }
+}
+@container(max-width:870px) {
+  .grind-edit-bar .grind-earnings { width:100%; }
+}
+.grind-net-value {
+  display:flex;
+  align-items:center;
+  gap:5px;
+  min-height:40px;
+  font-size:14px;
+  color:var(--accent-ink);
+  white-space:nowrap;
+}
+.grind-net-value svg { color:var(--ink-3); }
+.grind-price-row .grind-correction {
+  display:grid;
+  gap:6px;
+  padding:10px;
+  grid-column:1/-1;
+  background:var(--bg-subtle);
+  text-align:left;
+}
+.grind-correction .row { align-items:end; }
+.grind-correction .field { min-width:145px; flex:1; }
+.grind-row-total { display:none; }
+.grind-price-row > strong { text-align:end; }
+@container (max-width:620px) {
+  .grind-price-row > strong { display:none; }
+  .grind-price-row .grind-net { text-align:end; }
+  .grind-price-row .grind-net-value { margin-left:auto; }
+  .grind-row-total { display:block; font-size:12px; }
+  .grind-price-row.large-sum > .grind-net { display:flex; align-items:center; gap:10px; flex-wrap:wrap; }
+}
+
+.grind-commit { display:grid; gap:3px; justify-items:center; }
+.grind-recorded { font-size:13px; font-weight:600; color:var(--ink-2); }
+@container (min-width:871px) {
+  .grind-commit { display:flex; gap:14px; align-items:center; }
+  .grind-commit .grind-recorded { padding-left:12px; border-left:1px solid var(--border-2); }
+}
+.grind-form .grind-prices,.grind-form .supply-picker,.grind-form .grind-loot { scroll-margin-top:110px; }
+@container (max-width:870px) {
+  .grind-form .grind-prices,.grind-form .supply-picker,.grind-form .grind-loot { scroll-margin-top:145px; }
+}

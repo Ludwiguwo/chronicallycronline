@@ -1,0 +1,174 @@
+.dashboard { min-width:0; overflow-wrap:anywhere; }
+.today-head, .today-head a, .today-tools, .today-tools div, .today-tools a, .today-follow, .today-following header, .today-portraits, .today-task, .today-task label, .today-period, .today-stepper, .today-stepper button, .today-progress, .today-desktop header, .today-desktop header a, .today-event, .today-spot, .today-all, .today-go, .today-go a, .today-goal, .today-market, .today-following h2 a, .today-stat, .count-line, .world-time, .today-clock h2 { display:flex; align-items:center; }
+.dashboard header, .today-all, .today-stat { justify-content:space-between; gap:8px; }
+.today-head { min-height:46px; gap:24px; margin-bottom:8px; }
+.today-head h1 { font-size:24px; font-weight:650; letter-spacing:-.03em; margin-right:auto; }
+.today-head h1 span { color:var(--ink-2); font-weight:450; }
+.today-head a { gap:6px; color:var(--ink-2); font-size:13px; white-space:nowrap; padding-block:8px; }
+.today-head b { color:var(--ink-1); font-weight:600; }
+.today-head svg { color:var(--accent-ink); }
+.today-encounter { display:grid; grid-template-columns: minmax(0,1.52fr) minmax(340px,1fr); overflow:hidden; background:var(--bg-surface); border-radius:7px; }
+.today-clock {
+  display:flex; position:relative; isolation:isolate; overflow:hidden;
+  flex-direction:column; justify-content:center; align-items:flex-start; gap:2px;
+  min-height:180px; padding:22px 24px; background:#101a28; color:#f8faff;
+}
+.today-clock::before { content:''; position:absolute; inset:0; z-index:-1;
+  background:linear-gradient(90deg, #0d1828 0%, #0d1828ed 27%, #10203588 62%, #0e162aab),
+    url('/bdo/sunset-city.jpg') center 43%/cover; }
+.today-cast { position:absolute; z-index:-1; inset:0 12px 0 auto; display:flex; align-items:center; justify-content:flex-end; width:45%; }
+.today-cast .boss-portrait { max-width:160px; max-height:160px; aspect-ratio:1; height:auto!important; background:#0c1320; border:2px solid #dcb771; }
+.today-cast:has(:nth-child(2)) .boss-portrait { width:52%!important; max-width:145px; }
+.today-cast .boss-portrait + .boss-portrait { margin-left:-10%; align-self:flex-end; transform:translateY(-8%); }
+.today-clock h2 { max-width:49%; font-size:clamp(18px, 1.65vw, 25px); gap:8px; text-wrap:balance; }
+.count-line { gap:10px; color:#ffdd9c; }
+.count-line strong { font-weight:650; line-height:1.15; font-size:clamp(35px, 3.8vw, 56px); letter-spacing:-.035em; }
+.world-time { color:#e1e9f2; gap:5px; margin-top:5px; font-weight:550; }
+.today-clock:hover .world-time { text-decoration:underline; }
+.today-following { display:grid; align-content:center; padding:14px 20px; }
+.today-following header { padding-bottom:6px; }
+.dashboard header > span, .today-follow time { color:var(--ink-3); font-size:12px; }
+.dashboard h2 a { gap:4px; }
+.dashboard h2 a svg { color:var(--accent-ink); }
+.today-follow { gap:10px; padding-block:9px; font-size:13px; }
+.today-follow + .today-follow { border-top:1px solid var(--border-1); }
+.today-follow strong { margin-right:auto; font-weight:600; }
+.today-follow time { text-align:right; }
+.today-portraits { width:58px; flex:none; }
+.today-portraits > * + * { margin-left:-11px; }
+.today-tools { --art-size:31px; border-bottom:1px solid var(--border-1); margin:4px 0 12px; gap:5px; }
+.today-tools div { gap:8px; overflow-x:auto; scrollbar-width:thin; margin-right:auto; }
+.today-tools a { flex:none; padding:12px 12px; gap:7px; border-radius:5px; }
+.today-tools a:first-child { padding-left:3px; }
+.today-tools a:focus-visible { outline-offset:-3px; }
+.today-tools a:hover, .today-event:hover, .today-spot:hover { background:var(--bg-hover); }
+.today-tools span { font-size:13px; font-weight:550; }
+.today-desktop { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1.24fr) minmax(0,1fr); gap:24px; }
+.today-desktop header { min-height:43px; }
+.today-reset { order:1; }
+.today-events { order:2; }
+.today-silver { order:3; min-width:0; }
+.today-desktop > section { min-width:0; }
+.today-more, .today-go a + a { font-size:13px; font-weight:550; color:var(--accent-ink); gap:4px; min-height:35px; }
+.dashboard header a:hover, .today-all:hover, .today-go a + a:hover, .today-follow:hover strong, .today-head a:hover, .today-stat:hover { text-decoration:underline; }
+.today-period { gap:18px; }
+.today-period button { display:flex; align-items:baseline; gap:5px; font-size:15px; font-weight:600; border-bottom:2px solid transparent; padding:9px 0; color:var(--ink-2); }
+.today-period button span { font-size:12px; font-weight:500; }
+.today-period [aria-pressed=true] { border-color:var(--accent); color:var(--accent-ink); }
+.today-progress { gap:10px; min-height:38px; color:var(--ink-2); font-size:12px; }
+.today-progress span { flex:none; }
+.dashboard progress { appearance:none; border:none; width:100%; height:5px; border-radius:3px; overflow:hidden; background:var(--bg-hover); }
+.dashboard progress::-webkit-progress-bar { background:var(--bg-hover); }
+.dashboard progress::-webkit-progress-value { background:var(--accent); }
+.dashboard progress::-moz-progress-bar { background:var(--accent); }
+.today-track { background:var(--bg-surface); padding-inline:12px; border-radius:6px; }
+.today-task { gap:9px; min-height:56px; padding:6px 0; }
+.today-task + .today-task, .today-event + .today-event, .today-spot + .today-spot { border-top:1px solid var(--border-1); }
+.today-task > span:nth-child(2) { flex:1; font-weight:550; font-size:13px; }
+.today-task small, .today-spot div span { display:block; font-size:12px; color:var(--ink-3); font-weight:450; }
+.today-task.completed > span:nth-child(2) { color:var(--ink-3); text-decoration:line-through; }
+.today-task label { position:relative; justify-content:center; width:40px; min-height:40px; cursor:pointer; }
+.today-task input { position:absolute; inset:0; opacity:0; width:100%; height:100%; }
+.today-task input + span { width:21px; height:21px; border:1px solid var(--ink-3); border-radius:5px; display:grid; place-items:center; }
+.today-task input:checked + span { background:var(--accent); color:var(--bg-nav); border-color:var(--accent); }
+.today-task input:focus-visible + span { outline:2px solid var(--accent); outline-offset:3px; }
+.today-stepper { flex:none; font-size:13px; }
+.today-stepper strong { min-width:32px; text-align:center; }
+.today-stepper button { width:34px; min-height:34px; justify-content:center; border-radius:5px; color:var(--accent-ink); background:var(--bg-subtle); }
+.today-stepper button:hover { background:var(--bg-hover); }
+.today-all { font-size:12px; min-height:42px; color:var(--accent-ink); padding:6px 0; }
+.today-all span { color:var(--ink-3); text-align:right; }
+.today-event { gap:12px; padding:10px 0; }
+.today-event .event-art { display:grid; flex:none; place-items:center; border-radius:4px; width:29%; aspect-ratio:1.55; overflow:hidden; color:var(--ink-3); background:var(--bg-subtle); }
+.today-event img { width:100%; height:100%; object-fit:cover; }
+.today-event strong, .today-spot strong { font-size:14px; font-weight:600; line-height:1.34; }
+.today-event strong svg { display:inline; margin-right:4px; color:var(--accent-ink); }
+.today-event p { font-size:12px; margin:2px 0; color:var(--ink-2); }
+.today-event div > span { color:var(--accent-ink); font-size:12px; }
+.today-regional { display:grid; justify-items:start; gap:10px; padding-block:10px; }
+.today-silver > * + * { margin-top:16px; }
+.today-spot { gap:8px; padding:10px 0; }
+.today-spot > :last-child { margin-left:auto; text-align:right; flex:none; }
+.today-spot .gold { font-size:16px; }
+.today-go { gap:16px; margin-top:8px; flex-wrap:wrap; }
+.today-goal { background:var(--bg-surface); padding:12px; gap:10px; }
+.today-goal > span + span { display:grid; gap:4px; flex:1; font-size:13px; }
+.today-market { gap:8px; }
+.today-stat { font-size:14px; padding-block:6px; }
+.today-stat strong { font-size:20px; }
+@media(max-width:1210px) {
+  .today-desktop { grid-template-columns:minmax(0,1fr) minmax(0,1.12fr); gap:18px; }
+  .today-silver {grid-column:1/-1; display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:14px 20px; align-items:start;}
+  .today-silver > * + * { margin-top:0; }
+  .today-silver .today-market { margin-top:6px; }
+  .today-clock { padding:18px; }
+}
+@media(max-width:900px) {
+  .today-encounter { grid-template-columns:minmax(0,1.35fr) minmax(300px,1fr); }
+  .today-following { padding:12px; }
+  .today-clock h2 { max-width:60%; }
+  .today-cast { inset-inline-end:6px; width:40%; }
+  .today-cast .boss-portrait + .boss-portrait { transform:none; align-self:center; }
+  .today-tools a, .today-task { padding-block:7px; }
+  .today-tools a { padding-inline:6px; }
+  .today-stepper button { width:40px; min-height:40px; }
+}
+@media(max-width:720px) {
+  .today-head { gap:12px; margin-bottom:4px; min-height:36px; }
+  .today-head h1 { font-size:19px; }
+  .today-head a { font-size:12px; gap:4px; }
+  .today-head h1 span, .today-head a span { display:none; }
+  .today-encounter { grid-template-columns:minmax(0,1fr); }
+  .today-clock { min-height:132px; padding:14px 16px; }
+  .today-clock h2 {font-size:18px;}
+  .count-line strong { font-size:36px; }
+  .today-cast { width:42%; inset-inline-end:8px; }
+  .today-cast .boss-portrait {max-width:110px; max-height:110px;}
+  .today-cast:has(:nth-child(2)) .boss-portrait {width:56%!important;max-width:100px;}
+  .today-cast .boss-portrait:first-child:not(:only-child) {transform:translateY(-12%);}
+  .today-cast .boss-portrait + .boss-portrait {transform:translateY(12%);}
+  .world-time {font-size:12px;}
+  .today-following { padding:0 12px; }
+  .today-following > header, .today-following > a + a {display:none;}
+  .today-follow::before {content:"Then"; flex:none; font-size:12px; color:var(--ink-3);}
+  .today-follow { gap:6px; font-size:12px; padding-block:6px; }
+  .today-follow time {white-space:nowrap;}
+  .today-tools { --art-size:29px; margin:4px 0 6px; }
+  .today-tools div {gap:5px;}
+  .today-tools a { display:grid; justify-items:center; gap:3px; padding:6px 3px; min-width:56px; }
+  .today-tools span {font-size:11px;}
+  .today-desktop, .today-silver { display:flex; flex-direction:column; gap:14px; }
+  .today-reset { order:1; }
+  .today-task { min-height:49px; padding:4px 0; }
+  .today-track .today-task:nth-child(n+4) {display:none;}
+  .today-progress {min-height:32px;}
+  .today-all { min-height:38px; }
+  .today-desktop header { min-height:38px; }
+  .today-spot { gap:12px; }
+}
+@media(max-width:374px) {
+  .today-head { gap:7px; }
+  .today-head a:last-child svg { display:none; }
+  .today-cast {width:37%;}
+  .today-clock {padding:12px;}
+  .count-line strong {font-size:30px;}
+  .today-stepper strong {min-width:28px;}
+  .today-task {gap:5px;}
+  .today-track {padding-inline:7px;}
+  .today-tools a {min-width:42px; padding-inline:1px;}
+  .today-tools div {gap:3px;}
+  .today-tools .icon-btn {width:32px;}
+  .today-period {gap:12px;}
+}
+/* A console slot can have three simultaneous spawns. Keep the names and
+   timer clear of the group, including with larger accessibility text. */
+.today-cast:has(:nth-child(3)) .boss-portrait { width:38%!important; align-self:center; }
+.today-cast:has(:nth-child(3)) .boss-portrait:nth-child(2) { transform:translateY(15%); }
+.today-cast:has(:nth-child(3)) .boss-portrait:last-child { transform:translateY(-10%); }
+.today-portraits:has(:nth-child(3)) { width:70px; }
+.today-portraits:has(:nth-child(3)) > * + * {margin-left:-16px;}
+@media(max-width:720px) {
+  .today-clock h2 {max-width:53%;}
+  .today-clock::before {background-image:linear-gradient(90deg, #0d1828 0%, #0d1828ed 27%, #102035b0 62%, #0e162aab),url('/bdo/sunset-city.jpg');}
+  .today-follow:has(.today-portraits :nth-child(3))::before {display:none;}
+}

@@ -1,3 +1,4 @@
+import { validOutfitOrders } from '../shared/outfits.js';
 import type { OrderTier, RegionCode } from '../shared/types.js';
 import { classifyOutfit } from '../server/classifier.js';
 import { parseOrderBook, type StoredOutfitRow } from '../server/scoring.js';
@@ -229,6 +230,7 @@ export async function syncRegionWorker(
       if (
         entry.meta.outfitTier === 'premium' ||
         entry.meta.outfitTier === 'event' ||
+        entry.raw.subCategory === 5 ||
         entry.meta.outfitTier === 'awakening' ||
         entry.raw.currentStock > 0 ||
         changedItemIds.has(entry.raw.id)
@@ -269,7 +271,7 @@ export async function syncRegionWorker(
         fetchChunkResilient<ArshaOrderResponse>(region, 'orders', chunk, budget),
       ]);
       itemDetails.push(...itemsBatch);
-      orderResponses.push(...ordersBatch);
+      orderResponses.push(...ordersBatch.filter(book => validOutfitOrders(book) && chunk.includes(book.id)));
     }
 
     const nowEnrich = Math.floor(Date.now() / 1000);
@@ -479,7 +481,7 @@ export async function refreshSingleOutfitWorker(
     updated.item_synced_at = nowSec;
   }
 
-  if (liveOrdersObj?.orders) {
+  if (validOutfitOrders(liveOrdersObj) && liveOrdersObj.id === itemId) {
     const parsed = parseOrderBook(
       liveOrdersObj.orders,
       updated.base_price,

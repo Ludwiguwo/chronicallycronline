@@ -1,3 +1,6 @@
+import { marketHandler } from '../server/market.js';
+import { eventHandler } from '../server/events.js';
+import { outfitId } from '../shared/outfits.js';
 import {
   REGIONS,
   VALID_REGIONS,
@@ -35,11 +38,11 @@ const POLL_INTERVAL_SEC = 10 * 60; // Each active region auto-polls every ~10m v
 const MANUAL_COOLDOWN_SEC = 25;
 const DEFAULT_CRON_REGIONS: RegionCode[] = ['eu', 'na'];
 
-function parseRegion(raw: string | null): RegionCode {
+function parseRegion(raw: string | null): RegionCode | null {
   if (raw && VALID_REGIONS.has(raw.toLowerCase())) {
     return raw.toLowerCase() as RegionCode;
   }
-  return 'eu';
+  return raw === null ? 'eu' : null;
 }
 
 function jsonResponse(data: unknown, status = 200): Response {
@@ -146,8 +149,19 @@ export default {
       });
     }
 
+    if (url.pathname === '/api/events' && request.method === 'GET') {
+      const { status, body } = await eventHandler(url.searchParams);
+      return jsonResponse(body, status);
+    }
+
+    if (url.pathname === '/api/market' && request.method === 'GET') {
+      const { status, body } = await marketHandler(url.searchParams);
+      return jsonResponse(body, status);
+    }
+
     if (url.pathname === '/api/outfits' && request.method === 'GET') {
       const region = parseRegion(url.searchParams.get('region'));
+      if (!region || url.searchParams.getAll('region').length > 1) return jsonResponse({ error: 'Invalid region' }, 400);
       const nowSec = Math.floor(Date.now() / 1000);
 
       const [rows, deltasMeta, recentSales] = await Promise.all([
@@ -210,10 +224,12 @@ export default {
     }
 
     // Single outfit detail: GET /api/outfits/:id
-    const detailMatch = url.pathname.match(/^\/api\/outfits\/(\d+)$/);
+    const detailMatch = url.pathname.match(/^\/api\/outfits\/([^/]+)\/?$/);
     if (detailMatch && request.method === 'GET') {
       const region = parseRegion(url.searchParams.get('region'));
-      const itemId = Number(detailMatch[1]);
+      if (!region || url.searchParams.getAll('region').length > 1) return jsonResponse({ error: 'Invalid region' }, 400);
+      const itemId = outfitId(detailMatch[1]);
+      if (itemId === null) return jsonResponse({ error: 'Invalid item ID' }, 400);
       const forceLive =
         url.searchParams.get('refresh') === '1' ||
         url.searchParams.get('refresh') === 'true';
@@ -273,6 +289,7 @@ export default {
 
     if (url.pathname === '/api/sync' && request.method === 'POST') {
       const region = parseRegion(url.searchParams.get('region'));
+      if (!region || url.searchParams.getAll('region').length > 1) return jsonResponse({ error: 'Invalid region' }, 400);
       const wait = url.searchParams.get('wait') === '1';
       const nowSec = Math.floor(Date.now() / 1000);
       const deltasMeta = await getRegionTradeDeltasD1(env.DB, region, nowSec);
@@ -300,6 +317,7 @@ export default {
 
     if (url.pathname === '/api/feed' && request.method === 'GET') {
       const region = parseRegion(url.searchParams.get('region'));
+      if (!region || url.searchParams.getAll('region').length > 1) return jsonResponse({ error: 'Invalid region' }, 400);
       const limit = Math.min(
         100,
         Math.max(1, Number(url.searchParams.get('limit')) || 50),

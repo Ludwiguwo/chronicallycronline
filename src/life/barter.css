@@ -1,0 +1,44 @@
+.sail-plan, .sail-fields, .sail-ships, .sail-summary { display: grid; gap: 12px; }
+.sail-plan { grid-template-columns: minmax(350px, 2fr) minmax(0, 3fr); align-items: start; }
+.sail-fields { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.sail-ships { grid-template-columns: repeat(auto-fit,minmax(max(5.3rem, 30%),1fr)); gap: 6px; margin-top: 6px; }
+.sail-ships .btn { padding: 6px 2px; gap: 4px; font-size: .8125rem; text-align: left; }
+.sail-ships small { display: block; font-size: .75rem; color: var(--ink-2); font-weight: 450; white-space:nowrap; }
+.sail-ships img { width: clamp(24px, 2.5vw, 32px); }
+.sail-check { border-top: 1px solid var(--border-1); padding-top: 12px; }
+.sail-check button { text-decoration: underline; font-size: .8125rem; text-align: left; min-height: 36px; }
+.sail-gauge { display: block; height: 5px; background: var(--border-1); border-radius: 2px; margin-block: 6px; }
+.sail-gauge span { display: block; height: 100%; background: currentColor; border-radius: inherit; }
+.sail-totals summary { display: flex; align-items: center; gap: 6px; background: var(--bg-subtle); padding: 10px; border-radius: 5px; font-size: .8125rem; }
+.sail-totals strong { margin-left: auto; text-align: right; }
+.sail-totals[open] svg:last-child { transform: rotate(180deg); }
+.sail-totals .sail-fields, .sail-totals p, .sail-stops > p { margin-top: 8px; }
+.sail-stops li { border-block: 1px solid var(--border-1); padding-block: 4px 8px; }
+.sail-stops li + li { border-top: none; }
+.sail-row, .sail-select { display: flex; align-items: center; }
+.sail-select { flex: 1; min-height: 42px; text-align: left; gap: 8px; font-size: .9375rem; font-weight: 600; }
+.sail-select:hover, .sail-active .sail-select { color: var(--accent-ink); }
+.sail-number { display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; flex: none; background: var(--bg-subtle); }
+.sail-active .sail-number { background: var(--accent-soft); }
+.sail-editor { margin-block: 4px 12px; }
+.sail-editor .sail-fields { grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 8px; margin-top: 8px; }
+.sail-editor label { grid-column: span 2; }
+.sail-editor label:nth-child(-n+2) { grid-column: span 3; }
+.sail-summary { grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr) auto; align-items: baseline; font-size: .8125rem; font-weight: 550; }
+.sail-summary > span { text-align: right; max-width: 90px; }
+@media (max-width: 820px), (min-width: 981px) and (max-width: 1050px) {
+  .sail-plan { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 480px) {
+  .sail-plan, .sail-plan .stack, .sail-fields { gap: 10px; }
+  .sail-summary { gap: 8px; }
+  .sail-summary > span { max-width: 56px; }
+  .sail-ships .btn { font-size: .75rem; }
+  .sail-plan .value { font-size: 1.125rem; }
+}
+@media (max-width: 360px) {
+  .sail-ships .btn { flex-direction: column; text-align: center; }
+  .sail-editor .sail-fields { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .sail-editor label:nth-child(n+1) { grid-column: auto; }
+  .sail-editor label:first-child { grid-column: span 2; }
+}

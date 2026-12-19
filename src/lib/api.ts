@@ -7,8 +7,9 @@ import type {
 
 export async function fetchOutfits(
   region: RegionCode,
+  signal?: AbortSignal,
 ): Promise<OutfitsResponse> {
-  const res = await fetch(`/api/outfits?region=${encodeURIComponent(region)}`);
+  const res = await fetch(`/api/outfits?region=${encodeURIComponent(region)}`, { signal });
   if (!res.ok) {
     throw new Error(`API error (${res.status}) while loading outfits`);
   }
@@ -19,10 +20,11 @@ export async function fetchOutfitDetail(
   region: RegionCode,
   itemId: number,
   refresh = false,
+  signal?: AbortSignal,
 ): Promise<OutfitDetailResponse> {
   const qs = new URLSearchParams({ region });
   if (refresh) qs.set('refresh', '1');
-  const res = await fetch(`/api/outfits/${itemId}?${qs.toString()}`);
+  const res = await fetch(`/api/outfits/${itemId}?${qs.toString()}`, { signal });
   if (!res.ok) {
     throw new Error(`API error (${res.status}) while loading outfit detail`);
   }

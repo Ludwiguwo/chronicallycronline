@@ -94,6 +94,8 @@ export class MarketPoller {
     const existing = this.db.getOutfitsByRegion(region);
     const nowSec = Math.floor(Date.now() / 1000);
 
+    // Let clients see the failure before another poll starts a new request.
+    if (state.lastError && state.nextSyncAt && state.nextSyncAt > nowSec) return;
     if (existing.length === 0) {
       return this.syncRegion(region);
     }
@@ -176,6 +178,7 @@ export class MarketPoller {
         if (
           entry.meta.outfitTier === 'premium' ||
           entry.meta.outfitTier === 'event' ||
+          entry.raw.subCategory === 5 ||
           entry.meta.outfitTier === 'awakening' ||
           entry.raw.currentStock > 0 ||
           changedSet.has(entry.raw.id)
@@ -301,6 +304,7 @@ export class MarketPoller {
       const message =
         err instanceof Error ? err.message : 'Unknown market sync error';
       state.lastError = message;
+      state.nextSyncAt = completedAt + 30;
       state.stage = null;
       this.db.recordSyncRun(
         region,

@@ -1,414 +1,229 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Loader2, Moon, Sun } from 'lucide-react';
-import {
-  REGIONS,
-  VALID_REGIONS,
-  type OutfitMetrics,
-  type OutfitsResponse,
-  type RegionCode,
-} from '@shared/types';
-import { fetchOutfits, triggerSync } from './lib/api';
-import { formatRelativeTime } from './lib/format';
-import { HeroOutfit, type BuyStrategy } from './components/HeroOutfit';
-import { OutfitLedger, type SimpleTier } from './components/OutfitLedger';
-import { MethodGuide } from './components/MethodGuide';
+import { Component, lazy, Suspense, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
+import { ChevronDown, Globe2, LayoutGrid, Moon, Search, Settings, Star, Sun } from 'lucide-react';
+import { REGIONS, type RegionCode } from '../shared/types';
+import Dashboard, { HeaderDate } from './components/Dashboard';
+import { ToolTitle } from './components/ToolTitle';
+import { ToolArt } from './components/ToolArt';
+import { Modal, Picker, Preferences } from './components/Controls';
+import { groups, route, toolById, tools, type ToolProps } from './lib/tools';
+import { useProfile, validators as personal } from './lib/profile';
+import { useSaveWarning, writeStored } from './lib/storage';
+import { validators as market } from './market/validation';
+import { validators as grind } from './grind/validation';
+import { validators as calendar } from './calendar/validation';
+import { validators as craft } from './craft/validation';
+import { validators as gear } from './gear/validation';
+import { validators as enhance } from './enhance/validation';
+import { validators as life } from './life/validation';
 
-const STORAGE_REGION_KEY = 'bdocrons:region';
-const STORAGE_THEME_KEY = 'chronicallycronline:theme';
+const validators = { ...personal, ...life, ...enhance, ...gear, ...craft, ...market, ...grind, ...calendar };
+const Life = lazy(() => import('./life/Life'));
+const Craft = lazy(() => import('./craft/Craft'));
+const Gear = lazy(() => import('./gear/Gear'));
+const Enhance = lazy(() => import('./enhance/Enhance'));
+const Calendar = lazy(() => import('./calendar/Calendar'));
+const Events = lazy(() => import('./events/Events'));
+const Market = lazy(() => import('./market/Market'));
+const Grind = lazy(() => import('./grind/Grind'));
+const Outfits = lazy(() => import('./components/Outfits'));
 
-const PRIMARY_REGIONS: RegionCode[] = ['eu', 'na', 'sea', 'kr'];
-
-function loadInitialRegion(): RegionCode {
-  try {
-    const saved = localStorage.getItem(STORAGE_REGION_KEY);
-    if (saved && VALID_REGIONS.has(saved)) return saved as RegionCode;
-  } catch {
-    // ignore
+function Tool(props: ToolProps) {
+  switch (props.tool) {
+    case 'bosses': case 'tasks': case 'weekly': return <Calendar {...props}/>;
+    case 'events': return <Events {...props}/>;
+    case 'market': case 'tax': return <Market {...props}/>;
+    case 'grind': case 'spots': return <Grind {...props}/>;
+    case 'recipes': case 'imperial': return <Craft {...props}/>;
+    case 'gear': return <Gear {...props}/>;
+    case 'enhance': case 'crons': case 'caphras': return <Enhance {...props}/>;
+    case 'workers': case 'horses': case 'barter': case 'energy': return <Life {...props}/>;
+    case 'outfits': return <Outfits {...props}/>;
+    default: return <div className="panel">Tool not found. <a className="text-link" href="#/home">Return to Today</a></div>;
   }
-  return 'eu';
 }
 
-function loadInitialTheme(): 'dark' | 'light' {
-  try {
-    const saved = localStorage.getItem(STORAGE_THEME_KEY);
-    if (saved === 'light' || saved === 'dark') return saved;
-  } catch {
-    // ignore
+class ToolBoundary extends Component<{ children: ReactNode }> {
+  state = { failed: false };
+  static getDerivedStateFromError() { return { failed: true }; }
+  render() {
+    return this.state.failed ?
+      <div className="panel stack" role="alert">
+        This tool couldn't open. Check your connection and reload.
+        <div className="row"><button onClick={() => location.reload()} className="btn">Reload</button>
+          <a className="text-link" href="#/home">Today</a></div>
+      </div> : this.props.children;
   }
-  // Default to authentic BDO Obsidian & Burnished Gold dark palette
-  return 'dark';
 }
+
+function Navigation({ current, pins, close, edit }: {
+  current: string; pins: string[]; close: () => void; edit?: () => void;
+}) {
+  const ref = useRef<HTMLElement>(null);
+  useEffect(() => {
+    if (!edit) ref.current?.querySelector('[aria-current]')?.scrollIntoView({ block: 'nearest' });
+  }, [current, edit]);
+  return <nav ref={ref} aria-label="Tool navigation">
+    {edit && <div className="nav-pins">
+      <button onClick={edit}><Star size={16}/> Edit favorites</button>
+      {pins.map(id => <a key={id} href={'#/' + id} onClick={close} aria-label={toolById.get(id)?.label}>
+        <ToolArt id={id} className="tool-art"/>
+      </a>)}
+    </div>}
+    {groups.map(group =>
+      <div className="nav-group" key={group}>
+        <h2>{group}</h2>
+        {tools.filter(item => item.group === group).map(({ id, label }) =>
+          <a key={id} href={'#/' + id} aria-current={current === id ? 'page' : undefined} onClick={close}>
+            <ToolArt id={id} className="tool-art"/>{label}
+          </a>)}
+      </div>)}
+  </nav>;
+}
+
+const dockLabels: Record<string, string> = {
+  bosses: 'Boss', market: 'Market', tax: 'Tax', grind: 'Grind', spots: 'Spots', enhance: 'Enhance',
+  crons: 'Cron', imperial: 'Imperial', horses: 'Horse',
+};
+
+function Dock({ current, pins, open }: { current: string; pins: string[]; open: () => void }) {
+  const links = ['home', ...pins.slice(0, 3)];
+  return <nav className="tool-dock" aria-label="Quick access">
+    {links.map(id => <a key={id} href={'#/' + id} aria-current={current === id ? 'page' : undefined}
+      aria-label={toolById.get(id)?.label}>
+      <ToolArt id={id} className="tool-art"/>{dockLabels[id] ?? toolById.get(id)?.label}
+    </a>)}
+    <button aria-label="Tools - Open navigation" aria-haspopup="dialog" aria-current={!links.includes(current) || undefined}
+      onClick={open}><LayoutGrid size={21}/>Tools</button>
+  </nav>;
+}
+
+function Brand() {
+  return <a className="brand" href="#/home" aria-label="Chronically Cronline home">
+    <span>Chronically <b>Cronline</b></span>
+  </a>;
+}
+
+function Credits() {
+  return <footer className="credits">
+    <p>Chronically Cronline is an independent fan site. Pearl Abyss does not create or endorse it.</p>
+    <p>Black Desert is a trademark of Pearl Abyss Corp. Game artwork and icons © Pearl Abyss Corp. All rights reserved.</p>
+    <div className="row">
+      <a href="https://www.sa.playblackdesert.com/pt-br/News/Detail?countryType=pt-br&groupContentNo=6094" target="_blank" rel="noreferrer">Official Fan Site Kit</a>
+      <a href="https://account.pearlabyss.com/en-US/Policy/Policy?_policyNo=42" target="_blank" rel="noreferrer">Fan Content Guidelines</a>
+    </div>
+  </footer>;
+}
+
+type Overlay = 'menu' | 'search' | 'edit' | 'settings' | 'backup';
 
 export function App() {
-  const [region, setRegion] = useState<RegionCode>(loadInitialRegion);
-  const [theme, setTheme] = useState<'dark' | 'light'>(loadInitialTheme);
-  const [strategy, setStrategy] = useState<BuyStrategy>('long');
-  const [data, setData] = useState<OutfitsResponse | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-  const [nowSec, setNowSec] = useState(() => Math.floor(Date.now() / 1000));
+  const [hash, setHash] = useState(location.hash);
+  const [overlay, setOverlay] = useState<Overlay>();
+  const main = useRef<HTMLElement>(null);
+  const profile = useProfile();
+  const { theme, setTheme, region, setRegion, pins, toggle, name } = profile;
+  const { tool, params } = route(hash);
+  const page = toolById.get(tool);
+  const favorite = pins.includes(tool);
+  const warning = useSaveWarning();
+  const close = () => setOverlay(undefined);
+  const previousHash = useRef(hash);
 
-  const [tier, setTier] = useState<SimpleTier>('premium');
-  const [search, setSearch] = useState('');
-  const [copiedId, setCopiedId] = useState<number | null>(null);
-  const copyTimerRef = useRef<number | null>(null);
-
-  useEffect(() => {
-    if (theme === 'light') {
-      document.documentElement.setAttribute('data-theme', 'light');
-    } else {
-      document.documentElement.removeAttribute('data-theme');
-    }
-    try {
-      localStorage.setItem(STORAGE_THEME_KEY, theme);
-    } catch {
-      // ignore
-    }
-  }, [theme]);
+  // When Back also dismisses a dialog, let it restore focus before moving
+  // the keyboard to the newly rendered tool.
+  useLayoutEffect(() => {
+    if (previousHash.current === hash) return;
+    previousHash.current = hash;
+    main.current?.focus({ preventScroll: true });
+  }, [hash]);
 
   useEffect(() => {
-    const id = setInterval(() => {
-      setNowSec(Math.floor(Date.now() / 1000));
-    }, 15_000);
-    return () => clearInterval(id);
-  }, []);
-
-  useEffect(() => {
-    try {
-      localStorage.setItem(STORAGE_REGION_KEY, region);
-    } catch {
-      // ignore
-    }
-  }, [region]);
-
-  const loadData = useCallback(async (target: RegionCode, silent = false) => {
-    if (!silent) setLoading(true);
-    try {
-      const res = await fetchOutfits(target);
-      setData(res);
-      setError(null);
-    } catch (err) {
-      setError(
-        err instanceof Error ? err.message : 'Unable to reach market server',
-      );
-    } finally {
-      setLoading(false);
-    }
-  }, []);
-
-  useEffect(() => {
-    setData(null);
-    void loadData(region, false);
-  }, [region, loadData]);
-
-  useEffect(() => {
-    const isSyncing = data?.status.syncing ?? false;
-    const isEmpty = !data || data.outfits.length === 0;
-    const intervalMs = isSyncing || isEmpty ? 1500 : 60_000;
-    const id = setInterval(() => {
-      void loadData(region, true);
-    }, intervalMs);
-    return () => clearInterval(id);
-  }, [region, data?.status.syncing, data?.outfits.length, loadData]);
-
-  const handleCopy = useCallback((outfit: OutfitMetrics) => {
-    void navigator.clipboard.writeText(outfit.name);
-    setCopiedId(outfit.id);
-    if (copyTimerRef.current !== null) {
-      window.clearTimeout(copyTimerRef.current);
-    }
-    copyTimerRef.current = window.setTimeout(() => setCopiedId(null), 1800);
-  }, []);
-
-  const handleOutfitUpdated = useCallback((updated: OutfitMetrics) => {
-    setData((prev) => {
-      if (!prev || prev.region !== updated.region) return prev;
-      return {
-        ...prev,
-        outfits: prev.outfits.map((o) => (o.id === updated.id ? updated : o)),
-      };
-    });
-  }, []);
-
-  const handleRefresh = async () => {
-    try {
-      await triggerSync(region);
-      await loadData(region, true);
-    } catch {
-      // ignore
-    }
-  };
-
-  const regionShortLabel =
-    REGIONS.find((r) => r.code === region)?.shortLabel ?? region.toUpperCase();
-
-  // Rank outfits according to the selected strategy (Long-Term Middle-Way vs Short-Term Buy)
-  const rankedOutfits = useMemo(() => {
-    const all = data?.outfits ?? [];
-    const byTier = all.filter((o) => {
-      if (tier === 'premium') return o.outfitTier === 'premium';
-      if (tier === 'classic') {
-        return o.outfitTier === 'classic' || o.outfitTier === 'event';
+    const change = () => {
+      setHash(location.hash);
+      close();
+      window.scrollTo(0, 0);
+    };
+    const shortcuts = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        if (!document.querySelector('dialog[open]')) setOverlay('search');
       }
-      return o.outfitTier !== 'deluxe';
-    });
+    };
+    window.addEventListener('hashchange', change);
+    window.addEventListener('keydown', shortcuts);
+    return () => {
+      window.removeEventListener('hashchange', change);
+      window.removeEventListener('keydown', shortcuts);
+    };
+  }, []);
+  useEffect(() => {
+    document.title = (page?.label ?? 'Not found') + ' | Chronically Cronline';
+  }, [page]);
+  useEffect(() => { document.documentElement.dataset.theme = theme; }, [theme]);
+  useEffect(() => {
+    // Migrate old tracker preferences and include defaults in first-run exports.
+    writeStored('theme', theme);
+    writeStored('region', region);
+  }, [theme, region]);
 
-    return [...byTier].sort((a, b) => {
-      if (a.inStock !== b.inStock) return a.inStock ? -1 : 1;
-
-      const scoreA =
-        strategy === 'short'
-          ? (a.shortTermFillDays ?? a.expectedFillDays)
-          : (a.reliableFillDays ?? a.expectedFillDays);
-      const scoreB =
-        strategy === 'short'
-          ? (b.shortTermFillDays ?? b.expectedFillDays)
-          : (b.reliableFillDays ?? b.expectedFillDays);
-
-      if (scoreA === null && scoreB === null) {
-        return b.totalTrades - a.totalTrades;
-      }
-      if (scoreA === null) return 1;
-      if (scoreB === null) return -1;
-      const diff = scoreA - scoreB;
-      if (Math.abs(diff) > 0.01) return diff;
-      return strategy === 'short'
-        ? b.trades24h - a.trades24h
-        : b.totalTrades - a.totalTrades;
-    });
-  }, [data?.outfits, tier, strategy]);
-
-  const winner = rankedOutfits[0] ?? null;
-
-  const ledgerOutfits = useMemo(() => {
-    const q = search.trim().toLowerCase();
-    if (!q) {
-      return rankedOutfits.slice(1);
-    }
-    return rankedOutfits.filter(
-      (o) =>
-        o.name.toLowerCase().includes(q) ||
-        o.className.toLowerCase().includes(q),
-    );
-  }, [rankedOutfits, search]);
-
-  const isInitialSync =
-    (loading && !data) ||
-    (data && data.outfits.length === 0 && data.status.syncing);
-
-  const otherRegions = REGIONS.filter((r) => !PRIMARY_REGIONS.includes(r.code));
-  const isOtherRegion = !PRIMARY_REGIONS.includes(region);
-
-  return (
-    <div className="bdo-texture flex min-h-screen flex-col">
-      {/* Minimal Single-Line Masthead */}
-      <header className="border-b" style={{ borderColor: 'var(--border-1)' }}>
-        <div className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-3 px-5 py-4 sm:px-8">
-          <div className="flex items-center gap-3">
-            <span
-              className="inline-block h-2.5 w-2.5 rounded-[3px]"
-              style={{ backgroundColor: 'var(--accent)' }}
-            />
-            <span
-              className="font-serif-display text-lg font-semibold tracking-tight"
-              style={{ color: 'var(--ink-1)' }}
-            >
-              Chronically
-              <span
-                className="italic font-normal"
-                style={{ color: 'var(--accent)' }}
-              >
-                Cronline
-              </span>
-            </span>
-            {data?.status && (
-              <button
-                type="button"
-                onClick={() => void handleRefresh()}
-                title="Click to refresh market data"
-                className="hidden cursor-pointer font-mono text-[11px] transition hover:underline sm:inline-block"
-                style={{ color: 'var(--ink-3)' }}
-              >
-                {data.status.syncing
-                  ? `syncing ${data.status.progress}%...`
-                  : `synced ${formatRelativeTime(data.status.lastSyncedAt, nowSec)}`}
-              </button>
-            )}
-          </div>
-
-          <div className="flex items-center gap-4">
-            <a
-              href="#guide"
-              className="hidden font-mono text-[11px] transition hover:underline sm:inline-block"
-              style={{ color: 'var(--ink-3)' }}
-            >
-              Guide ↓
-            </a>
-
-            <nav
-              aria-label="Server region"
-              className="flex items-center gap-2.5 font-mono text-xs"
-            >
-              {PRIMARY_REGIONS.map((code) => {
-                const active = region === code;
-                return (
-                  <button
-                    key={code}
-                    type="button"
-                    onClick={() => setRegion(code)}
-                    className="cursor-pointer uppercase transition"
-                    style={{
-                      color: active ? 'var(--accent-ink)' : 'var(--ink-3)',
-                      fontWeight: active ? 600 : 400,
-                    }}
-                  >
-                    {code}
-                  </button>
-                );
-              })}
-
-              <select
-                aria-label="More BDO regions"
-                value={isOtherRegion ? region : ''}
-                onChange={(e) => {
-                  if (e.target.value) setRegion(e.target.value as RegionCode);
-                }}
-                className="cursor-pointer bg-transparent font-mono text-xs focus:outline-none"
-                style={{
-                  color: isOtherRegion ? 'var(--accent-ink)' : 'var(--ink-3)',
-                  fontWeight: isOtherRegion ? 600 : 400,
-                }}
-              >
-                <option
-                  value=""
-                  disabled
-                  style={{
-                    backgroundColor: 'var(--bg-surface)',
-                    color: 'var(--ink-3)',
-                  }}
-                >
-                  More ▾
-                </option>
-                {otherRegions.map((r) => (
-                  <option
-                    key={r.code}
-                    value={r.code}
-                    style={{
-                      backgroundColor: 'var(--bg-surface)',
-                      color: 'var(--ink-1)',
-                    }}
-                  >
-                    {r.shortLabel}
-                  </option>
-                ))}
-              </select>
-            </nav>
-
-            <button
-              type="button"
-              onClick={() =>
-                setTheme((t) => (t === 'dark' ? 'light' : 'dark'))
-              }
-              title={
-                theme === 'dark'
-                  ? 'Switch to parchment light theme'
-                  : 'Switch to BDO obsidian dark theme'
-              }
-              aria-label="Toggle color theme"
-              className="cursor-pointer rounded-full p-1.5 transition hover:bg-[var(--bg-subtle)]"
-              style={{ color: 'var(--ink-3)' }}
-            >
-              {theme === 'dark' ? (
-                <Sun className="h-3.5 w-3.5" />
-              ) : (
-                <Moon className="h-3.5 w-3.5" />
-              )}
-            </button>
-          </div>
+  const edit = () => setOverlay('edit');
+  return <>
+    <a className="skip" href="#main" onClick={e => { e.preventDefault(); main.current?.focus(); }}>Skip to content</a>
+    <aside className="sidebar"><Brand/><Navigation current={tool} close={close} pins={pins}/></aside>
+    <div className="workspace">
+      <header className="topbar">
+        <div className="bar-body">
+          <Brand/>
+          <button className="search-open" aria-keyshortcuts="Control+k Meta+k" onClick={() => setOverlay('search')}>
+            <Search size={18}/><span>Search tools</span> <kbd>Ctrl K</kbd>
+          </button>
+          <nav className="nav-pins" aria-label="Favorites">
+            <button onClick={edit} title="Edit favorites" aria-label="Edit favorites"><Star size={17}/></button>
+            {pins.map(id => <a key={id} href={'#/' + id} aria-label={toolById.get(id)?.label}
+              title={toolById.get(id)?.label} aria-current={tool === id ? 'page' : undefined}>
+              <ToolArt id={id} className="tool-art"/>
+            </a>)}
+          </nav>
+          <HeaderDate/>
+          <label className="region-select">
+            <Globe2 size={17}/>{region.startsWith('console_') ? 'Console' : 'PC'} {region.replace('console_', '').toUpperCase()}
+            <ChevronDown size={14}/>
+            <select aria-label="Server region" value={region} onChange={e => setRegion(e.target.value as RegionCode)}>
+              {REGIONS.map(r => <option key={r.code} value={r.code}>{r.label}</option>)}
+            </select>
+          </label>
+          <button className="icon-btn" aria-label="Toggle color theme" title="Toggle color theme"
+            onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}>
+            {theme === 'dark' ? <Sun size={19}/> : <Moon size={19}/>}
+          </button>
+          <button className="profile-open" aria-label={(name || 'Settings') + ' - Personalize and back up'} title={name || 'Personalize and back up'}
+            onClick={() => setOverlay('settings')}><Settings size={19}/><span>{name || 'Settings'}</span></button>
         </div>
       </header>
-
-      {/* Main Content */}
-      <main className="mx-auto w-full max-w-5xl flex-1 px-5 sm:px-8">
-        {error && (
-          <div
-            className="mt-6 border-l-2 pl-3 text-xs"
-            style={{
-              borderColor: 'var(--spirit)',
-              color: 'var(--spirit)',
-            }}
-          >
-            {error}
-          </div>
-        )}
-
-        {isInitialSync ? (
-          <div className="flex flex-col items-center justify-center py-32 text-center">
-            <Loader2
-              className="h-6 w-6 animate-spin"
-              style={{ color: 'var(--accent)' }}
-            />
-            <p
-              className="font-serif-display mt-4 text-xl"
-              style={{ color: 'var(--ink-1)' }}
-            >
-              Scanning {regionShortLabel} Central Market...
-            </p>
-            <p
-              className="mt-1 font-mono text-xs"
-              style={{ color: 'var(--ink-3)' }}
-            >
-              {data?.status.stage || 'Fetching live pre-order queues'}
-            </p>
-          </div>
-        ) : (
-          <>
-            {winner && (
-              <HeroOutfit
-                outfit={winner}
-                strategy={strategy}
-                onStrategyChange={setStrategy}
-                regionLabel={regionShortLabel}
-                copied={copiedId === winner.id}
-                onCopy={() => handleCopy(winner)}
-                nowSec={nowSec}
-              />
-            )}
-
-            <OutfitLedger
-              region={region}
-              outfits={ledgerOutfits}
-              strategy={strategy}
-              tier={tier}
-              onTierChange={setTier}
-              search={search}
-              onSearchChange={setSearch}
-              copiedId={copiedId}
-              onCopy={handleCopy}
-              onOutfitUpdated={handleOutfitUpdated}
-              nowSec={nowSec}
-              startRank={search.trim() ? 1 : 2}
-            />
-
-            <MethodGuide />
-          </>
-        )}
+      <main id="main" tabIndex={-1} ref={main}>
+        {warning && <p role="alert" className="save-warning">{warning}{' '}
+          <button className="text-link" onClick={() => setOverlay('backup')}>Back up now</button></p>}
+        <ToolBoundary key={region + ':' + hash}>
+          {tool === 'home' ? <Dashboard profile={profile} edit={edit}/> :
+            <div className="tool-page">
+              <ToolTitle id={tool} pinned={favorite} toggle={toggle}/>
+              <Suspense fallback={<div className="panel muted" role="status">Opening {page?.label}...</div>}>
+                <Tool region={region} tool={tool} params={params}/>
+              </Suspense>
+            </div>}
+        </ToolBoundary>
       </main>
-
-      {/* Quiet Single-Line Footer */}
-      <footer className="border-t py-5" style={{ borderColor: 'var(--border-1)' }}>
-        <div
-          className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-2 px-5 font-mono text-[11px] sm:px-8"
-          style={{ color: 'var(--ink-3)' }}
-        >
-          <span>
-            Live Central Market data via Arsha.io · Icons via Pearl Abyss CDN
-          </span>
-          <span>Auto-polled every 5m</span>
-        </div>
-      </footer>
+      <Credits/>
     </div>
-  );
+    <Dock current={tool} pins={pins} open={() => setOverlay('menu')}/>
+    {overlay === 'menu' && <Modal title="Tools" className="drawer" close={close}>
+      <Navigation current={tool} close={close} pins={pins} edit={edit}/>
+    </Modal>}
+    {(overlay === 'search' || overlay === 'edit') &&
+      <Picker edit={overlay === 'edit'} profile={profile} close={close}/>}
+    {(overlay === 'settings' || overlay === 'backup') &&
+      <Preferences profile={profile} validators={validators} backup={overlay === 'backup'} close={close}/>}
+  </>;
 }
 
 export default App;

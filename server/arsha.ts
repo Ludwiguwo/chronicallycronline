@@ -1,3 +1,4 @@
+import { validOutfitOrders } from '../shared/outfits.js';
 import type { OrderTier, RegionCode } from '../shared/types.js';
 
 const ARSHA_BASE = 'https://api.arsha.io/v2';
@@ -191,7 +192,7 @@ export async function fetchOrdersBatched(
       'orders',
       chunk,
     );
-    output.push(...batch);
+    output.push(...batch.filter(book => validOutfitOrders(book) && chunk.includes(book.id)));
     onProgress?.(Math.min(i + chunk.length, ids.length), ids.length);
     if (i + BATCH_SIZE < ids.length) {
       await sleep(110);
@@ -251,7 +252,7 @@ export async function fetchSingleOutfitLive(
 
   return {
     item,
-    orders: orderObj?.orders ?? null,
+    orders: validOutfitOrders(orderObj) && orderObj.id === itemId ? orderObj.orders : null,
     priceHistory,
   };
 }

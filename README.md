@@ -1,45 +1,214 @@
-<img src="assets/icon.svg" width="64" height="64" alt="ChronicallyCronline">
+<img src="assets/icon.svg" width="56" alt="Chronically Cronline">
 
-# ChronicallyCronline — Fastest BDO Outfit Box Tracker
+# Chronically Cronline
 
-Live Black Desert Online Central Market tool that tells you **which outfit box will fill your pre-order the fastest right now** across PC & Console regions.
+Today and 19 tools for Black Desert Online on PC and console. See the next
+boss, log a grind, log weekly clears and find events before they end.
+Press `Ctrl+K` or `Cmd+K` to search by task. On a phone, choose **Tools**
+from the bottom bar. The star next to a tool title pins it for quick access.
 
-**Live:** https://chronicallycronline.ludwigzeppin.workers.dev
+[Existing live site](https://chronicallycronline.ludwigzeppin.workers.dev) ·
+[Product plan and benchmarks](ROADMAP.md)
 
-## How It Works
+## Tools and data coverage
 
-In Black Desert Online, max-price Pearl pre-orders are filled via **random lottery** among all max-price buyers (`1 / (N + 1)` odds per sale). High-volume outfits can sit behind 200–300+ competing pre-orders, while active boxes for other classes often have only 0–10 pre-orders and fill much faster.
+Each tool has a bookmarkable hash route. For example, open
+`http://localhost:5173/#/market?id=721003` for Caphras Stone. These links
+select a tool or item. Your saved character data stays in your browser.
 
-- **Live Central Market Sync (`api.arsha.io` v2):** Indexes all 1,660+ Pearl Apparel sets (Premium, Classic, Awakening, Standard, Event) and tracks live order-book depths and `lastSoldTime` timestamps.
-- **24/7 Cloudflare D1 + Cron Poller (`*/5 * * * *`):** Continuously records rolling trade counts and order books so rankings transition cleanly from recency estimates to true 24h / 7d sales velocity.
-- **Minimal Editorial Interface:** Shows the #1 fastest box with an orbital 24h fill-odds dial and 1-click Copy for Central Market, followed by a clean ranked ledger with inline order-book inspection.
+| Routes | What you can do | Reference and limits |
+| --- | --- | --- |
+| `#/home`, `#/bosses`, `#/tasks`, `#/weekly` | Check simultaneous spawns, change timezone, filter by boss or day, log repeat clears, hide tasks, add reminders and undo removals. | [Schedule and reset sources](src/calendar/SOURCES.md). Console timetables are partial. Verified reward counters cover NA and EU PC. Console and other PC regions have personal reminders. Maintenance can change spawns. |
+| `#/events` | Search by reward, track a deadline on Today, hide or restore an event and check the official notice. | [Event sources](src/events/SOURCES.md). Selected NA/EU PC gameplay events from publisher announcements, plus regional links for other servers. The offline list continues to age by UTC. |
+| `#/outfits`, `#/crons` | Rank outfit boxes, switch buying strategy, filter by tier or name, copy the name, inspect the order book, snapshots, price history and recent sales. Preview whole sets, vendor top-ups and savings. | [Verified yields and exceptions](docs/extraction-data.md). Check uncertain pieces before comparing. |
+| `#/market`, `#/tax` | Search by English name or ID, inspect a specific enhancement level, watch prices, estimate net sales, target price and break-even. Send a quote to a cost calculation or grind session. | [Arsha and tax details](src/market/SOURCES.md). A watch checks its saved threshold on market open or refresh. No background notifications. |
+| `#/spots`, `#/grind` | Search 45 monster zones by loot and gear or add a custom spot. Log hours, minutes, loot and supplies. Compare net silver per hour and track a goal. | [Zone and loot sources](src/grind/SOURCES.md). 40 BDOGT Casual and two Garmoth Average estimates. Honglim, Underground Gyfin and Jade use editable trash-only projections after the December 17 reworks. Missing DP stays unknown. |
+| `#/gear` | Edit 18 slots, save and compare builds, check AP, awakening AP and DP brackets, and price the next upgrade against recorded earnings. | [Equipment and bracket tables](src/gear/SOURCES.md). Enter net bonuses for crystals, artifacts and lightstones. |
+| `#/enhance`, `#/caphras` | Model expected and maximum spend, a changing success chance, Agris Essence and guaranteed attempts. Price Caphras levels after progress and inventory. | [Enhancement sources](src/enhance/SOURCES.md). 21 PC presets and custom inputs. The player supplies the success chance and any recovery costs. |
+| `#/recipes`, `#/imperial` | Scale 43 cooking, alchemy and processing recipes or enter a custom batch. Compare production with buying, apply inventory to a shopping list and evaluate 25 box options. | [Recipes and delivery](src/craft/SOURCES.md). Check yields, mastery, stock and editable prices. Cooking and alchemy use separate allowances. |
+| `#/workers`, `#/horses`, `#/barter`, `#/energy` | Compare daily worker income per contribution point, estimate training time and horse proceeds, reorder island stops to check cargo and parley, and time energy recovery. | [Life skill assumptions](src/life/SOURCES.md). Player-entered cycles and sailing legs. No automatic pathfinding or game-client access. |
 
-## Local Development
+Reference tables were checked on 19 December 2026. Individual source notes
+identify the region, assumptions and editable fields. Check for server-specific
+patch differences before spending silver. Update the linked tables and
+boundary tests together when the game changes.
+
+### Connected workflows
+
+- Pick a slot in Gear or enter sheet totals. Open compatible zones, search
+  for a featured drop and choose **Log**. Enter hours, minutes or both.
+  Count the named trash item and drops. Choose the supplies you used or
+  recall a preset. Check the receipt for loot, costs, net silver and silver
+  per hour before saving. Today shows the draft and saved results.
+  Published PC benchmarks stay separate.
+- Open a specific armor tier from Gear. You can browse other items and
+  jump back to the requested listing. Review its regional base price before
+  applying it. Changing a quoted piece pauses the budget until you reprice
+  it or mark it owned. Compare available silver and hours, then propose
+  a grind goal. A new log can use the gear budget as its opening balance.
+  An unconfirmed proposal expires on a draft change. A goal you already
+  accepted stays in the log.
+- Log a collected boss reward in the timer. Weeklies and Today share the
+  updated count. Thursday and Sunday activities reset independently. No
+  game account is connected and the site cannot claim an in-game reward.
+- Open a set from Outfits or Market, or preview a ranked quote in Crons.
+  Confirm pieces or an in-game yield for uncertain boxes. Adjust the target
+  and owned Crons to see the cheapest mix and savings before saving. For
+  3,670 stones, three 993-stone sets at 2.17B and 691 vendor stones at 3M
+  cost 8.583B, saving 2.427B. The [replacement rate](src/enhance/SOURCES.md)
+  can be applied to Enhancement. The silver goal uses the whole purchase
+  cost and keeps the existing balance and earnings.
+- Select a market item and enhancement listing. **Add to grind loot** proposes
+  the chosen quantity at its after-tax price using your saved bonuses.
+  The log fetches regional prices for featured drops and rounds down per
+  item. For other drops, enter a known net value or calculate it from the
+  sale price. The average rate uses total net divided by total entered hours.
+- Plan a batch, enter stock and overrides, then compare imperial delivery.
+  Owned materials reduce purchases but keep their value in full production
+  cost. A missing price is different from an explicit zero.
+
+### Grind drafts and local files
+
+The web log uses an entered duration. Old Start links select a destination
+without starting a clock. When a previous version left a running timer,
+confirm the time already recorded or enter the full duration. Time spent
+away is never inferred. Saved runs and older backups keep their prices.
+The log preserves recorded seconds and milliseconds unless you explicitly
+drop them or choose a new duration shortcut.
+
+Each new run starts with supplies off. Pick common items directly or open
+the catalog and use **Find supplies** across all groups. The log estimates
+timed uses from the run length. Change the count if a buff was already
+active. Enter the number of HP or MP potions consumed. Save up to three
+setups per region or choose **Use last**. Each recall resets counts for
+the new run and requests regional prices, keeping personal price overrides.
+See [supply data and assumptions](docs/grind-supplies.md).
+
+Missing prices or counts leave a partial receipt. You can save offline
+and use **Edit run** in history to fill the gap. Changing the duration
+updates automatic counts at the saved prices. **Other loot and expenses**
+keeps any older flat expense. Enter only costs outside the supply list there.
+
+Optionally, open **Import loot** in the log and choose a reviewed
+[companion export](docs/loot-companion.md). The web app reads a local
+UTF-8 JSON file up to 32 KiB. It checks the PC region, built-in spot,
+duration and counts. Check the preview before replacing a draft. The
+file supplies no prices or consumables. Market requests use only known item
+IDs and the region. Apply a preset if needed, review the receipt and use
+**Save session**. Opening the file never appends history.
+
+### Storage, regions and backup
+
+The region selector covers EU, NA, SEA, KR, RU, SA and TH on PC, plus EU and
+NA console. Tasks, events, energy recovery, runs, quotes and plans use
+separate regional keys. Theme, region, adventurer name, favorites and standard
+tax bonuses are shared preferences. The app reads the previous region and
+theme keys on first use.
+
+Personal data lives in browser local storage under `cc.v1.`. No account is
+required. Use the settings button to export a JSON backup before changing
+browser, origin or device. Import validates the file before confirmation,
+replaces only the included records and keeps other records. A record can
+contain an entire list. If the browser blocks writes or runs out of space,
+changes stay in the current tab and a warning appears. Export before closing.
+Treat the backup as private. It contains names, notes and financial plans.
+The server stores public market observations separately. Market queries use
+the local API and item images can load from the Pearl Abyss trade CDN.
+
+### Event and market services
+
+Both backends support `GET /api/events?region=eu`. A supported response
+includes the regional code and a dated bulletin, or a null bulletin when
+the upstream service is unavailable. The client also carries a reviewed
+list. Other valid regions return `supported: false`. Invalid or repeated
+regions return HTTP 400. See the [refresh procedure](src/events/SOURCES.md).
+
+Express and the Worker share `GET /api/market`. Examples:
 
 ```bash
-npm install
+curl 'http://127.0.0.1:3001/api/health'
+curl 'http://127.0.0.1:3001/api/market?region=eu&q=caphras'
+curl 'http://127.0.0.1:3001/api/market?region=eu&id=10010&sid=20'
+curl 'http://127.0.0.1:3001/api/market?region=eu&ids=721003,16001'
+```
+
+Arsha v2 can cache data for 30 minutes. The market API uses bounded per-process
+or per-isolate caches. Dated fallback results are marked stale. A failed
+lookup with no usable observation returns 502. An unavailable listing can
+still carry other valid choices for the same item. Order and history data
+stay unavailable until the selected listing matches.
+
+The outfit service exposes `GET /api/regions`, `GET /api/outfits?region=eu`,
+`GET /api/outfits/21021?region=eu&refresh=1`, `GET /api/feed?region=eu` and
+`POST /api/sync?region=eu`. A cold region populates in the background. The
+poller indexes Pearl apparel and prioritizes order checks for premium sets,
+recent sales and stock. A missing book leaves competition unknown. The
+ranking assumes random allocation among competing maximum bids, giving one
+new order a modeled chance of `1 / (N + 1)` per listing with N competing
+orders. The steady strategy accounts for multi-day volume and queue depth.
+The short strategy emphasizes recent activity. Early estimates blend into
+observed trade rates as snapshots accumulate. Actual fills can differ.
+
+## Local development
+
+Use Node.js 24 and npm. The Express service uses the built-in `node:sqlite`
+module. Start both Vite and Express from the project root.
+
+```bash
+npm ci
 npm run dev
 ```
 
-- Frontend: `http://localhost:5173`
-- Backend API: `http://127.0.0.1:3001`
+- Frontend at `http://localhost:5173`, with `/api` proxied to Express
+- Backend at `http://127.0.0.1:3001`, with local history in `data/bdocrons.sqlite`
+- Use `npm install` when intentionally updating the lockfile.
+- Express starts with EU and previously synced regions, then polls active
+  regions about every five minutes. Other tools can open during sync.
 
-### Build, Test & Deploy
+### Verification and production build
 
 ```bash
 npm run typecheck
 npm test
 npm run build
+git diff --check
+npm start
+```
+
+Type checking covers the React client, Node server and Cloudflare Worker.
+Tests run with Node's test runner through `tsx`. The built Express service
+serves `dist/` on the API port. Vite loads individual tool screens on demand.
+The interface uses Inter and Source Serif 4 from Fontsource and Lucide for
+controls. [Artwork sources and usage](docs/artwork.md) lists the official
+Black Desert backgrounds, boss portraits and in-game icons, with their
+source URLs and fallback behavior.
+See [integration checks](VALIDATION.md) for the browser and API scenarios,
+observations and coverage limits.
+
+### Cloudflare Workers and D1
+
+- Worker `chronicallycronline` at [workers.dev](https://chronicallycronline.ludwigzeppin.workers.dev)
+- D1 database `bdocrons-db` with migrations in `migrations/`
+- Cron schedule `*/5 * * * *` selects the stalest active region each tick.
+  The Worker also starts a refresh on visits to cold or stale regions.
+  Each region's interval depends on activity and upstream availability.
+
+Run against local D1 with Wrangler.
+
+```bash
+npm run cf:migrate:local
+npm run cf:dev
+```
+
+For an authorized release, the deployment command builds the frontend,
+applies remote D1 migrations and publishes the Worker.
+
+```bash
 npm run deploy
 ```
 
-### Cloudflare Workers + D1
-
-- **Worker:** `chronicallycronline` (`https://chronicallycronline.ludwigzeppin.workers.dev`)
-- **D1 Database:** `bdocrons-db` (migrations in `migrations/`)
-- **Cron Schedule:** `*/5 * * * *`
-
 To auto-deploy every push to `main` via Cloudflare Workers Builds:
+
 1. Open **Cloudflare Dashboard → Workers & Pages → `chronicallycronline` → Settings → Build**
 2. Connect `Ludwiguwo/chronicallycronline` (`main` branch)
 3. Set **Build command:** `npm run build:client` and **Deploy command:** `npx wrangler d1 migrations apply bdocrons-db --remote -y && npx wrangler deploy`

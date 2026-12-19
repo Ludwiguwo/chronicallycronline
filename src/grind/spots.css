@@ -1,0 +1,85 @@
+.spot-index { container-type:inline-size; font-variant-numeric:tabular-nums; }
+.spot-controls,.spot-order,.spot-name,.spot-icons,.spot-links a {
+  display:flex;
+  align-items:center;
+}
+.spot-controls { gap:8px; margin-bottom:8px; flex-wrap:wrap; }
+.spot-search { flex:1; position:relative; }
+.spot-search svg { position:absolute; top:50%; transform:translateY(-50%); left:11px; color:var(--ink-3); }
+.spot-search input { padding-left:34px; width:100%; min-width:0; }
+.spot-result { margin-inline:6px auto; }
+.spot-order select { width:auto; }
+.spot-filters {
+  display:grid;
+  align-items:end;
+  grid-template-columns:repeat(2,88px) repeat(2,minmax(0,1fr)) auto;
+  gap:10px;
+  padding-block:8px 14px;
+}
+.spot-filters > * { min-width:0; }
+.spot-filters .note { grid-column:1/-1; }
+.spot-grid {
+  display:grid;
+  grid-template-columns:minmax(0,2fr) minmax(88px, .7fr) minmax(110px,1fr) minmax(92px,.8fr) minmax(114px,1fr) 84px;
+  gap:10px;
+  align-items:center;
+  text-align:right;
+  padding:6px 12px;
+}
+.spot-grid > :is(:nth-child(1),:nth-child(2),:nth-child(3)) { text-align:left; }
+.spot-head { padding-block:8px; color:var(--ink-2); }
+.spot-head span:first-child { padding-left:22px; }
+.spot-entry { background:var(--bg-surface); border-bottom:1px solid var(--border-1); }
+.spot-entry:hover,.spot-entry.expanded { background:var(--bg-subtle); }
+.spot-name { text-align:left; gap:6px; min-height:44px; overflow-wrap:anywhere; }
+.spot-name svg { flex:none; color:var(--ink-3); }
+.spot-name:hover,.spot-entry.expanded .spot-name { color:var(--accent-ink); }
+.spot-entry.expanded .spot-name svg { transform:rotate(180deg); }
+.spot-name small,.spot-rate small { display:block; font-size:12px; color:var(--ink-3); }
+.spot-rate strong { font-size:16px; color:var(--accent-ink); }
+.spot-gear small,.spot-rate strong small,.spot-rate .spot-phone { display:none; }
+.spot-other { color:var(--ink-2); }
+.spot-icons { gap:5px; min-height:40px; }
+.spot-index .spot-log { justify-self:end; color:var(--accent-ink); background:var(--accent-soft); border-color:transparent; }
+.spot-index .spot-log:hover { color:var(--ink-1); border-color:var(--accent); }
+.spot-details { padding:12px 34px 18px; border-top:1px solid var(--border-1); overflow-wrap:anywhere; }
+.spot-links { display:flex; flex-wrap:wrap; gap:4px 18px; }
+.spot-links a { gap:6px; min-height:40px; font-size:13px; }
+.spot-links a:hover { color:var(--accent-ink); }
+.spot-index > .between { margin-top:12px; }
+@container (max-width:780px) {
+  .spot-grid { grid-template-columns:minmax(0,2fr) 88px 104px 110px 48px; }
+  .spot-other,.spot-head span:nth-child(4),.spot-log span { display:none; }
+  .spot-index .spot-log { width:42px; min-height:42px; }
+  .spot-rate .spot-phone { display:block; }
+  .spot-filters { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .spot-controls .btn { padding-inline:10px; }
+}
+@container (max-width:620px) {
+  .spot-controls { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:4px 8px; }
+  .spot-result,.spot-head { display:none; }
+  .spot-order { justify-self:start; }
+  .spot-order select { font-size:14px; min-height:40px; }
+  .spot-grid:not(.spot-head) {
+    grid-template-columns:minmax(0,1fr) 108px 42px;
+    grid-template-areas:'name rate log' 'gear loot log';
+    gap:2px 6px;
+    padding:9px 10px;
+  }
+  .spot-name { grid-area:name; align-self:end; align-items:end; min-height:35px; font-size:15px; line-height:1.28; }
+  .spot-name small { display:none; }
+  .spot-gear { grid-area:gear; font-size:13px; color:var(--ink-2); padding-left:22px; align-self:start; }
+  .spot-gear small,.spot-rate strong small { display:inline; font-size:12px; }
+  .spot-rate { grid-area:rate; }
+  .spot-icons { grid-area:loot; justify-content:flex-end; }
+  .spot-index .spot-log { grid-area:log; flex-direction:column; gap:4px; padding:6px; font-size:12px; }
+  .spot-log span { display:block; }
+  .spot-details { padding:10px; }
+}
+@container (max-width:350px) {
+  .spot-grid:not(.spot-head) { padding-inline:6px; }
+  .spot-name { gap:2px; }
+  .spot-gear { padding-left:18px; }
+  .spot-name { font-size:14px; }
+}
+@container (max-width:620px) { .spot-mine { grid-column:1/-1; } }

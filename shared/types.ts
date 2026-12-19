@@ -72,6 +72,7 @@ export interface OutfitMetrics {
   orders: OrderTier[];
   ordersSyncedAt: number | null;
   itemSyncedAt: number | null;
+  /** Zero for unverified extraction. Both yields and all savings then require confirmation. */
   cronStones: number;
   valksCry: number;
   silverPerCron: number | null;
