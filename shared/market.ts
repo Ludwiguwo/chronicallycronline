@@ -49,6 +49,8 @@ export interface MarketVolume {
 }
 
 export interface MarketDetail extends Snapshot {
+  // The book, volume and history describe this SID, not every variant.
+  sid?: number;
   volume?: MarketVolume | null;
   variants: Listing[];
   orders: OrderTier[] | null;

@@ -1,4 +1,4 @@
-// Outfit and Market planning use the same conservative lifetime scale.
+// Outfit planning only. Market estimates use measured listing deltas.
 // Last sale time can signal activity but says nothing about the bundle size.
 export function computePriorSalesPerDay(
   totalTrades: number,

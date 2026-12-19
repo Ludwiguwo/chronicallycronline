@@ -43,13 +43,15 @@ function basis(f: Forecast) {
 
 function ProjectedLoot({ preview, opening, setup }: { preview: BuffPreview; opening: DropSetup; setup: DropSetup }) {
   const { forecast: f, spot, priceLabel } = preview;
-  const changed = (Object.keys(dropDefaults) as (keyof DropSetup)[]).some(key => setup[key] !== opening[key]);
+  const changed = setup.manualRate !== opening.manualRate || setup.manualAmount !== opening.manualAmount ||
+    (Object.keys(dropDefaults) as (keyof DropSetup)[]).some(key => setup[key] !== opening[key]);
   const before = changed ? preview.forecastFor(opening) : f;
   // The forecast already ranks every item by its unrounded silver contribution.
   const top = f.rows.filter(row => row.silver !== null && row.count !== null).slice(0, 3);
   return <>
     <div className="buff-estimate">
       <h3>{spot.name}</h3>
+      {f.pace && <p>Your pace / {f.pace.trash.toLocaleString()} trash/h at +{f.pace.amount}% amount</p>}
       <div role="status" aria-atomic="true">
         <div className="buff-hourly">
           <span>Trash/h<strong>{f.trash?.toLocaleString() ?? 'Unknown'}</strong></span>

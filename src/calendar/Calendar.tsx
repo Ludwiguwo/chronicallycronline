@@ -275,7 +275,7 @@ export default function Calendar(props: ToolProps) {
     const interval = window.setInterval(() => setNow(Date.now()), 1000);
     return () => window.clearInterval(interval);
   }, []);
-  const checklist = useChecklist(props.region, now);
+  const checklist = useChecklist(props.region, now, props.tool === 'tasks');
   return props.tool === 'bosses' ? <Agenda {...props} now={now} checklist={checklist}/>
     : <Tasks region={props.region} now={now} checklist={checklist} initial={props.params.get('period')} queryParam={props.params.get('q')}/>;
 }

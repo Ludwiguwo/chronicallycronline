@@ -8,14 +8,22 @@ images load from Pearl Abyss's public trade market CDN.
 Both runtimes serve `GET /api/market?region=eu` with these options.
 
 - `&q=caphras&page=1` searches the regional English catalog for all supplied
-  words or an exact ID, 20 results at a time. An empty query sorts by lifetime
-  trades. Search stock spans listings. Select an item to see individual tiers.
+  words or an exact ID, 20 results at a time. The default puts the largest
+  lifetime trade counts first. Search stock spans listings. Select an item to see individual tiers.
   `main` and `sub` select numeric game categories. Each regional catalog
   returns its unfiltered group counts. Apply `stock=listed` or `stock=empty`
-  and `sort=trades|price|stock|name` before pagination. Favorites reuse the
+  and `sort=trades|price|stock|name` with `dir=asc|desc` before pagination.
+  Equal values use ascending numeric ID. Without direction, name and price
+  ascend, while trades and stock descend. Tax and Central Market add
+  `match=exactFirst` for nonempty searches without a selected sort to
+  prioritize an exact numeric ID, exact name and then all whole words before
+  substring matches. This places Deboreka Ring above Deboreka Earring even
+  when Earring has more trades. An explicit `sort` or `dir` overrides
+  relevance across all pages, even on a saved link. Favorites reuse the
   backed-up regional watchlist and exact enhancement IDs.
 - `&id=10010&sid=19` selects a listing. The returned variants preserve
   [combined enhancement levels](https://www.postman.com/bdomarket/arsha-io-bdo-market-api/request/bgmjqbv/getworldmarketsublist).
+  The response SID identifies the tier for orders, history and volume.
   The order book and UTC daily price series are nullable if the upstream
   request fails. An empty array indicates an empty response.
 - `&ids=721003,16001` retrieves up to 16 item IDs for quotes. The local
@@ -74,10 +82,29 @@ No documented Arsha volume series was found. On detail visits both SQLite
 and D1 record the first fresh total per UTC hour by region, ID and SID.
 Reads use at most 336 prior samples from the last 14 days. The current fresh
 observation supplies the endpoint. Decreasing totals break the series.
-Old rows are pruned in batches of 100 on observation. There is no background
-catalog sweep. A single unenhanced listing can extend its short sample
-from the regional outfit tracker's existing counters for the exact ID.
-Grouped levels and items with multiple variants never use those counters.
+Market uses only listing counters. Category, catalog and outfit counters
+can have different cache ages or groupings even for a single listing.
+
+Both runtimes also sample one region per five-minute tick, rotating through
+nine regions. The [collector](../../server/market.ts) reads the newest 1,024
+rows across regions via the hour index, looking back up to 24 hourly
+intervals. Each item and SID pair gets one place based on its most recent
+observation. The oldest of these goes first. A successful sample moves
+the pair to the back. Skip pairs already recorded in the current UTC hour.
+A busy region can push another region's observations outside this global
+window, so a return visit can still be necessary.
+
+For each PC region four of the 16 slots rotate among the 32 most traded
+items from its December 19 [catalog](https://api.arsha.io/v2/eu/market?lang=en).
+To refresh, substitute each PC region code in that URL, order the full
+catalog by descending totalTrades and take the first 32 distinct IDs.
+Use only SID 0 from live regional listings. This covers all 32 over eight
+successful regional ticks (six hours). These base listings also fill spare
+capacity. Other tiers compete for the ordinary visit slots. Console has
+no archived ranking and uses all 16 for observed pairs. Each tick takes
+at most one Arsha item batch, one indexed read, one bulk insert and one
+prune of up to 16 expired records. Visits prune up to 100. Upstream
+availability, cache age and scheduling affect the next reading.
 Apply migration 0003_market.sql to a local Worker database
 before testing persistence. A missing table leaves prices available.
 
@@ -89,41 +116,44 @@ reported one unit while [its book](https://api.arsha.io/v2/eu/orders?id=12094&si
 showed two, one each at 19.1B and 19.2B. The UI shows both counts and
 withholds the wait estimate until they agree.
 
-For sold-out listings, model one unit at the best active bid, or base if
-nobody is bidding. Estimate days as (bid units at that price + 1) divided
-by daily unit sales at all prices in the same tier. A minimum six-hour span
-limits the influence of upstream caching. Fewer than three readings, fewer
-than ten trades or less than a day is a thin sample. A measured six-hour
-window takes precedence even when no trades are recorded.
+The [order model](preorderModel.ts) counts offers at or below the selected
+price toward the requested quantity, taking the cheapest eligible offers
+first. Compare the next higher offer that can improve the fill with the
+lowest price that covers the entire request. Each total uses the quantity
+taken at each seller price. If stock runs out, only partial costs are known.
+Costs beyond safe whole-silver precision are withheld. A price below
+the cheapest offer or a sale from the last 24 hours can require a seller
+to accept less. For the remainder, add all units bid
+higher and at the same price. Divide that demand by measured daily sales
+across the entire tier. A lower bid may never match if the market stays
+above it. New bids and changes to replenishment can alter the result.
+For [EU Teff Flour Dough](https://api.arsha.io/v2/eu/orders?id=7206&sid=0&lang=en)
+on December 19 a bid at 4,490 faced 10,000 units higher and 5,000 equal.
+For [Carrack Advance](https://api.arsha.io/v2/eu/orders?id=49029&sid=0&lang=en)
+two of three units were offered at 46.1 billion or below. Raising the price
+to 46.4 billion covered all three for 138.6 billion silver. A request
+for five needed a 48.3 billion limit and cost 234.9 billion across all four
+offer levels. Measured tier sales remain visible for immediate fills.
 
-During warm-up only, at least 100 lifetime trades with a positive sale in
-the last week can support a low-confidence scenario. Use the [outfit
-tracker's shared supply estimate](../../shared/marketSupply.ts). Divide
-lifetime units by 4,500 and apply a coarse activity weight of 100% up to
-24 hours since the last sale, 85% through 72 hours and 60% through 168
-hours. The shared minimum is 0.02 units per day. One update can represent
-many units. Neither the last-sale gap nor the upstream cache interval
-limits the number of units sold per day.
+Require two observations at least 30 minutes apart. This avoids projecting
+sub-minute counter jumps over a full day. Caching still affects the result.
+Fewer than three readings, fewer than ten traded units or less than a day
+is a thin sample. A flat counter gives no positive pace. Last sale time
+cannot establish bundle size.
 
-Test half to twice that pace, rounding outward to minutes, hours or days.
-The market can shift between day and night, Arsha observations can lag
-and the listing may be much newer than the assumed horizon. The interval
-is a planning scenario with no measured probability coverage. Players
-can enter an alternative rate separately when the book is available.
-Higher bids, random matching at cap and bundled orders can materially
-change the wait. Counts measure units and cannot identify a player's
-place in a queue.
-
-For a bulk example, the EU Potato counter rose from 5,573,211,344 in
-[the regional catalog](https://api.arsha.io/v2/eu/market?lang=en) to
-5,573,342,633 in [its only listing](https://api.arsha.io/v2/eu/item?id=7003&lang=en)
-across requests about 57 minutes apart on 19 December. The 131,289-unit
-difference illustrates how large a single update can be. Different
-endpoints can have different cache ages, so these two values do not
-establish an hourly rate. The [book](https://api.arsha.io/v2/eu/orders?id=7003&sid=0&lang=en)
-showed 5,000 units bid at 3,000 silver. With the last sale inside 24 hours,
-the warm-up model gives about 1.24 million units per day. At that depth the
-one-unit scenario spans 2 to 12 minutes. Actual orders may fill outside it.
+The [Pearl Abyss patch notes](https://blackdesert.pearlabyss.com/Asia/en-US/News/Notice/Detail?_boardNo=1113)
+and [Steam announcement](https://store.steampowered.com/news/posts/?enddate=1566414191&feed=steam_community_announcements)
+give a standard price band of 7.5% either side of base. The permitted
+steps and the hard price limits can narrow that range. Only observed
+ladder prices and the listing base are selectable. The
+[official guide](https://www.sa.playblackdesert.com/PT-BR/Wiki?wikiNo=47)
+and [maximum-price explanation](https://grumpygreen.cricket/bdo-central-market/)
+describe random selection on contested maximum bids. The app warns when
+there are competing units at the listing's absolute priceMax. For EU
+Teff Flour Dough, base was 4,190 and the ceiling was 4,500. A top bid below
+the ceiling still follows ordinary matching. The turnover calculation
+describes the time to trade an equivalent volume. It cannot resolve an
+individual's lottery odds or queue position.
 
 ## Tax and proceeds
 
@@ -148,6 +178,20 @@ in-game rounding and regional exceptions have not been independently
 verified. Minimum offer prices round up to whole silver. Limits and price
 ticks are outside the calculation.
 
+Applying a picker price requires one matching regional item and SID with
+a positive base price. A failed refresh or snapshot over 30 minutes old
+requires a new quote. Existing receipts and manual amounts remain editable.
+
+The [buyer comparison](tax.ts) uses the highest bid for that same region,
+item and SID. Compare net proceeds at the bid and the listing base using
+the same tax treatment and the smaller of requested quantity and bid depth.
+For example, the EU Carrack Advance book had a single unit bid at 41.7
+billion. At 30% collection bonus the bid nets 35,236,500,000, compared
+with 38,025,000,000 at the 45 billion base. Neither price guarantees a sale.
+A partial bid leaves the receipt unchanged. When the bid covers all units
+the player can apply its price or undo it without changing quantity or bonuses.
+Stale, missing, crossed or contradictory books cannot supply a bid comparison.
+
 The receipt links carry the selected item ID, enhancement listing, regional
 price and quantity. Choosing another listing in the receipt picker replaces
 the current URL hash with the new listing, keeping the quantity and regional
@@ -157,6 +201,13 @@ when the cost per output is fractional. Otherwise the entered cost is per
 item. In target mode, the calculator settles the minimum whole-silver unit
 price, which can produce a slightly higher net than requested. Value Pack
 impact is the difference between the two rounded payouts at that unit price.
+
+The weekly movement compares the latest dated price with a price exactly
+seven days earlier. Both must be positive and the latest must be within
+48 hours of retrieval. The [EU Herald's Crystal history](https://api.arsha.io/v2/eu/history?id=821250&sid=0&lang=en)
+on December 19 ended on December 18 UTC, with 12,500,000 on both December 11
+and December 18. This is a measured 0% change. Missing endpoints, invalid
+dates, future prices or stale data suppress the comparison.
 
 The chart windows cover 7, 30 or 90 days ending at the last available
 observation. Use the slider to inspect recorded dates, or open the full

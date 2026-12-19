@@ -1,6 +1,6 @@
 import type { PooledSpot, PooledItem } from '../../shared/pool';
 import type { defaults } from '../market/validation';
-import { dropBonus, type Bonuses, type DropSetup } from './dropBuffs';
+import { dropBonus, validManualAmount, type Bonuses, type DropSetup } from './dropBuffs';
 import type { Session } from './model';
 import type { RegionCode } from '../../shared/types';
 import data from './data/prices.json';
@@ -26,6 +26,7 @@ export function byContribution(a: { silver: number | null }, b: { silver: number
 }
 
 export type Source = 'Reference' | 'My runs' | 'Community';
+export type Pace = { trash: number; amount: number };
 export type Estimate = Drop & {
   count: number | null;
   net: number | null;
@@ -78,17 +79,25 @@ export function personalRates(spot: Spot, history: Session[]): PooledSpot | unde
   return { spot: spot.id, samples: logged.length, hours: time, baseTrash: trash / exposure, items };
 }
 
-export function estimate(spot: Spot, setup: DropSetup, bonus: typeof defaults, source: Source, prices: Prices, sample?: PooledSpot) {
+export function estimate(spot: Spot, setup: DropSetup, bonus: typeof defaults, source: Source, prices: Prices,
+  sample?: PooledSpot, input?: Pace) {
   const reference = source === 'Reference' ? spotLoot(spot.id) : undefined;
   const points = source !== 'Reference' && sample?.spot === spot.id ? sample : undefined;
   const buffs = dropBonus(setup, spot.area === 'Edania');
   const baseTrash = points?.baseTrash ?? (reference?.trashPerHour == null ? null : reference.trashPerHour / 2);
-  const trash = baseTrash === null ? null : Math.round(baseTrash * factor(buffs.amount));
+  // The player's trash/h already includes the amount bonus at entry.
+  // Compare unbuffed yields to estimate relative clear speed once.
+  const pace = baseTrash !== null && baseTrash > 0 && spot.price > 0 && input && Number.isInteger(input.trash) &&
+    input.trash > 0 && input.trash <= 1_000_000 && validManualAmount(input.amount) ? input : undefined;
+  const adjustedTrash = pace ? pace.trash / factor(pace.amount) : baseTrash;
+  const speed = baseTrash && adjustedTrash ? adjustedTrash / baseTrash : 1;
+  const trash = adjustedTrash === null ? null : Math.round(adjustedTrash * factor(buffs.amount));
   const rows = allDrops(spot.id).map((drop): Estimate => {
     const item = !drop.sid ? points?.items.find(i => i.id === drop.id) : undefined;
     const base = item ? (drop.rate === 'rate' ? item.base : drop.rate === 'amount' ? item.byAmount : item.observed)
       : reference && drop.perHour !== null ? drop.perHour / (['rate', 'amount'].includes(drop.rate) ? 2 : 1) : null;
-    const count = base == null ? null : base * adjustment(drop.rate, buffs);
+    const scale = drop.rate === 'amount' || drop.rate === 'rate' ? speed : 1;
+    const count = base == null ? null : base * scale * adjustment(drop.rate, buffs);
     const unitPrice = !drop.sid && drop.market ? prices.prices.get(drop.id) ?? null : null;
     const net = drop.vendor ?? unitProceeds(unitPrice ?? undefined, bonus) ?? null;
     return { ...drop, count, net, unitPrice, silver: count == null || net == null ? null : count * net,
@@ -98,7 +107,7 @@ export function estimate(spot: Spot, setup: DropSetup, bonus: typeof defaults, s
   const unknown = rows.filter(r => r.count === null).length;
   const total = trash == null || !spot.price ? null
     : Math.round(trash * spot.price + rows.reduce((sum, d) => sum + (d.silver ?? 0), 0));
-  return { source, region: prices.region, rows, trash, total, buffs, unpriced, unknown, baseTrash,
+  return { source, region: prices.region, rows, trash, total, buffs, unpriced, unknown, baseTrash, pace,
     samples: points?.samples, hours: points?.hours ?? reference?.hours ?? null };
 }
 

@@ -18,7 +18,7 @@ select a tool or item. Your saved character data stays in your browser.
 
 | Routes | What you can do | Reference and limits |
 | --- | --- | --- |
-| `#/home`, `#/bosses`, `#/tasks`, `#/weekly` | Browse a local week or day, filter encounters, track claims and choose personal reminders. The weekly link opens the weekly view of Dailies & Weeklies. | [Schedule and reset sources](src/calendar/SOURCES.md). NA/EU PC has 91 selectable activities on Dec 19, including 13 limited-time choices. Other regions have personal reminders. Console schedules are partial. Check maintenance dates. |
+| `#/home`, `#/bosses`, `#/tasks`, `#/weekly` | Browse a local week or day, filter encounters and track daily and weekly activities together. The weekly link filters the same checklist. Use **Customize** to add counters, hide or restore activities and find one-time goals. | [Schedule and reset sources](src/calendar/SOURCES.md). NA/EU PC has 93 selectable activities on Dec 19, including 14 limited-time choices. Other regions have personal reminders. Console schedules are partial. Check maintenance dates. |
 | `#/events` | Search by reward, track a deadline on Today, hide or restore an event and check the official notice. | [Event sources](src/events/SOURCES.md). Selected NA/EU PC gameplay events from publisher announcements, plus regional links for other servers. The offline list continues to age by UTC. |
 | `#/outfits`, `#/crons` | Rank outfit boxes, switch buying strategy, filter by tier or name, copy the name, inspect the order book, snapshots, price history and recent sales. Preview whole sets, vendor top-ups and savings. | [Verified yields and exceptions](docs/extraction-data.md). Check uncertain pieces before comparing. |
 | `#/market`, `#/tax` | Browse categories and favorites by region or search by name or ID. Inspect tiers, stock, price history and demand. Choose a listing directly in Tax to calculate proceeds, target price and break-even. | [Arsha and tax details](src/market/SOURCES.md). Supply scenarios carry uncertainty. Matching can be random. Watch thresholds refresh on visits. The site cannot place an order. |
@@ -55,6 +55,9 @@ boundary tests together when the game changes.
   Crystals up to eight times. The schedule, checklist and Today share
   progress. Thursday and Sunday activities reset independently. No
   game account is connected and the site cannot claim an in-game reward.
+- On NA/EU PC, check off Grim Reaper's Trial each day from December 18
+  through January 13 UTC. The seal exchange keeps its own progress.
+  **Customize** also lists unverified notices for review when available.
 - Open a set from Outfits or Market, or preview a ranked quote in Crons.
   Confirm pieces or an in-game yield for uncertain boxes. Adjust the target
   and owned Crons to see the cheapest mix and savings before saving. For
@@ -62,6 +65,16 @@ boundary tests together when the game changes.
   cost 8.583B, saving 2.427B. The [replacement rate](src/enhance/SOURCES.md)
   can be applied to Enhancement. The silver goal uses the whole purchase
   cost and keeps the existing balance and earnings.
+- **Best match** puts exact names first, so searching for Deboreka Ring
+  shows it above Deboreka Earring. Choose **Highest price** or click a
+  column heading to sort all matches by name, stock, trades or base price.
+  Click again to reverse the order. On a listing, choose a bid and
+  quantity to see how much stock you could buy now. Recent trades for
+  that regional tier inform the estimate for the rest. At a contested
+  price cap, demand turnover cannot predict your individual wait.
+- In Tax, **Choose item** applies a single fresh listing immediately.
+  For multiple tiers, choose the price for the exact enhancement level.
+  You can still edit the price or restore the quote.
 - Select a market item and enhancement listing. **Add to grind loot** proposes
   the chosen quantity at its after-tax price using your saved bonuses.
   The log fetches regional prices for recognized listings and rounds down per
@@ -82,7 +95,11 @@ drop them or choose a new duration shortcut.
 
 In Spots, compare the **Reference**, **My runs** and **Community** sources.
 The [forecast model](docs/drop-forecasts.md) treats chance and extra junk
-separately. Primary junk comes first. Other drops sort by expected units
+separately. Pick buffs or enter a total drop rate (0-500% in half points)
+and drop amount (0-350% in whole points). Each typed total replaces its
+calculated bonus, including when you enter zero. Clear either field to
+use its buffs again. The log shows all zone drops by default, with
+primary trash first. Other drops sort by expected units
 per hour times net unit price before rounding. Your actual quantities
 never come from a forecast. Logging a selected plan carries its buffs
 into an empty draft. A paid tent tier creates one matching expense.
@@ -134,6 +151,7 @@ trash and counted base items. Only **Share this one sample** sends those
 measurements, the rules version and a random removal key. There is no
 background sharing. Names, notes, prices, builds and play timestamps stay
 out of the payload. A sample is a run. One person can share several runs.
+Manual amounts outside the pool's 38 supported totals stay local.
 
 **Manage shared samples** lets you withdraw a contribution from the active
 pool on the same browser. Removal keys live separately under `cc.removal.v1.`
@@ -195,6 +213,30 @@ npm run dev
 - Use `npm install` when intentionally updating the lockfile.
 - Express starts with EU and previously synced regions, then polls active
   regions about every five minutes. Other tools can open during sync.
+
+### Moving to Windows
+
+Install Git and Node.js 24. In Command Prompt, run
+
+```bat
+git clone https://github.com/Ludwiguwo/chronicallycronline.git
+cd chronicallycronline
+npm ci
+npm run dev
+```
+
+For the optional desktop reader, open another Command Prompt at the
+repository root. Run `cd companion`, `npm ci`, `npm test` and `npm start`.
+See `companion/README.md` before use. Native Windows capture is unverified.
+Export a [private browser backup](#storage-regions-and-backup) before
+switching machines. [Withdrawal keys](#optional-community-estimates) stay
+in the original browser.
+
+**Pending Gear correction.** The current diagram misplaces PC equipment.
+Check the [Pearl Abyss slot reference](https://s1.pearlcdn.com/NAEU/Upload/WIKI/eab4fcf4e5820230309101758700.png)
+and [equipment update](https://www.sa.playblackdesert.com/pt-BR/News/Notice/Detail?groupContentNo=8594)
+for current positions and paired slots. Keep crystals, lightstones and
+the Tome separate. Omit the bottom-right combat tool.
 
 ### Verification and production build
 

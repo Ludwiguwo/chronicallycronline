@@ -116,9 +116,6 @@
 .spot-pricing { display:flex; align-items:center; gap:5px; justify-content:space-between; }
 .spot-pricing .icon-btn { flex-shrink:0; }
 @container (max-width:350px) {
-  .spot-forecast .drop-controls > .drop-gauges > [aria-label="Agris"],
-  .spot-forecast .drop-open .drop-full-title { display:none; }
-  .spot-forecast .drop-open .drop-compact-title { display:block; white-space:nowrap; }
   .spot-forecast { gap:3px; padding:5px; margin-bottom:5px; }
   .spot-forecast .stack { gap:2px; }
   .spot-forecast .spot-pricing { font-size:12px; line-height:1.28; }
@@ -129,5 +126,26 @@
 }
 .spot-basis summary { font-size:13px; }
 .spot-basis[open] > * + * { margin-top:6px; }
-.spot-yields > div:first-child { padding-top:0; }
+.spot-yields { max-height:60vh; overflow:auto; scroll-padding-block:32px 8px; }
+.spot-yields > div:first-child { position:sticky; top:0; background:var(--bg-subtle); }
 .spot-details .drop-find { margin-bottom:0; }
+.spot-rate .spot-adjusted { color:var(--accent-ink); font-weight:600; }
+.spot-pace {
+  display:flex;
+  align-items:center;
+  gap:8px 22px;
+  padding:10px 0;
+  border-block:1px solid var(--border-2);
+}
+.spot-pace-input { display:flex; align-items:end; gap:8px; flex:none; }
+.spot-pace-input label { min-width:0; }
+.spot-pace-input input { min-width:0; width:100%; font-size:16px; }
+.spot-pace-input .btn { flex:none; }
+.spot-pace-copy { font-size:14px; }
+.spot-pace-copy .row { gap:3px 14px; }
+.spot-pace-copy .text-link { min-height:32px; }
+@container (max-width:680px) {
+  .spot-pace { align-items:stretch; flex-direction:column; }
+  .spot-pace-input label { flex:1; }
+  .spot-pace-input .btn { padding-inline:9px; font-size:14px; }
+}

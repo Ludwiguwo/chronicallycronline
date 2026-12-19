@@ -43,6 +43,20 @@ With only the gauge active, blue predicts 11,865 trash and gold 15,820.
 Both yield 4.65 crystals. [BDOGT Casual](https://bdogt.com/spots/zephyrus-castle)
 listed 16,187 trash/hour independently.
 
+## Entering totals directly
+
+Enter the effective drop rate bonus in half points from 0 to 500% and
+the junk amount bonus in whole points from 0 to 350%. Each total replaces
+its own calculation. Zero means no bonus. Restore either calculation to
+use the selected buffs again, including eligible area effects. Tent luck
+still costs silver when selected. The log carries the totals and sources
+into the draft, saved run and regional backup. Counts stay as entered.
+
+At Zephyros, +320% rate and +100% amount predict 15,820 trash and 9.765
+Herald's Crystals per hour. A saved run contributes only measured quantities
+to My runs. Optional community sharing still requires a supported amount
+combination. Other whole amounts work locally.
+
 ## Buff assumptions
 
 [The calculator](../src/grind/dropBuffs.ts) caps ordinary rate at +300%,
@@ -105,7 +119,10 @@ Ties keep catalog order.
 
 [Session quotes](../src/grind/SOURCES.md) match the exact enhancement
 tier (SID). A missing tier quote leaves the drop unpriced until a retry
-succeeds or the player enters a manual price.
+succeeds or the player enters a manual price. The log lists all zone drops
+after primary trash. When one price request times out, completed batches
+remain available. Clearing a count leaves that row unmeasured, while
+entering zero records a measured zero.
 
 ## Consent, retries and retention
 

@@ -1,11 +1,11 @@
 import { useEffect, useState } from 'react';
-import { ArrowLeftRight } from 'lucide-react';
+import { ArrowLeftRight, RefreshCw } from 'lucide-react';
 import { ItemIcon } from '../components/ItemIcon';
 import { ToolArt } from '../components/ToolArt';
 import { useStored } from '../lib/storage';
 import type { RegionCode } from '../../shared/types';
-import type { MarketResults } from '../../shared/market';
-import { receipt, bonusPercent, type TaxMode } from './tax';
+import type { MarketDetail, MarketResults } from '../../shared/market';
+import { receipt, bonusPercent, compareBid, type TaxMode } from './tax';
 import { TaxPicker } from './TaxPicker';
 import { FameFields } from './FameFields';
 import { useMarket } from './useMarket';
@@ -14,13 +14,60 @@ import { defaults, validBonus } from './validation';
 
 const display = (amount: number | bigint) => amount.toLocaleString('en-US');
 
+function BuyerComparison({ region, id, sid, price, quantity, bonus, mode, apply }: {
+  region: RegionCode; id: number; sid: number; price: string; quantity: number;
+  bonus: number; mode: TaxMode; apply: (price: string) => void;
+}) {
+  const [revision, retry] = useState(0);
+  const [previous, remember] = useState<{ price: string; bid: string }>();
+  const { data, loading, error } = useMarket<MarketDetail>(region, 'id=' + id + '&sid=' + sid, revision);
+  if (!Number.isSafeInteger(quantity) || quantity <= 0) return null;
+  const bid = !loading && !error ? compareBid(data, region, id, sid, quantity, bonus, mode) : undefined;
+  const undo = previous && previous.bid === price;
+  const empty = data && !data.stale && data.orders && !data.orders.some(o => o.buyers);
+  return <section className="tax-bids" aria-label="Buyer comparison" aria-live="polite">
+    <div className="between">
+      <strong>{loading ? 'Checking bids...' : bid ? 'Compare sale prices' :
+        empty ? 'No bids for this listing' : 'No verified bid available'}</strong>
+      <button className="btn small ghost" aria-label="Refresh bids" disabled={loading} onClick={() => retry(v => v + 1)}>
+        {data && !data.stale ? 'Checked ' + new Date(data.fetchedAt).toLocaleTimeString(undefined, { hour:'numeric', minute:'2-digit' }) : 'Refresh'}
+        <RefreshCw size={14}/>
+      </button>
+    </div>
+    {bid && <>
+      <table>
+        <thead><tr><th>Price</th><th>Silver each</th><th>Net for {display(bid.quantity)}</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">List at base</th><td>{display(bid.basePrice)}</td><td>{display(bid.baseNet)}</td></tr>
+          <tr><th scope="row">Top bid</th><td>{display(bid.price)}</td><td>{display(bid.net)}</td></tr>
+        </tbody>
+      </table>
+      <div className="between">
+        <span className={bid.delta < 0 ? 'negative' : bid.delta > 0 ? 'positive' : ''}>
+          {bid.delta ? display(Math.abs(bid.delta)) + (bid.delta > 0 ? ' more' : ' less') + ' at the bid' : 'Same net at both prices'}
+        </span>
+        {!bid.remaining && !undo && String(bid.price) !== price && <button className="btn small" onClick={() => {
+          const current = compareBid(data, region, id, sid, quantity, bonus, mode);
+          if (!current || current.remaining) { retry(v => v + 1); return; }
+          remember({ price, bid: String(current.price) });
+          apply(String(current.price));
+        }}>Use bid price</button>}
+      </div>
+      <p className="note">{bid.remaining
+        ? <>The top bid covers {display(bid.quantity)} of {display(quantity)}. {display(bid.remaining)} remaining.</>
+        : <>Buyers want {display(bid.buyers)} at this price.</>} Orders can change.</p>
+    </>}
+    {undo && <button className="text-link" onClick={() => { apply(previous.price); remember(undefined); }}>Undo bid price</button>}
+  </section>;
+}
+
 export default function Tax({ params, region }: { params: URLSearchParams; region: RegionCode }) {
   const [bonus, setBonus] = useStored('market.bonus', defaults, validBonus);
   const [picker, setPicker] = useState(false);
   const key = region + '/' + params;
   const previous = window.history.state?.tax;
   const original = {
-    targetMode: params.has('target'), pass: false, treatment: '' as TaxMode | '',
+    targetMode: params.has('target'), pass: params.get('pass') === '1' && !bonus.ring, treatment: '' as TaxMode | '',
     item: {
       id: Number(params.get('id')), sid: Number(params.get('sid') || 0),
       name: params.get('name')?.slice(0, 280), pearl: params.get('pearl') === '1',
@@ -69,7 +116,7 @@ export default function Tax({ params, region }: { params: URLSearchParams; regio
           {name && id > 0 ? <ItemIcon id={id} eager/> : <ToolArt id="market" className="tool-art"/>}
           <strong>{name || 'Standard market sale'}</strong>
         </div>
-        <button className="btn active" onClick={() => setPicker(true)}>{id ? 'Change item' : 'Choose item'}</button>
+        <button className={id ? 'btn active' : 'btn primary'} onClick={() => setPicker(true)}>{id ? 'Change item' : 'Choose item'}</button>
       </div>
       {picker && <TaxPicker region={region} close={() => setPicker(false)} select={(picked, row, at) => {
         const price = String(row.basePrice);
@@ -81,6 +128,7 @@ export default function Tax({ params, region }: { params: URLSearchParams; regio
         });
         if (picked.subCategory) quote.set('sub', String(picked.subCategory));
         if (pearl) quote.set('pearl', '1');
+        if (pass && !bonus.ring && !pearl) quote.set('pass', '1');
         if (fields.cost || basis === 'batch') quote.set(basis === 'batch' ? 'batchCost' : 'cost', fields.cost);
         // Keep Back pointed at the source listing. A native hash change also
         // updates the shell route when selection started in the manual tool.
@@ -89,7 +137,7 @@ export default function Tax({ params, region }: { params: URLSearchParams; regio
         setFields({ ...fields, price });
         setTargetMode(false);
         setTreatment('');
-        setPass(false);
+        if (pearl) setPass(false);
         setPicker(false);
       }}/>}
       {id > 0 && <div className="between note">
@@ -124,6 +172,9 @@ export default function Tax({ params, region }: { params: URLSearchParams; regio
         <strong>{targetMode ? 'Charge per item' : 'You keep'}</strong>
         <strong className="value gold">{display(targetMode ? result.targetPrice : result.received)}</strong>
       </div>}
+      {id > 0 && mode && !targetMode && <BuyerComparison region={region} id={id} sid={sid}
+        quantity={/^\d+$/.test(fields.quantity) ? Number(fields.quantity) : 0} price={fields.price} bonus={totalBonus} mode={mode}
+        apply={price => setFields({ ...fields, price })}/>}
       <details className="tax-options" open={showCosts}>
         <summary>{mode === 'standard' ? 'Costs, Family Fame, Ring and Trade Pass' : 'Costs'}</summary>
         <div className="stack">

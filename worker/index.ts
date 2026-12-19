@@ -1,4 +1,4 @@
-import { marketHandler } from '../server/market.js';
+import { marketHandler, sampleMarket } from '../server/market.js';
 import { d1Volume } from '../server/marketVolume.js';
 import { d1Pool, poolRequest } from '../server/pool.js';
 import { eventHandler } from '../server/events.js';
@@ -354,6 +354,7 @@ export default {
     env: Env,
     ctx: ExecutionContext,
   ): Promise<void> {
+    ctx.waitUntil(sampleMarket(d1Volume(env.DB)).catch(() => console.warn('Market sampling unavailable')));
     ctx.waitUntil(
       (async () => {
         const synced = await getActiveRegionsWithLastSyncD1(env.DB);

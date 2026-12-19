@@ -1,7 +1,8 @@
 import { SPOTS, type Spot } from './spots';
-import { supplyTotals, validPresets, validSupplies } from './supplies';
+import { itemFor } from './catalog';
+import { recall, supplyTotals, validPresets, validSupplies } from './supplies';
 import type { Supply, SupplyPreset } from './supplyTypes';
-import { dropDefaults, forPlanning, tentLevel, validSetup, type DropSetup, type DropPlan } from './dropBuffs';
+import { applyBuffs, dropDefaults, forPlanning, tentLevel, validSetup, type DropSetup, type DropPlan } from './dropBuffs';
 
 export type Drop = { id?: number; sid?: number; item: string; quantity: number; unitNet: number; kept?: boolean; counted?: boolean };
 export type Loot = {
@@ -90,6 +91,14 @@ export function sessionName(run: Session) {
   return SPOTS.find(s => s.id === id)?.name ?? run.spot;
 }
 
+// Keep the index in the full history for edits and deletions. More than
+// one imported session can have the same timestamp.
+export function historyRows(sessions: Session[], days = 0, zone = '', now = Date.now()) {
+  const start = now - days * 86_400_000;
+  return sessions.map((session, index) => ({ session, index })).filter(({ session }) =>
+    (!days || (session.ended >= start && session.ended <= now)) && (!zone || sessionName(session) === zone));
+}
+
 export function bySpot(sessions: Session[]) {
   const groups = new Map<string, Session[]>();
   for (const entry of sessions) {
@@ -105,6 +114,32 @@ export function bySpot(sessions: Session[]) {
 
 export function findSpot(profile: Profile, id: string) {
   return SPOTS.find(s => s.id === id) ?? profile.custom.find(s => s.id === id);
+}
+
+function repeatSpot(profile: Profile, run: Session) {
+  const id = zoneId(run);
+  return id ? findSpot(profile, id) : profile.custom.find(s => s.name === run.spot);
+}
+
+export function repeatReason(profile: Profile, run: Session): string | undefined {
+  const { draft } = profile;
+  if (hasDraft(draft)) return 'Finish the current draft first.';
+  if (draft.price !== findSpot(profile, draft.spotId)?.price) return 'The current draft has an edited trash price.';
+  if (!repeatSpot(profile, run)) return 'This zone is no longer available.';
+}
+
+export function repeatRun(profile: Profile, run: Session, region: string, now = Date.now()): Profile {
+  if (repeatReason(profile, run)) return profile;
+  // The history may have changed in another tab since the button rendered.
+  const receipt = JSON.stringify(run);
+  if (!profile.history.some(s => s.ended === run.ended && JSON.stringify(s) === receipt)) return profile;
+  const spot = repeatSpot(profile, run)!;
+  const active = (run.supplies ?? []).filter(line => itemFor(line.key)?.group !== 'Potions');
+  const supplies = recall(active, 0, false);
+  const setup = forPlanning(run.buffs ?? dropDefaults, region, now);
+  if (run.supplies) setup.camp = tentLevel(supplies);
+  const draft = { ...fresh(spot), ...applyBuffs(setup, supplies, 0) };
+  return { ...profile, draft };
 }
 
 export function summarize(profile: Profile) {

@@ -29,8 +29,8 @@ Thursday at 00:00 UTC. No boss entry implies a quest completion.
 
 ## Checklist coverage
 
-Rechecked 19 December 2026. NA/EU PC has 91 selectable rows including
-personal routines and 13 event tasks. There are 36 daily, 50 weekly and
+Rechecked 19 December 2026. NA/EU PC has 93 selectable rows including
+personal routines and 14 event tasks. There are 37 daily, 51 weekly and
 5 one-time goals. Progress comes only from the player, stored per region.
 Console and other PC regions retain their six reminder defaults, custom
 tasks and clocks without assuming NA/EU PC eligibility. This is a selection
@@ -134,13 +134,65 @@ Use the sources on each row in `catalog.ts` to recheck changed objectives.
   Lively Iliya Island entries instead. Cooking, alchemy and hunting show
   the requirements for specific variants. Custom targets can cover others.
 - The [event register](../events/SOURCES.md) supplies reviewed IDs and
-  bounds for all event tasks except the Academy, cake and second Red Battlefield
+  bounds for all event tasks except the Academy, cake, Trial claim and second Red Battlefield
   round. That round runs [between 17 and 24 December maintenance](https://store.steampowered.com/news/app/582660/view/1851729137116175).
   [Twitch campaigns](https://twitch-drops.fenrisapps.com/games/black-desert)
   change daily at 12:00 UTC. One-time rows retain completion until their
   deadline, including the personal goal of collecting and trading Trial
   seals. This goal does not assert an exchange limit. Eligibility checks
   and amendments after the reviewed event list require manual review.
+- The [17 December Steam announcement](https://store.steampowered.com/news/app/582660/view/1852363463733220)
+  gives the cake quest's General chat phrase and five reward boxes. It
+  links to [Grim Reaper's Trial](https://www.naeu.playblackdesert.com/en-US/News/Detail?countryType=en-US&groupContentNo=10982)
+  but only describes the outer event between maintenance windows.
+  The NA/EU page showed an interstitial during review. The [17 December
+  NA/EU recap](https://bdopatch.migdelta.com/en/recap) gives the shorter
+  claim period from 18 December 2026 00:00 through 13 January 2027
+  23:59 UTC. The [English publisher notice](https://blackdesert.pearlabyss.com/Asia/en-US/News/Notice/Detail?_boardNo=34950)
+  and [SA notice](https://www.sa.playblackdesert.com/Pt-BR/News/Detail?countryType=Pt-BR&groupContentNo=9059)
+  agree on the mechanics. Claim in Y daily, choose one of eight trials
+  for 250 seals, with a chance of immediate completion. Use one checkbox
+  per claim day. The seal exchange goal keeps its original ID, deadline
+  and progress. The two regional notices describe their own clocks.
+- [Join Guild, Get Gift](https://blackdesert.pearlabyss.com/Asia/en-US/News/Notice/Detail?_boardNo=34955)
+  unlocks daily 300-Cron claims during a personal seven-day buff.
+  Its start depends on activation, so the checklist explains the claim
+  on the guild goal and leaves daily progress to the player.
+- The [17 December patch](https://blackdesert.pearlabyss.com/Asia/en-us/News/Notice/Detail?_boardNo=34962)
+  and the NA/EU recap above add VI-X to One Who Defies the End after
+  Inner Edania's For the Throne. Track up to 15 sequential trades at
+  the chosen throne each Thursday week. The free AP gift is separate.
+
+## Review new event activities
+
+Activities uses [live Steam notices](../events/SOURCES.md#recurring-quest-notices)
+in Customize. A roundup can omit the daily objective or show only the
+exchange window, as it did for Grim Reaper's Trial. These quest mentions
+can appear as notice links with unknown frequency until a reviewed task
+covers that notice. Review the full details before adding trackable tasks.
+
+Run these commands from the repository root. The first checks the
+[current Steam roundup](https://api.steampowered.com/ISteamNews/GetNewsForApp/v2/?appid=582660&count=30).
+The second accepts a recent saved response. The third checks plain text
+supplied from a public NA/EU detail notice, using its numeric notice ID.
+
+```sh
+node_modules/.bin/tsx scripts/review-event-tasks.ts
+node_modules/.bin/tsx scripts/review-event-tasks.ts --steam feed.json
+node_modules/.bin/tsx scripts/review-event-tasks.ts --notice 10982 < notice.txt
+```
+
+The report lists existing task IDs, explicit cadence phrases and valid
+UTC or maintenance windows in publication order. It never writes tasks
+or requests the linked pages. Check the [event board](https://www.naeu.playblackdesert.com/en-US/News/Notice?boardType=3)
+for omitted notices. Compare each linked notice with the report,
+especially when a summary lacks cadence or a separate quest window.
+Verify which dates apply to claims, turn-ins and exchanges, any shared
+choices or account restrictions, and the regional reset. Keep unclear
+cases out of the checklist. Add confirmed rows to `catalog.ts` with
+stable IDs, source, short hint and independent deadlines where needed.
+Check saved progress across reset and expiry in `calendar.test.ts`
+and review discovery fixtures in `events.test.ts`.
 
 When patches change, review both schedules and event tasks. Retain reserved
 IDs, including expired events, for old backups. `tasks.<region>` keeps the

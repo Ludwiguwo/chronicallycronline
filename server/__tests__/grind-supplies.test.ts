@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { itemFor } from '../../src/grind/catalog';
+import { dropDefaults } from '../../src/grind/dropBuffs';
 import {
   bySpot, gross, hasDraft, initial, profit, rate, saveSession, summarize, unpriced, unpricedLoot, validProfile,
 } from '../../src/grind/model';
@@ -166,9 +167,10 @@ test('regional backups restore legacy expenses alongside saved, preset and draft
   });
   const banked = 20 * minute + 1;
   const legacy = { ...initial, draft: { ...loot, banked, costs: 100 } };
-  const draft = { ...legacy.draft, supplies: setup(banked) };
+  const buffs = { ...dropDefaults, scroll:2, manualRate:320.5, manualAmount:0 };
+  const draft = { ...legacy.draft, supplies: setup(banked), buffs };
   const presets = [1, 2, 3].map(slot => makePreset(slot, 'Set ' + slot, draft.supplies));
-  const saved = saveSession({ ...initial, draft, presets }, now);
+  const saved = saveSession({ ...initial, draft, presets, plan:{ spot:draft.spotId, setup:buffs } }, now);
   const eu = { ...saved, draft: { ...draft, supplies: recall(presets[0].lines, banked) } };
   writeStored('grind.eu', eu);
   writeStored('grind.na', legacy);
@@ -182,6 +184,8 @@ test('regional backups restore legacy expenses alongside saved, preset and draft
   restoreBackup(backup, validators);
   const restored = readStored('grind.eu', initial, validProfile);
   assert.deepEqual(restored, eu);
+  assert.equal(restored.history[0].buffs?.manualRate, 320.5);
+  assert.equal(restored.history[0].buffs?.manualAmount, 0);
   assert.equal(restored.history[0].durationMs, banked);
   assert.equal(summarize(restored).totalNet, 435_499_900);
   assert.deepEqual(readStored('grind.na', initial, validProfile), legacy);
@@ -195,6 +199,9 @@ test('regional backups restore legacy expenses alongside saved, preset and draft
   }
   assert.deepEqual(receipt, [immortal]);
   const broken = JSON.parse(backup);
+  broken.data['grind.eu'].plan.setup.manualRate = 500.5;
+  assert.throws(() => restoreBackup(JSON.stringify(broken), validators), /Invalid/);
+  broken.data['grind.eu'].plan.setup.manualRate = 320.5;
   broken.data['grind.eu'].history[0].supplies[1].uses = 1;
   assert.throws(() => restoreBackup(JSON.stringify(broken), validators), /Invalid/);
   assert.deepEqual(readStored('grind.eu', initial, validProfile), eu);

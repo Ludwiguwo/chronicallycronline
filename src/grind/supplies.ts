@@ -36,14 +36,14 @@ export function addSupply(lines: Supply[], item: SupplyItem, durationMs: number)
   return kept.length >= MAX_SUPPLIES ? lines : [...kept, newLine(item, durationMs)];
 }
 
-// Carry the player's price choices into a new run, never old regional quotes,
-// counts, or corrections for a particular session.
-export function recall(lines: Supply[], durationMs: number): Supply[] {
+// Presets keep explicit price choices. A repeated session starts with
+// fresh prices, even if the old receipt had a manual or free supply.
+export function recall(lines: Supply[], durationMs: number, keepPrices = true): Supply[] {
   return lines.map(({ key, name, source, unit }) => {
     const item = itemFor(key);
     const line: Supply = item ? newLine(item, durationMs)
       : { key, name, automatic: false, uses: null, unit: null, source: 'missing' };
-    return source === 'manual' || source === 'free' ? { ...line, source, unit } : line;
+    return keepPrices && (source === 'manual' || source === 'free') ? { ...line, source, unit } : line;
   });
 }
 

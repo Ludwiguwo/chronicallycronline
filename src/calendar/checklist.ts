@@ -1,3 +1,5 @@
+import { day, eventStatus, type EventFeed } from '../../shared/events';
+import { useEventFeed } from '../events/useEvents';
 import type { RegionCode } from '../../shared/types';
 import { useStored } from '../lib/storage';
 import { byId, catalog, featured, garmothReminder, legacy, originId, personal } from './catalog';
@@ -57,7 +59,28 @@ export function updateTask(t: Task, region: RegionCode, now: number, delta?: 1 |
   return { ...t, count, steps, doneUntil: count ? current.resetAt : 0 };
 }
 
-export function useChecklist(region: RegionCode, nowMs: number) {
+// A published clue never becomes a stored task. Skip notices already
+// covered by a reviewed task with the same cadence, even if it is hidden.
+// Any verified task for that notice supersedes a generic quest mention.
+const verifiedQuests = new Set(catalog.flatMap(task => {
+  const id = task.event && task.source && new URL(task.source).searchParams.get('groupContentNo');
+  return id ? [id + task.period, id + 'unknown'] : [];
+}));
+
+export function eventCandidates(news: EventFeed | null, region: RegionCode, now: number) {
+  const age = news ? now - news.fetchedAt : Infinity;
+  const feed = verifiedLimits(region) && age >= 0 && age < 7 * day ? news : null;
+  const candidates = feed?.candidates?.filter(candidate =>
+    !verifiedQuests.has(candidate.id + candidate.period) && eventStatus(candidate, now) === 'live' &&
+    feed.events.some(parent => parent.id === candidate.id && eventStatus(parent, now) === 'live')) ?? [];
+  return {
+    candidates, candidatesFetchedAt: feed?.fetchedAt,
+    candidatesStale: !!feed && (feed.fallback || age >= 30 * 60_000),
+  };
+}
+
+export function useChecklist(region: RegionCode, nowMs: number, includeCandidates = false) {
+  const { news } = useEventFeed(region, includeCandidates);
   const [saved, setList] = useStored('tasks.' + region, defaults, validTasks);
   const list = calendarTasks(saved, region);
   const available = taskStatus(list, region, nowMs).filter(t => t.active);
@@ -85,6 +108,7 @@ export function useChecklist(region: RegionCode, nowMs: number) {
       [...items.slice(0, position), task, ...items.slice(position)]);
   }
   return {
+    ...eventCandidates(news, region, nowMs),
     tasks, list, available, adjust, toggle: (id: string) => adjust(id), add, hide, remove, restore,
     full: list.filter(isCustom).length >= taskLimit,
   };

@@ -1,4 +1,4 @@
-import { checkedAt, day, eventStatus, expiresAt, validEvent, type EventFeed, type GameEvent } from '../../shared/events';
+import { candidateLimit, checkedAt, day, eventStatus, expiresAt, validCandidate, validEvent, type EventFeed, type GameEvent } from '../../shared/events';
 
 type Details = GameEvent & { reward: string; eligibility: string; art: boolean };
 function feature(id: number, title: string, start: string, end: string, reward: string, eligibility: string, art = true): Details {
@@ -43,7 +43,11 @@ export function validFeed(value: unknown): value is EventFeed {
   return Number.isSafeInteger(feed.publishedAt) && feed.publishedAt > 0 &&
     Number.isSafeInteger(feed.fetchedAt) && feed.fetchedAt >= feed.publishedAt && feed.fetchedAt < Date.UTC(2100, 0) &&
     typeof feed.fallback === 'boolean' && Array.isArray(feed.events) && feed.events.length > 0 &&
-    feed.events.length <= 100 && feed.events.every(e => validEvent(e) && (e.announcedAt ?? 0) <= feed.publishedAt);
+    feed.events.length <= 100 && feed.events.every(e => validEvent(e) && (e.announcedAt ?? 0) <= feed.publishedAt) &&
+    (feed.candidates === undefined || (Array.isArray(feed.candidates) && feed.candidates.length <= candidateLimit &&
+      feed.candidates.every((c, i, all) => validCandidate(c, feed.events.find(e => e.id === c?.id)) &&
+        (c.period !== 'unknown' || !all.some((other, j) => i !== j && other?.id === c.id))) &&
+      new Set(feed.candidates.map(c => c.id + c.period)).size === feed.candidates.length));
 }
 
 export function timeline(news: EventFeed | null, now: number) {

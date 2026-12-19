@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useState } from 'react';
-import { Bell, BellOff, Calculator, ChevronLeft, ChevronRight, RefreshCw, Search, Undo2, X } from 'lucide-react';
+import { ArrowDown, ArrowUp, ArrowUpDown, Bell, BellOff, Calculator, ChevronLeft, ChevronRight, RefreshCw, Search, Undo2, X } from 'lucide-react';
 import {
   MARKET_PAGE_SIZE, WATCH_LIMIT, type MarketDetail,
   type MarketQuotes, type MarketResults,
@@ -17,8 +17,9 @@ import { gearContext, gearQuote } from '../gear/quote';
 import { marketOutfitQuote } from './outfit';
 import { useGrade } from './useGrade';
 import { useMarket } from './useMarket';
-import { Categories, Filters, categoryPath, filtersOf } from './Categories';
+import { Categories, Filters, categoryPath, filtersOf, marketSort } from './Categories';
 import { Preorder } from './Preorder';
+import { estimateOrder, weeklyMove } from './preorderModel';
 import { atTarget, refreshQuotes, useWatchlist, type Watch } from './watch';
 import Tax from './TaxCalculator';
 import './market.css';
@@ -30,8 +31,9 @@ const itemPath = (id: number, sid = 0) => `#/market?id=${id}&sid=${sid}`;
 const searchPath = (q: string, page = 1) => '#/market?q=' + encodeURIComponent(q) + '&page=' + page;
 const allItems = (suffix: string) => suffix ? '#/market?' + suffix.slice(1) : '#/market';
 
-function Results({ data, page, suffix, filters, back }: {
+function Results({ data, page, suffix, filters, back, href }: {
   data: MarketResults; page: number; suffix: string; filters: URLSearchParams; back: string;
+  href: (changes: Record<string, string>) => string;
 }) {
   const grade = useGrade(data.items.some(row => row.mainCategory <= 20));
   const pages = Math.ceil(data.total / MARKET_PAGE_SIZE);
@@ -50,27 +52,40 @@ function Results({ data, page, suffix, filters, back }: {
   };
   const pagination = (n: number) => searchPath(filters.get('q') || '', n) +
     (filtersOf(filters).size ? '&' + filtersOf(filters) : '') + suffix;
+  const { sort, dir } = marketSort(filters);
+  const column = (key: string, label: string) => {
+    const active = sort === key;
+    const next = active ? (dir === 'asc' ? 'desc' : 'asc') : key === 'name' ? 'asc' : 'desc';
+    const Arrow = active ? (dir === 'asc' ? ArrowUp : ArrowDown) : ArrowUpDown;
+    return <th scope="col" aria-sort={active ? dir === 'asc' ? 'ascending' : 'descending' : undefined}>
+      <a href={href({ sort:key, dir:next })} title={'Sort ' + label.toLowerCase() + (next === 'desc' ? ' descending' : ' ascending')}>
+        {label}<Arrow size={15} aria-hidden/>
+      </a>
+    </th>;
+  };
   return <section className="panel stack market-results">
     <div className="between">
       <h2>{filters.has('main') ? categoryPath(Number(filters.get('main')), Number(filters.get('sub')), data.wraithGroup) : 'All categories'}</h2>
-      <span className="note">{silver(data.total)} items / All tiers / Base silver</span>
+      <span className="note">{silver(data.total)} items / Stock and lifetime trades across all tiers</span>
     </div>
     {!data.items.length && <p>No items here. Try a shorter name or an item ID. <a className="text-link" href={allItems(suffix)}>Clear search</a></p>}
-    <div>
-      {!!data.items.length && <div className="market-labels note" aria-hidden="true">
-        <span>Item</span><span>In stock</span><span>Base price</span>
-      </div>}
-      {data.items.map(item => <a key={item.id} className="market-entry" id={'market-row-' + item.id}
-        href={itemPath(item.id) + back + suffix} onClick={() => remember(item.id)}>
-        <ItemIcon id={item.id} />
-        <span className="market-name" data-grade={grade(item)}>{item.name}<small>#{item.id}{!filters.has('sub') && ' / ' + categoryPath(item.mainCategory, item.subCategory, data.wraithGroup)}</small></span>
-        <span className="market-stock" data-item-id={'#' + item.id}>{silver(item.currentStock)} <span>in stock</span></span>
-        <strong title={silver(item.basePrice)}>
+    {!!data.items.length && <table className="market-list" aria-label="Market listings">
+      <thead><tr>{column('name','Item name')}{column('stock','In stock')}
+        {column('trades','Trades')}{column('price','Base price')}</tr></thead>
+      <tbody>{data.items.map(item => <tr key={item.id}>
+        <td><a className="market-entry" id={'market-row-' + item.id}
+          href={itemPath(item.id) + back + suffix} onClick={() => remember(item.id)}>
+          <ItemIcon id={item.id} />
+          <span className="market-name" data-grade={grade(item)}>{item.name}<small>#{item.id}{!filters.has('sub') && ' / ' + categoryPath(item.mainCategory, item.subCategory, data.wraithGroup)}</small></span>
+        </a></td>
+        <td>{silver(item.currentStock)}<span> in stock</span></td>
+        <td>{silver(item.totalTrades)}<span> trades</span></td>
+        <td><strong title={silver(item.basePrice)}>
           <span className="market-short-price">{formatSilver(item.basePrice)}</span>
           <span className="market-full-price">{silver(item.basePrice)}</span>
-        </strong><ChevronRight size={16} />
-      </a>)}
-    </div>
+        </strong></td>
+      </tr>)}</tbody>
+    </table>}
     {pages > 1 && <div className="between">
       {page > 1 && <a className="btn small" href={pagination(page - 1)}><ChevronLeft size={16} /> Previous</a>}
       <span className="note">Page {page} of {pages}</span>
@@ -140,7 +155,9 @@ function Watchlist({ region, state: [list, setList], revision, suffix }: {
   </section>;
 }
 
-function PriceChart({ history: all }: Pick<MarketDetail, 'history'>) {
+function PriceChart({ data }: { data: MarketDetail }) {
+  const { history: all } = data;
+  const week = weeklyMove(data);
   const [range, setRange] = useState(30);
   const [selected, setSelected] = useState<number>();
   const end = all?.at(-1)?.timestamp;
@@ -165,6 +182,13 @@ function PriceChart({ history: all }: Pick<MarketDetail, 'history'>) {
           onClick={() => { setRange(days); setSelected(undefined); }}>{days}d</button>)}
       </div>
     </div>
+    {week && <div className="between market-week">
+      <strong className={week.change > 0 ? 'positive' : week.change < 0 ? 'negative' : ''}>
+        7d {week.change > 0 && '+'}{week.percent.toLocaleString('en-US', { maximumFractionDigits:2 })}%
+      </strong>
+      <span>{silver(week.startPrice)} to {silver(week.endPrice)}</span>
+      <span className="note">{day(week.from)} to {day(week.to)} UTC</span>
+    </div>}
     <div className="between note"><span>Low {silver(low)}</span><span>High {silver(high)}</span></div>
     {history.length > 1 && <svg viewBox="0 0 500 120" className="market-chart" role="img"
       aria-label={`Daily prices from ${day(first)} to ${day(last)}, ranging from ${low} to ${high} silver`}>
@@ -200,6 +224,17 @@ function Detail({ data, sid, gear, gearLink, back, state: [list, setList] }: {
   const grade = useGrade(!!category && category <= 20)(sample);
   const depth = Math.max(1, ...(data.orders ?? []).map(order => Math.max(order.buyers, order.sellers)));
   const key = [data.region, sample.id, sid].join('/');
+  const [buy, setBuy] = useState<{ price?: number; quantity: string }>(() => {
+    const last = window.history.state?.buy;
+    return last?.key === key && typeof last.quantity === 'string' ? last : { quantity: '1' };
+  });
+  function changeOrder(patch: Partial<typeof buy>) {
+    const next = { ...buy, ...patch };
+    setBuy(next);
+    try { window.history.replaceState({ ...window.history.state, buy: { ...next, key } }, ''); }
+    catch { /* The estimate remains editable without history storage. */ }
+  }
+  const order = estimateOrder(sample, data, buy.price, Number(buy.quantity));
   const [quantity, setQuantity] = useState<string>(() => {
     const last = window.history.state?.sell;
     return last?.key === key && typeof last.quantity === 'string' ? last.quantity : '1';
@@ -222,17 +257,17 @@ function Detail({ data, sid, gear, gearLink, back, state: [list, setList] }: {
   const offer = data.orders?.filter(o => o.sellers).sort((a,b) => a.price - b.price)[0];
   const bid = data.orders?.find(o => o.buyers);
   const quoteLabel = outfit?.stock === undefined ? 'Estimate' : outfit.stock ? 'Ask' : 'Est. bid';
-  return <div className="stack">
-    <section className="panel stack market-detail">
-      <div className="between">
-        <div className="tax-item"><ItemIcon id={sample.id} size={44} eager/><h2 data-grade={grade}>{sample.name}{grade && <small className="note">{grade} grade</small>}</h2></div>
-        {(data.variants.length > 1 || !item) && <select aria-label="Enhancement listing" value={item ? sid : ''}
-          onChange={e => { location.hash = itemPath(sample.id, Number(e.target.value)) + back + (gear?.suffix ?? ''); }}>
-          {!item && <option value="" disabled>Choose an available listing</option>}
-          {data.variants.map(v => <option key={v.sid} value={v.sid}>{listingName(v, category)} / {silver(v.basePrice)}</option>)}
-        </select>}
-      </div>
-      {!item ? <p>Listing unavailable for this enhancement.</p> : <>
+  return <div className="market-detail">
+    <div className="between market-identity">
+      <div className="tax-item"><ItemIcon id={sample.id} size={44} eager/><h2 data-grade={grade}>{sample.name}{grade && <small className="note">{grade} grade</small>}</h2></div>
+      {(data.variants.length > 1 || !item) && <select aria-label="Enhancement listing" value={item ? sid : ''}
+        onChange={e => { location.hash = itemPath(sample.id, Number(e.target.value)) + back + (gear?.suffix ?? ''); }}>
+        {!item && <option value="" disabled>Choose an available listing</option>}
+        {data.variants.map(v => <option key={v.sid} value={v.sid}>{listingName(v, category)} / {silver(v.basePrice)}</option>)}
+      </select>}
+    </div>
+    {!item ? <p>Listing unavailable for this enhancement.</p> : <>
+      <div className="market-quote">
         <div className="between">
           <div><p className="note">{gearLink ? 'Gear base price' : 'Base price'}</p><strong className="value gold">{silver(item.basePrice)}</strong></div>
           <div className="text-right">
@@ -243,9 +278,12 @@ function Detail({ data, sid, gear, gearLink, back, state: [list, setList] }: {
         </div>
         <div className="between note">
           <span>Last sale {item.lastSoldTime ? silver(item.lastSoldPrice) + ' / ' + formatRelativeTime(item.lastSoldTime) : 'unknown'}</span>
-          <span>{silver(item.totalTrades)} trades</span>
+          <span>{silver(item.totalTrades)} lifetime trades</span>
         </div>
-        <Preorder item={item} data={data}/>
+      </div>
+      <Preorder item={item} data={data} order={order} quantity={buy.quantity}
+        bid={price => changeOrder({price})} request={quantity => changeOrder({quantity})}/>
+      <div className="market-sell stack">
         <div className="row market-actions">
           {gear && gearLink && <a className="btn primary market-gear-action" href={gearLink}>
             <ToolArt id="gear" className="tool-art"/>{gear.manual ? 'Review manual price' : 'Price for ' + gear.label}
@@ -271,29 +309,28 @@ function Detail({ data, sid, gear, gearLink, back, state: [list, setList] }: {
             onFocus={e => e.currentTarget.select()} onChange={e => changeQuantity(e.target.value)}/></label>
           <a className="btn" href={proceeds(item.basePrice)}><Calculator size={16}/>Sale proceeds</a>
         </div>
-
-      </>}
-    </section>
-    {item && <div className="market-analytics">
-      <section className="panel stack">
-        <PriceChart history={data.history} />
-      </section>
-      <section className="panel stack">
+      </div>
+      <section className="stack market-analytics market-book">
         <div className="between"><h2>Order book</h2><span className="note">{silver(item.priceMin)} - {silver(item.priceMax)}</span></div>
-        <p className="note">Select a price to check proceeds for {quantity || '?'}.</p>
+        <p className="note">Pick a price to change your bid. Tax shows proceeds for {quantity || '?'}.</p>
         {!data.orders?.length
           ? <p className="note">{data.orders ? 'No active orders.' : 'Order book unavailable.'}</p>
           : <div className="scroll"><table className="data-table market-depth">
-            <thead><tr><th>Sellers</th><th>Price</th><th>Buyers</th></tr></thead>
-            <tbody>{data.orders.map(order => <tr key={order.price}>
-              <td className="positive"><i style={{width: order.sellers / depth * 100 + '%'}}/>{order.sellers ? silver(order.sellers) : '-'}</td>
-              <td><a className="text-link" title="Calculate proceeds at this price"
-                href={proceeds(order.price)}>{silver(order.price)}</a></td>
-              <td className="gold"><i style={{width: order.buyers / depth * 100 + '%'}}/>{order.buyers ? silver(order.buyers) : '-'}</td>
+            <thead><tr><th>Sellers</th><th>Bid price</th><th>Buyers</th><th>Tax</th></tr></thead>
+            <tbody>{data.orders.map(row => <tr key={row.price}>
+              <td className="positive"><i style={{width: row.sellers / depth * 100 + '%'}}/>{row.sellers ? silver(row.sellers) : '-'}</td>
+              <td><button className="btn small" aria-pressed={row.price === order.price}
+                onClick={() => changeOrder({price:row.price})}>{silver(row.price)}</button></td>
+              <td className="gold"><i style={{width: row.buyers / depth * 100 + '%'}}/>{row.buyers ? silver(row.buyers) : '-'}</td>
+              <td><a className="icon-btn" title="Calculate proceeds at this price"
+                aria-label={'Calculate proceeds at ' + silver(row.price)} href={proceeds(row.price)}><Calculator size={16}/></a></td>
             </tr>)}</tbody>
           </table></div>}
       </section>
-    </div>}
+      <section className="stack market-analytics market-history">
+        <PriceChart data={data} />
+      </section>
+    </>}
   </div>;
 }
 
@@ -319,9 +356,10 @@ function MarketPage({ region, params }: ToolProps) {
     for (const [key, value] of Object.entries(changes)) value ? next.set(key, value) : next.delete(key);
     return '#/market?' + next + suffix;
   };
-  const query = id === null ? browse : { id, sid: String(sid) };
+  const query = new URLSearchParams(id === null ? browse : { id, sid: String(sid) });
+  if (id === null && marketSort(browse).sort === 'best') query.set('match', 'exactFirst');
   const { data, loading, error } = useMarket<MarketResults | MarketDetail>(region,
-    favorites && !id ? null : new URLSearchParams(query).toString(), revision);
+    favorites && !id ? null : query.toString(), revision);
   const item = data && 'variants' in data && data.variants.find(v => v.sid === sid);
   const gearLink = gear && item && data.region === region ? gearQuote(params, region, draft, item) : null;
   const returnToListing = gear?.requested && !gearLink && gear.requested !== '#/market?' + params
@@ -353,7 +391,7 @@ function MarketPage({ region, params }: ToolProps) {
     <div className="between market-shortcuts">
       {id || favorites ? <a className="text-link" href={back ? '#/market?' + browse + (favorites && id ? '&favorites=1' : '') + suffix : allItems(suffix)}>
         <ChevronLeft size={15}/> {favorites && id ? 'Favorites' : back ? 'Results' : 'All items'}</a> :
-        <Filters filters={filters} href={href}/>}
+        <Filters filters={browse} href={href}/>}
       {!id && !favorites && (q || filters.size > 0) && <a className="text-link" href={allItems(suffix)}>Reset</a>}
       {!gear && !favorites && <a className="btn small" href={'#/market?' + browse + '&favorites=1'}>
         <Bell size={14} /> Favorites ({watches[0].length})
@@ -371,7 +409,7 @@ function MarketPage({ region, params }: ToolProps) {
         </p>}
         {data && ('variants' in data ? <Detail data={error ? { ...data, stale: true } : data}
           sid={sid} back={back} state={watches} gear={gear} gearLink={data.stale || error || loading ? null : gearLink}/> :
-          <Results data={data} filters={browse} back={back} page={page} suffix={suffix}/>)}
+          <Results data={data} filters={browse} back={back} page={page} suffix={suffix} href={href}/>)}
         <Watchlist state={watches} region={region} revision={revision} suffix={back + suffix}/>
       </div>
     </div>

@@ -1,4 +1,4 @@
-import { marketHandler } from './market.js';
+import { marketHandler, sampleMarket } from './market.js';
 import { poolRequest } from './pool.js';
 import { eventHandler } from './events.js';
 import { outfitId } from '../shared/outfits.js';
@@ -207,6 +207,9 @@ if (isMain) {
   const db = new MarketDatabase();
   const poller = new MarketPoller(db);
   poller.start();
+  const marketTimer = setInterval(() => {
+    void sampleMarket(db.marketVolume).catch(() => console.warn('Market sampling unavailable'));
+  }, 300000);
 
   const app = createApp(db, poller);
   const server = app.listen(PORT, '127.0.0.1', () => {
@@ -214,6 +217,7 @@ if (isMain) {
   });
 
   const shutdown = () => {
+    clearInterval(marketTimer);
     poller.stop();
     server.close(() => {
       db.close();

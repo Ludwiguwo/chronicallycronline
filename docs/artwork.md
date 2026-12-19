@@ -50,6 +50,18 @@ cannot load, the text and actions remain on a dark background.
 The brand and favicon are text. Lucide symbols serve as controls and
 navigation. No game or publisher logo represents this project.
 
+## Drop buff icons
+
+The shared Grind log and Spots picker uses the verified
+[collection gauge, Agris and scroll icons](gear-grind-art.md) and the
+[campsite shop artwork](grind-supplies.md). These additional 44 x 44 PNGs
+are unmodified Pearl Abyss originals. All choices retain text labels.
+
+| Local file | Official identification | Original |
+| --- | --- | --- |
+| [fortuna.png](../public/bdo/supplies/fortuna.png) | [Blessing of Fortuna](https://blackdesert.pearlabyss.com/Asia/en-US/News/Notice/Detail?_boardNo=6144), middle icon and second skill in the guild skill table. Identifies the group, with the variant in text. | [PNG](https://s1.pearlcdn.com/KR/Upload/News/25058ae0f3e20240223142132389.png) |
+| [dellus.png](../public/bdo/supplies/dellus.png) | [Dellus shop](https://www.sa.playblackdesert.com/es-Mx/News/Detail?countryType=es-Mx&groupContentNo=8932), the 60-minute +50% drop rate scroll above the usual cap. This page identifies the art only. Availability follows the regional event windows. | [PNG](https://static.pearlcdn.com/files/portal/bdo_kr/news/2026/11/17/5d930722ea320261117164411797.png) |
+
 ## Conditions for reuse
 
 Follow the [Pearl Abyss Fan Content Guidelines](https://account.pearlabyss.com/en-US/Policy/Policy?_policyNo=42)

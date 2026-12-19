@@ -24,14 +24,16 @@ export function validMarket(value: unknown, region: RegionCode, query: URLSearch
     whole(row.minEnhance) && whole(row.maxEnhance) && row.minEnhance <= row.maxEnhance) ||
     new Set(data.variants.map(row => row.id + ':' + row.sid)).size !== data.variants.length) return false;
   if (query.has('ids')) return true;
+  if (data.sid !== undefined && data.sid !== Number(query.get('sid') ?? '0')) return false;
   const volume = data.volume;
   return data.variants.length > 0 &&
     (volume == null || (timestamp(volume.first) && volume.first <= data.fetchedAt &&
-      whole(volume.trades) && whole(volume.count) && volume.count > 0 && volume.count <= 337)) &&
+      volume.first >= data.fetchedAt - 14 * 86400000 && whole(volume.trades) && whole(volume.count) && volume.count > 0 && volume.count <= 337)) &&
     (data.history === null || (Array.isArray(data.history) && data.history.length <= 180 &&
       data.history.every(point => point && timestamp(point.timestamp) && whole(point.price) && point.price > 0))) &&
-    (data.orders === null || (Array.isArray(data.orders) && data.orders.every(order =>
-      order && whole(order.price) && whole(order.buyers) && whole(order.sellers))));
+    (data.orders === null || (Array.isArray(data.orders) &&
+      new Set(data.orders.map(order => order?.price)).size === data.orders.length && data.orders.every(order =>
+      order && whole(order.price) && order.price > 0 && whole(order.buyers) && whole(order.sellers))));
 }
 
 export function validWatchlist(value: unknown): value is Watch[] {

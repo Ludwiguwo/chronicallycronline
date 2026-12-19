@@ -11,7 +11,7 @@ import { SPOTS } from './spots';
 import { vendorItems } from './lootImport';
 import { Duration } from './Duration';
 import { DropIcon, LootFields } from './LootFields';
-import { bySpot, gross, profit, rate, totals, unpriced, zoneId, type Session } from './model';
+import { bySpot, gross, profit, rate, sessionName, historyRows, totals, unpriced, zoneId, type Session } from './model';
 
 function Edit({ session, region, onSave }: {
   session: Session; region: RegionCode; onSave: (session?: Session) => void;
@@ -111,36 +111,67 @@ function Trend({ sessions }: { sessions: Session[] }) {
   </div>;
 }
 
-export default function History({ sessions, update, region }: { region: RegionCode; sessions: Session[]; update: (index: number, entry?: Session) => void }) {
+export default function History({ sessions, update, region, repeat, blocked }: {
+  region: RegionCode; sessions: Session[];
+  update: (index: number, entry?: Session) => void;
+  repeat: (index: number) => void; blocked: (session: Session) => string | undefined;
+}) {
   const [compare, setCompare] = useState(false);
   const [limit, setLimit] = useState(10);
   const [editing, edit] = useState<number>();
-  const total = totals(sessions);
+  const [zone, setZone] = useState('');
+  const [days, setDays] = useState(0);
+  const locked = editing !== undefined;
+  const zones = [...new Set(sessions.map(sessionName))].sort((a, b) => a.localeCompare(b));
+  const matches = historyRows(sessions, days, zone);
+  const runs = matches.map(({ session }) => session);
+  const total = totals(runs);
   return <section className="panel stack">
-    <div className="between">
-      <div>
-        <h2>Session history ({sessions.length})</h2>
-        <span className="note">{total.net.toLocaleString()} net / {clock(total.durationMs)} / {shortSilver(total.perHour)} silver/h</span>
-        {total.partial && <p className="note gold">{incomplete(...sessions)}. Choose Edit run to fill in missing values.</p>}
-      </div>
-      <div className="row">
-        <button className={'btn small' + (!compare ? ' active' : '')} aria-pressed={!compare} onClick={() => setCompare(false)}>Runs</button>
-        <button className={'btn small' + (compare ? ' active' : '')} aria-pressed={compare} onClick={() => setCompare(true)}>Compare spots</button>
+    <div className="grind-history-tools">
+      <h2>Session history</h2>
+      <select aria-label="History period" value={days} disabled={locked}
+        onChange={e => { setDays(Number(e.target.value)); setLimit(10); }}>
+        <option value={0}>All time</option>
+        {[7, 30].map(d => <option key={d} value={d}>Last {d} days</option>)}
+      </select>
+      <select aria-label="History zone" value={zone} disabled={locked}
+        onChange={e => { setZone(e.target.value); setLimit(10); }}>
+        <option value="">All zones</option>
+        {zone && !zones.includes(zone) && <option>{zone}</option>}
+        {zones.map(name => <option key={name}>{name}</option>)}
+      </select>
+      <div className="switcher">
+        <button aria-pressed={!compare} onClick={() => setCompare(false)}>Runs</button>
+        <button aria-pressed={compare} disabled={locked} onClick={() => setCompare(true)}>Compare spots</button>
       </div>
     </div>
-    {sessions.length > 1 && <Trend sessions={sessions}/>}
+    {!runs.length ? <div className="between">
+      <span role="status">No runs match these filters.</span>
+      <button className="btn small" onClick={() => { setZone(''); setDays(0); }}>Clear filters</button>
+    </div> : <>
+      <div role="status">
+        <div className="grind-history-total">
+          <strong className={total.net < 0 ? 'negative' : 'gold'} title={total.perHour?.toLocaleString()}>
+            {shortSilver(total.perHour)} net/h{total.partial && ' (partial)'}
+          </strong>
+          <span>{runs.length} {runs.length === 1 ? 'run' : 'runs'} / {clock(total.durationMs)} / {total.net.toLocaleString()} net</span>
+          <span className="note">Total net divided by hours played</span>
+        </div>
+        {total.partial && <p className="note gold">{incomplete(...runs)}. Choose Edit run to fill in missing values.</p>}
+      </div>
+      {runs.length > 1 && <Trend sessions={runs}/>}
     {!compare ? <div>
-      {sessions.slice(0, limit).map((s, index) => <details className="grind-history" key={s.ended}>
+      {matches.slice(0, limit).map(({ session: s, index }) => <details className="grind-history" key={s.ended + '-' + index}>
         <summary>
           <span>{s.spot}</span>
-          {editing === s.ended ? <span className="note">Editing run / {new Date(s.ended).toLocaleDateString()}</span> : <>
+          {editing === index ? <span className="note">Editing run / {new Date(s.ended).toLocaleDateString()}</span> : <>
           <span className="note">{new Date(s.ended).toLocaleDateString()} / {clock(s.durationMs)}</span>
           <span className={profit(s) < 0 ? 'negative' : 'gold'}>{shortSilver(profit(s))} net</span>
           <span>{shortSilver(rate(profit(s), s.durationMs))}/h</span>
           {unpriced(s) && <span className="note gold">{incomplete(s)}</span>}
           </>}
         </summary>
-        {editing === s.ended ? <Edit session={s} region={region} onSave={entry => {
+        {editing === index ? <Edit session={s} region={region} onSave={entry => {
           if (entry) update(index, entry);
           edit(undefined);
         }}/> : <div className="stack">
@@ -148,24 +179,27 @@ export default function History({ sessions, update, region }: { region: RegionCo
           <div className="between">
             <span className="note">{s.notes}</span>
             <div className="row">
-              <button className="btn small" onClick={() => edit(s.ended)}>Edit run</button>
-              <button className="btn small" onClick={() => {
+              {blocked(s) ? <span className="note">{blocked(s)}</span> :
+                <button className="btn small" disabled={locked} onClick={() => repeat(index)}>Run again</button>}
+              <button className="btn small" disabled={locked} onClick={() => edit(index)}>Edit run</button>
+              <button className="btn small" disabled={locked} onClick={() => {
                 if (window.confirm('Delete this session and remove its earnings from your goal?')) update(index);
               }}>Delete run</button>
             </div>
           </div>
         </div>}
       </details>)}
-      {sessions.length > limit && <button className="btn" onClick={() => setLimit(limit + 10)}>Show more</button>}
+      {runs.length > limit && <button className="btn" onClick={() => setLimit(limit + 10)}>Show more</button>}
     </div> : <>
       <p className="note">Each rate uses total net divided by total hours at the spot.</p>
       <div>
-        {bySpot(sessions).map(s => <div className="between grind-comparison" key={s.spot}>
-          <div><strong>{s.spot}</strong><p className="note">{s.count} runs / {clock(s.durationMs)} / {shortSilver(s.net)} net</p>
+        {bySpot(runs).map(s => <div className="between grind-comparison" key={s.spot}>
+          <div><strong>{s.spot}</strong><p className="note">{s.count} {s.count === 1 ? 'run' : 'runs'} / {clock(s.durationMs)} / {shortSilver(s.net)} net</p>
             {s.partial && <p className="note gold">Partial / Check missing values</p>}</div>
           <strong className={s.net < 0 ? 'negative' : 'gold'} title={s.perHour?.toLocaleString()}>{shortSilver(s.perHour)}/h</strong>
         </div>)}
       </div>
+    </>}
     </>}
   </section>;
 }

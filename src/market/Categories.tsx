@@ -37,7 +37,7 @@ export const categoryPath = (main: number, sub?: number, wraithGroup?: number) =
 
 export function filtersOf(params: URLSearchParams) {
   const values = new URLSearchParams();
-  for (const key of ['main', 'sub', 'sort', 'stock']) {
+  for (const key of ['main', 'sub', 'sort', 'dir', 'stock']) {
     const value = params.get(key);
     if (value) values.set(key, value);
   }
@@ -79,16 +79,30 @@ export function Categories({ categories, filters, href, wraithGroup }: Props & P
   </nav>;
 }
 
+export function marketSort(filters: URLSearchParams) {
+  if (filters.get('q') && !filters.has('sort') && !filters.has('dir')) return { sort: 'best', dir: '' };
+  const sort = filters.get('sort') || 'trades';
+  const dir = filters.get('dir') || (sort === 'name' || sort === 'price' ? 'asc' : 'desc');
+  return { sort, dir };
+}
+
 export function Filters({ filters, href }: Props) {
+  const { sort, dir } = marketSort(filters);
   return <div className="market-filters">
     <select aria-label="Availability" value={filters.get('stock') || ''}
       onChange={e => { location.hash = href({ stock: e.target.value }); }}>
       <option value="">All stock</option><option value="listed">In stock</option><option value="empty">Sold out</option>
     </select>
-    <select aria-label="Sort items" value={filters.get('sort') || 'trades'}
-      onChange={e => { location.hash = href({ sort: e.target.value }); }}>
-      <option value="trades">Most traded</option><option value="price">Lowest price</option>
-      <option value="stock">Most stock</option><option value="name">Name A-Z</option>
+    <select aria-label="Sort items" value={dir ? sort + '-' + dir : sort}
+      onChange={e => {
+        const [sort, dir] = e.target.value.split('-');
+        location.hash = href(sort === 'best' ? { sort:'', dir:'' } : { sort, dir });
+      }}>
+      {filters.get('q') && <option value="best">Best match</option>}
+      <option value="trades-desc">Most traded</option><option value="trades-asc">Least traded</option>
+      <option value="price-desc">Highest price</option><option value="price-asc">Lowest price</option>
+      <option value="stock-desc">Most stock</option><option value="stock-asc">Least stock</option>
+      <option value="name-asc">Name A-Z</option><option value="name-desc">Name Z-A</option>
     </select>
   </div>;
 }

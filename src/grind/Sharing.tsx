@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { UsersRound } from 'lucide-react';
 import { Modal } from '../components/Controls';
-import { validObservation, type Observation } from '../../shared/pool';
+import { validObservation, validPoolAmount, type Observation } from '../../shared/pool';
 import type { RegionCode } from '../../shared/types';
 import type { Session } from './model';
 import { measurement, publish, receipts, startReceipt, type Receipt } from './poolClient';
@@ -70,7 +70,9 @@ export function Sharing({ region, run }: { region: RegionCode; run?: Session }) 
         </label>}
         {!run?.buffs && <p className="gold note">No drop buffs recorded. Check the rates above before sharing.</p>}
         <p className="note">A private key stays in this browser, outside backups. Withdraw before clearing site data. Removing a local run does not withdraw it. Older groups retire as new runs arrive.</p>
-        {valid ? <button className="btn primary" disabled={busy}
+        {!validPoolAmount(result.sample.amount) ?
+          <p className="gold note">+{result.sample.amount}% amount is outside the community pool's supported buff combinations. This run stays local.</p>
+          : valid ? <button className="btn primary" disabled={busy}
           onClick={() => send(startReceipt(result.sample), false, true)}>Share this one sample</button>
           : <p className="gold note">Outside the pool limits. Use a standard zone, 5 minutes to 6 hours and positive, realistic trash counts. Your local run is unchanged.</p>}
       </>}

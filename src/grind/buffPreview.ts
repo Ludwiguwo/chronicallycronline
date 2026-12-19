@@ -1,7 +1,7 @@
 import type { Pool } from '../../shared/pool';
 import type { defaults } from '../market/validation';
 import { atSpot, forPlanning, type DropPlan, type DropSetup } from './dropBuffs';
-import { capturedDate, estimate, personalRates, type Forecast, type Prices, type Source } from './forecast';
+import { capturedDate, estimate, personalRates, type Forecast, type Pace, type Prices, type Source } from './forecast';
 import type { Session } from './model';
 import type { Spot } from './spots';
 
@@ -22,7 +22,8 @@ export function priceLabel({ region, prices, fetchedAt, stale }: Prices) {
 }
 
 export function buildForecasts(spots: Spot[], plan: DropPlan, history: Session[], source: Source,
-  prices: Prices, bonus: typeof defaults, pool: Pool | null | undefined, now: number): Map<string, BuffPreview> {
+  prices: Prices, bonus: typeof defaults, pool: Pool | null | undefined, now: number,
+  paces?: Record<string, Pace>): Map<string, BuffPreview> {
   const label = priceLabel(prices);
   const shared = source === 'Community' && pool?.region === prices.region ? pool.spots : undefined;
   const poolStatus = source !== 'Community' || shared ? undefined : pool === null ? 'unavailable' : 'loading';
@@ -30,7 +31,7 @@ export function buildForecasts(spots: Spot[], plan: DropPlan, history: Session[]
     const sample = source === 'My runs' ? personalRates(spot, history) : shared?.find(p => p.spot === spot.id);
     // Both sides of the comparison follow the current evidence, even when
     // regional prices or a community sample arrive while editing.
-    const project = (setup: DropSetup) => estimate(spot, setup, bonus, source, prices, sample);
+    const project = (setup: DropSetup) => estimate(spot, setup, bonus, source, prices, sample, paces?.[spot.id]);
     return [spot.id, {
       spot, forecast: project(atSpot(plan, spot.id, prices.region, now)),
       forecastFor: setup => project(forPlanning(setup, prices.region, now)),

@@ -119,30 +119,38 @@
 }
 .grind-options summary { cursor:pointer; padding-block:8px; color:var(--ink-2); }
 .grind-options .fields { margin-top:8px; }
+/* Keep all zone items in one stable, keyboard-navigable list. */
+.grind-drop-list { padding-inline:3px; max-height:clamp(360px,68vh,780px); overflow:auto; scroll-padding-block:38px 8px; }
 .grind-price-row {
   display:grid;
-  grid-template-columns:minmax(0,2fr) minmax(74px,.6fr) minmax(130px,1fr) minmax(105px,.8fr);
+  grid-template-columns:minmax(0,1fr) 84px 118px 100px;
   align-items:center;
-  gap:12px;
-  padding-block:6px;
+  gap:8px;
+  padding-block:4px;
   border-bottom:1px solid var(--border-1);
 }
-.grind-price-row a { display:flex; align-items:center; gap:9px; font-size:14px; }
+.grind-price-row.note { position:sticky; top:0; z-index:1; background:var(--bg-surface); }
+.grind-price-row:focus-within { background:var(--bg-subtle); }
+.grind-price-row :focus-visible { outline-offset:0; }
 .grind-price-row a:hover { color:var(--accent-ink); }
 .grind-price-row small { display:block; font-size:12px; color:var(--ink-3); }
-.grind-price-row .text-link { min-height:32px; font-size:13px; margin-right:12px; }
+.grind-price-row .text-link { min-height:28px; font-size:13px; }
 .grind-price-row input { width:100%; min-width:0; appearance:textfield; }
+.grind-price-row > input { align-self:start; font-size:14px; padding-inline:4px; }
 .grind-price-row input::-webkit-inner-spin-button { appearance:none; }
+.grind-drop-list .grind-price-row :is(input,button,a) { scroll-margin-block:0; }
+.grind-price-row .grind-net-value { min-height:30px; }
+.grind-price-row.note span:last-child { text-align:end; }
 @container (max-width:620px) {
-  .grind-price-row { grid-template-columns:minmax(0,1.45fr) minmax(54px,.55fr) minmax(92px,1fr); gap:7px; }
-  .grind-price-row a { font-size:13px; gap:6px; }
+  .grind-price-row { grid-template-columns:minmax(0,1fr) 78px 110px; }
+  .grind-price-row > span:nth-child(n+3) { text-align:end; }
   .grind-price-row > span:last-child { display:none; }
-  .grind-price-row input { padding-inline:5px; font-size:14px; }
+  .grind-price-row > input { font-size:13px; }
 }
-@container (max-width:355px) {
-  .grind-price-row { grid-template-columns:minmax(0,1fr) 46px 86px; gap:5px; }
-  .grind-price-row a { font-size:12px; }
-  .grind-price-row input { font-size:13px; }
+@container (max-width:390px) {
+  .grind-price-row { grid-template-columns:minmax(0,1fr) 68px 84px; gap:5px; }
+  .grind-price-row > input { padding-inline:2px; }
+  .grind-price-row .grind-net-value { font-size:13px; gap:2px; }
 }
 .grind-amount input { appearance:textfield; width:100%; min-width:0; }
 .grind-amount input::-webkit-inner-spin-button { appearance:none; }
@@ -150,10 +158,7 @@
 .grind-amount.large-sum small {
   display:block; font-size:12px; color:var(--ink-2); white-space:nowrap;
 }
-.grind-price-row.large-sum { grid-template-columns:minmax(0,2fr) minmax(98px,.6fr) minmax(190px,1fr) minmax(105px,.8fr); }
 @container (max-width:620px) {
-  .grind-price-row.large-sum { grid-template-columns:minmax(0,1fr) 90px; }
-  .grind-price-row.large-sum > div { grid-column:1/-1; }
   .grind-amount input { font-size:14px; padding-inline:5px; }
   .grind-amount small { display:block; font-size:12px; color:var(--ink-2); }
 }
@@ -169,9 +174,7 @@
   font-size:min(1rem, 8cqi);
   padding-inline:5px;
 }
-.grind-price-row > input { font-size:min(1rem, 15px); padding-inline:5px; }
 @container (max-width:620px) {
-  .grind-price-row > input { font-size:13px; }
   .grind-drop .grind-amount.large-sum { grid-column:1/-1; }
 }
 
@@ -302,7 +305,6 @@
 .pool-preview > div { display:grid; grid-template-columns:26px minmax(0,1fr) auto; align-items:center; gap:8px; padding:5px 0; border-top:1px solid var(--border-1); }
 .pool-preview small { color:var(--ink-3); }
 .pool-zero input { flex-shrink:0; }
-.drop-order,.drop-order label { display:flex; align-items:center; flex-wrap:wrap; gap:5px; }
-.drop-order { justify-content:space-between; margin-block:4px; }
-.drop-order select { font-size:13px; padding:4px 5px; min-height:34px; }
-.grind-price-row .drop-impact { color:var(--accent-ink); white-space:nowrap; }
+.drop-order { display:flex; flex-wrap:wrap; gap:4px; justify-content:space-between; margin-block:4px; }
+.grind-prices .drop-find select { width:auto; font-size:13px; padding:4px 5px; }
+.grind-price-row .drop-impact { color:var(--accent-ink); }

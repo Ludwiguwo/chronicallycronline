@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { ArrowRight, MapPin, ChevronDown, Save, Target } from 'lucide-react';
+import { ArrowRight, MapPin, ChevronDown, RotateCcw, Save, Target } from 'lucide-react';
 import type { ToolProps } from '../lib/tools';
 import { formatSilver } from '../lib/format';
 import { useGrind } from './summary';
@@ -12,11 +12,12 @@ import { validators as gearValidators } from '../gear/validation';
 import { identified } from '../gear/identity';
 import { gearGoal } from '../gear/quote';
 import {
-  MAX_LINES, findSpot, saveSession, sessionName, needsDuration, MAX_SILVER, profit, rate, summarize, unpriced,
+  MAX_LINES, findSpot, repeatReason, repeatRun, saveSession, sessionName, needsDuration, MAX_SILVER, profit, rate, summarize, unpriced,
   type Draft, type Profile, type Session,
 } from './model';
 import { DIRECTORY, filterSpots, PATCH, SPOTS, type Spot } from './spots';
 import { applyBuffs, atSpot, dropDefaults, forPlanning, tentLevel, type DropSetup } from './dropBuffs';
+import { editPlan } from './buffPreview';
 import { useDropPrices, useEventWindow, usePool } from './useForecast';
 import { estimate, personalRates } from './forecast';
 import { benchmark, allDrops, matchesDrop, GARMOTH } from './rates';
@@ -171,7 +172,7 @@ function Log({ region, params }: ToolProps) {
   function changeBuffs(buffs: DropSetup) {
     save(p => {
       const updated = applyBuffs(buffs, p.draft.supplies ?? [], p.draft.banked);
-      return { ...p, draft: { ...p.draft, ...updated }, plan: { spot: p.draft.spotId, setup: updated.buffs } };
+      return { ...p, draft: { ...p.draft, ...updated }, plan: editPlan(p.plan ?? { spot: '', setup: dropDefaults }, p.draft.spotId, updated.buffs) };
     });
   }
   function changeSupplies(lines: NonNullable<Draft['supplies']>) {
@@ -180,7 +181,7 @@ function Log({ region, params }: ToolProps) {
       const draft = { ...p.draft, supplies: lines };
       if (camp === tentLevel(p.draft.supplies)) return { ...p, draft };
       const buffs = { ...(draft.buffs ?? dropDefaults), camp };
-      return { ...p, draft: { ...draft, buffs }, plan: { spot: draft.spotId, setup: buffs } };
+      return { ...p, draft: { ...draft, buffs }, plan: editPlan(p.plan ?? { spot: '', setup: dropDefaults }, draft.spotId, buffs) };
     });
   }
 
@@ -229,6 +230,30 @@ function Log({ region, params }: ToolProps) {
       window.scrollTo(0, 0);
     }
     return accepted;
+  }
+  function repeat(index: number) {
+    const run = history[index];
+    let next: Draft | undefined;
+    save(p => {
+      if (JSON.stringify(p.history[index]) !== JSON.stringify(run) ||
+          JSON.stringify(p.draft) !== JSON.stringify(draft)) return p;
+      const updated = repeatRun(p, run, region);
+      if (updated !== p) next = updated.draft;
+      return updated;
+    });
+    if (!next) {
+      setSaveError('The draft or saved run changed. Review it before starting again.');
+      return;
+    }
+    const expired = (run.buffs?.ball && !next.buffs?.ball) || (run.buffs?.dellus && !next.buffs?.dellus);
+    setFeedback('Setup loaded. Enter a new duration and loot.' + (expired ? ' Unavailable event buffs were removed.' : ''));
+    setNewRun(undefined);
+    setSaveError('');
+    setChanging(false);
+    setRequest(null);
+    if (params.size) consumeRequest();
+    window.scrollTo(0, 0);
+    requestAnimationFrame(() => document.querySelector<HTMLInputElement>('.grind-duration input')?.focus({ preventScroll: true }));
   }
   function saveRun() {
     let saved: Session | undefined;
@@ -316,12 +341,17 @@ function Log({ region, params }: ToolProps) {
       <div><strong>{feedback || 'Last saved session'}</strong><div>{history[0].spot} / {clock(history[0].durationMs)}</div>
         {unpriced(history[0]) && <p className="gold note">{incomplete(history[0])}</p>}</div>
       <strong className={profit(history[0]) < 0 ? 'negative' : ''}>{profit(history[0]).toLocaleString()} net / {shortSilver(rate(profit(history[0]), history[0].durationMs))}/h</strong>
-      <button className="btn small" onClick={() => {
+      <div className="row">
+      {repeatReason(profile, history[0]) ? <span className="note">{repeatReason(profile, history[0])}</span> :
+        <button className="btn small" onClick={() => repeat(0)}><RotateCcw size={15}/>Run again</button>}
+      <button className="btn small ghost" onClick={() => {
         const history = document.getElementById('grind-history');
         history?.querySelector('summary')?.focus({ preventScroll: true });
         history?.scrollIntoView();
       }}>Review history</button>
+      </div>
     </div>}
+    {hasDraft && feedback && <p className="note" role="status">{feedback}</p>}
     <Sharing key={region} region={region}
       run={!hasDraft && newRun && JSON.stringify(newRun) === JSON.stringify(history[0]) ? newRun : undefined}/>
     <div className="stack">
@@ -382,7 +412,8 @@ function Log({ region, params }: ToolProps) {
             {goal > 0 && remaining > 0 && silverPerHour > 0 &&
               ' / About ' + timeToGoal(remaining / silverPerHour) + ' to goal'}</>}</p>
     </section>}
-    {!!history.length && <div id="grind-history"><History region={region} sessions={history} update={(index, entry) => {
+    {!!history.length && <div id="grind-history"><History region={region} sessions={history}
+      repeat={repeat} blocked={run => repeatReason(profile, run)} update={(index, entry) => {
       setFeedback('');
       save(p => {
         if (JSON.stringify(p.history[index]) !== JSON.stringify(history[index])) return p;

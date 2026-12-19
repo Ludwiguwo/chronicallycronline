@@ -38,7 +38,7 @@ test('rejects invalid regions, IDs and oversized batches before issuing any upst
   assert.equal(calls, 0);
 });
 
-test('catalog caches separately by region, matches all words and prioritizes exact names', async () => {
+test('catalog caches separately by region, matches all words and defaults to most trades', async () => {
   const calls: string[] = [];
   const get = createMarketHandler(async path => {
     calls.push(path);
@@ -49,7 +49,8 @@ test('catalog caches separately by region, matches all words and prioritizes exa
     const { body } = await get(params('region=' + region + '&q=Kzarka+Longsword'));
     assert.ok('items' in body);
     assert.equal(body.total, 2);
-    assert.equal(body.items[0].basePrice, region === 'eu' ? 100 : 200);
+    assert.equal(body.items[0].id, 2);
+    assert.equal(body.items[1].basePrice, region === 'eu' ? 100 : 200);
   }
   const { body } = await get(params('region=na&q=long+kz'));
   assert.ok('items' in body && body.items.length === 2);

@@ -13,7 +13,7 @@ const training = foundry('dreamy-horses-tier-10');
 const racing = foundry('horse-racing-guide');
 const sailing = 'https://bdoguide.com/en/sailing/sailing-quests/';
 const potions = foundry('infinite-potions-guide');
-const academyPatch = 'https://blackdesert.pearlabyss.com/Asia/en-us/News/Notice/Detail?_boardNo=34962';
+const decemberPatch = 'https://blackdesert.pearlabyss.com/Asia/en-us/News/Notice/Detail?_boardNo=34962';
 type Activity = {
   id: string;
   period: Period | 'once';
@@ -88,7 +88,24 @@ const classFive = {
 
 const events = [
   weekly('cake', "Someone's Letter with the Cake", 'Velia / interact with the cake after defeating Holiday Gift Box', holidaySource,
-    undefined, { boss: gift, event: { start: holidayStart, end: cakeEnd, deadline: '30 Dec 2026, 23:59 UTC' } }),
+    undefined, {
+      boss: gift, event: { start: holidayStart, end: cakeEnd, deadline: '30 Dec 2026, 23:59 UTC' },
+      detailsTitle: 'Finish the weekly quest',
+      details: ['Type "Have a cozy winter!" in General chat, then interact with the cake again for 5 Winter Night\'s Blessing Boxes.'],
+    }),
+  promotion('grim-daily', 10982, 'daily', "Grim Reaper's Trial / daily quest",
+    'Challenges (Y) / choose 1 trial / 250 seals', {
+      event: {
+        start: Date.parse('2026-12-18T00:00Z'), end: Date.parse('2027-01-14T00:00Z'),
+        deadlineLabel: 'Claim by', deadline: '13 Jan 2027, 23:59 UTC',
+      },
+      detailsTitle: 'Choose 1 of 8 trials',
+      details: [
+        'Right-click the trial item. You may receive the seals immediately.',
+        'Defeat 500 monsters, catch 3 yellow-grade fish, tame 2 wild horses or barter 10 times.',
+        "Gather 100 Fairy's Breath, hunt for 20 Fire Horns, cook for 100 Witch's Delicacies or make 100 Mysterious Catalysts through alchemy.",
+      ],
+    }),
   promotion('dec26', 10862, 'daily', 'December attendance rewards', 'Log in for December daily rewards'),
   promotion('twitch', 10985, 'daily', 'Agent Awakening Twitch Drops', 'Linked Twitch account / watch 1 hour, claim the daily drop', { offsetMinutes: 720 }),
   promotion('welcome-new', 10979, 'daily', 'New adventurer login', "Lv. 7+ / Black Spirit's Safe (B)"),
@@ -98,8 +115,13 @@ const events = [
   { ...promotion('rbf', 10929, 'once', 'Red Battlefield / round 2', 'RBF / complete the Black Spirit quests in order'),
     event: { start: holidayStart, end: Date.parse('2026-12-24T09:00Z'), deadline: '24 Dec maintenance (estimated)' } },
   promotion('agent', 10983, 'once', 'Agent Awakening furniture', 'Complete the Awakening questline and claim in Challenges (Y)'),
-  promotion('grim', 10982, 'once', "Grim Reaper's Trial", 'Personal goal / collect seals from trial quests and exchange in Manage Currency'),
-  promotion('join', 10980, 'once', 'Join Guild, Get Gift', 'New or returning / join a guild, log in on two days and check your Safe'),
+  promotion('grim', 10982, 'once', "Grim Reaper's Trial / seal exchange", 'Personal goal / trade seals in Manage Currency'),
+  promotion('join', 10980, 'once', 'Join Guild, Get Gift', 'New or returning / join a guild, log in on two days and check your Safe', {
+    detailsTitle: 'Daily Cron Stone claim',
+    details: [
+      'After activating the 7-day Blessing of Cron Stones, log back in. Claim 300 Cron Stones in Challenges (Y) each login day while the buff lasts.',
+    ],
+  }),
   promotion('twilight', 10984, 'once', 'Twilight of the End', '395+ displayed AP without Blessing of the Morning'),
   weekly('olvia-5-board', 'Olvia Academy / Bulletin board', 'Class 5 students / complete up to three assignments. Unfinished quests take up slots next week.',
     foundry('olvia-academy-guide'), 'tools/40228', {
@@ -111,7 +133,7 @@ const events = [
       ],
     }),
   weekly('olvia-5-brawl', "Bumblin' Buccaneers Brawl", 'Olvia Academy Class 5 / visit Cliff after completing [Combat Course] A Faint Presence.',
-    academyPatch, 'tools/715001', {
+    decemberPatch, 'tools/715001', {
       event: classFive, spot: 'bumblin-buccaneers', detailsTitle: 'Eligibility and rewards',
       details: [
         'Some active Combat Course quests hide this weekly. Defeat the pirates and turn it in before graduation.',
@@ -190,7 +212,7 @@ const edania = [
 export const originId = 'origin-chain';
 const origin = weekly(originId, 'HYPERBOOST / Silent Crystal of Origin',
   "Finish Emma Bartali's Journal and claim Cliff's Distorted Black Stone of Origin quest. Defeat 2,000 monsters per step.",
-  academyPatch, 'tools/719898', {
+  decemberPatch, 'tools/719898', {
     detailsTitle: 'Rewards and unlocks',
     details: [
       'Cliff gives two Distorted Black Stones of Origin. Each guarantees Slumbering Origin II to III or heats into 1,000 Cron Stones.',
@@ -201,6 +223,14 @@ const origin = weekly(originId, 'HYPERBOOST / Silent Crystal of Origin',
 
 const battlefield = foundry('red-battlefield-guide');
 const combat = [
+  weekly('defies-end', 'One Who Defies the End', 'Inner Edania / finish For the Throne, then exchange Gold Bars at that throne.',
+    decemberPatch, 'tools/16242', {
+      target: 15, detailsTitle: 'Twilight of the End exchanges',
+      details: [
+        'Complete I-XV in order. Each of I-X costs 10 Gold Bars (1,000G each). XI-XV cost 30 bars each.',
+        'Aphrodon gives an earring. Hermesia gives Condensed Twilight Echo I, Magaia gives II, and Aresion or Voidekaia gives III.',
+      ],
+    }),
   daily('pvp', 'Red Battlefield / PvP match', 'RBF personal reminder / no daily limit', battlefield, 'tools/715001'),
   weekly('rbf-caphras', 'Red Battlefield / Caphras Stone x30', 'PvP / 3 Battlefield Tokens per exchange, reset assumed',
     battlefield, 'tools/721003', { target: 7 }),
@@ -242,5 +272,5 @@ const combat = [
 
 export const catalog = [...personal, ...world, ...events, ...life, ...combat, ...edania, origin];
 export const byId = new Map(catalog.map(t => [t.id, t]));
-export const featured = new Set(['garmoth', 'donghae', 'hwanghae', 'edana', 'embers', 'crystals']);
+export const featured = new Set(['garmoth', 'donghae', 'hwanghae', 'edana', 'embers', 'crystals', 'grim-daily', 'cake']);
 export const legacy = new Set(['pig', 'sangoon', 'bulgasal', 'uturi']);

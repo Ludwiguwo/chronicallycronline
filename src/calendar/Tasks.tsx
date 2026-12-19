@@ -1,5 +1,7 @@
-import { useEffect, useState } from 'react';
-import { ArrowUpRight, Check, Minus, Plus, SlidersHorizontal, Trash2 } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
+import { ArrowUpRight, Check, ExternalLink, Minus, Plus, SlidersHorizontal, Trash2 } from 'lucide-react';
+import { eventDetail } from '../../shared/events';
+import { boundary } from '../events/catalog';
 import type { RegionCode } from '../../shared/types';
 import { Modal } from '../components/Controls';
 import { type Checklist, type TaskStatus, verifiedLimits } from './checklist';
@@ -77,8 +79,11 @@ function Activity({ task, checklist, spawns, manage, remove }: {
     <div>
       <TaskArt task={task}/>
       <div>
-        <strong>{label}</strong>
-        <span className="cc-hint">{info?.hint ?? 'Personal reminder'}</span>
+        <strong>{label}
+          {info?.source && <a className="cc-source" href={info.source} aria-label={'Source for ' + label}
+            title={'Source for ' + label} target="_blank" rel="noreferrer"><ExternalLink size={14}/></a>}
+        </strong>
+        {info?.hint && info.hint !== 'Personal reminder' && <span className="cc-hint">{info.hint}</span>}
         {task.steps !== undefined && <span className="cc-hint gold" role="status">
           {task.steps}/4 complete {task.finished ? '/ Series finished' : done ? '/ Next step Thursday' : '/ One step this week'}
         </span>}
@@ -86,11 +91,10 @@ function Activity({ task, checklist, spawns, manage, remove }: {
           <summary>{info.detailsTitle ?? 'Objectives by rank'}</summary>
           {info.details.map(detail => <p key={detail}>{detail}</p>)}
         </details>}
-        {info?.event && <span className="cc-hint gold">{info.event.deadlineLabel ?? 'Event ends'} {info.event.deadline}</span>}
         <div className="cc-actions">
+          {info?.event && <span className="gold">{info.event.deadlineLabel ?? 'Event ends'} {info.event.deadline}</span>}
           {href && <a href={href}>{next ? 'Next ' + nextSlot.format(next.at) + ' local' : info?.spot ? 'Grind spot' : 'Open planner'}<ArrowUpRight size={13}/></a>}
           {task.steps !== undefined && <a href="#/gear">Gear<ArrowUpRight size={13}/></a>}
-          {info?.source && <a href={info.source} aria-label={'Source for ' + label} target="_blank" rel="noreferrer">Source<ArrowUpRight size={13}/></a>}
         </div>
       </div>
     </div>
@@ -112,15 +116,35 @@ function normalize(text: string) {
     .replace(/[’']/g, '').replaceAll(',', '');
 }
 
+function EventNotices({ checklist }: { checklist: Checklist }) {
+  const { candidates, candidatesFetchedAt, candidatesStale } = checklist;
+  if (!candidates?.length) return null;
+  return <details className="cc-notices">
+    <summary>Unverified event notices ({candidates.length})</summary>
+    <p className="note">Check quest dates, eligibility and resets in the official notice. These notices are separate from tracked tasks.
+      {candidatesFetchedAt && <> {candidatesStale ? 'Cached' : 'Fetched'} {boundary(candidatesFetchedAt, false)}.</>}</p>
+    {candidates.map(event => <div key={event.id + event.period} className="between">
+      <a href={eventDetail(event.id)} target="_blank" rel="noreferrer" className="cc-link">
+        {event.title} <ExternalLink size={14}/>
+      </a>
+      <span className="note">{event.period === 'daily' || event.period === 'weekly'
+        ? <>{event.period === 'daily' ? 'Daily' : 'Weekly'} mention / {boundary(event.start, event.afterMaintenance, true)} to {boundary(event.end, event.beforeMaintenance)}</>
+        : 'Quest mentioned / Check schedule in notice'}</span>
+    </div>)}
+  </details>;
+}
+
 export function Tasks({ checklist, region, now, initial, queryParam }: {
   checklist: Checklist; region: RegionCode; now: number; initial: string | null; queryParam: string | null;
 }) {
+  const searchInput = useRef<HTMLInputElement>(null);
   const [dialog, setDialog] = useState(false);
   const [undo, setUndo] = useState<{ task: Task; index: number }>();
   const [manage, setManage] = useState(false);
+  const [showEvents, setShowEvents] = useState({ daily: false, weekly: false });
   const [query, setQuery] = useState<string>(history.state?.taskQuery ?? queryParam ?? '');
   const [chosenPeriod, setPeriod] = useState<string>(history.state?.taskPeriod ?? (initial === 'daily' || initial === 'weekly' || initial === 'events' ? initial : 'all'));
-  const { tasks, available, full, restore, remove, list } = checklist;
+  const { available, full, restore, remove, list } = checklist;
   const eventCount = available.filter(t => t.info?.event).length;
   const period = chosenPeriod === 'events' && !eventCount ? 'all' : chosenPeriod;
   useEffect(() => {
@@ -133,9 +157,10 @@ export function Tasks({ checklist, region, now, initial, queryParam }: {
   const events = period === 'events';
   const scope = available.filter(task => events ? !!task.info?.event : period === 'all' || task.period === period);
   const rows = scope.filter(task => {
-    if (task.hidden && !manage && !terms.length && !events) return false;
+    if (task.hidden && !manage && !terms.length && !events &&
+        !(task.info?.event && task.period !== 'once' && showEvents[task.period])) return false;
     const search = normalize([task.label, task.period, task.boss, task.info?.hint, task.info?.details?.join(' '),
-      task.info?.spot && 'PvE weekly monster zone', task.info?.event && 'event',
+      task.info?.spot && 'PvE weekly monster zone', task.info?.event && 'events', task.period === 'once' && 'one-time goals',
       task.sunday ? 'sunday' : task.period === 'weekly' && 'thursday',
       ['embers', 'crystals'].includes(task.id) && 'LoML Uturi Sangoon Golden Pig King Bulgasal Dark Bonghwang',
       task.label.startsWith('Elvia /') && 'PvE Hadum grind',
@@ -145,33 +170,91 @@ export function Tasks({ checklist, region, now, initial, queryParam }: {
       isCustom(task) && 'personal reminder'].filter(Boolean).join(' '));
     return terms.every(term => search.includes(term));
   });
+  const filtered = !!terms.length || period !== 'all';
+  const resetFilter = () => { setPeriod('all'); setQuery(''); };
   const groups = new Map<string, TaskStatus[]>();
+  function groupKey(task: TaskStatus) {
+    if (task.finished) return 'finished';
+    if (task.period === 'once') return 'once';
+    return (task.info?.event?.end === task.resetAt ? 'end' : 'reset') + task.period + task.resetAt;
+  }
   for (const task of rows) {
-    const key = task.finished ? 'finished' : task.period + task.resetAt;
+    const key = groupKey(task);
     if (!groups.has(key)) groups.set(key, []);
     groups.get(key)!.push(task);
   }
-  const editing = manage || !!terms.length;
-  const periods = [['all', 'All'], ['daily', 'Daily'], ['weekly', 'Weekly']];
-  if (eventCount) periods.push(['events', 'Events']);
-  const sorted = [...groups.entries()].sort(([, a], [, b]) => a[0].resetAt - b[0].resetAt || a[0].period.localeCompare(b[0].period));
+  for (const group of groups.values()) group.sort((a, b) => Number(!!b.info?.event) - Number(!!a.info?.event));
+  const sorted = [...groups.values()].sort((a, b) => a[0].resetAt - b[0].resetAt);
+  function column(cadence: Task['period'], title: string) {
+    const sections = sorted.filter(group => group[0].period === cadence);
+    if (!sections.length && (filtered || cadence === 'once')) return null;
+    const extra = available.filter(t => t.period === cadence && t.info?.event && t.hidden).length;
+    const tracked = sections.flat().filter(t => !t.hidden && !t.finished);
+    const count = tracked.filter(t => t.done).length;
+    const target = tracked.length;
+    return <section className="panel cc-group" aria-label={title}>
+      <header className="between">
+        <div className="row">
+          <h2>{title}</h2>
+          {cadence !== 'once' && !filtered && !manage && extra > 0 &&
+            <button className="text-link cc-more" aria-expanded={showEvents[cadence]}
+              onClick={() => setShowEvents(prev => ({ ...prev, [cadence]: !prev[cadence] }))}>
+              {showEvents[cadence] ? 'Hide untracked events' : 'Show ' + extra + ' more ' + cadence + (extra === 1 ? ' event' : ' events')}
+            </button>}
+        </div>
+        {target > 0 && <span className="cc-total" role="status">
+          {count === target ? 'All done' : count + ' / ' + target + ' done'}
+        </span>}
+      </header>
+      {!sections.length && !extra && <p className="note">{manage ? 'No activities available.' : 'Use Customize to choose activities.'}</p>}
+      {sections.map(group => {
+        const first = group[0];
+        const local = first.resetAt + offset * 3_600_000;
+        const ended = first.info?.event?.end === first.resetAt;
+        return <div key={groupKey(first)}>
+          {first.finished ? <h3 className="cc-reset">Completed series</h3> : cadence !== 'once' &&
+            <div className="cc-reset between">
+              <span>{ended ? 'Ends' : 'Resets'} {resetDate.format(local)}, {new Date(local).toISOString().slice(11, 16)} {zone}</span>
+              <span>In {timeLeft(first.resetAt - now)}</span>
+            </div>}
+          {group.map(task =>
+            <Activity key={task.id} task={task} spawns={spawns} manage={manage} checklist={checklist}
+              remove={() => {
+                const index = list.findIndex(t => t.id === task.id);
+                setUndo({ task: list[index], index });
+                remove(task.id);
+              }}/>)}
+        </div>;
+      })}
+    </section>;
+  }
+  const daily = column('daily', 'Daily');
+  const weekly = column('weekly', 'Weekly');
+  const once = column('once', 'One-time goals');
+  const findOnce = <button className="text-link" onClick={() => {
+    setQuery('one-time goals');
+    searchInput.current?.focus();
+  }}>Find one-time goals</button>;
   return <div className="stack">
-    <div className="cc-commands">
-      <div className="switcher" role="group" aria-label="Activity period">
-        {periods.map(([id, name]) => <button key={id} aria-pressed={period === id} onClick={() => setPeriod(id)}>
-          {name} <span>{id === 'events' ? eventCount + ' live' :
-            progress(tasks.filter(t => id === 'all' || t.period === id)).left + ' left'}</span>
-        </button>)}
-      </div>
-      <input type="search" value={query} aria-label="Search activities" placeholder={'Search ' + scope.length + ' activities'}
+    <div className="cc-commands" data-manage={manage}>
+      <input type="search" ref={searchInput} value={query} aria-label="Search activities" placeholder="Search activities"
         onChange={e => setQuery(e.target.value)}/>
-      <button className={'btn' + (manage ? ' active' : '')} aria-pressed={manage} onClick={() => {
+      <button className={'btn' + (manage ? ' primary' : '')} aria-pressed={manage} onClick={() => {
         setManage(!manage);
-        if (manage) setQuery('');
-      }}><SlidersHorizontal size={16}/>{manage ? 'Done' : 'Browse ' + scope.length + ' activities'}</button>
-      <button className="btn" disabled={full} onClick={() => setDialog(true)}><Plus size={16}/>Add task</button>
+        if (manage) resetFilter();
+        else {
+          setPeriod('all');
+          setShowEvents({ daily: false, weekly: false });
+        }
+      }}>{manage ? <Check size={16}/> : <SlidersHorizontal size={16}/>}{manage ? 'Done' : 'Customize'}</button>
+      {manage && <button className="btn" disabled={full} onClick={() => setDialog(true)}><Plus size={16}/>Add task</button>}
     </div>
-    {full && <p className="note">All {taskLimit} personal slots used. Remove a task in Browse to add another.</p>}
+    {manage && <div className="between note">
+      <span>Choose what to track. Hiding keeps your progress.
+        {full && ' All ' + taskLimit + ' personal slots used. Remove a task to add another.'}</span>
+      {once && !terms.length && findOnce}
+    </div>}
+    {manage && <EventNotices checklist={checklist}/>}
     {undo && <div className="between note" role="status">Removed {undo.task.label}
       <button className="btn" onClick={() => {
         restore(undo.task, undo.index);
@@ -180,52 +263,24 @@ export function Tasks({ checklist, region, now, initial, queryParam }: {
     </div>}
     {!verifiedLimits(region) && <p className="note">Personal reminders only. Reset times use a fixed {zone} clock.
       The game activity catalog covers NA/EU PC.</p>}
-    {editing && <div className="between note">
-      <span>{rows.length} {rows.length === 1 ? 'activity' : 'activities'} / {rows.filter(t => !t.hidden).length} tracked.
-        {manage && ' Select what to track. Hiding keeps your progress.'}</span>
-      {query && <button className="text-link" onClick={() => setQuery('')}>Clear search</button>}
+    {filtered && <div className="between note">
+      <span>{events ? 'Event tasks' : period === 'weekly' ? 'Weekly' : period === 'daily' ? 'Daily' : 'Search'} / {rows.length} {rows.length === 1 ? 'match' : 'matches'}</span>
+      <button className="text-link" onClick={resetFilter}>{period === 'all' ? 'Clear search' : 'All activities'}</button>
     </div>}
     <div className="cc-task-layout">
-      {sorted.map(([key, group]) => {
-        const first = group[0];
-        const reset = first.resetAt;
-        const local = reset + offset * 3_600_000;
-        const day = first.finished ? 'Completed series' : first.period === 'once' ? 'One-time goals' :
-          (first.period === 'daily' ? 'Daily' : first.sunday ? 'Sunday' : 'Thursday') + ' reset';
-        const { count, target, left } = progress(group.filter(t => !t.hidden));
-        return <section key={key} className="panel cc-group">
-          <header className="between">
-            <h2>{day}</h2>
-            <span className="cc-total" role="status">{target > 0 && (left ? left + ' left' : 'All done')}</span>
-          </header>
-          {!first.finished && <div className="between note">
-            {first.period === 'once' ? <span>Ends {first.info?.event?.deadline}</span> : <span>{resetDate.format(local)}, {new Date(local).toISOString().slice(11, 16)} {zone}</span>}
-            <span>In {timeLeft(reset - now)}</span>
-          </div>}
-          {target > 0 && <div className="cc-progress">
-            <progress aria-label={day + ' progress'} value={count} max={target}/>
-            <span>{count} / {target}</span>
-          </div>}
-          {group.map(task => <Activity key={task.id} task={task} spawns={spawns} manage={manage} checklist={checklist}
-            remove={() => {
-              const index = list.findIndex(t => t.id === task.id);
-              setUndo({ task: list[index], index });
-              remove(task.id);
-            }}/>)}
-        </section>;
-      })}
-      {!rows.length && <div className="panel">
-        {query ? 'No matching activities. ' : 'No tasks showing. '}
-        {period !== 'all' && <button className="text-link" onClick={() => setPeriod('all')}>All periods</button>}{' '}
-        <button className="text-link" onClick={() => { setManage(true); setQuery(''); setPeriod('all'); }}>Choose tasks</button>
-      </div>}
+      {daily || once ? <div className="stack">
+        {daily}
+        {!filtered && !manage && available.some(t => t.period === 'once' && t.hidden) && <div>{findOnce}</div>}
+        {once}
+      </div> : null}
+      {weekly}
+      {!rows.length && filtered && <p className="panel">No matching activities.</p>}
     </div>
-    <p className="note">Checked 19 Dec 2026. Progress is manual and saved for this region on this device.
-      Personal reminders use your chosen targets.</p>
-    {dialog && <NewTask checklist={checklist} period={period === 'weekly' ? 'weekly' : 'daily'}
+    <p className="note">Progress is manual and saved for this region on this device.</p>
+    {dialog && <NewTask checklist={checklist} period={initial === 'weekly' ? 'weekly' : 'daily'}
       close={cadence => {
         setDialog(false);
-        if (cadence) { setPeriod(cadence); setManage(false); setQuery(''); }
+        if (cadence) { resetFilter(); setManage(false); }
       }}/>}
   </div>;
 }

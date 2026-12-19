@@ -33,13 +33,17 @@ function integer(n: unknown, min: number, max: number): n is number {
   return typeof n === 'number' && Number.isSafeInteger(n) && n >= min && n <= max;
 }
 
+export function validPoolAmount(n: unknown): n is number {
+  return integer(n, 0, 350) && amounts.has(n);
+}
+
 export function validObservation(value: unknown): value is Observation {
   if (!exact(value, ['rules', 'region', 'spot', 'minutes', 'rate', 'amount', 'trash', 'items'])) return false;
   const { region, spot, minutes, rate, amount, trash, items } = value;
   if (value.rules !== POOL_RULES || typeof region !== 'string' || !VALID_REGIONS.has(region as RegionCode) ||
     typeof spot !== 'string' || !Object.hasOwn(dropIds, spot) || !integer(minutes, 5, 360) ||
     typeof rate !== 'number' || !integer(rate * 2, 0, 1000) ||
-    !integer(amount, 0, 350) || !amounts.has(amount) ||
+    !validPoolAmount(amount) ||
     !integer(trash, 1, Math.min(1_000_000, minutes * 3000)) ||
     !Array.isArray(items) || items.length > MAX_ITEMS) return false;
   const seen = new Set<number>();

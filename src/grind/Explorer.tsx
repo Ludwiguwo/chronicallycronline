@@ -6,7 +6,7 @@ import { atSpot, dropDefaults, forPlanning } from './dropBuffs';
 import { buildForecasts, editPlan, priceLabel, selectedPreview } from './buffPreview';
 import { DropControls } from './DropControls';
 import { SpotForecast } from './SpotForecast';
-import type { Source } from './forecast';
+import type { Pace, Source } from './forecast';
 import { useDropPrices, useEventWindow, usePool } from './useForecast';
 import { useGrind } from './summary';
 import { bySpot } from './model';
@@ -40,13 +40,24 @@ export default function Explorer({ region, params }: ToolProps) {
   const [desc, setDesc] = useState(true);
   const [bonus] = useStored('market.bonus', defaults, validBonus);
   const [source, choose] = useState<Source>(profile.forecast ?? 'Reference');
+  const [paces, setPaces] = useState<Record<string, Pace>>({});
+  function changePace(id: string, pace?: Pace) {
+    // A linked zone starts pinned. Show its true position after adjusting it.
+    setPinned(null);
+    setPaces(previous => {
+      const next = { ...previous };
+      if (pace) next[id] = pace;
+      else delete next[id];
+      return next;
+    });
+  }
   const { pool, retry } = usePool(region, source);
   const { prices, loading, refresh } = useDropPrices(region);
   const now = useEventWindow();
   const plan = profile.plan ?? { setup: { ...dropDefaults, scroll: 2 }, spot: '' };
   const link = (id: string) => '#/grind?spot=' + id + '&setup=1&region=' + region;
-  const forecasts = useMemo(() => buildForecasts(spots, plan, profile.history, source, prices, bonus, pool, now),
-    [bonus, profile, source, prices, pool, now]);
+  const forecasts = useMemo(() => buildForecasts(spots, plan, profile.history, source, prices, bonus, pool, now, paces),
+    [bonus, profile, source, prices, pool, now, paces]);
   const preview = selectedPreview(filtered, open, forecasts);
   const zone = preview?.spot;
   const setup = zone ? atSpot(plan, zone.id, region, now)
@@ -176,7 +187,7 @@ export default function Explorer({ region, params }: ToolProps) {
       <span>Monster zone</span><span>AP / DP</span><span>Featured loot</span>
       <span>{sort === 'price' ? 'Silver/trash' : logs.size ? 'My net/h' : 'Trash/h'}</span><span>Est. loot/h</span>
     </div>
-    {filtered.map(s => {
+    {filtered.map((s, index) => {
       const f = forecasts.get(s.id)!.forecast;
       const matches = search.trim() ? f.rows.filter(d => matchesDrop(d, search)) : [];
       const items = (matches.length ? matches : f.rows).filter((d, i, rows) => rows.findIndex(r => r.id === d.id) === i);
@@ -195,7 +206,8 @@ export default function Explorer({ region, params }: ToolProps) {
           <span className="spot-rate">
             {f.total != null ? <>
               <strong title={f.total.toLocaleString()}>{shortSilver(f.total)}<small>/h</small></strong>
-              <small>{f.samples ? f.samples + (f.samples === 1 ? ' run' : ' runs') : (f.hours?.toLocaleString() ?? '?') + 'h sample'}</small>
+              {f.pace ? <small className="spot-adjusted">Your pace{sort === 'estimate' && desc ? ' / #' + (index + 1) : ''}</small>
+              : <small>{f.samples ? f.samples + (f.samples === 1 ? ' run' : ' runs') : (f.hours?.toLocaleString() ?? '?') + 'h sample'}</small>}
             </> : <button className="text-link" onClick={() => setOpen(expanded ? null : s.id)}>{source === 'Reference' ? 'Details' : 'No sample'}</button>}
             {(personal != null || sort === 'price') && <small className="spot-phone">{sort === 'price' ? s.price.toLocaleString() + ' each' :
               shortSilver(personal) + '/h ' + (partial ? 'partial' : 'mine')}</small>}
@@ -203,7 +215,8 @@ export default function Explorer({ region, params }: ToolProps) {
           <a className="btn small spot-log" href={link(s.id)} aria-label={'Log session at ' + s.name}><NotebookPen size={15}/><span>Log</span></a>
         </div>
         {expanded && <>
-          <SpotForecast spot={s} forecast={f} personal={personal} partial={partial} query={search} link={link(s.id)}
+          <SpotForecast spot={s} forecast={f} personal={personal} partial={partial} link={link(s.id)}
+            savedPace={paces[s.id]} changePace={pace => changePace(s.id, pace)}
             openBuffs={() => openBuffs.current?.()}/>
           {s.id.startsWith('custom-') && <button className="btn ghost small" disabled={profile.draft.spotId === s.id} onClick={() => {
             if (window.confirm('Delete this custom spot? Saved sessions will remain.')) {

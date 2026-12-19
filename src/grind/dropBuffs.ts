@@ -11,13 +11,24 @@ export const dropDefaults = {
   kama: false, fame: false, otp: false, girin: false,
   arsha: false, shrine: false, conquest: 0, node: 0, edana: false, dellus: false,
 };
-export type DropSetup = typeof dropDefaults;
+// An omitted total follows the selected sources. Zero is an explicit total.
+export type DropSetup = typeof dropDefaults & { manualRate?: number; manualAmount?: number };
+
+export function validManualRate(n: number) {
+  return typeof n === 'number' && n >= 0 && n <= 500 && Number.isInteger(n * 2);
+}
+
+export function validManualAmount(n: number) {
+  return Number.isInteger(n) && n >= 0 && n <= 350;
+}
 
 export function validSetup(value: unknown): value is DropSetup {
   if (!value || typeof value !== 'object' || Array.isArray(value)) return false;
   const setup = value as DropSetup;
-  const keys = Object.keys(dropDefaults) as (keyof DropSetup)[];
-  if (Object.keys(value).some(k => !Object.hasOwn(dropDefaults, k)) || keys.some(k => {
+  if ((setup.manualRate !== undefined && !validManualRate(setup.manualRate)) ||
+      (setup.manualAmount !== undefined && !validManualAmount(setup.manualAmount))) return false;
+  const keys = Object.keys(dropDefaults) as (keyof typeof dropDefaults)[];
+  if (Object.keys(value).some(k => k !== 'manualRate' && k !== 'manualAmount' && !Object.hasOwn(dropDefaults, k)) || keys.some(k => {
     if (['ball', 'fortuna', 'fortune'].includes(k) && !Object.hasOwn(value, k)) return false;
     const n = setup[k];
     return typeof dropDefaults[k] === 'boolean' ? typeof n !== 'boolean'
@@ -57,7 +68,7 @@ export function applyBuffs(setup: DropSetup, lines: Supply[], durationMs: number
   return { supplies, buffs: { ...setup, camp: tentLevel(supplies) } };
 }
 
-export function dropBonus(s: DropSetup, edania: boolean, supplies?: Supply[]) {
+export function calculatedBonus(s: DropSetup, edania: boolean, supplies?: Supply[]) {
   const camp = supplies ? tentLevel(supplies) : s.camp;
   const ordinary = (s.scroll ? 100 : 0) + (s.blessing === 2 ? 100 : 0) +
     [0, 50, 100, 100, 30][s.rateScroll] + s.workshop * 50 + camp * 10 +
@@ -71,6 +82,11 @@ export function dropBonus(s: DropSetup, edania: boolean, supplies?: Supply[]) {
   const amount = s.scroll * 50 + s.fever + amounts[s.blessing];
   return { rate, amount, ordinary, regular, extra, capped: ordinary - regular,
     beyondCap: regular + extra - rate, camp };
+}
+
+export function dropBonus(s: DropSetup, edania: boolean, supplies?: Supply[]) {
+  const calculated = calculatedBonus(s, edania, supplies);
+  return { ...calculated, rate: s.manualRate ?? calculated.rate, amount: s.manualAmount ?? calculated.amount };
 }
 
 export type Bonuses = ReturnType<typeof dropBonus>;

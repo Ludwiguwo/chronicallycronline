@@ -329,3 +329,55 @@ test('old four-trade crystal backups retain progress under the new cap across NA
     }
   }
 });
+
+test('Grim daily claim has its own PC window and survives backup independently of the exchange', () => {
+  const start = time('2026-12-18T00:00Z');
+  const end = time('2027-01-14T00:00Z');
+  const exchangeEnd = time('2027-01-14T09:00Z');
+  const old: Task[] = [
+    { id: 'grim', period: 'once', label: "Grim Reaper's Trial", doneUntil: exchangeEnd, hidden: true },
+    { id: 'challenges', period: 'daily', label: 'Claim daily challenges', doneUntil: start + day },
+  ];
+  assert.ok(validTasks(old));
+  for (const { code } of REGIONS) {
+    const profile = calendarTasks(old, code);
+    const rows = profile.filter(task => task.id.startsWith('grim'));
+    if (code !== 'na' && code !== 'eu') {
+      assert.equal(rows.length, 0);
+      continue;
+    }
+    const daily = rows.find(row => row.period === 'daily')!;
+    const exchange = rows.find(row => row.period === 'once')!;
+    assert.equal(daily.hidden, false);
+    assert.equal(exchange.hidden, true);
+    const active = taskStatus(profile, code, start).filter(t => t.active && !t.hidden);
+    assert.equal(active.find(t => t.id === 'challenges')?.done, true);
+    assert.equal(active.find(t => t.id === daily.id)?.done, false);
+    assert.deepEqual(taskStatus(rows, code, start - 1).filter(t => t.active).map(t => t.id), ['grim']);
+    assert.equal(updateTask(daily, code, start - 1), daily);
+    const saved = [{ ...updateTask(daily, code, start), hidden: true }, exchange];
+    assert.ok(validTasks(saved));
+    const restored = calendarTasks(JSON.parse(JSON.stringify(saved)), code).filter(t => t.id.startsWith('grim'));
+    const status = (at: number) => taskStatus(restored, code, at);
+    assert.equal(status(start).find(t => t.id === daily.id)?.hidden, true);
+    assert.equal(status(start).find(t => t.id === daily.id)?.target, 1);
+    assert.ok(status(start + day - 1).every(t => t.done));
+    assert.deepEqual(status(start + day).filter(t => t.done).map(t => t.id), ['grim']);
+    assert.equal(updateTask(daily, code, end - 1).doneUntil, end);
+    assert.equal(updateTask(daily, code, end), daily);
+    assert.deepEqual(status(end).filter(t => t.active && t.done).map(t => t.id), ['grim']);
+    assert.ok(status(exchangeEnd).every(t => !t.active));
+  }
+});
+
+test('Defies the End quest count rolls over on Thursday independently of the Twilight gift', () => {
+  const reset = time('2026-12-24T00:00Z');
+  const rows = calendarTasks([], 'eu');
+  let chain = rows.find(t => t.id === 'defies-end')!;
+  const gift = rows.find(t => t.id === 'twilight')!;
+  for (let i = 0; i < 16; i++) chain = updateTask(chain, 'eu', reset - 1, 1);
+  assert.equal(chain.count, 15);
+  assert.equal(chain.doneUntil, reset);
+  assert.deepEqual(taskStatus([chain, gift], 'eu', reset - 1).map(t => t.done), [true, false]);
+  assert.deepEqual(taskStatus([chain, updateTask(gift, 'eu', reset - 1)], 'eu', reset).map(t => t.done), [false, true]);
+});

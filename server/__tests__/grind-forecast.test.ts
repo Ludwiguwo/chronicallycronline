@@ -3,15 +3,69 @@ import assert from 'node:assert/strict';
 import { defaults } from '../../src/market/validation';
 import { fresh, initial, profit, saveSession, validProfile } from '../../src/grind/model';
 import { adjustment, byContribution, estimate, personalRates, snapshot } from '../../src/grind/forecast';
-import { amounts, applyBuffs, atSpot, ballEnds, dellusEnds, dropBonus, dropDefaults, forPlanning, validSetup } from '../../src/grind/dropBuffs';
+import { amounts, applyBuffs, atSpot, ballEnds, calculatedBonus, dellusEnds, dropBonus, dropDefaults, forPlanning, validSetup } from '../../src/grind/dropBuffs';
 import { SPOTS } from '../../src/grind/spots';
 import { lootNames } from '../../src/grind/rates';
 import { measurement } from '../../src/grind/poolClient';
-import { validObservation } from '../../shared/pool.js';
+import { validObservation, validPoolAmount } from '../../shared/pool.js';
 
 const goal = SPOTS.find(s => s.id === 'zephyrus-castle')!;
 const gold = { ...dropDefaults, scroll: 2 };
 const blue = { ...dropDefaults, scroll: 1 };
+
+test('effective totals override independent axes while preserving the original sources and area limits', () => {
+  const setup = { ...gold, fever:150, other:250, arsha:true, node:20, edana:true, manualRate:320, manualAmount:100 };
+  const calculated = calculatedBonus(setup, true);
+  assert.equal(calculated.rate, 460);
+  assert.equal(calculated.amount, 250);
+  const f = estimate(goal, setup, defaults, 'Reference', snapshot('eu'));
+  assert.equal(f.trash, 15820);
+  assert.equal(f.rows.find(d => d.id === 821250)!.count, 9.765);
+  assert.equal(f.rows.find(d => d.sid === 1)!.count, null);
+  assert.deepEqual(dropBonus({ ...setup, manualRate:undefined }, true), { ...calculated, amount:100 });
+  assert.deepEqual(dropBonus({ ...setup, manualAmount:undefined }, true), { ...calculated, rate:320 });
+  const moved = atSpot({ setup, spot:goal.id }, 'orc-camp-elvia', 'eu');
+  assert.equal(dropBonus(moved, false).rate, 320);
+  assert.equal(calculatedBonus(moved, false).rate, 350);
+  const reset = dropBonus({ ...setup, manualRate:0, manualAmount:0 }, true);
+  assert.equal(adjustment('rate', reset), 1);
+  assert.equal(adjustment('amount', reset), 1);
+  assert.equal(validSetup({ ...gold, manualRate:500, manualAmount:350 }), true);
+  for (const n of [null, '20', NaN, Infinity, -1, 320.25, 500.5]) {
+    assert.equal(validSetup({ ...gold, manualRate:n }), false);
+    assert.equal(validSetup({ ...gold, manualAmount:n }), false);
+  }
+  assert.equal(validSetup({ ...gold, manualAmount:351 }), false);
+});
+
+test('manual totals survive the log and normalize only measured drops without widening the shared pool', () => {
+  const plan = { spot:goal.id, setup:{ ...gold, manualRate:320.5, manualAmount:0, camp:5 } };
+  const applied = applyBuffs(atSpot(plan, goal.id, 'eu'), [], 3600000);
+  const counted = { id:821250, item:lootNames[821250], quantity:4, unitNet:128 };
+  const drops = [counted, { id:821251, item:lootNames[821251], quantity:0, unitNet:0, counted:true },
+    { id:16001, item:lootNames[16001], quantity:0, unitNet:250 },
+    { id:12094, sid:1, item:'PRI: Deboreka Ring', quantity:1, unitNet:0 }];
+  const draft = { ...fresh(goal), ...applied, trash:10000, banked:3600000, drops };
+  const profile = saveSession({ ...initial, plan, draft }, ballEnds, 'eu');
+  assert.ok(validProfile(profile));
+  const run = profile.history[0];
+  assert.equal(run.supplies!.length, 1);
+  assert.equal(profit(run), 10000 * goal.price + 4 * 128 - 50000000);
+  const rates = personalRates(goal, profile.history)!;
+  assert.equal(rates.baseTrash, 10000);
+  assert.deepEqual(rates.items.map(d => [d.id, d.base]), [[821250, 4 / 4.205], [821251, 0]]);
+  const sample = measurement(run, 'eu', false)!.sample;
+  assert.equal(sample.rate, 320.5);
+  assert.equal(sample.amount, 0);
+  assert.deepEqual(sample.items, [[821250, 4], [821251, 0]]);
+  assert.ok(validObservation(sample));
+  assert.ok(measurement(run, 'eu', true)!.sample.items.some(([id, n]) => id === 16001 && n === 0));
+  assert.deepEqual(run.drops, drops);
+  const local = { ...run, buffs:{ ...plan.setup, manualAmount:137 } };
+  assert.ok(validProfile({ ...profile, history:[local] }));
+  assert.equal(validPoolAmount(137), false);
+  assert.equal(validObservation(measurement(local, 'eu', false)!.sample), false);
+});
 
 test('chance, exceptional sources and amount cap independently, including exclusive choices', () => {
   const full = { ...gold, fever: 150, blessing: 2, ball: true, hot: 150, fortune: true, fortuna: 30,

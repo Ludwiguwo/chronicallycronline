@@ -173,7 +173,7 @@ export function SupplyPicker({ spotId, buffs, setBuffs, plan, lines, durationMs,
       })}
     </div>}
     {savePreset && ((!!lines.length && !!presets.length) || !!last?.length) && <div className="row">
-      {!!last?.length && <button className="btn small" onClick={() => apply(last)}>Use last</button>}
+      {!!last?.length && <button className="btn small" onClick={() => apply(last)}>Use last supplies</button>}
       {!!lines.length && !!presets.length && <button className="btn small" onClick={() => setSlot(active?.slot ?? chosen ?? presets[0].slot)}>
         <Pencil size={14}/>Edit presets</button>}
     </div>}

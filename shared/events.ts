@@ -28,7 +28,12 @@ export interface GameEvent {
   beforeMaintenance: boolean;
   announcedAt?: number;
 }
+// Unknown pairs an undated quest mention with its parent notice for
+// expiry only. Its timestamps never describe a quest or reset.
+export type EventCandidate = GameEvent & { announcedAt: number; period: 'daily' | 'weekly' | 'unknown' };
+export const candidateLimit = 25;
 export interface EventFeed {
+  candidates?: EventCandidate[];
   events: GameEvent[];
   publishedAt: number;
   fetchedAt: number;
@@ -60,4 +65,20 @@ export function validEvent(e: unknown): e is GameEvent {
       row.announcedAt >= Date.UTC(2020, 0) && row.announcedAt < Date.UTC(2100, 0))) &&
     typeof row.beforeMaintenance === 'boolean' && typeof row.afterMaintenance === 'boolean' &&
     (!row.afterMaintenance || row.start % day === 0) && (!row.beforeMaintenance || row.end % day === 0);
+}
+
+const candidateFields = new Set(['id', 'title', 'start', 'end', 'afterMaintenance', 'beforeMaintenance', 'announcedAt', 'period']);
+
+// A clue must belong to a real notice from the same bulletin.
+export function validCandidate(value: unknown, parent: GameEvent | undefined): value is EventCandidate {
+  if (!parent || !validEvent(value)) return false;
+  const { period } = value as EventCandidate;
+  if (period === 'unknown') {
+    if (value.title !== parent.title || value.start !== parent.start || value.end !== parent.end ||
+        value.beforeMaintenance !== parent.beforeMaintenance || value.afterMaintenance !== parent.afterMaintenance) return false;
+  } else if (period !== 'daily' && period !== 'weekly') return false;
+  return Object.keys(value).every(key => candidateFields.has(key)) && value.announcedAt !== undefined &&
+    !/[[\]<>]|https?:|www\.|:\/\/|\p{Cf}/iu.test(value.title) && value.id === parent.id &&
+    value.announcedAt === parent.announcedAt && value.start >= parent.start &&
+    expiresAt(value) <= expiresAt(parent);
 }

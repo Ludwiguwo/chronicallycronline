@@ -74,8 +74,6 @@ export function LootFields({ loot, patch, spot, vendorSpot, region, fileAction, 
           <Amount title="Other expenses (silver)" value={loot.costs} set={costs => patch({ costs })}/>
         </div>
       </details>
-      {region && !!featured.length && <Suggestions key={region + ':' + spot} items={featured} region={region} loot={loot} zone={spot!}
-        selected={loot.drops} set={drops => patch({ drops })}/>}
       {loot.drops.map((drop, index) => {
         if (featured.some(d => d.id === drop.id && d.name === drop.item && d.sid === (drop.sid ?? 0)) &&
             loot.drops.find(d => d.id === drop.id && d.item === drop.item && (drop.sid ?? 0) === (d.sid ?? 0)) === drop) return null;
@@ -100,6 +98,8 @@ export function LootFields({ loot, patch, spot, vendorSpot, region, fileAction, 
           <SalePrice key={drop.id ?? drop.item} drop={drop} update={update}/>
         </div>;
       })}
+      {region && !!featured.length && <Suggestions key={region + ':' + spot} items={featured} region={region} loot={loot} zone={spot!}
+        selected={loot.drops} set={drops => patch({ drops })}/>}
       {loot.drops.some(d => d.quantity && !d.unitNet && !d.kept) && <p className="gold">Unpriced drops excluded. Add a price or check the market.</p>}
       {loot.trash > 0 && !loot.price && <p className="gold">Unpriced trash excluded. Enter the vendor price below.</p>}
       <details className="grind-options" open={loot.trash > 0 && !loot.price || undefined}>

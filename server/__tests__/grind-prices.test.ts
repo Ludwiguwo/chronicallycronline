@@ -6,7 +6,9 @@ import { addSupply, supplyTotals } from '../../src/grind/supplies';
 import { mergeQuotes, supplyQuotes } from '../../src/grind/supplyQuotes';
 import { profit, fresh, unpriced } from '../../src/grind/model';
 import { SPOTS } from '../../src/grind/spots';
-import { unitProceeds } from '../../src/grind/quotes';
+import { readQuotes, requestLootQuotes, unitProceeds } from '../../src/grind/quotes';
+import { allDrops } from '../../src/grind/rates';
+import { WATCH_LIMIT } from '../../shared/market';
 import { defaults } from '../../src/market/validation';
 
 const now = 1_798_000_000_000;
@@ -15,6 +17,40 @@ const frenzy = { id: 795, name: 'Frenzy Draught', sid: 0, basePrice: 2_000_000 }
 const snapshot = { region: 'eu', fetchedAt: now, stale: false, variants: [meal, frenzy] };
 const requested = ['simple', 'frenzy'].map(key => addSupply([], itemFor(key)!, 30 * 60_000)[0]);
 const quotes = (data: unknown) => supplyQuotes(data, 'eu', ['simple', 'frenzy'], now);
+
+test('full zone quotes retain exact tiers from completed batches after a timeout and ignore cancelled loads', async t => {
+  const ids = [...new Set(allDrops('event-horizon').filter(d => d.market).map(d => d.id))];
+  assert.ok(ids.length > WATCH_LIMIT);
+  const calls: number[][] = [];
+  t.mock.timers.enable({ apis:['setTimeout'] });
+  t.mock.method(globalThis, 'fetch', async (url: string, { signal }: RequestInit) => {
+    const batch = new URL(url, 'http://localhost').searchParams.get('ids')!.split(',').map(Number);
+    calls.push(batch);
+    if (batch.includes(ids.at(-1)!)) {
+      return new Promise((_, reject) => signal!.addEventListener('abort', () => reject(new Error('aborted'))));
+    }
+    return Response.json({ ...snapshot, fetchedAt:Date.now(), variants:batch.flatMap(id =>
+      [{ id, sid:0, basePrice:100 }, { id, sid:2, basePrice:900 }]) });
+  });
+  const updates: (ReturnType<typeof readQuotes> | undefined)[] = [];
+  requestLootQuotes('eu', ids.join(','), q => updates.push(q));
+  await new Promise(resolve => setImmediate(resolve));
+  assert.deepEqual(calls.flat(), ids);
+  assert.ok(calls.every(batch => batch.length <= WATCH_LIMIT));
+  t.mock.timers.tick(12000);
+  await new Promise(resolve => setImmediate(resolve));
+  assert.equal(updates.length, 2);
+  const available = updates.at(-1)!;
+  assert.equal(available.prices.get(ids[0]), 100);
+  assert.equal(available.tiers.get(ids[0] + '/2'), 900);
+  assert.equal(available.tiers.get(ids[0] + '/1'), undefined);
+  assert.equal(available.prices.has(ids.at(-1)!), false);
+  const cancel = requestLootQuotes('eu', ids.join(','), q => updates.push(q));
+  cancel!();
+  await new Promise(resolve => setImmediate(resolve));
+  assert.equal(updates.length, 3);
+  assert.equal(updates.at(-1), undefined);
+});
 
 test('regional supply purchases are untaxed while a sold drop uses the bonus exactly once', () => {
   const supplies = mergeQuotes(requested, requested, quotes(snapshot));

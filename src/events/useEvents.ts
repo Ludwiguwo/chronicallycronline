@@ -16,10 +16,9 @@ function cached() {
   return null;
 }
 
-export function useEvents(region: RegionCode, now: number) {
-  const enabled = supportedEvents(region);
-  const [saved, setSaved] = useStored<SavedEvents>('events.' + region, { tracked: [], hidden: [] }, validSaved);
-  const [news, setNews] = useState<EventFeed | null>(cached);
+export function useEventFeed(region: RegionCode, requested = true) {
+  const enabled = requested && supportedEvents(region);
+  const [news, setNews] = useState<EventFeed | null>(() => enabled ? cached() : null);
   const [loading, setLoading] = useState(false);
   const [refresh, setRefresh] = useState(0);
   useEffect(() => {
@@ -43,9 +42,16 @@ export function useEvents(region: RegionCode, now: number) {
     const timer = setInterval(() => setRefresh(x => x + 1), 30 * 60_000);
     return () => { controller.abort('cleanup'); clearTimeout(timeout); clearInterval(timer); };
   }, [enabled, region, refresh]);
+  return { news: enabled ? news : null, loading, enabled, reload: () => setRefresh(x => x + 1) };
+}
+
+export function useEvents(region: RegionCode, now: number) {
+  const feed = useEventFeed(region);
+  const [saved, setSaved] = useStored<SavedEvents>('events.' + region, { tracked: [], hidden: [] }, validSaved);
+  const { enabled, news } = feed;
   const list = useMemo(() => enabled ? timeline(news, now) : [], [enabled, now, news]);
   return {
-    list, saved, news, loading, enabled, reload: () => setRefresh(x => x + 1),
+    list, saved, ...feed,
     toggle: (id: number, target: keyof SavedEvents) => setSaved(state => markEvent(state, id, target)),
   };
 }
