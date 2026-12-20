@@ -2,7 +2,7 @@ import { useEffect, useId, useRef, useState } from 'react';
 import { BookOpen, Check, Moon, Package, Shirt, Sun, X } from 'lucide-react';
 import {
   auxiliarySlots, auxiliaryStats, maxAuxiliaryCost, maxAuxiliaryEffect,
-  reforgeById, reforgeOptions, reforgePositions, reforgeSource, sovereignWeapon, toggleAuxiliaryBuff,
+  reforgeById, reforgeOptions, reforgePositions, sovereignWeapon, toggleAuxiliaryBuff,
   type AuxiliaryItem, type AuxiliarySlot, type AuxiliaryStat, type ReforgeHand, type ReforgePosition,
   type ReforgeStone,
 } from './auxiliary';
@@ -105,7 +105,7 @@ export function SovereignReforgeSection({
   return <section className="gear-reforge-inline stack" aria-label="Sovereign reforges">
     <div className="between">
       <h3 className="gear-reforge-title">Sovereign reforges</h3>
-      <span className="note">{filled} / {reforgePositions.length} · <a href={reforgeSource} className="text-link" target="_blank" rel="noreferrer">Source</a></span>
+      <span className="note">{filled} / {reforgePositions.length}</span>
     </div>
     <div className="gear-reforge-rows">
       {reforgePositions.map(position => {

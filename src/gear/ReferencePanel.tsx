@@ -14,13 +14,6 @@ import { candidates, priceChanges, priceIds, type Goal } from './routes';
 import type { WorkspaceProps } from './workspace';
 import './reference.css';
 
-const bracketSource = 'https://bdoatlas.com/brackets/';
-const extendedBracketSource = 'https://garmoth.com/character/default/brackets';
-const monsterSource = 'https://orbit-games.com/en/black-desert-en/equipment-bdo-en/gear-bonuses-ap-thresholds/';
-const rateSource = 'https://www.blackdesertfoundry.com/ap-and-dp-brackets-guide/';
-const zoneSource = 'https://garmoth.com/grind-tracker/monster-ap-caps';
-const patchSource = 'https://bdx.gg/patches/2026-12-17/';
-
 type Hand = Goal['hand'];
 const unit = { ap: 'AP', aap: 'AAP' };
 const monsterMaxAp = 450;
@@ -246,10 +239,6 @@ function BracketReference({ draft, builds, params, region }: WorkspaceProps) {
       {' '}From 310 through 400 sheet AP, add 8 monster AP per point. From 401 through 450, add 16 per point. Monster AP is unknown above 450 sheet AP.</p>
     <div className="row">
       <a className="text-link" href={'#/gear?' + find}>{spot ? 'Find upgrades for this spot' : 'Find upgrades for the next draft bracket'}</a>
-      <a className="text-link" href={bracketSource}>Base brackets (BDO Atlas)</a>
-      <a className="text-link" href={extendedBracketSource}>Extended brackets (Garmoth)</a>
-      <a className="text-link" href={rateSource}>DR rate (BDO Foundry)</a>
-      <a className="text-link" href={monsterSource}>Monster AP formula</a>
     </div>
   </section>;
 }
@@ -432,7 +421,6 @@ function MonsterCaps({ draft, builds, params, region }: WorkspaceProps) {
   const grindHref = selectedRow
     ? '#/grind?' + new URLSearchParams({ spot: selectedRow.spot.id, setup: '1', region: linkRegion })
     : null;
-  const capSourceHref = selectedRow && revisedZones.has(selectedRow.spot.id) ? patchSource : zoneSource;
 
   function onPveClick(event: MouseEvent<HTMLAnchorElement>) {
     if (!pveHref || event.defaultPrevented || event.button !== 0 ||
@@ -574,15 +562,12 @@ function MonsterCaps({ draft, builds, params, region }: WorkspaceProps) {
       </div>
 
       {selectedBenchmark && <p className="note">
-        Reference grind rate: {formatSilver(selectedBenchmark.silver)}/h · {selectedBenchmark.trash.toLocaleString()} trash/h ({selectedBenchmark.source}).
+        Reference grind rate: {formatSilver(selectedBenchmark.silver)}/h · {selectedBenchmark.trash.toLocaleString()} trash/h.
       </p>}
 
       <div className="row">
         {pveHref && <a className="btn small primary" href={pveHref} onClick={onPveClick}>Compare in PvE</a>}
         {grindHref && <a className="btn small" href={grindHref}>Open grind setup</a>}
-        <a className="text-link" href={capSourceHref}>
-          {revisedZones.has(selectedRow.spot.id) ? 'Dec 17 patch source' : 'Cap source'}
-        </a>
       </div>
     </article>}
 
@@ -744,7 +729,7 @@ function UpgradePath({ draft, builds, params, region }: WorkspaceProps) {
               <th scope="row">
                 <small className="note">{slots[change.slot].label} · {title(before) || 'Empty'}</small>
                 <span>{title(change.piece)}</span>
-                {prerequisite && <a className="text-link note" href={prerequisite.url}>{prerequisite.text}</a>}
+                {prerequisite && <small className="note">{prerequisite.text}</small>}
               </th>
               <td>{stats[hand] + change.attack} <small className="note">(+{change.attack})</small></td>
               <td>{stats.dp + change.defense} <small className="note">(+{change.defense})</small></td>

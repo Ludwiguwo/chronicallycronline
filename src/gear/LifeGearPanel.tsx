@@ -86,7 +86,6 @@ function ItemEditor({ slot, options, item, save }: {
       </label>
     </div>
     {current?.lifeExp !== undefined && <span className="note">Life EXP {percent(current.lifeExp)}</span>}
-    {current?.source && <a className="text-link" href={current.source} target="_blank" rel="noreferrer">Catalog source</a>}
     <div className="gear-life-actions">
       <button className="btn" type="submit" disabled={!name.trim()}>Equip item</button>
       <button className="btn" type="button" disabled={!item} onClick={() => {

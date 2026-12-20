@@ -347,8 +347,8 @@ function Caps({ data }: { data: ReturnType<typeof readout> }) {
       </tr>)}</tbody>
     </table>
     <details className="gear-inspector-notes">
-      <summary>Notes &amp; source</summary>
-      <p className="note">A dash means a limit or full build stat is unavailable. Reference limits from <a className="text-link" href="https://garmoth.com/character/default">Garmoth Gear Builder</a>.</p>
+      <summary>Notes</summary>
+      <p className="note">A dash means a limit or full build stat is unavailable.</p>
     </details>
   </>;
 }

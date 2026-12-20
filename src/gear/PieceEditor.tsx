@@ -10,7 +10,6 @@ import { SovereignReforgeSection } from './AuxiliaryPanel';
 import { reforgeHands, sovereignWeapon } from './auxiliary';
 import { editPiece, empty, initial, maxCost, pieceSheetStats, priceEdit, slots, totals, weaponApRange, type Build, type Piece, type Stat } from './model';
 import { linkBuild } from './estimates';
-import { exchange } from './rewards';
 import { gearDestination, gearSearch, listingTitle } from './quote';
 import { priceFor, usePrices } from './prices';
 import { statName as effectName } from './presets';
@@ -126,13 +125,13 @@ function SheetMetric({ label, before, after, range, hiddenBefore, hiddenAfter }:
   </div>;
 }
 
-function PieceStats({ piece, current, showSource, compact, extraEffects, reformNote, draft, slot }: {
-  piece: Piece; current: Piece; showSource?: boolean; compact?: boolean;
+function PieceStats({ piece, current, compact, extraEffects, reformNote, draft, slot }: {
+  piece: Piece; current: Piece; compact?: boolean;
   extraEffects?: [string, string][]; reformNote?: string; draft?: Build; slot?: number;
 }) {
   const beforeDetails = equipmentDetails(current);
   const afterDetails = equipmentDetails(piece);
-  const sources = [...new Set([afterDetails?.source, beforeDetails?.source].filter(source => source !== undefined))];
+  const hasTierDetails = afterDetails !== undefined || beforeDetails !== undefined;
   const before = detailedStats(current, beforeDetails);
   const after = detailedStats(piece, afterDetails);
   const baselineEmpty = !hasPiece(current);
@@ -227,26 +226,15 @@ function PieceStats({ piece, current, showSource, compact, extraEffects, reformN
       </dl>
       {reformNote && <p className="note picker-reform-note">{reformNote}</p>}
     </div>}
-    {!!sources.length && <p className="note">
-      {afterDetails ? 'Additional stats verified for this enhancement tier at C0. ' :
-        'Additional stats unavailable for this enhancement tier or Caphras level. '}
-      <GearSources sources={sources} links={showSource}/>
+    {hasTierDetails && <p className="note">
+      {afterDetails ? 'Additional stats verified for this enhancement tier at C0.' :
+        'Additional stats unavailable for this enhancement tier or Caphras level.'}
     </p>}
   </div>;
 }
 
-function GearSources({ sources, links }: { sources: string[]; links?: boolean }) {
-  return <>{sources.map((source, i) => {
-    const host = new URL(source).hostname;
-    const label = host === 'garmoth.com' ? 'Garmoth' : host;
-    return <span key={source}>{i > 0 && ', '}
-      {links ? <a className="text-link" href={source} target="_blank" rel="noreferrer">{label}</a> : label}
-    </span>;
-  })}</>;
-}
-
-function SetPreview({ draft, index, piece, current, showSource, compact }: {
-  draft?: Build; index: number; piece: Piece; current: Piece; showSource?: boolean; compact?: boolean;
+function SetPreview({ draft, index, piece, current, compact }: {
+  draft?: Build; index: number; piece: Piece; current: Piece; compact?: boolean;
 }) {
   if (index < 3 || index > 6) return null;
   const key = (row: { name: string; required: number }) => row.name + ':' + row.required;
@@ -263,7 +251,6 @@ function SetPreview({ draft, index, piece, current, showSource, compact }: {
     group.push(row);
     groups.set(row.name, group);
   }
-  const sources = [...new Set([...rows.values()].map(row => row.source))];
   return <div className="picker-section picker-sets">
     {!compact && <h3 className="picker-section-title">Set effects</h3>}
     {[...groups].map(([setName, group]) => {
@@ -300,7 +287,7 @@ function SetPreview({ draft, index, piece, current, showSource, compact }: {
         </ul>
       </div>;
     })}
-    <p className="note">All active thresholds stack, including across sets. · <GearSources sources={sources} links={showSource}/></p>
+    <p className="note">All active thresholds stack, including across sets.</p>
   </div>;
 }
 
@@ -521,10 +508,10 @@ function Details({ piece, current, index, className, set, draft, openPicker, act
       </div>
     </div>}
     {actions}
-    <PieceStats piece={displayPiece} current={compareBase} showSource={!previewing} draft={draft} slot={index}
+    <PieceStats piece={displayPiece} current={compareBase} draft={draft} slot={index}
       extraEffects={extraEffects}
       reformNote={item.reform ? item.reform.replace('Displayed AP', index === 1 ? 'Displayed AAP' : 'Displayed AP') + '. Included once.' : undefined}/>
-    <SetPreview draft={draft} index={index} piece={displayPiece} current={compareBase} showSource={!previewing}/>
+    <SetPreview draft={draft} index={index} piece={displayPiece} current={compareBase}/>
     {tier.caphras && <details className="picker-disclosure">
       <summary>
         <span>Caphras</span>
@@ -756,7 +743,7 @@ export function PieceEditor({ index, original, proposed, edit, region, revision,
           <EquipmentIcon id={trade.equipment!.id}/>
           <div>
             <button type="button" className="text-link" onClick={() => choose(trade)}>Preview {trade.name}</button>
-            <p className="note"><a className="text-link" href={exchange} target="_blank" rel="noreferrer">Clorince</a> takes this item. Keeps its cup. No extra silver listed.</p>
+            <p className="note">Clorince takes this item. Keeps its cup. No extra silver listed.</p>
           </div>
         </div>}
         <div className="gear-cost">

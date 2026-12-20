@@ -2,7 +2,7 @@ import { useId, useState } from 'react';
 import { gearClasses } from './catalog';
 import { changeClass } from './equipment';
 import {
-  characterNameLimit, characterNotesLimit, characterSources, defaultCharacterLevel, fitnessBonus, fitnessStats,
+  characterNameLimit, characterNotesLimit, defaultCharacterLevel, fitnessBonus, fitnessStats,
   fixedSpecialization, healthResourceBonus, lifeRanks, lifeSkills, manualBonusLimit, manualStats, maxFitnessLevel,
   rankMastery, validFitnessBonus,
   type Character, type Fitness, type LifeRank, type ManualStat,
@@ -195,18 +195,6 @@ export default function CharacterPanel({ draft, patch }: WorkspaceProps) {
         })}
       </div>
     </fieldset>
-    <details className="gear-character-sources note">
-      <summary>Sources</summary>
-      <p>Fitness uses the Dec 19 PC character-info values. Enter the Strength bonus manually at level 50.</p>
-      <div className="gear-character-links">
-        <a className="text-link" target="_blank" rel="noreferrer" href={characterSources.fitness}>Breath and Health</a>
-        <a className="text-link" target="_blank" rel="noreferrer" href={characterSources.strength}>Strength</a>
-        <a className="text-link" target="_blank" rel="noreferrer" href={characterSources.fitnessRoadmap}>Fitness roadmap</a>
-        <a className="text-link" target="_blank" rel="noreferrer" href={characterSources.life}>Life skill ranks</a>
-        <a className="text-link" target="_blank" rel="noreferrer" href={characterSources.family}>Family life skills</a>
-        <a className="text-link" target="_blank" rel="noreferrer" href={characterSources.barter}>Bartering</a>
-        <a className="text-link" target="_blank" rel="noreferrer" href={characterSources.specs}>Class specializations</a>
-      </div>
-    </details>
+    <p className="note">Fitness uses the Dec 19 PC character values. Enter the Strength bonus manually at level 50.</p>
   </section>;
 }

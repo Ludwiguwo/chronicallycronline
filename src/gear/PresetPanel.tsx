@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from 'react';
 import { formatSilver } from '../lib/format';
 import {
-  activeAddonSkill, addonSkillClasses, addonSkillContext, addonSkillGroups, addonSkillSource, addonSkillSpecOptions,
+  activeAddonSkill, addonSkillClasses, addonSkillContext, addonSkillGroups, addonSkillSpecOptions,
   addonSkillTier, type AddonSkillContext, type AddonSkillRef,
 } from './addonSkills';
 import CrystalWorkspace from './CrystalWorkspace';
@@ -105,7 +105,6 @@ function Picker({ label, entries, choose, unavailable, custom, sets = false, gro
       <EffectList effects={selected.effects} />
       {selected.stones && <small>{ingredientNames(selected)}</small>}
       {selected.detail && <small>{selected.detail}</small>}
-      <a href={selected.source} target="_blank" rel="noreferrer">Source</a>
     </div>}
   </div>;
 }
@@ -245,7 +244,6 @@ function SkillPicker({ context, skills, add }: {
     </div>
     {!search && groups.filter(group => !group.options.length).map(({ group }) =>
       <p className="note" key={group}>No {group.toLowerCase()} skills listed for this specialization.</p>)}
-    <div><a href={addonSkillSource} target="_blank" rel="noreferrer">Skill tier source</a></div>
   </div>;
 }
 
@@ -401,7 +399,6 @@ function ArtifactEditor({ preset, change }: { preset: NamedPreset; change: (pres
       <strong>{pairEquipped ? 'Set bonus' : 'Set bonus preview'}</strong>
       <EffectList effects={matched.effects} />
       {matched.stones?.length === 3 && <small className="note">Three matching lightstones activate this set. A fourth can be equipped.</small>}
-      <a href={matched.source} target="_blank" rel="noreferrer">Source</a>
     </div>}
     {!matched && (preset.set ? <div className="gear-presets-item stack">
       <strong>Custom set bonus</strong>

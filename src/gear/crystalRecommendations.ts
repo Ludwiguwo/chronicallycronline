@@ -80,7 +80,7 @@ export const recommendedCrystals: readonly CrystalRecommendation[] = [
   {
     id: 'starter-15',
     name: 'Starter PvE (15 sockets)',
-    summary: 'Full BDO Foundry starter PvE setup expanding the 12-socket base with Girin’s Tear and two Corrupted Magic crystals while leaving the second awakening socket open.',
+    summary: 'Expanded starter PvE setup building on the 12-socket base with Girin’s Tear and two Corrupted Magic crystals while leaving the second awakening socket open.',
     requirements: '15 standard crystal sockets (12 base sockets, both quest sockets from Cliff’s Olvia Academy Lv. 60 A Gift for the Student, and one awakening weapon unlock; leaves the second awakening unlock, outfit, and Dawn sockets free).',
     patch: 'Checked 7 July 2026 · Dec 17 NA/EU sockets',
     sources: [bdfSource, socketUnlockSource],

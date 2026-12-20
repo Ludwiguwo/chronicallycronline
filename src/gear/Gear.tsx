@@ -17,7 +17,7 @@ import { estimateOffer } from './estimates';
 import { gearClasses } from './catalog';
 import { characterNameLimit, characterNotesLimit } from './character';
 import { PieceEditor, Amount, hasPiece, pieceSummary, statNames } from './PieceEditor';
-import { allRewards, logs, changes } from './rewards';
+import { allRewards } from './rewards';
 import { journalEffects, journalSelection } from './progress';
 import { activePreset, presetReplacesSlot } from './presets';
 import { auxiliarySlots, reforgePositions, sovereignWeapon, toggleAuxiliaryBuff, type AuxiliarySlot } from './auxiliary';
@@ -508,8 +508,6 @@ function Workbench({ draft, patch, patchPiece, base, region, start, plan, ref, v
           <p className="note">+{family.ap ?? 0} AP / +{family.dp ?? 0} DP from selected journals. Exclude these rewards from your base stats.</p>
           <div className="row">
             <a className="btn small" href={viewLink('journals')}>Edit journals</a>
-            <a className="text-link note" href={logs} target="_blank" rel="noreferrer">Adventure log guide</a>
-            <a className="text-link note" href={changes} target="_blank" rel="noreferrer">Dec 17 migration</a>
           </div>
         </div> : <PieceEditor index={index}
           key={index + ':' + className + ':' + editorVersion + ':' + JSON.stringify(suggestion) + ':' + (pricingMode ? '1' : '0')}
@@ -838,7 +836,7 @@ function GearDraft({ region, params }: ToolProps) {
             <span className="note">Extras / {stats.all} all AP / {stats.monster} monster AP / {stats.dr} DR</span>
             <Brackets stats={stats} base={originalStats}/>
             <div className="between gear-links">
-              <p className="note">PC NA/EU · <a className="text-link" href="https://bdoatlas.com/brackets/" target="_blank" rel="noreferrer">Bracket data</a> checked 19 Dec 2026. Other servers may differ.</p>
+              <p className="note">PC NA/EU · Bracket data checked 19 Dec 2026. Other servers may differ.</p>
               <div className="row">
                 {(['ap','aap'] as const).map(key => stats[key] > 0 && stats[key] <= 450 && stats.dp >= 0 && stats.dp <= 531 &&
                   <a key={key} className="btn small" href={`#/spots?ap=${stats[key]}&dp=${stats.dp}`}>

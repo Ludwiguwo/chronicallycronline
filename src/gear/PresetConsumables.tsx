@@ -283,8 +283,6 @@ export default function PresetConsumables({ lines, change, region }: {
                 </button>}
               </div>}
               {entry?.detail && <p className="note">{entry.detail}</p>}
-              {entry?.source && <p className="note">{/^https?:\/\//i.test(entry.source) ?
-                <a href={entry.source} target="_blank" rel="noreferrer">Effect source</a> : entry.source}</p>}
               {!entry?.source && <p className="note">Enter any effects this item adds to the build.</p>}
             </div>
             <EffectsEditor effects={line.effects} change={effects => update(line, { effects })}/>

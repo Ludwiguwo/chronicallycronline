@@ -545,7 +545,6 @@ function PvP({ attacker, defender }: { attacker: Measured; defender: Measured })
       <p>Damage index = max(0, attack − flat DR) × skill coefficient × hits × hit rate × expected critical multiplier × special attack multiplier × PvP multiplier × matchup multiplier × remaining damage after DR rate × remaining damage after additional reduction.</p>
       <p>Awakening uses awakening AP. Succession and Absolute use main hand AP. Attack adds bracket AP, all AP, PvP AP, and human damage to the selected sheet AP. Each point of human damage contributes one point to the index. Tracked DR includes bracket DR, visible and hidden DR, other all-purpose DR, any additional flat DR, and the attacker’s target DR adjustment. Flat DR and DR rate overrides replace their own bases.</p>
       <p>Expected critical multiplier = 1 + critical chance × (effective critical multiplier − 1). The special attack multiplier is 1 + the entered bonus for Back, Down, or Air and 1 for None. Percentages are fractions in the formula. Enter the full effective values, including applicable buffs. Entered HP converts the index to an approximate share of defender HP. Mode caps are outside this model.</p>
-      <p><a href="https://garmoth.com/character/default/compare/pvp-damage">Garmoth PvP damage calculator reference</a></p>
     </details>
   </>;
 }

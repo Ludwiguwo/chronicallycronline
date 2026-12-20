@@ -1,11 +1,10 @@
 import { useState } from 'react';
 import { availableClassPassives, changesForJournals, currentTreasureProgress, journalEffects, journalSelection, maxManualClassPassives, passiveEffects, passiveStats,
   type ClassPassive, type PassiveStat, type Progress, type TreasureProgress } from './progress';
-import { anniversary, barrier, bartaliVolumes, journalGroups, journalSources, migratedQuests, olvia,
+import { anniversary, barrier, bartaliVolumes, journalGroups, migratedQuests, olvia,
   type JournalEntry } from './progressJournals';
-import { classPassiveSource } from './progressClassPassives';
-import { classPassiveRankEffects, fameTiers, guildSkills, guildSource, masterySource } from './progressPassives';
-import { treasureCategories, treasureSource, treasures, type Treasure, type TreasureCategory } from './progressTreasures';
+import { classPassiveRankEffects, fameTiers, guildSkills } from './progressPassives';
+import { treasureCategories, treasures, type Treasure, type TreasureCategory } from './progressTreasures';
 import type { Effects, WorkspaceProps } from './workspace';
 import './progress.css';
 
@@ -28,10 +27,6 @@ function effectText(effects: Effects) {
 
 function toggle<T,>(items: readonly T[], item: T, enabled: boolean) {
   return enabled ? [...new Set([...items, item])] : items.filter(value => value !== item);
-}
-
-function Source({ href, label }: { href: string; label: string }) {
-  return <a className="text-link" href={href} target="_blank" rel="noreferrer">{label}</a>;
 }
 
 function Journals({ draft, patch }: WorkspaceProps) {
@@ -86,7 +81,6 @@ function Journals({ draft, patch }: WorkspaceProps) {
           </details>;
         })}
       </div>
-      <span className="note"><Source href={journalSources.bartali} label="Bartali reward reference"/></span>
     </section>
     <section className="stack">
       <div className="between gear-progress-heading"><h3>Quest and event rewards</h3><span>{questCount} / {questTotal} rewards</span></div>
@@ -94,12 +88,10 @@ function Journals({ draft, patch }: WorkspaceProps) {
         <div className="gear-progress-card gear-progress-body">
           <h4>Serendia Elvia</h4>
           {barrier.map(entry => entryControl(entry))}
-          <Source href={journalSources.barrier} label="Barrier rewards"/>
         </div>
         <div className="gear-progress-card gear-progress-body">
           <h4>10th Anniversary · Volume 1</h4>
           {anniversary.map(entry => entryControl(entry))}
-          <Source href={journalSources.anniversary} label="Anniversary rewards"/>
         </div>
         <div className="gear-progress-card gear-progress-body">
           <h4>Olvia Academy</h4>
@@ -109,7 +101,6 @@ function Journals({ draft, patch }: WorkspaceProps) {
             <summary>Legacy quest history</summary>
             {migratedQuests.map(entry => entryControl(entry, true))}
           </details>
-          <Source href={journalSources.olvia} label="Olvia migration details"/>
         </div>
       </div>
     </section>
@@ -192,7 +183,6 @@ function Passives({ draft, patch }: WorkspaceProps) {
             </label> : <span><b>{tier.points.toLocaleString()}</b> {tier.label}</span>}
           </li>)}
         </ul>
-        <Source href={guildSource} label="Guild skill and fame reference"/>
       </section>
     </div>
     <section className="gear-progress-card gear-progress-body">
@@ -257,10 +247,6 @@ function Passives({ draft, patch }: WorkspaceProps) {
       })}
       <div><button type="button" className="btn small" disabled={manualRows.length >= maxManualClassPassives}
         onClick={() => saveRows([...rows, { name: '', rank: 0, enabled: false, effects: {} }])}>Add a class passive</button></div>
-      <div className="row note">
-        <Source href={masterySource} label="Infinite Mastery update"/>
-        <Source href={classPassiveSource} label="Class rank reference"/>
-      </div>
     </section>
   </section>;
 }
@@ -334,7 +320,6 @@ function TreasureTracker({ draft, patch }: WorkspaceProps) {
         </div>
       </section>;
     })}
-    <span className="note"><Source href={treasureSource} label="Treasure roster reference"/></span>
   </section>;
 }
 

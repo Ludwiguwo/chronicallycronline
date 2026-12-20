@@ -392,7 +392,6 @@ export default function CrystalWorkspace({ draft, builds, patch, region }: Works
             <div className="row note">
               {currentEntry?.group && <span>{currentEntry.group}{currentEntry.limit ? ' · Limit ' + currentEntry.limit : ''}</span>}
               {currentEntry?.detail && <span>{currentEntry.detail}</span>}
-              {currentEntry && <a className="text-link" href={currentEntry.source} target="_blank" rel="noreferrer">Source</a>}
             </div>
           </div>
         </div>
@@ -574,10 +573,6 @@ export default function CrystalWorkspace({ draft, builds, patch, region }: Works
             <p className="note"><strong>Requirements:</strong> {recipe.requirements}</p>
             {recEffects && <EffectList effects={recEffects} />}
             <div className="between gear-crystals-rec-foot">
-              <div className="row">
-                {recipe.sources.map(source => <a key={source.url} className="text-link note"
-                  href={source.url} target="_blank" rel="noreferrer">{source.label}</a>)}
-              </div>
               <button type="button" className="btn small primary" disabled={unavailable || full}
                 onClick={() => copyRecommendation(recipe)}>
                 <Copy size={13} aria-hidden="true" /> Copy to new setup

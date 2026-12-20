@@ -3,12 +3,12 @@ import { ArrowRight, RefreshCw, X } from 'lucide-react';
 import type { ToolProps } from '../lib/tools';
 import { EquipmentIcon } from './EquipmentIcon';
 import { formatSilver } from '../lib/format';
-import { DIRECTORY, SPOTS } from '../grind/spots';
+import { SPOTS } from '../grind/spots';
 import { timeToGoal } from '../grind/grindDuration';
 import { useGrind } from '../grind/summary';
 import { budgetGap, slots, totals, type Build, type Limits, type Piece, type Plans } from './model';
 import { Amount, hasPiece, statNames, TargetLinks, title } from './PieceEditor';
-import { armor, changes, crafts, exchange, faq, gifts, journals, logs, materials, origin, recipe, stones } from './rewards';
+import { armor, crafts, gifts, journals, materials, stones } from './rewards';
 import { exchangeFor, handoff, ingredients, requirement, resolve } from './equipment';
 import { linkBuild } from './estimates';
 import { equipmentSearch, searchText } from './search';
@@ -54,18 +54,12 @@ function Action({ action, region, draft, edit }: { action: Change; region: ToolP
     <div>
       <span className="note">{old ? slots[slot].label + ' / ' + (title(old) || 'Empty') : 'Family bonus'}</span>
       <strong>{title(piece)}</strong>
-      {gear && gear.item.statsSource && <a className="note text-link"
-        href={gear.item.statsSource + '&level=' + gear.tier.level} target="_blank" rel="noreferrer">DVG stats</a>}
-      {gear && gear.item.series && (!gear.item.statsSource || gear.tier.monsterSeries || gear.step) &&
-        <a className="note text-link" href={gear.item.series + '?level=' + gear.tier.level}
-          target="_blank" rel="noreferrer">{!gear.item.statsSource ? 'Family estimate' :
-            [gear.tier.monsterSeries && 'Monster AP', gear.step && 'Caphras'].filter(Boolean).join(' & ') + ' from family'}</a>}
       <span className="note">{source}{cost !== null ? ' \u00b7 ' + cost.toLocaleString() + ' silver' : ''}</span>
-      {trade && <a className="text-link note" href={exchange} target="_blank" rel="noreferrer">Requires Clorince's Experiment and Slumbering Ancient Darkness. Hand over the accessory in Edania. No extra silver listed.</a>}
+      {trade && <span className="note">Requires Clorince's Experiment and Slumbering Ancient Darkness. Hand over the accessory in Edania. No extra silver listed.</span>}
       {action.reward?.startsWith('alustin') && <div className="row note">
         {materials.map(m => <a key={m.id} className="text-link" href={'#/market?id=' + m.id + '&sid=0&region=' + region}>{m.count} x {m.name}</a>)}
       </div>}
-      {need && !edit && <a className="text-link note" href={need.url} target="_blank" rel="noreferrer">{need.text}</a>}
+      {need && !edit && <span className="note">{need.text}</span>}
       {gear && !edit && <div className="row note">
         {action.id && <a className="text-link" href={'#/market?id=' + action.id + '&sid=' + action.sid + '&region=' + region}>Market</a>}
         {(!same || piece.equipment?.level !== old.equipment?.level) && !trade && !action.reward && !ingredients(old, piece) &&
@@ -99,7 +93,7 @@ function RewardChoices({ draft, limits, update, cost }: {
           <small className="note">{r.need}</small></span></label>)}
       <div>
         <strong>PEN Kharazad / Alustin</strong>
-        <p className="note">After Your First Steps In, Velia. Each quest costs 10 Essence of Dawn and 50 Sharp Black Crystal Shards. <a className="text-link" href={recipe} target="_blank" rel="noreferrer">Recipe</a></p>
+        <p className="note">After Your First Steps In, Velia. Each quest costs 10 Essence of Dawn and 50 Sharp Black Crystal Shards.</p>
       </div>
       {enabled.some(id => id.startsWith('alustin')) && <p className="note">
         {cost ? cost.cost.toLocaleString() + ' silver each' + (cost.stock ? '' : ' / order needed') :
@@ -125,10 +119,6 @@ function RewardChoices({ draft, limits, update, cost }: {
       <p className="note">Silent Crystals protect TRI to TET against downgrade only. Four sequential quests, 2,000 monsters per quest. After each clear the next opens Thursday at 00:00 server time.</p>
       <div className="row note">
         <a className="text-link" href="#/tasks?period=weekly&amp;q=HYPERBOOST">Track steps</a>
-        <a className="text-link" href={faq} target="_blank" rel="noreferrer">Hyperboost</a>
-        <a className="text-link" href={origin} target="_blank" rel="noreferrer">Origin quests</a>
-        <a className="text-link" href={logs} target="_blank" rel="noreferrer">Family stats</a>
-        <a className="text-link" href={changes} target="_blank" rel="noreferrer">Dec 17 changes</a>
       </div>
     </div>
   </details>;
@@ -252,7 +242,7 @@ export default function Milestones({ plans, params, region, apply, edit, silverP
         <Amount label="Available silver" value={budget} max={900_000_000_000_000} set={setBudget}/>
       </div>
       {spot && <p className="note"><a className="text-link" href={'#/spots?spot=' + spot.id}>View zone</a>
-        {' / '}{spot.id.startsWith('custom-') ? 'Your targets' : <a className="text-link" href={DIRECTORY} target="_blank" rel="noreferrer">Sheet recommendations</a>}
+        {' / '}{spot.id.startsWith('custom-') ? 'Your targets' : 'Sheet recommendations'}
         {spot.dp === null && ' \u00b7 DP unknown. Checking attack only.'}</p>}
       {gap + dp > 0 && <div className="between">
         <strong>Need {[gap && '+' + gap + ' ' + unit, dp && '+' + dp + ' DP'].filter(Boolean).join(' / ')}</strong>
