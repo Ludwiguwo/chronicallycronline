@@ -1,8 +1,9 @@
 import { useEffect, useId, useRef, useState } from 'react';
-import { BookOpen, Check, Moon, Package, Shirt, Sun } from 'lucide-react';
+import { BookOpen, Check, Moon, Package, Shirt, Sun, X } from 'lucide-react';
+import { formatSilver } from '../lib/format';
 import {
   auxiliarySlots, auxiliaryStats, maxAuxiliaryCost, maxAuxiliaryEffect,
-  reforgeById, reforgeHands, reforgeOptions, reforgePositions, reforgeSource, sovereignWeapon, toggleAuxiliaryBuff,
+  reforgeById, reforgeOptions, reforgePositions, reforgeSource, sovereignWeapon, toggleAuxiliaryBuff,
   type AuxiliaryItem, type AuxiliarySlot, type AuxiliaryStat, type ReforgeHand, type ReforgePosition,
   type ReforgeStone,
 } from './auxiliary';
@@ -33,14 +34,15 @@ const serverBuffs = [
 ] as const;
 const empty: AuxiliaryItem = { name: '', effects: {}, cost: null };
 
-function NumberField({ label, value, max, signed = false, change }: {
-  label: string; value: number | null; max: number; signed?: boolean; change: (value: number | null) => void;
+function NumberField({ label, ariaLabel, placeholder, value, max, signed = false, change }: {
+  label?: string; ariaLabel?: string; placeholder?: string; value: number | null; max: number; signed?: boolean; change: (value: number | null) => void;
 }) {
   const [text, setText] = useState<string | null>(null);
   const [invalid, setInvalid] = useState(false);
   const errorId = useId();
   return <label className="field">{label}
     <input type="text" inputMode={signed ? 'decimal' : 'numeric'}
+      aria-label={ariaLabel} placeholder={placeholder}
       value={text ?? value?.toString() ?? ''} aria-invalid={invalid || undefined}
       aria-describedby={invalid ? errorId : undefined}
       onChange={event => {
@@ -64,68 +66,108 @@ function NumberField({ label, value, max, signed = false, change }: {
   </label>;
 }
 
-const handLabels = { main: 'Main hand', awakening: 'Awakening', offhand: 'Off-hand' } as const;
+function shortReforgeName(name: string) {
+  return name.replace(/^(HAN )?Reforge Stone - /, '$1');
+}
 
-function SovereignReforges({ draft, patch }: Pick<WorkspaceProps, 'draft' | 'patch'>) {
-  const weapons = reforgeHands.flatMap(hand => {
-    const itemId = sovereignWeapon(draft, hand);
-    if (itemId === undefined) return [];
-    const saved = draft.auxiliary?.reforges?.[hand];
-    const stones = saved?.itemId === itemId ? saved.stones : reforgePositions.map(() => null);
-    return [{ hand, itemId, stones }];
+function reforgeBonus(effect: string) {
+  const plus = effect.lastIndexOf('+');
+  return plus >= 0 ? effect.slice(plus) : effect;
+}
+
+export function SovereignReforgeSection({
+  draft,
+  patch,
+  hand,
+  equippedItemId,
+}: Pick<WorkspaceProps, 'draft' | 'patch'> & {
+  hand: ReforgeHand;
+  equippedItemId: number;
+}) {
+  const itemId = sovereignWeapon(draft, hand);
+  if (itemId === undefined || itemId !== equippedItemId) return null;
+
+  const saved = draft.auxiliary?.reforges?.[hand];
+  const stones = saved?.itemId === itemId ? saved.stones : reforgePositions.map(() => null);
+  const active = reforgePositions.flatMap(position => {
+    const stone = stones[position];
+    const option = stone && reforgeById.get(stone.option);
+    return stone && option ? [{ position, stone, option }] : [];
   });
-  if (!weapons.length) return null;
+  const unpricedCount = active.filter(({ stone }) => stone.cost === null).length;
+  const knownCost = active.reduce((sum, { stone }) => sum + (stone.cost ?? 0), 0);
 
-  function update(hand: ReforgeHand, itemId: number, stones: (ReforgeStone | null)[],
-    position: ReforgePosition, stone: ReforgeStone | null) {
+  function update(position: ReforgePosition, stone: ReforgeStone | null) {
     const next = [...stones];
     next[position] = stone;
     const auxiliary = { ...draft.auxiliary };
     const reforges = { ...auxiliary.reforges };
-    if (next.some(Boolean)) reforges[hand] = { itemId, stones: next };
+    if (next.some(Boolean)) reforges[hand] = { itemId: equippedItemId, stones: next };
     else delete reforges[hand];
     if (Object.keys(reforges).length) auxiliary.reforges = reforges;
     else delete auxiliary.reforges;
     patch({ auxiliary: Object.keys(auxiliary).length ? auxiliary : undefined });
   }
 
-  return <section className="gear-auxiliary-reforges stack" aria-label="Sovereign reforges">
-    <h4>Sovereign reforges</h4>
-    <p className="note">
-      Leave cost blank if unknown, or enter 0 for an owned stone.{' '}
-      <a href={reforgeSource} className="text-link">Reforge effects source</a>
-    </p>
-    {weapons.map(({ hand, itemId, stones }) => <details className="gear-auxiliary-editor" key={hand + itemId}>
-      <summary>{handLabels[hand]} · {stones.filter(Boolean).length} / {reforgePositions.length}</summary>
+  return <section className="gear-reforge-inline stack" aria-label="Sovereign reforges">
+    <div className="between">
+      <h3 className="gear-reforge-title">Sovereign reforges</h3>
+      <span className="note">{active.length} / {reforgePositions.length} · <a href={reforgeSource} className="text-link" target="_blank" rel="noreferrer">Source</a></span>
+    </div>
+    <div className="gear-reforge-rows">
       {reforgePositions.map(position => {
         const stone = stones[position];
         const used = new Set(stones.flatMap((other, index) => {
           const option = other && index !== position && reforgeById.get(other.option);
           return option ? [option.stat] : [];
         }));
-        return <fieldset className="gear-auxiliary-reforge" key={position}>
-          <legend>Reforge {position + 1}</legend>
-          <div className="gear-auxiliary-fields">
-            <label className="field">Stone
-              <select value={stone?.option ?? ''} onChange={event => {
-                const option = event.target.value;
-                update(hand, itemId, stones, position, option ? { option, cost: null } : null);
-              }}>
-                <option value="">None</option>
-                {(['Normal', 'HAN'] as const).map(grade => <optgroup key={grade} label={grade}>
-                  {reforgeOptions.filter(option => option.grade === grade).map(option =>
-                    <option key={option.id} value={option.id} disabled={used.has(option.stat)}>
-                      {option.name} ({option.effect})
-                    </option>)}
-                </optgroup>)}
-              </select>
-            </label>
-            {stone && <NumberField key={stone.option} label="Planned cost (silver)" value={stone.cost}
-              max={maxAuxiliaryCost} change={cost => update(hand, itemId, stones, position, { ...stone, cost })}/>}
-          </div>
-        </fieldset>;
+        return <div className="gear-reforge-row" key={position} data-filled={!!stone || undefined}>
+          <span className="gear-reforge-slot-num" aria-hidden="true">{position + 1}</span>
+          <select aria-label={`Reforge slot ${position + 1}`} value={stone?.option ?? ''} onChange={event => {
+            const option = event.target.value;
+            update(position, option ? { option, cost: null } : null);
+          }}>
+            <option value="">Empty slot</option>
+            {(['Normal', 'HAN'] as const).map(grade => <optgroup key={grade} label={grade}>
+              {reforgeOptions.filter(option => option.grade === grade).map(option =>
+                <option key={option.id} value={option.id} disabled={used.has(option.stat)}>
+                  {shortReforgeName(option.name)} · {reforgeBonus(option.effect)}
+                </option>)}
+            </optgroup>)}
+          </select>
+          {stone && <button type="button" className="icon-btn gear-reforge-clear"
+            aria-label={`Remove slot ${position + 1} stone`} title="Remove stone"
+            onClick={() => update(position, null)}>
+            <X size={14}/>
+          </button>}
+        </div>;
       })}
-    </details>)}
+    </div>
+    {active.length > 0 && <>
+      <p className="note gear-reforge-effects" aria-label="Active reforge effects">
+        {active.map(({ position, option }, index) => <span key={position}>
+          {index > 0 && ' · '}{option.effect}
+        </span>)}
+      </p>
+      <details className="gear-reforge-costs">
+        <summary>
+          <span>Reforge stone costs</span>
+          <span className={unpricedCount > 0 ? 'gold' : 'note'}>
+            {unpricedCount > 0 ? `${unpricedCount} unpriced` : knownCost > 0 ? `${formatSilver(knownCost)} silver` : 'All owned · 0'}
+          </span>
+        </summary>
+        <div className="gear-reforge-costs-body">
+          {active.map(({ position, stone, option }) => <div className="gear-reforge-cost-row" key={position}>
+            <NumberField key={stone.option} label={`Slot ${position + 1} · ${shortReforgeName(option.name)}`}
+              placeholder="Price needed" value={stone.cost} max={maxAuxiliaryCost}
+              change={cost => update(position, { ...stone, cost })}/>
+            <button type="button" className="btn small" aria-pressed={stone.cost === 0}
+              onClick={() => update(position, { ...stone, cost: 0 })}>Owned · 0</button>
+          </div>)}
+          <p className="note">Leave cost blank if unknown, or mark Owned · 0 for an owned stone.</p>
+        </div>
+      </details>
+    </>}
   </section>;
 }
 
@@ -253,6 +295,5 @@ export default function AuxiliaryPanel({ draft, patch, requestedSlot, requestVer
         })}
       </ul>}
     </section>}
-    <SovereignReforges draft={draft} patch={patch}/>
   </section>;
 }

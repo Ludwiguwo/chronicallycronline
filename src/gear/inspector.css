@@ -1,38 +1,146 @@
-.gear-inspector.panel,.gear-inspector-view:not([hidden]) { display:grid; min-width:0; gap:9px; }
-.gear-inspector-tabs { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:4px; }
-.gear-inspector-tabs .btn { justify-content:center; min-width:0; padding-inline:4px; }
-.gear-inspector-search { min-width:0; }
-.gear-inspector-search input,.gear-inspector-search select { width:100%; min-width:0; }
-.gear-inspector-options { font-size:.8125rem; }
-.gear-inspector-options summary { color:var(--ink-2); cursor:pointer; }
-.gear-inspector-options label { display:grid; grid-template-columns:auto minmax(0,1fr); justify-items:start; gap:6px; margin-block:5px; }
-.gear-inspector-options label.field { grid-template-columns:minmax(0,1fr); }
-.gear-inspector-options select { min-width:0; max-width:100%; }
-.gear-inspector-group { min-width:0; border-top:1px solid var(--border-1); padding-top:6px; }
-.gear-inspector-group h3 { margin:0 0 3px; color:var(--ink-1); font-size:.875rem; }
+.gear-inspector.panel {
+  display:grid;
+  min-width:0;
+  gap:8px;
+  padding:12px;
+}
+.gear-inspector-view:not([hidden]) {
+  display:grid;
+  align-content:start;
+  min-width:0;
+  gap:10px;
+}
+.gear-inspector-tabs {
+  display:grid;
+  grid-template-columns:repeat(3,minmax(0,1fr));
+  gap:2px;
+  padding:3px;
+  border:1px solid var(--border-1);
+  border-radius:6px;
+  background:var(--bg-nav);
+}
+.gear-inspector-tab {
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  gap:4px;
+  min-width:0;
+  min-height:28px;
+  padding:4px 6px;
+  border:1px solid transparent;
+  border-radius:4px;
+  background:transparent;
+  color:var(--ink-3);
+  font-size:.75rem;
+  font-weight:600;
+}
+.gear-inspector-tab:hover { color:var(--ink-1); background:var(--bg-subtle); }
+.gear-inspector-tab.active {
+  border-color:var(--accent);
+  background:var(--accent-soft);
+  color:var(--accent-ink);
+}
+.gear-inspector-controls { display:grid; gap:6px; min-width:0; }
+.gear-inspector-search-row { display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:center; gap:5px; }
+.gear-inspector-search { position:relative; display:flex; align-items:center; min-width:0; }
+.gear-inspector-search svg { position:absolute; left:9px; color:var(--ink-3); pointer-events:none; }
+.gear-inspector-search input { width:100%; min-width:0; min-height:32px; padding-left:28px; font-size:.8125rem; }
+.gear-inspector-filter-btn { min-height:32px; width:32px; padding:0; }
+.gear-inspector-sections {
+  display:flex;
+  flex-wrap:wrap;
+  gap:4px;
+}
+.gear-inspector-sections .btn.small {
+  min-height:24px;
+  padding:2px 7px;
+  font-size:.71875rem;
+  font-weight:600;
+}
+.gear-inspector-cap-bar {
+  display:grid;
+  grid-template-columns:minmax(0,1fr) auto;
+  align-items:center;
+  gap:8px;
+}
+.gear-inspector-cap-bar select { min-height:32px; font-size:.8125rem; }
+.gear-inspector-options,.gear-inspector-notes { font-size:.75rem; }
+.gear-inspector-options summary,.gear-inspector-notes summary {
+  color:var(--ink-3);
+  cursor:pointer;
+  padding-block:2px;
+}
+.gear-inspector-options summary:hover,.gear-inspector-notes summary:hover { color:var(--ink-1); }
+.gear-inspector-options-body {
+  display:grid;
+  gap:5px;
+  margin-top:4px;
+  padding:7px 8px;
+  border:1px solid var(--border-1);
+  border-radius:5px;
+  background:var(--bg-nav);
+}
+.gear-inspector-options label { display:grid; grid-template-columns:auto minmax(0,1fr); justify-items:start; align-items:center; gap:6px; }
+.gear-inspector-options label.field { grid-template-columns:minmax(0,1fr); gap:3px; }
+.gear-inspector-options select { min-width:0; max-width:100%; min-height:30px; font-size:.75rem; }
+.gear-inspector-notes { border-top:1px solid var(--border-1); padding-top:4px; }
+.gear-inspector-notes p { margin:4px 0 0; }
+.gear-inspector-group { min-width:0; display:grid; gap:2px; }
+.gear-inspector-group h3 {
+  margin:0;
+  padding:4px 6px;
+  border-radius:4px;
+  background:var(--bg-nav);
+  color:var(--ink-3);
+  font-size:.6875rem;
+  font-weight:700;
+  letter-spacing:.04em;
+  text-transform:uppercase;
+}
 .gear-inspector-group dl { margin:0; font-size:.8125rem; }
 .gear-inspector-group dl > div {
-  display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:start; gap:8px;
-  padding-block:2px; color:var(--ink-2);
+  display:grid;
+  grid-template-columns:minmax(0,1fr) auto;
+  align-items:baseline;
+  gap:8px;
+  padding:4px 6px;
+  border-bottom:1px solid color-mix(in srgb, var(--border-1) 55%, transparent);
+  color:var(--ink-2);
 }
+.gear-inspector-group dl > div:last-child { border-bottom:0; }
+.gear-inspector-group dl > div:hover { background:var(--bg-subtle); border-radius:4px; }
 .gear-inspector-group dt { overflow-wrap:anywhere; }
-.gear-inspector-group dd { margin:0; color:var(--ink-1); text-align:end; font-variant-numeric:tabular-nums; }
-.gear-inspector small { display:block; line-height:1.3; }
+.gear-inspector-group dd {
+  margin:0;
+  color:var(--ink-1);
+  font-weight:600;
+  text-align:end;
+  font-variant-numeric:tabular-nums;
+}
+.gear-inspector-empty { color:var(--ink-3) !important; font-weight:400 !important; }
+.gear-inspector small { display:block; font-size:.71875rem; font-weight:400; color:var(--ink-3); line-height:1.3; }
 .gear-inspector-caps { width:100%; border-collapse:collapse; font-size:.8125rem; }
 .gear-inspector-caps th,.gear-inspector-caps td {
-  border-bottom:1px solid var(--border-1); padding-block:4px; vertical-align:top;
+  border-bottom:1px solid var(--border-1);
+  padding:4px;
+  vertical-align:top;
 }
-.gear-inspector-caps th:first-child { padding-inline-end:6px; text-align:start; }
+.gear-inspector-caps thead th { color:var(--ink-3); font-size:.71875rem; font-weight:600; }
+.gear-inspector-caps th:first-child { padding-inline-start:0; text-align:start; }
 .gear-inspector-caps tbody th { color:var(--ink-2); font-weight:400; }
 .gear-inspector-caps td,.gear-inspector-caps thead th:not(:first-child) {
-  padding-inline-start:6px; text-align:end; font-variant-numeric:tabular-nums;
+  padding-inline-end:0;
+  text-align:end;
+  font-variant-numeric:tabular-nums;
 }
+.gear-inspector-caps td { color:var(--ink-1); font-weight:600; }
 @media (min-width:1091px) {
   .gear-inspector-rail { position:sticky; inset-block-start:12px; }
   .gear-inspector.panel { max-height:calc(100dvh - 24px); grid-template-rows:auto minmax(0,1fr); }
-  .gear-inspector-view { overflow-y:auto; }
+  .gear-inspector-view { overflow-y:auto; scrollbar-width:thin; padding-inline-end:2px; }
 }
 @media (max-width:780px) {
-  .gear-inspector-tabs .btn { min-height:40px; }
-  .gear-inspector-search input,.gear-inspector-search select { font-size:16px; }
+  .gear-inspector-tab { min-height:38px; }
+  .gear-inspector-sections .btn.small { min-height:32px; padding-inline:9px; }
+  .gear-inspector-search input,.gear-inspector-cap-bar select,.gear-inspector-options select { font-size:16px; }
 }

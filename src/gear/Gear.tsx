@@ -1,4 +1,4 @@
-import { useEffect, useImperativeHandle, useRef, useState, type ReactNode, type Ref } from 'react';
+import { useCallback, useEffect, useImperativeHandle, useRef, useState, type KeyboardEvent, type ReactNode, type Ref } from 'react';
 import { Diamond, Gem, Hexagon, Layers, Package, Plus, Sparkles, ArrowRight, Backpack, BookOpen, Check, MapPin, Moon, Save, Shield, Shirt, Sun, Sword, Swords } from 'lucide-react';
 import type { ToolProps } from '../lib/tools';
 import { useStored } from '../lib/storage';
@@ -7,7 +7,7 @@ import { useGrindSummary } from '../grind/summary';
 import { timeToGoal } from '../grind/grindDuration';
 import {
   blank, budgetGap, empty, initial, levels, limit, maxCost, revise, saveBuild,
-  slots, totals, type Build, type Piece,
+  sheetBreakdown, slots, totals, type Build, type Piece,
 } from './model';
 import { validPlans, validators } from './validation';
 import { applyQuote, gearOffer, listingTitle } from './quote';
@@ -20,7 +20,7 @@ import { PieceEditor, Amount, hasPiece, pieceSummary, statNames } from './PieceE
 import { allRewards, logs, changes } from './rewards';
 import { journalEffects, journalSelection } from './progress';
 import { activePreset, presetReplacesSlot } from './presets';
-import { auxiliarySlots, toggleAuxiliaryBuff, type AuxiliarySlot } from './auxiliary';
+import { auxiliarySlots, reforgePositions, sovereignWeapon, toggleAuxiliaryBuff, type AuxiliarySlot } from './auxiliary';
 import Milestones from './Milestones';
 import ProgressPanel from './ProgressPanel';
 import PresetPanel from './PresetPanel';
@@ -117,17 +117,51 @@ const art = [
 const extras = [Gem, Hexagon, Hexagon, Sparkles, Diamond];
 // The diagram is clockwise from the upper right. Its IDs index the saved build.
 const wheelSlots = [
-  [4, 66, 9], [9, 83, 20], [10, 92, 35], [15, 92, 50],
-  [5, 92, 65], [7, 83, 80], [2, 66, 91], [1, 50, 93],
-  [0, 34, 91], [8, 17, 80], [6, 8, 65], [14, 8, 50],
-  [12, 8, 35], [11, 17, 20], [3, 34, 9], [13, 50, 50],
+  [4, 65, 10], [9, 82, 21], [10, 90, 35], [15, 90, 50],
+  [5, 90, 65], [7, 82, 79], [2, 65, 89], [1, 50, 91],
+  [0, 35, 89], [8, 18, 79], [6, 10, 65], [14, 10, 50],
+  [12, 10, 35], [11, 18, 21], [3, 35, 10], [13, 50, 50],
 ];
 const presetSlots = [16, 17];
-const wheelAuxiliary = [
-  ['book', 33, 30, BookOpen], ['outfitHelmet', 50, 30, Shirt], ['back', 67, 30, Backpack],
-  ['outfitArmor', 33, 50, Shirt], ['outfitGloves', 67, 50, Shirt],
-  ['sun', 33, 70, Sun], ['outfitShoes', 50, 70, Shirt], ['moon', 67, 70, Moon],
+const wheelBuffs = [
+  ['sun', 'Sun', 43, 26, Sun],
+  ['moon', 'Moon', 57, 26, Moon],
+  ['book', 'Book', 30, 49, BookOpen],
+  ['back', 'Back', 70, 49, Backpack],
 ] as const;
+const wheelOutfits = [
+  ['outfitHelmet', 'Helmet', Shirt],
+  ['outfitArmor', 'Armor', Shirt],
+  ['outfitGloves', 'Gloves', Shirt],
+  ['outfitShoes', 'Shoes', Shirt],
+] as const;
+const weaponReforgeHand = ['main', 'awakening', 'offhand'] as const;
+
+const romanTiers: Record<string, string> = {
+  PRI: 'I', DUO: 'II', TRI: 'III', TET: 'IV', PEN: 'V',
+  HEX: 'VI', SEP: 'VII', OCT: 'VIII', NOV: 'IX', DEC: 'X',
+};
+
+function tileBadge(level?: string, caphras?: number) {
+  if (caphras) return 'C' + caphras;
+  if (!level || level === 'Base') return undefined;
+  return romanTiers[level] ?? level;
+}
+
+function formatComponent(value: number) {
+  if (!value) return '—';
+  return (value > 0 ? '+' : '−') + Math.abs(value);
+}
+
+function auxiliarySummary(draft: Build) {
+  const aux = draft.auxiliary;
+  const equipped = (Object.keys(auxiliarySlots) as AuxiliarySlot[]).filter(slot => Boolean(aux?.[slot])).length;
+  const buffs = [aux?.sun && 'Sun', aux?.moon && 'Moon'].filter(Boolean) as string[];
+  const parts: string[] = [];
+  if (equipped) parts.push(`${equipped} ${equipped === 1 ? 'slot' : 'slots'}`);
+  if (buffs.length) parts.push(buffs.join(' & '));
+  return parts.length ? parts.join(' · ') : 'None configured';
+}
 
 function GearArt({ index }: { index: number }) {
   const [failed, setFailed] = useState(false);
@@ -138,12 +172,13 @@ function GearArt({ index }: { index: number }) {
 }
 
 function Workbench({ draft, patch, base, region, start, plan, ref, view, activate, buildControls, beforeEditor,
-  afterEditor, inspector, auxiliarySlot, requestAuxiliary }: {
+  afterEditor, inspector, auxiliarySlot, auxiliaryOpen, requestAuxiliary, upgradesExpanded, toggleUpgrades }: {
   draft: Build; patch: (build: Partial<Build>) => void; base?: Summary; region: ToolProps['region']; start: number;
   plan: (index: number, p: Piece) => boolean; ref: Ref<(slot: number, proposed?: Piece) => void>;
   view: View; activate: () => void; buildControls: ReactNode; beforeEditor: ReactNode;
   afterEditor: ReactNode; inspector: ReactNode;
-  auxiliarySlot?: AuxiliarySlot; requestAuxiliary: (slot: AuxiliarySlot) => void;
+  auxiliarySlot?: AuxiliarySlot; auxiliaryOpen: boolean; requestAuxiliary: (slot: AuxiliarySlot) => void;
+  upgradesExpanded: boolean; toggleUpgrades: () => void;
 }) {
   const [index, setIndex] = useState(start);
   const [editorVersion, setEditorVersion] = useState(0);
@@ -154,6 +189,9 @@ function Workbench({ draft, patch, base, region, start, plan, ref, view, activat
   const editor = useRef<HTMLDivElement>(null);
   const center = useRef<HTMLDivElement>(null);
   const wheel = useRef<HTMLDivElement>(null);
+  const tileRefs = useRef<Array<HTMLButtonElement | null>>([]);
+  const pendingEdit = useRef(false);
+  const onPendingChange = useCallback((pending: boolean) => { pendingEdit.current = pending; }, []);
   const [suggestion, suggest] = useState<Piece>();
   const [outside, setOutside] = useState(false);
   useImperativeHandle(ref, () => (slot: number, proposed?: Piece) => choose(slot, proposed, true));
@@ -174,6 +212,9 @@ function Workbench({ draft, patch, base, region, start, plan, ref, view, activat
   }, [view]);
 
   function choose(i: number, proposed?: Piece, focus = false) {
+    if (pendingEdit.current && i !== index && view === 'equipment' &&
+      !window.confirm('Discard unapplied equipment changes? Cancel to keep editing and choose Apply.')) return;
+    if (i !== index) pendingEdit.current = false;
     suggest(proposed);
     setIndex(i);
     if (view !== 'equipment') activate();
@@ -198,16 +239,29 @@ function Workbench({ draft, patch, base, region, start, plan, ref, view, activat
     control?.scrollIntoView({ block: 'nearest' });
   }
   const stats = totals(draft);
+  const breakdown = sheetBreakdown(draft);
   const used = draft.pieces.filter(hasPiece).length;
   const hasSheet = !!(draft.ap || draft.aap || draft.dp);
   const family = sheet ? journalEffects(journalSelection(draft)) : {};
   const presetSlotsInUse = [14, 15, ...presetSlots].filter(slot => presetReplacesSlot(draft, slot));
   const usesPreset = presetSlotsInUse.includes(index);
+  function onWheelKeyDown(pos: number, event: KeyboardEvent<HTMLButtonElement>) {
+    let next = -1;
+    if (event.key === 'ArrowRight' || event.key === 'ArrowDown') next = (pos + 1) % wheelSlots.length;
+    else if (event.key === 'ArrowLeft' || event.key === 'ArrowUp') next = (pos - 1 + wheelSlots.length) % wheelSlots.length;
+    else if (event.key === 'Home') next = 0;
+    else if (event.key === 'End') next = wheelSlots.length - 1;
+    if (next < 0) return;
+    event.preventDefault();
+    tileRefs.current[next]?.focus();
+  }
   function edit(piece: Piece) {
     if (!usesPreset && !used && hasSheet && !window.confirm('Equipped stats are added to your entered sheet. Continue only if this item is excluded from those values.')) return;
+    pendingEdit.current = false;
     suggest(undefined);
     patch({ pieces: draft.pieces.map((p, i) => i === index ? piece : p) });
-    backToSlots();
+    if (window.matchMedia(compactGear).matches) backToSlots();
+    else requestAnimationFrame(() => editor.current?.focus({ preventScroll: true }));
   }
   return <section className={'gear-work' + (life ? ' gear-work-life' : '')} aria-label="Gear workbench">
     <div className="gear-navigation">
@@ -227,6 +281,11 @@ function Workbench({ draft, patch, base, region, start, plan, ref, view, activat
           {otherViews.map(([id, label]) => <option key={id} value={id}>{label}</option>)}
         </select>
       </nav>}
+      {!life && (view === 'equipment' || view === 'upgrades') && <button type="button"
+        className={'btn small gear-nav-upgrades' + (upgradesExpanded ? ' active' : '')}
+        aria-expanded={upgradesExpanded} onClick={toggleUpgrades}>
+        {upgradesExpanded ? 'Hide upgrades' : 'Find upgrades'} <ArrowRight size={13} aria-hidden="true"/>
+      </button>}
     </div>
     <aside className="panel gear-stage stack" ref={stage} aria-label={life ? 'Builds' : 'Character and builds'}>
       {!life && <>
@@ -264,45 +323,125 @@ function Workbench({ draft, patch, base, region, start, plan, ref, view, activat
             {sheet && view === 'equipment' ? 'Equipment' : 'Sheet stats'}
           </button>
         </div>
-        <div className="gear-wheel" ref={wheel}>
-          {wheelSlots.map(([i, left, top]) => {
+        <div className="gear-wheel" ref={wheel} role="group" aria-label="Equipment slots">
+          {wheelSlots.map(([i, left, top], pos) => {
             const slot = slots[i];
             const piece = draft.pieces[i];
             const fromPreset = presetSlotsInUse.includes(i);
-            const text = (fromPreset ? 'Uses active artifact preset. Saved slot: ' : '') + pieceSummary(piece);
             const isEmpty = !hasPiece(piece);
             const entry = resolve(piece.equipment);
             const level = entry?.tier.label ?? (slot.item && levels.find(v => piece.name === v + ' ' + slot.item));
-            return <button key={i} style={{ left: left + '%', top: top + '%' }} aria-pressed={view === 'equipment' && index === i}
+            const badge = tileBadge(level, entry?.step?.level);
+            const reforgeHand = i <= 2 ? weaponReforgeHand[i] : undefined;
+            const reforgeWeaponId = reforgeHand ? sovereignWeapon(draft, reforgeHand) : undefined;
+            const reforgeStones = reforgeHand && reforgeWeaponId !== undefined
+              ? (draft.auxiliary?.reforges?.[reforgeHand]?.itemId === reforgeWeaponId
+                ? draft.auxiliary.reforges[reforgeHand]!.stones
+                : reforgePositions.map(() => null))
+              : undefined;
+            const reforgeCount = reforgeStones ? reforgeStones.filter(Boolean).length : 0;
+            const text = (fromPreset ? 'Uses active artifact preset. Saved slot: ' : '') + pieceSummary(piece) +
+              (reforgeStones ? ` · ${reforgeCount}/${reforgePositions.length} reforges` : '');
+            return <button key={i} ref={el => { tileRefs.current[pos] = el; }} type="button"
+              style={{ left: left + '%', top: top + '%' }} aria-pressed={view === 'equipment' && index === i}
+              data-grade={!isEmpty && entry ? entry.item.grade : undefined}
               className={'gear-tile' + (isEmpty ? ' empty' : '')}
-              title={slot.label + ' / ' + text} aria-label={slot.label + ': ' + text} onClick={() => choose(i)}>
+              title={slot.label + ' / ' + text} aria-label={slot.label + ': ' + text}
+              onClick={() => choose(i)} onKeyDown={event => onWheelKeyDown(pos, event)}>
               {entry ? <EquipmentIcon id={entry.item.id}/> : isEmpty || level ? <GearArt index={i}/> : <Package size={22} aria-hidden/>}
-              {fromPreset ? <Layers size={14} aria-hidden="true" className="gear-preset-mark"/> :
-                isEmpty ? <Plus size={14} className="gear-add"/> : <small>{entry?.step ? 'C' + entry.step.level : level || 'Edit'}</small>}
+              {reforgeStones && <span className="gear-reforge-pips" aria-hidden="true">
+                {reforgeStones.map((stone, idx) => <i key={idx} className={stone ? 'filled' : undefined}/>)}
+              </span>}
+              {fromPreset ? <Layers size={13} aria-hidden="true" className="gear-preset-mark"/> :
+                isEmpty ? <Plus size={13} className="gear-add"/> : badge && <small>{badge}</small>}
             </button>;
           })}
-          {wheelAuxiliary.map(([slot, left, top, Icon]) => {
+          {wheelBuffs.map(([slot, shortLabel, left, top, Icon]) => {
             const style = { left: left + '%', top: top + '%' };
             if (slot === 'sun' || slot === 'moon') {
-              const label = slot === 'sun' ? 'Sun' : 'Moon';
               const bonus = slot === 'sun' ? '+1 AP and AAP' : '+1 DP when available';
               const active = !!draft.auxiliary?.[slot];
-              return <button key={slot} type="button" className="gear-wheel-utility" style={style}
-                aria-pressed={active} title={bonus} aria-label={label + ' · ' + bonus}
+              return <button key={slot} type="button" className="gear-wheel-utility gear-wheel-pin" style={style}
+                aria-pressed={active} title={shortLabel + ' · ' + bonus} aria-label={shortLabel + ' · ' + bonus}
                 onClick={() => patch({ auxiliary: toggleAuxiliaryBuff(draft.auxiliary, slot) })}>
-                <Icon aria-hidden="true"/>{label}
+                <Icon size={14} aria-hidden="true"/>
               </button>;
             }
             const label = auxiliarySlots[slot];
             const saved = draft.auxiliary?.[slot];
             const description = saved ? saved.name || 'Manual entry' : 'Empty';
-            return <button key={slot} type="button" className="gear-wheel-utility" style={style}
-              data-equipped={!!saved} aria-expanded={view === 'equipment' && auxiliarySlot === slot}
+            return <button key={slot} type="button" className="gear-wheel-utility gear-wheel-pin" style={style}
+              data-equipped={!!saved} aria-expanded={view === 'equipment' && auxiliaryOpen && auxiliarySlot === slot}
               aria-label={label + ': ' + description} title={label + ' / ' + description}
               onClick={() => requestAuxiliary(slot)}>
-              <Icon aria-hidden="true"/>{label}
+              <Icon size={14} aria-hidden="true"/>
             </button>;
           })}
+          <div className="gear-wheel-outfits" role="group" aria-label="Outfit slots">
+            {wheelOutfits.map(([slot, shortLabel, Icon]) => {
+              const label = auxiliarySlots[slot];
+              const saved = draft.auxiliary?.[slot];
+              const description = saved ? saved.name || 'Manual entry' : 'Empty';
+              return <button key={slot} type="button" className="gear-wheel-utility"
+                data-equipped={!!saved} aria-expanded={view === 'equipment' && auxiliaryOpen && auxiliarySlot === slot}
+                aria-label={label + ': ' + description} title={label + ' / ' + description}
+                onClick={() => requestAuxiliary(slot)}>
+                <Icon size={13} aria-hidden="true"/><span className="sr-only">{shortLabel}</span>
+              </button>;
+            })}
+          </div>
+        </div>
+        <div className="gear-statline-card">
+          <div className="gear-statline">
+            {(['ap','aap','dp'] as const).map(key => {
+              const threshold = (key === 'ap' ? stats.main : key === 'aap' ? stats.awakening : stats.defense).next;
+              return <div key={key} className="gear-stat-cell">
+                <span className="gear-stat-label">{statNames[key]}</span>
+                <strong>{stats[key]}<Delta original={base?.[key]} current={stats[key]}/></strong>
+                {threshold && (!!stats[key] || !!base?.[key]) && <span className="note gear-stat-next"
+                  aria-label={`+${threshold[0] - stats[key]} ${statNames[key]} to ${threshold[0]} bracket`}>
+                  +{threshold[0] - stats[key]} → {threshold[0]}
+                </span>}
+              </div>;
+            })}
+            <div className="gear-stat-cell">
+              <span className="gear-stat-label">GS</span>
+              <strong aria-label={gearScore(stats) + ' gear score'}>
+                {gearScore(stats)}<Delta current={gearScore(stats)} original={base && gearScore(base)}/>
+              </strong>
+            </div>
+          </div>
+          <details className="gear-breakdown">
+            <summary>Sheet breakdown{breakdown.length ? ` (${breakdown.length})` : ''}</summary>
+            {breakdown.length ? <div className="gear-breakdown-scroll">
+              <table className="gear-breakdown-table">
+                <thead>
+                  <tr>
+                    <th scope="col">Source</th>
+                    <th scope="col">AP</th>
+                    <th scope="col">AAP</th>
+                    <th scope="col">DP</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {breakdown.map(row => <tr key={row.label}>
+                    <th scope="row">{row.label}</th>
+                    <td>{formatComponent(row.ap)}</td>
+                    <td>{formatComponent(row.aap)}</td>
+                    <td>{formatComponent(row.dp)}</td>
+                  </tr>)}
+                </tbody>
+                <tfoot>
+                  <tr>
+                    <th scope="row">Total</th>
+                    <td>{stats.ap}</td>
+                    <td>{stats.aap}</td>
+                    <td>{stats.dp}</td>
+                  </tr>
+                </tfoot>
+              </table>
+            </div> : <p className="note">Add equipment, base stats, or journals to see sheet components.</p>}
+          </details>
         </div>
         <div className="gear-extras">
           {presetSlots.map(i => {
@@ -310,40 +449,29 @@ function Workbench({ draft, patch, base, region, start, plan, ref, view, activat
             const fromPreset = presetSlotsInUse.includes(i);
             const target = i === 17 ? 'crystals' : 'artifacts';
             const active = activePreset(draft, target);
-            const summary = pieceSummary(draft.pieces[i]);
             const Icon = fromPreset ? Layers : extras[i - 13];
-            return <div key={i} className="gear-preset-group">
-              <a className="btn gear-preset" href={viewLink(target)} aria-current={view === target ? 'page' : undefined}>
-                <Icon size={15} aria-hidden="true" className={fromPreset ? 'gear-preset-source' : undefined}/>
-                <span>{label}{active && <small className="note">Active: {active.name}</small>}</span>
-              </a>
-              <button type="button" className="btn small ghost gear-manual-preset" aria-pressed={view === 'equipment' && index === i}
+            return <a key={i} className="btn gear-preset" href={viewLink(target)} aria-current={view === target ? 'page' : undefined}>
+              <Icon size={14} aria-hidden="true" className={fromPreset ? 'gear-preset-source' : undefined}/>
+              <span>{label}{active && <small className="note">{active.name}</small>}</span>
+            </a>;
+          })}
+        </div>
+        <details className="gear-manual-disclosure">
+          <summary>Manual preset stats{presetSlots.some(i => hasPiece(draft.pieces[i])) ? ' · Entered' : ''}</summary>
+          <div className="gear-extras">
+            {presetSlots.map(i => {
+              const { label } = slots[i];
+              const summary = pieceSummary(draft.pieces[i]);
+              return <button key={i} type="button" className="btn small gear-manual-preset" aria-pressed={view === 'equipment' && index === i}
                 title={label + ' / ' + summary} aria-label={label + ' manual stats: ' + summary} onClick={() => choose(i)}>
-                {hasPiece(draft.pieces[i]) && <Check size={12} aria-hidden="true"/>}Manual stats
-              </button>
-            </div>;
-          })}
-        </div>
-        {!!presetSlotsInUse.length && <span className="note gear-preset-key">
-          <Layers size={13} aria-hidden="true"/> Uses active preset
-        </span>}
-        <div className="gear-statline">
-          {(['ap','aap','dp'] as const).map(key => {
-            const threshold = (key === 'ap' ? stats.main : key === 'aap' ? stats.awakening : stats.defense).next;
-            return <div key={key}>
-              <strong>{stats[key]} <span>{statNames[key]}</span></strong>
-              <Delta original={base?.[key]} current={stats[key]}/>
-              {threshold && (!!stats[key] || !!base?.[key]) && <>
-                <progress max={threshold[0]} value={Math.max(0, stats[key])} aria-label={statNames[key] + ' to ' + threshold[0]}/>
-                <span className="note">+{threshold[0] - stats[key]} to {threshold[0]}</span>
-              </>}
-            </div>;
-          })}
-          <div>
-            <strong aria-label={gearScore(stats) + ' gear score'}>{gearScore(stats)} <span>GS</span></strong>
-            <Delta current={gearScore(stats)} original={base && gearScore(base)}/>
+                {hasPiece(draft.pieces[i]) && <Check size={12} aria-hidden="true"/>}{label}
+              </button>;
+            })}
           </div>
-        </div>
+        </details>
+        {!!presetSlotsInUse.length && <span className="note gear-preset-key">
+          <Layers size={12} aria-hidden="true"/> Uses active preset
+        </span>}
       </>}
       {buildControls}
     </aside>
@@ -359,9 +487,9 @@ function Workbench({ draft, patch, base, region, start, plan, ref, view, activat
           {' '}<a className="text-link" href={viewLink(index === 17 ? 'crystals' : 'artifacts')}>Manage preset</a>
         </p> : !sheet && hasSheet && <p className="note gear-additive">Adding items to {draft.ap} AP / {draft.aap} AAP / {draft.dp} DP. Exclude equipped stats from your sheet entry.</p>}
         {sheet ? <div className="stack gear-editor">
-          <h2>{used ? 'Additional sheet stats' : 'Enter character stats'}</h2>
-          <p className="note">{used ? 'Exclude points from equipped slots to avoid counting them twice.' :
-            'Use your displayed AP, AAP and DP. Keep equipment empty for a sheet-only plan.'}</p>
+          <h2>{used ? 'Manual sheet base' : 'Enter character stats'}</h2>
+          <p className="note">Entering any nonzero base AP, AAP, or DP replaces automatic starting and level stats for all three.
+            {' '}Set all three to 0 to restore automatic points. Equipped gear, selected rewards, and server buffs are added separately—exclude them here.</p>
           <div className="gear-base">
             <Amount label="Base AP" value={draft.ap} set={ap => patch({ ap })}/>
             <Amount label="Base AAP" value={draft.aap} set={aap => patch({ aap })}/>
@@ -374,11 +502,14 @@ function Workbench({ draft, patch, base, region, start, plan, ref, view, activat
             <a className="text-link note" href={logs} target="_blank" rel="noreferrer">Adventure log guide</a>
             <a className="text-link note" href={changes} target="_blank" rel="noreferrer">Dec 17 migration</a>
           </div>
-        </div> : <PieceEditor index={index} key={index + ':' + draft.revision + ':' + editorVersion + ':' + JSON.stringify(suggestion)}
-          proposed={suggestion} original={draft.pieces[index]} draft={draft} region={region}
-          revision={draft.revision} edit={edit} className={className} back={() => { suggest(undefined); backToSlots(); }}
+        </div> : <PieceEditor index={index}
+          key={index + ':' + className + ':' + JSON.stringify(draft.pieces[index]) + ':' + editorVersion + ':' + JSON.stringify(suggestion)}
+          proposed={suggestion} original={draft.pieces[index]} draft={draft} patch={patch} region={region}
+          revision={draft.revision} edit={edit} className={className} onPendingChange={onPendingChange}
+          back={() => { pendingEdit.current = false; suggest(undefined); backToSlots(); }}
           plan={(slot, piece) => {
             if (!plan(slot, piece)) return;
+            pendingEdit.current = false;
             suggest(undefined);
             setEditorVersion(version => version + 1);
           }}/>}
@@ -437,6 +568,9 @@ function GearDraft({ region, params }: ToolProps) {
   const [message, setMessage] = useState('');
   const [auxiliaryRequest, setAuxiliaryRequest] = useState<{ slot: AuxiliarySlot; version: number }>();
   const [auxiliarySlot, setAuxiliarySlot] = useState<AuxiliarySlot>();
+  const [auxiliaryOpen, setAuxiliaryOpen] = useState(false);
+  const [budgetOpen, setBudgetOpen] = useState(false);
+  const auxiliaryDisclosure = useRef<HTMLDetailsElement>(null);
   const openSlot = useRef<(slot: number, proposed?: Piece) => void>(null);
   const selected = builds.find(b => b.name === compare);
   const stats = totals(draft);
@@ -470,8 +604,12 @@ function GearDraft({ region, params }: ToolProps) {
   }
   function requestAuxiliary(slot: AuxiliarySlot) {
     if (view !== 'equipment') navigate('equipment');
+    setAuxiliaryOpen(true);
     setAuxiliarySlot(slot);
     setAuxiliaryRequest(prev => ({ slot, version: (prev?.version ?? 0) + 1 }));
+    requestAnimationFrame(() => {
+      auxiliaryDisclosure.current?.scrollIntoView({ block: 'nearest' });
+    });
   }
 
   function patch(changes: Partial<Build>) {
@@ -552,24 +690,24 @@ function GearDraft({ region, params }: ToolProps) {
   }
   const workspace: WorkspaceProps = { draft, builds, patch, region, params: currentParams, view };
   const buildControls = <div className="gear-builds stack">
-    <form className="stack" onSubmit={event => { event.preventDefault(); storeBuild(); }}>
-      <label className="field">Draft name
-        <input value={draft.name} maxLength={60} required placeholder="My build" onChange={event => patch({ name: event.target.value })}/>
-      </label>
-      <div className="row">
-        <button className="btn small primary"><Save size={14} aria-hidden="true"/> Save snapshot</button>
-        <button type="button" className="btn small" onClick={() => load(blank())}>New draft</button>
-      </div>
+    <form className="gear-build-form" onSubmit={event => { event.preventDefault(); storeBuild(); }}>
+      <input aria-label="Draft name" value={draft.name} maxLength={60} required placeholder="Build name"
+        onChange={event => patch({ name: event.target.value })}/>
+      <button className="btn small primary" title="Save snapshot"><Save size={13} aria-hidden="true"/> Save</button>
+      <button type="button" className="btn small" onClick={() => load(blank())}>New</button>
     </form>
     {builds.length > 0 && <ul aria-label="Saved builds">
       {builds.map(build => {
         const summary = totals(build);
         const comparing = compare === build.name;
-        return <li key={build.name} className="gear-build-row">
-          <button type="button" className="text-link gear-build-load" onClick={() => load(build)}>
-            <strong>{build.name}</strong>
-            {view !== 'life' && <span className="note">{build.className ?? 'Warrior'} &middot; {summary.ap} AP / {summary.aap} AAP / {summary.dp} DP &middot; {gearScore(summary)} GS</span>}
-          </button>
+        return <li key={build.name} className={'gear-build-row' + (comparing ? ' gear-build-comparing' : '')}>
+          <div className="gear-build-main">
+            <button type="button" className="text-link gear-build-load" onClick={() => load(build)}>
+              <strong>{build.name}</strong>
+              {view !== 'life' && <span className="note">{build.className ?? 'Warrior'} · {summary.ap} AP · {summary.aap} AAP · {summary.dp} DP</span>}
+            </button>
+            {view !== 'life' && <span className="gear-build-gs">{gearScore(summary)} <small>GS</small></span>}
+          </div>
           <details className="gear-build-actions">
             <summary aria-label={'Actions for ' + build.name}>Actions</summary>
             <div className="row">
@@ -586,16 +724,23 @@ function GearDraft({ region, params }: ToolProps) {
     {message && <p className="note" role="status">{message}</p>}
   </div>;
 
-  const beforeEditor = (view === 'equipment' || view === 'upgrades') && <div ref={planner}>
+  const beforeEditor = (view === 'upgrades' || (view === 'equipment' && expanded)) && <div ref={planner}>
       <Milestones plans={plans} region={region} params={currentParams} expanded={expanded} toggle={toggle} apply={apply}
         changeLimits={limits => save(p => ({ ...p, draft: { ...p.draft, limits } }))}
         setBudget={budget => save({ ...plans, budget })} edit={(i, p) => openSlot.current?.(i, p)}
         remove={i => save({ ...plans, options: plans.options?.filter((_, j) => i !== j) })}
         silverPerHour={silverPerHour} partial={partial}/>
     </div>;
-  const budgetPanel = <section className="panel stack">
+  const budgetSummary = stats.cost === null
+    ? `Price needed (${stats.missing.length})`
+    : stats.cost === 0
+      ? '0 planned'
+      : gap?.shortfall
+        ? `${formatSilver(stats.cost)} planned · ${formatSilver(gap.shortfall)} needed`
+        : `${formatSilver(stats.cost)} planned · Within budget`;
+  const budgetBody = <>
       <div className="between">
-        <h2>Upgrade budget</h2>
+        <span className="note">Compare planned slot costs with available silver.</span>
         <div className="row">
           <a className="text-link" href="#/enhance">Enhancement</a>
           <a className="text-link" href="#/crons">Crons</a>
@@ -629,15 +774,35 @@ function GearDraft({ region, params }: ToolProps) {
           {partial && gap.hours !== null && ' Partial rate. Check missing loot or supply values.'}</span>
         <a className="btn primary" href={`#/grind?goal=${stats.cost}&region=${region}&from=gear&rev=${draft.revision ?? 0}`}>Use total as grind goal <ArrowRight size={14}/></a>
       </div>}
+    </>;
+  const budgetPanel = <section className="panel stack">
+      <h2>Upgrade budget</h2>
+      {budgetBody}
     </section>;
   const afterEditor = (() => {
     switch (view) {
       case 'equipment': return <>
-        <div className="panel">
-          <AuxiliaryPanel {...workspace} requestedSlot={auxiliaryRequest?.slot} requestVersion={auxiliaryRequest?.version}
-            onSlotChange={setAuxiliarySlot}/>
-        </div>
-        {budgetPanel}
+        <details className="panel gear-disclosure" ref={auxiliaryDisclosure} open={auxiliaryOpen}
+          onToggle={event => setAuxiliaryOpen(event.currentTarget.open)}>
+          <summary className="gear-disclosure-summary">
+            <strong>Auxiliary equipment</strong>
+            <span className="note">{auxiliarySummary(draft)}</span>
+          </summary>
+          <div className="gear-disclosure-body">
+            <AuxiliaryPanel {...workspace} requestedSlot={auxiliaryRequest?.slot} requestVersion={auxiliaryRequest?.version}
+              onSlotChange={setAuxiliarySlot}/>
+          </div>
+        </details>
+        <details className="panel gear-disclosure" open={budgetOpen}
+          onToggle={event => setBudgetOpen(event.currentTarget.open)}>
+          <summary className="gear-disclosure-summary">
+            <strong>Upgrade budget</strong>
+            <span className="note">{budgetSummary}</span>
+          </summary>
+          <div className="gear-disclosure-body stack">
+            {budgetBody}
+          </div>
+        </details>
       </>;
       case 'life': return <LifeGearPanel {...workspace}/>;
       case 'journals':
@@ -720,6 +885,11 @@ function GearDraft({ region, params }: ToolProps) {
     <Workbench key={revision} ref={openSlot} draft={draft} patch={patch} base={originalStats} region={region}
       start={start} plan={plan} view={view} activate={() => navigate('equipment')} buildControls={buildControls}
       beforeEditor={beforeEditor} afterEditor={afterEditor} inspector={<Inspector {...workspace}/>}
-      auxiliarySlot={auxiliarySlot} requestAuxiliary={requestAuxiliary}/>
+      auxiliarySlot={auxiliarySlot} auxiliaryOpen={auxiliaryOpen} requestAuxiliary={requestAuxiliary}
+      upgradesExpanded={expanded} toggleUpgrades={() => {
+        const next = !expanded;
+        toggle(next);
+        if (next) requestAnimationFrame(() => planner.current?.scrollIntoView({ block: 'start' }));
+      }}/>
   </div>;
 }

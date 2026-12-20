@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { BarChart3, Coins, Search, Shield, SlidersHorizontal } from 'lucide-react';
 import { lifeSkills, rankMastery } from './character';
 import { resolve } from './equipment';
 import { slots, totals, type Build } from './model';
@@ -9,7 +10,20 @@ import { searchText } from './search';
 import { effects, equipmentSets, extraCosts, type WorkspaceProps } from './workspace';
 import './inspector.css';
 
-const tabs = ['Stats', 'Silver', 'Caps'] as const;
+const tabs = [
+  ['Stats', BarChart3],
+  ['Silver', Coins],
+  ['Caps', Shield],
+] as const;
+type Tab = typeof tabs[number][0];
+const statSections = [
+  ['all', 'All'],
+  ['offense', 'Offense'],
+  ['defense', 'Defense'],
+  ['combat', 'Combat'],
+  ['life', 'Life'],
+] as const;
+type StatSection = typeof statSections[number][0];
 const species = [
   ['human', 'Human'], ['kamasylvia', 'Kamasylvian'], ['demihuman', 'Demihuman'],
   ['normal', 'Normal'], ['edania', 'Edania'],
@@ -17,7 +31,7 @@ const species = [
 const number = new Intl.NumberFormat(undefined, { maximumFractionDigits: 2 });
 
 type StatRow = [label: string, value: number | null | undefined, unit?: string];
-type StatGroup = [label: string, rows: StatRow[]];
+type StatGroup = [label: string, rows: StatRow[], section?: Exclude<StatSection, 'all'>];
 
 function show(value: StatRow[1], unit = '') {
   return value == null ? '—' : number.format(value) + unit;
@@ -49,7 +63,7 @@ function StatList({ groups }: { groups: StatGroup[] }) {
   return groups.map(([label, rows]) => <section key={label} className="gear-inspector-group">
     <h3>{label}</h3>
     <dl>{rows.map(([name, value, unit]) => <div key={name}>
-      <dt>{name}</dt><dd>{show(value, unit)}</dd>
+      <dt>{name}</dt><dd className={value == null ? 'gear-inspector-empty' : undefined}>{show(value, unit)}</dd>
     </div>)}</dl>
   </section>);
 }
@@ -58,6 +72,8 @@ function Stats({ data, draft, query, setQuery }: {
   data: ReturnType<typeof readout>; draft: Build; query: string; setQuery: (query: string) => void;
 }) {
   const { sheet, extra, all, monster, adventurer, succession, awakening } = data;
+  const [section, setSection] = useState<StatSection>('all');
+  const [showFilters, setShowFilters] = useState(false);
   const [headline, setHeadline] = useState('totals');
   const [showAdventure, setShowAdventure] = useState(true);
   const [showMonster, setShowMonster] = useState(true);
@@ -77,32 +93,32 @@ function Stats({ data, draft, query, setQuery }: {
   const statGroups: StatGroup[] = [
     ...(headline === 'score' ? [['Gear score', [
       ['Gear score', Math.floor((sheet.ap + sheet.aap) / 2) + sheet.dp],
-    ]] as StatGroup] : []),
-    ['Succession' + (draft.character?.spec === 'succession' ? ' · Selected' : ''), offenseRows(succession)],
-    ['Awakening' + (draft.character?.spec === 'awakening' ? ' · Selected' : ''), offenseRows(awakening)],
+    ], 'offense'] as StatGroup] : []),
+    ['Succession' + (draft.character?.spec === 'succession' ? ' · Selected' : ''), offenseRows(succession), 'offense'],
+    ['Awakening' + (draft.character?.spec === 'awakening' ? ' · Selected' : ''), offenseRows(awakening), 'offense'],
     ['Attack', [
       ['Sheet AP', sheet.ap], ['Sheet AAP', sheet.aap],
       ['Bonus AP', sheet.main.bonus], ['Bonus AAP', sheet.awakening.bonus],
       ['Hidden / All AP', all], ['Extra monster AP', monster],
       ['Succession monster bracket AP', sheet.main.monster], ['Awakening monster bracket AP', sheet.awakening.monster],
       ['Extra AP against adventurers', adventurer], tracked('accuracy', 'Accuracy'), tracked('hiddenAccuracy', 'Hidden accuracy'),
-    ]],
+    ], 'offense'],
     ['Defense', [
       ['Sheet DP', sheet.dp], ['Bracket damage reduction (DR)', sheet.defense.bonus], ['DR rate', sheet.defense.rate.bonus, '%'],
       tracked('visibleDr', 'Visible item damage reduction'),
       ['Extra damage reduction (DR)', sheet.dr + (extra.dr ?? 0)],
       tracked('hiddenDr', 'Hidden DR'), tracked('monsterDr', 'Additional monster DR'),
       tracked('evasion', 'Evasion'), tracked('hiddenEvasion', 'Hidden evasion'),
-    ]],
+    ], 'defense'],
     ['Character', [
       tracked('hp', 'Health (HP)'), tracked('mp', 'MP / WP / SP'), tracked('stamina', 'Stamina'),
       tracked('weight', 'Weight limit', ' LT'), tracked('inventory', 'Inventory slots'),
-    ]],
+    ], 'defense'],
     ['Resistance', [
       tracked('allResistance', 'All resistance', '%'), tracked('stunResist', 'Stun / stiffness / freezing resistance', '%'),
       tracked('grappleResist', 'Grapple resistance', '%'), tracked('knockdownResist', 'Knockdown / bound resistance', '%'),
       tracked('knockbackResist', 'Knockback / floating resistance', '%'), tracked('ignoreResist', 'Ignore resistance', '%'),
-    ]],
+    ], 'combat'],
     ['Combat effects', [
       tracked('critRate', 'Critical hit chance', '%'), tracked('critDamage', 'Critical hit damage', '%'),
       tracked('backDamage', 'Back attack damage', '%'), tracked('downDamage', 'Down attack damage', '%'),
@@ -110,16 +126,16 @@ function Stats({ data, draft, query, setQuery }: {
       tracked('attackSpeed', 'Attack speed', '%'), tracked('castSpeed', 'Casting speed', '%'),
       tracked('moveSpeed', 'Movement speed', '%'), tracked('dropRate', 'Item drop rate', '%'),
       tracked('attackSpeedLevel', 'Attack speed level'), tracked('castSpeedLevel', 'Casting speed level'),
-    ]],
+    ], 'combat'],
     ['Life skills', [
       tracked('lifeMastery', 'Global life mastery bonus'), tracked('lifeExp', 'Life EXP', '%'),
       tracked('gatheringTime', 'Gathering time', ' s'),
-    ]],
+    ], 'life'],
   ];
   for (const skill of lifeSkills) labels.add(skill.toLowerCase() + 'Mastery');
   const other: StatRow[] = Object.entries(extra).filter(([key]) => !labels.has(key))
     .map(([key, value]) => [statName(key), value]);
-  if (other.length) statGroups.push(['Other effects', other]);
+  if (other.length) statGroups.push(['Other effects', other, 'combat']);
   const setGroups = new Map<string, { pieces: number; required: number; rows: StatRow[] }>();
   for (const set of equipmentSets(draft)) {
     const group = setGroups.get(set.name) ?? { pieces: set.pieces, required: 0, rows: [] as StatRow[] };
@@ -132,17 +148,21 @@ function Stats({ data, draft, query, setQuery }: {
     setGroups.set(set.name, group);
   }
   for (const [name, { pieces, required, rows }] of setGroups) {
-    if (rows.length) statGroups.push([name + ' · ' + pieces + ' of ' + required + ' pieces', rows]);
+    if (rows.length) statGroups.push([name + ' · ' + pieces + ' of ' + required + ' pieces', rows, 'combat']);
   }
   const terms = query.trim().split(/\s+/).map(searchText).filter(Boolean);
   const matches = (label: string) => {
     const text = searchText(label);
     return terms.every(term => text.includes(term));
   };
-  const groups = statGroups.map(([group, rows]): StatGroup => [group, rows.filter(([label]) => {
-    return matches(group + ' ' + label);
-  })]).filter(([, rows]) => rows.length);
-  const visibleLife = lifeSkills.flatMap<{ skill: typeof lifeSkills[number]; rank: string; mastery: string }>(skill => {
+  const sectionActive = (groupSection?: Exclude<StatSection, 'all'>) =>
+    section === 'all' || groupSection === section;
+  const groups = statGroups
+    .filter(([, , groupSection]) => sectionActive(groupSection))
+    .map(([group, rows, groupSection]): StatGroup => [group, rows.filter(([label]) => {
+      return matches(group + ' ' + label);
+    }), groupSection]).filter(([, rows]) => rows.length);
+  const visibleLife = !sectionActive('life') ? [] : lifeSkills.flatMap<{ skill: typeof lifeSkills[number]; rank: string; mastery: string }>(skill => {
     const progress = draft.character?.life?.[skill];
     const rank = progress ? progress.rank + ' ' + progress.level : 'Rank unentered';
     if ((life !== 'all' && life !== skill) || !matches('life skill progress mastery ' + skill + ' ' + rank)) return [];
@@ -156,42 +176,63 @@ function Stats({ data, draft, query, setQuery }: {
   });
 
   return <>
-    <label className="field gear-inspector-search">Search stats
-      <input type="search" value={query} onChange={event => setQuery(event.target.value)} />
-    </label>
-    <details className="gear-inspector-options">
-      <summary>Stat display</summary>
-      <label className="field">Summary
-        <select value={headline} onChange={event => setHeadline(event.target.value)}>
-          <option value="totals">Attack totals</option><option value="score">Gear score and attack totals</option>
-        </select>
-      </label>
-      <label><input type="checkbox" checked={showAdventure} onChange={event => setShowAdventure(event.target.checked)} /> Adventure AP</label>
-      <label><input type="checkbox" checked={showMonster} onChange={event => setShowMonster(event.target.checked)} /> Monster and species AP</label>
-      {showMonster && <label className="field">Species
-        <select value={showSpecies} onChange={event => setShowSpecies(event.target.value)}>
-          <option value="all">All species</option><option value="none">None</option>
-          {species.map(([key, label]) => <option value={key} key={key}>{label}</option>)}
-        </select>
-      </label>}
-      <label className="field">Life skill progress
-        <select value={life} onChange={event => setLife(event.target.value)}>
-          <option value="all">All skills</option>
-          {lifeSkills.map(skill => <option value={skill} key={skill}>{skill}</option>)}
-        </select>
-      </label>
-    </details>
-    <p className="note">Tracked build contributions include active armor set bonuses. A dash means a value is unavailable. Monster and species AP are shown before zone caps.</p>
+    <div className="gear-inspector-controls">
+      <div className="gear-inspector-search-row">
+        <div className="gear-inspector-search">
+          <Search size={14} aria-hidden="true"/>
+          <input type="search" aria-label="Search stats" placeholder="Search stats..."
+            value={query} onChange={event => setQuery(event.target.value)} />
+        </div>
+        <button type="button" className={'btn small gear-inspector-filter-btn' + (showFilters ? ' active' : '')}
+          aria-expanded={showFilters} aria-label="Display filters" title="Display filters"
+          onClick={() => setShowFilters(open => !open)}>
+          <SlidersHorizontal size={13} aria-hidden="true"/>
+        </button>
+      </div>
+      <div className="gear-inspector-sections" role="group" aria-label="Filter stat sections">
+        {statSections.map(([id, label]) => <button key={id} type="button"
+          className={'btn small' + (section === id ? ' active' : '')}
+          aria-pressed={section === id} onClick={() => setSection(id)}>
+          {label}
+        </button>)}
+      </div>
+      {showFilters && <div className="gear-inspector-options gear-inspector-options-body">
+        <label className="field">Summary
+          <select value={headline} onChange={event => setHeadline(event.target.value)}>
+            <option value="totals">Attack totals</option><option value="score">Gear score and attack totals</option>
+          </select>
+        </label>
+        <label><input type="checkbox" checked={showAdventure} onChange={event => setShowAdventure(event.target.checked)} /> Adventure AP</label>
+        <label><input type="checkbox" checked={showMonster} onChange={event => setShowMonster(event.target.checked)} /> Monster and species AP</label>
+        {showMonster && <label className="field">Species
+          <select value={showSpecies} onChange={event => setShowSpecies(event.target.value)}>
+            <option value="all">All species</option><option value="none">None</option>
+            {species.map(([key, label]) => <option value={key} key={key}>{label}</option>)}
+          </select>
+        </label>}
+        <label className="field">Life skill progress
+          <select value={life} onChange={event => setLife(event.target.value)}>
+            <option value="all">All skills</option>
+            {lifeSkills.map(skill => <option value={skill} key={skill}>{skill}</option>)}
+          </select>
+        </label>
+      </div>}
+    </div>
     <StatList groups={groups} />
-    {!groups.length && !visibleLife.length && <p role="status" className="note">No matching stats.</p>}
+    {!groups.length && !visibleLife.length && <p role="status" className="note">
+      No matching stats.{section !== 'all' && <> <button type="button" className="text-link" onClick={() => setSection('all')}>Show all sections</button></>}
+    </p>}
     {!!visibleLife.length &&
       <section className="gear-inspector-group">
         <h3>Life skill progress</h3>
-        <p className="note">Mastery combines rank and current build bonuses.</p>
         <dl>{visibleLife.map(({ skill, rank, mastery }) => <div key={skill}>
           <dt>{skill}</dt><dd>{mastery}<small>{rank}</small></dd>
         </div>)}</dl>
       </section>}
+    <details className="gear-inspector-notes">
+      <summary>Notes &amp; data scope</summary>
+      <p className="note">Tracked build contributions include active armor set bonuses. A dash means a value is unavailable. Monster and species AP are shown before zone caps. Life mastery combines rank and current build bonuses.</p>
+    </details>
   </>;
 }
 
@@ -227,8 +268,7 @@ function Silver({ draft, region }: Pick<WorkspaceProps, 'draft' | 'region'>) {
   const emptySlots = slots.filter((_, index) => !presetReplacesSlot(draft, index) && !hasPiece(draft.pieces[index]));
 
   return <>
-    <p className="note">{region.toUpperCase()} planned costs in silver. Equipment prices include any recorded Caphras and reform costs.</p>
-    <StatList groups={[[missing ? 'Known subtotal' : 'Planned total', [
+    <StatList groups={[[missing ? 'Known subtotal (' + region.toUpperCase() + ')' : 'Planned total (' + region.toUpperCase() + ')', [
       ['Silver', known], ...(missing ? [['Unpriced lines', missing] as StatRow] : []),
     ]]]} />
     {!groups.size && <p className="note">Equip gear or add a priced preset to see costs.</p>}
@@ -241,10 +281,14 @@ function Silver({ draft, region }: Pick<WorkspaceProps, 'draft' | 'region'>) {
             ' · ' + show(cost / known * 100, '%')}</small></dd>
       </div>)}</dl>
     </section>)}
-    {!!emptySlots.length && <details className="gear-inspector-options">
+    {!!emptySlots.length && <details className="gear-inspector-notes">
       <summary>Empty slots ({emptySlots.length})</summary>
       <p className="note">{emptySlots.map(slot => slot.label).join(' · ')}</p>
     </details>}
+    <details className="gear-inspector-notes">
+      <summary>Notes &amp; pricing scope</summary>
+      <p className="note">{region.toUpperCase()} planned costs in silver. Equipment prices include any recorded Caphras and reform costs.</p>
+    </details>
   </>;
 }
 
@@ -286,34 +330,39 @@ function Caps({ data }: { data: ReturnType<typeof readout> }) {
   const comparable = rows.filter(row => row.limit != null && row.yours != null);
   const met = comparable.filter(row => row.yours != null && row.limit != null && row.yours >= row.limit).length;
   return <>
-    <label className="field gear-inspector-search">Node War & Siege limits
-      <select value={cap} onChange={event => setCap(Number(event.target.value))}>
+    <div className="gear-inspector-cap-bar">
+      <select aria-label="Node War & Siege limits" value={cap} onChange={event => setCap(Number(event.target.value))}>
         {capNames.map((name, index) => <option key={name} value={index}>{name}</option>)}
       </select>
-    </label>
-    <p className="note">{met} of {comparable.length} comparable stats at cap. A dash means a limit or full build stat is unavailable.</p>
+      <span className="note">{met} / {comparable.length} at cap</span>
+    </div>
     <table className="gear-inspector-caps">
       <thead><tr><th scope="col">Stat</th><th scope="col">Limit</th><th scope="col">Build</th></tr></thead>
       <tbody>{rows.map(({ label, limit, yours, unit }) => <tr key={label}>
         <th scope="row">{label}</th><td>{show(limit, unit)}</td>
-        <td>{show(yours, unit)}
+        <td className={yours == null ? 'gear-inspector-empty' : undefined}>{show(yours, unit)}
           {limit != null && yours != null && yours >= limit && <small className="positive">At cap</small>}
           {yours == null && partial[label] != null && <small>Tracked partial {show(partial[label], unit)}</small>}
         </td>
       </tr>)}</tbody>
     </table>
-    <p className="note">Reference limits from <a className="text-link" href="https://garmoth.com/character/default">Garmoth Gear Builder</a>.</p>
+    <details className="gear-inspector-notes">
+      <summary>Notes &amp; source</summary>
+      <p className="note">A dash means a limit or full build stat is unavailable. Reference limits from <a className="text-link" href="https://garmoth.com/character/default">Garmoth Gear Builder</a>.</p>
+    </details>
   </>;
 }
 
 export default function Inspector({ draft, region }: WorkspaceProps) {
-  const [tab, setTab] = useState<typeof tabs[number]>('Stats');
+  const [tab, setTab] = useState<Tab>('Stats');
   const [query, setQuery] = useState('');
   const data = readout(draft);
   return <section className="panel gear-inspector" aria-label="Build inspector">
     <div className="gear-inspector-tabs" role="group" aria-label="Inspect build">
-      {tabs.map(name => <button key={name} type="button" className={'btn small' + (tab === name ? ' active' : '')}
-        aria-pressed={tab === name} onClick={() => setTab(name)}>{name}</button>)}
+      {tabs.map(([name, Icon]) => <button key={name} type="button" className={'gear-inspector-tab' + (tab === name ? ' active' : '')}
+        aria-pressed={tab === name} onClick={() => setTab(name)}>
+        <Icon size={13} aria-hidden="true"/><span>{name}</span>
+      </button>)}
     </div>
     <div hidden={tab !== 'Stats'} className="gear-inspector-view" role="region" aria-label="Stats" tabIndex={0}>
       <Stats data={data} draft={draft} query={query} setQuery={setQuery} />
