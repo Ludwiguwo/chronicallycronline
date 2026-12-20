@@ -141,3 +141,92 @@ The remaining 40 unmarketable crystals without verified official images
 (including Dusky Ruin, other HAN Dawn, Life EXP Dawn, Outfit, Kydict's,
 Spirit, and skill-specific Life/Vital crystals) return `undefined` and
 use the neutral fallback with the item name visible.
+
+## Gear consumables
+
+[gearConsumableIcons.ts](../src/gear/gearConsumableIcons.ts) and
+`gearConsumableIcon()` in [gearConsumables.ts](../src/gear/gearConsumables.ts)
+map 341 of 344 Gear consumable entries to unchanged local Pearl Abyss PNGs
+(331 exact, 10 same-family / source-marker) while leaving 3 entries on the
+neutral UI fallback with their labels visible. Newly downloaded assets are
+deduplicated by SHA-256 against `public/bdo/` (196 unique new PNGs kept,
+26 byte-identical duplicates removed) while preserving separate item
+provenance and all pre-existing files.
+
+- **Existing Grind supplies (104 exact)**: Entries linked via `grindKey`
+  reuse the verified `/bdo/supplies/` artwork recorded in
+  [grind-supplies.md](grind-supplies.md).
+- **Additional Central Market items (198 exact)**: 196 unique English name
+  matches from the [Arsha EU catalog](https://api.arsha.io/v2/eu/market?lang=en)
+  plus `Master's Special Stuffed Boar Head` (`25160.png`, 92 x 92) use
+  unchanged PNGs from `https://s1.pearlcdn.com/NAEU/TradeMarket/Common/img/BDO/item/{id}.png`
+  in `public/bdo/supplies/`; `Advanced Cooking Utensil` (3719) reuses
+  existing `/bdo/tools/3719.png` without duplicating the file. Where a
+  market item's original PNG is byte-for-byte identical (SHA-256) to
+  another local PNG, its source ID is preserved below and mapped to the
+  shared file:
+
+| Subject | Source ID | Shared local PNG |
+| --- | --- | --- |
+| Master's Stuffed Grass Rhino Head | 3550 | `/bdo/supplies/3545.png` |
+| Master's Stuffed Verdure Buck | 3551 | `/bdo/supplies/3546.png` |
+| Master's Stuffed Verdure Doe | 3552 | `/bdo/supplies/3547.png` |
+| Master's Stuffed Shadow Wolf Head | 3553 | `/bdo/supplies/3548.png` |
+| Master's Stuffed Shadow Lion Head | 3554 | `/bdo/supplies/3549.png` |
+| Master's Special Stuffed Grass Rhino Head | 3560 | `/bdo/supplies/3545.png` |
+| Master's Special Stuffed Verdure Buck | 3561 | `/bdo/supplies/3546.png` |
+| Master's Special Stuffed Verdure Doe | 3562 | `/bdo/supplies/3547.png` |
+| Master's Special Stuffed Shadow Wolf Head | 3563 | `/bdo/supplies/3548.png` |
+| Master's Special Stuffed Shadow Lion Head | 3564 | `/bdo/supplies/3549.png` |
+| Aromatic Pan-Fried Oyster | 9476 | `/bdo/supplies/9475.png` |
+| Golden Butter-roasted Lobster | 9478 | `/bdo/supplies/9477.png` |
+| Big Hard-Boiled Shellfish | 9480 | `/bdo/supplies/9479.png` |
+| Special Balenos Meal | 9602 | `/bdo/supplies/9601.png` |
+| Special Serendia Meal | 9604 | `/bdo/supplies/9603.png` |
+| Special Calpheon Meal | 9606 | `/bdo/supplies/9605.png` |
+| Special Mediah Meal | 9608 | `/bdo/supplies/9607.png` |
+| Special Valencia Meal | 9610 | `/bdo/supplies/9609.png` |
+| Special Kamasylvia Meal | 9636 | `/bdo/supplies/9635.png` |
+| Artisan's Special Stuffed Phnyl Head | 25149 | `/bdo/supplies/3534.png` |
+| Master's Special Stuffed Valencian Lioness Head | 25169 | `/bdo/supplies/3513.png` |
+| Master's Special Stuffed Belladonna Elephant Head | 25174 | `/bdo/supplies/3529.png` |
+| Master's Special Stuffed Gazelle Head | 25176 | `/bdo/supplies/3531.png` |
+| Master's Special Stuffed Phnyl Head | 25179 | `/bdo/supplies/3534.png` |
+| Breath-imbued Stuffed Boar Head | 25211 | `/bdo/supplies/25197.png` |
+- **Official non-market Pearl Abyss assets (29 exact)**:
+
+| Subject | Local filename | Official source |
+| --- | --- | --- |
+| `[Blessing]` (Protection) | `church-blessing.png` | [Campsite Wiki](https://www.sa.playblackdesert.com/pt-BR/Wiki?wikiNo=120) · [PNG](https://s1.pearlcdn.com/KR/Upload/News/da1fcbcedee20251226132326929.png) |
+| `[Bravery]` (Valor) | `church-bravery.png` | [Campsite Wiki](https://www.sa.playblackdesert.com/pt-BR/Wiki?wikiNo=120) · [PNG](https://s1.pearlcdn.com/KR/Upload/News/d924866a77220251226132322665.png) |
+| `[Progression]` (Growth) | `church-progression.png` | [Campsite Wiki](https://www.sa.playblackdesert.com/pt-BR/Wiki?wikiNo=120) · [PNG](https://s1.pearlcdn.com/KR/Upload/News/cec40bc745020251226132311401.png) |
+| `[Villa] Skill and Experience (300 min)` | `skill-exp.png` | [Campsite Wiki](https://www.sa.playblackdesert.com/pt-BR/Wiki?wikiNo=120) · [PNG](https://s1.pearlcdn.com/KR/Upload/News/3dfc344583620251226132255070.png) |
+| `High Wind Trophy` (3572) | `3572.png` | [Asia notice](https://blackdesert.pearlabyss.com/Asia/en-US/News/Notice/Detail?_boardNo=2339) · [PNG](https://s1.pearlcdn.com/SEA/Upload/News/44e5c356af520210616051500182.png) |
+| `Windy Trophy` (3573) | `3573.png` | [Asia notice](https://blackdesert.pearlabyss.com/Asia/en-US/News/Notice/Detail?_boardNo=2339) · [PNG](https://s1.pearlcdn.com/SEA/Upload/News/beb542e775420210616051513240.png) |
+| `Draughty Trophy` (3574) | `3574.png` | [Asia notice](https://blackdesert.pearlabyss.com/Asia/en-US/News/Notice/Detail?_boardNo=2339) · [PNG](https://s1.pearlcdn.com/SEA/Upload/News/a95aa16e2b920210616051525447.png) |
+| `T1`–`T5 Young Crimson Dragon` | `18482.png` | Central Market 18482 (all five tiers share identical SHA-256 `01fa17a884`) |
+| `Node War Benefit I`–`V` | `node-war-guild-buffs.png` | [Jan 29 Guild Buffs notice](https://www.naeu.playblackdesert.com/News/Notice/Detail?groupContentNo=9634&countryType=en-US) · [PNG](https://s1.pearlcdn.com/TR/Upload/News/51befcccdf220260128120250662.png) (688 x 809; rook icon at x=310, y=221, 39 x 39) |
+| `[Event] Magical:` Draughts & Elixirs (8) | `magical-verdure.png`, `757031.png` (identical SHA-256 to `magical-celerity.png`), `magical-mastery.png`, `magical-labor.png`, `magical-beast.png`, `magical-giant.png`, `magical-savage.png`, `magical-frenzy.png` | [NA/EU Magical notice](https://www.naeu.playblackdesert.com/News/Notice/Detail?groupContentNo=7261&countryType=en-US) (44 x 44 originals) |
+| `[Event] Magical: Frenzy Draught of Corruption` | `magical-frenzy-corruption.png` | [NA/EU notice](https://www.naeu.playblackdesert.com/News/Notice/Detail?groupContentNo=8646&countryType=en-US) · [PNG](https://s1.pearlcdn.com/KR/Upload/News/1a84a787d9220250605153647843.png) (44 x 44) |
+| `[Event] Giovan Grolin's Support Scroll` | `giovan-grolin-support.png` | [NA/EU notice](https://www.naeu.playblackdesert.com/News/Notice/Detail?groupContentNo=10862&countryType=en-US) · [PNG](https://s1.pearlcdn.com/KR/Upload/News/1e36303cb6f20240527142536150.png) |
+| `[Event] Lara's Warm Black Tea` | `lara-warm-black-tea.png` | [NA/EU notice](https://www.naeu.playblackdesert.com/News/Notice/Detail?groupContentNo=10862&countryType=en-US) · [PNG](https://s1.pearlcdn.com/KR/Upload/News/ce33a4b0ae020240312151254378.png) |
+| `Secret Book of Florin` | `secret-book-of-florin.png` | [NA/EU notice](https://www.naeu.playblackdesert.com/News/Notice/Detail?groupContentNo=10862&countryType=en-US) · [PNG](https://s1.pearlcdn.com/KR/Upload/News/60882efc05f20220919114817833.png) |
+
+- **Same-family / source-marker artwork (10 family)**: The five timed
+  `[Villa] Turning Gates` rows reuse `/bdo/supplies/camp.png` (cropped by
+  UI from the name without altering `grindKey`, pricing, or IDs); the three
+  Krogdalo Howling set buffs (`Earth Howling` -> `52509.png`, `Wind Howling`
+  -> `52512.png`, `Sea Howling` -> `52515.png`) use the distinct 44 x 44
+  Krogdalo's Champron source-set markers ([Krogdalo Wiki section 10](https://www.sa.playblackdesert.com/PT-BR/Wiki?wikiNo=186));
+  `[Camp] Adventurer's Confidence` uses the 44 x 44 Old Moon Camping Shop
+  marker `camp-shop.png` ([Campsite Wiki](https://www.sa.playblackdesert.com/pt-BR/Wiki?wikiNo=120) ·
+  [PNG](https://s1.pearlcdn.com/NAEU/Upload/WIKI/a45cb579fc220250709131350154.png),
+  item [43929](https://bdocodex.com/us/item/43929/)); and `Shattered Dragon's
+  Malice` (item [752254](https://bdocodex.com/us/item/752254/), obtained by
+  heating Dragon Scale Fossils) reuses existing 44 x 44 `/bdo/grind/44364.png`.
+- **Unresolved semantic fallbacks (3)**: `GM's Blessing 1 (1 Hour)`,
+  `GM's Blessing 2 (1 Hour)`, and `GM's Blessing 3 (1 Hour)` (compensation
+  packages [16086](https://bdocodex.com/us/item/16086/),
+  [16091](https://bdocodex.com/us/item/16091/), and
+  [16096](https://bdocodex.com/us/item/16096/), without verified official
+  publisher artwork).

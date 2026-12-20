@@ -1,5 +1,6 @@
 import { conflicts, itemFor, SUPPLIES } from '../grind/catalog';
 import type { SupplyItem } from '../grind/supplyTypes';
+import { extraGearConsumableIcon, type GearConsumableIconEntry, type GearConsumableIconMatch } from './gearConsumableIcons';
 import facts from './gearConsumableFacts.json';
 import { consumableCatalog } from './presetData';
 import type { Effects } from './workspace';
@@ -175,9 +176,17 @@ export function gearConsumableFor(id: string) {
   return catalogById.get(id);
 }
 
+export type { GearConsumableIconEntry, GearConsumableIconMatch };
+
+export function gearConsumableIconEntry(id: string): GearConsumableIconEntry | undefined {
+  const entry = gearConsumableFor(id);
+  const supplyIcon = entry?.grindKey ? itemFor(entry.grindKey)?.icon : undefined;
+  if (supplyIcon) return { path: supplyIcon, match: 'exact' };
+  return extraGearConsumableIcon(entry?.id ?? id);
+}
+
 export function gearConsumableIcon(id: string): string | undefined {
-  const key = gearConsumableFor(id)?.grindKey;
-  return key ? itemFor(key)?.icon : undefined;
+  return gearConsumableIconEntry(id)?.path;
 }
 
 export const gearConsumableGroups = [...Object.values(groups), 'Elixir', 'Scrolls & camp', 'Potions'];

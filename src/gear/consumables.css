@@ -73,16 +73,68 @@
   margin-top: 6px;
 }
 .gear-consumable-art {
+  position: relative;
   display: inline-grid;
   place-items: center;
   flex: none;
-  border-radius: 4px;
+  overflow: hidden;
+  border: 1px solid var(--border-2);
+  border-radius: 5px;
+  background: var(--bg-canvas);
+  color: var(--ink-2);
+}
+.gear-consumable-art img {
+  display: block;
+  width: 100%;
+  height: 100%;
   object-fit: contain;
 }
+/* Official 748 x 536 camp screenshot contains 32px scroll icons (mirrors grind.css). */
+.gear-consumable-art:is([data-camp],[data-sprite]) {
+  display: block;
+  place-items: start;
+}
+.gear-consumable-art[data-camp] img {
+  width: calc(748 / 32 * 100%);
+  height: auto;
+  max-width: none;
+  object-fit: unset;
+  transform: translate(calc(-18 / 748 * 100%), calc(-271 / 536 * 100%));
+}
+.gear-consumable-art[data-camp="turning-gates"] img {
+  transform: translate(calc(-18 / 748 * 100%), calc(-438 / 536 * 100%));
+}
+/* Official 688 x 809 node-war-guild-buffs screenshot: 39x39 rook icon at x310 y221. */
+.gear-consumable-art[data-sprite="node-war-benefit"] img {
+  width: calc(688 / 39 * 100%);
+  height: auto;
+  max-width: none;
+  object-fit: unset;
+  transform: translate(calc(-310 / 688 * 100%), calc(-221 / 809 * 100%));
+}
 .gear-consumable-fallback {
-  border: 1px solid var(--border-1);
-  background: var(--bg-canvas);
+  border-color: var(--border-1);
+  background: var(--bg-nav);
   color: var(--ink-3);
+}
+.gear-consumable-fallback[data-custom="true"] {
+  border-style: dashed;
+  border-color: var(--border-2);
+  color: var(--ink-2);
+}
+.gear-consumable-fallback-badge {
+  position: absolute;
+  top: 1px;
+  right: 1px;
+  padding: 1px 2px;
+  border-radius: 3px;
+  background: var(--bg-canvas);
+  color: var(--ink-1);
+  font-size: 9px;
+  font-weight: 700;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  pointer-events: none;
 }
 .gear-consumables-active {
   gap: 6px;
@@ -183,6 +235,10 @@
   padding-right: 30px;
   font-size: .8125rem;
 }
+.gear-consumables-search input[type="search"]::-webkit-search-cancel-button {
+  -webkit-appearance: none;
+  appearance: none;
+}
 .gear-consumables-clear {
   position: absolute;
   right: 2px;
@@ -250,9 +306,11 @@
 .gear-consumables-rec-grid {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
+  align-items: stretch;
   gap: 8px;
 }
 .gear-consumables-rec {
+  container-type: inline-size;
   gap: 7px;
   padding: 9px 10px;
   border: 1px solid var(--border-1);
@@ -272,25 +330,33 @@
   gap: 5px;
 }
 .gear-consumables-rec-summary {
+  min-height: calc(2 * 1.35em);
   font-size: .75rem;
   line-height: 1.35;
 }
 .gear-consumables-rec-icons {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 5px;
+  --rec-icon-max: 38px;
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, var(--rec-icon-max)));
+  gap: 4px;
 }
 .gear-consumables-rec-icon {
   position: relative;
   display: inline-grid;
   place-items: center;
-  width: 38px;
-  height: 38px;
-  padding: 3px;
+  width: 100%;
+  aspect-ratio: 1;
+  padding: 2px;
   border: 1px solid var(--border-2);
   border-radius: 6px;
   background: var(--bg-canvas);
   color: var(--ink-1);
+}
+.gear-consumables-rec-icon .gear-consumable-art {
+  max-width: 100%;
+  max-height: 100%;
+  border-color: transparent;
+  background: transparent;
 }
 .gear-consumables-rec-icon:hover {
   border-color: var(--ink-3);
@@ -301,6 +367,10 @@
   background: var(--accent-soft);
   outline: 2px solid var(--accent-ink);
   outline-offset: 1px;
+}
+.gear-consumables-rec-icon:focus-visible {
+  outline: 2px solid var(--cron);
+  outline-offset: 2px;
 }
 .gear-consumables-rec-qty {
   position: absolute;
@@ -365,5 +435,12 @@
   .gear-consumables-row .btn,
   .gear-consumables-rec .btn,
   .gear-consumables-harmony-swap .btn.small { min-height: 36px; }
-  .gear-consumables-rec-icon { width: 42px; height: 42px; }
+  .gear-consumables-rec-icons {
+    --rec-icon-max: 44px;
+  }
+}
+@container (max-width: 196px) {
+  .gear-consumables-rec-icons {
+    grid-template-columns: repeat(3, minmax(0, 44px));
+  }
 }

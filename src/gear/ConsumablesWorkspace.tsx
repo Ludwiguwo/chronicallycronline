@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import {
-  FlaskConical, Pencil, Plus, RefreshCw, RotateCcw, Search, SlidersHorizontal, Sparkles, X,
+  Armchair, Castle, Flame, FlaskConical, FlaskRound, Gift, Heart, Landmark, Mountain, PawPrint,
+  Pencil, PenLine, Plus, RefreshCw, RotateCcw, ScrollText, Search, Shield, SlidersHorizontal,
+  Sparkles, Tent, Utensils, Waves, Wind, X,
 } from 'lucide-react';
 import type { RegionCode } from '../../shared/types';
 import { itemFor } from '../grind/catalog';
@@ -121,16 +123,78 @@ function estimate(line: PresetLine, region: RegionCode, price?: number) {
   return { cost, estimated: cost !== null };
 }
 
+function fallbackIcon(entry?: GearConsumable) {
+  if (!entry) return PenLine;
+  switch (entry.name) {
+    case 'Earth Howling': return Mountain;
+    case 'Sea Howling': return Waves;
+    case "GM's Blessing 1 (1 Hour)":
+    case "GM's Blessing 2 (1 Hour)":
+    case "GM's Blessing 3 (1 Hour)": return Gift;
+    case "Shattered Dragon's Malice": return Flame;
+  }
+  const group = entry.group;
+  if (group === 'Cron Meal' || group === 'Food' || group === 'Feast') return Utensils;
+  if (group === 'Perfume') return Sparkles;
+  if (group === 'Draught') return FlaskConical;
+  if (group === 'Elixir (Offensive)') return Flame;
+  if (group === 'Elixir (Defensive)') return Shield;
+  if (group === 'Elixir (Functional)' || group === 'Elixir Enhancer' || group === 'Elixir') return FlaskRound;
+  if (group === 'Villa' || group === 'Scrolls & camp') return Tent;
+  if (group === 'Church') return Landmark;
+  if (group === 'Pet') return PawPrint;
+  if (group === 'Furniture') return Armchair;
+  if (group === 'Potions') return Heart;
+  const lower = entry.name.toLowerCase();
+  if (lower.includes('node war')) return Castle;
+  if (lower.includes('wind')) return Wind;
+  return ScrollText;
+}
+
+function campCropFor(entry?: GearConsumable, src?: string): string | undefined {
+  if (!src?.endsWith('/camp.png')) return undefined;
+  const key = entry?.grindKey ?? '';
+  if (key === 'turning-gates' || key.startsWith('turning-gates') || entry?.name.toLowerCase().includes('turning gates')) {
+    return 'turning-gates';
+  }
+  return key || 'camp';
+}
+
+function spriteCropFor(src?: string): string | undefined {
+  if (src?.endsWith('/node-war-guild-buffs.png')) return 'node-war-benefit';
+  return undefined;
+}
+
+function gmBlessingTier(entry?: GearConsumable): string | undefined {
+  if (!entry) return undefined;
+  if (entry.name === "GM's Blessing 1 (1 Hour)") return '1';
+  if (entry.name === "GM's Blessing 2 (1 Hour)") return '2';
+  if (entry.name === "GM's Blessing 3 (1 Hour)") return '3';
+  return undefined;
+}
+
 function ConsumableArt({ catalogId, size = 26 }: { catalogId?: string; size?: number }) {
+  const entry = catalogId ? gearConsumableFor(catalogId) : undefined;
   const src = catalogId ? gearConsumableIcon(catalogId) : undefined;
   const [failedSrc, setFailedSrc] = useState<string>();
-  if (!src || failedSrc === src) {
-    return <span className="gear-consumable-art gear-consumable-fallback" style={{ width: size, height: size }} aria-hidden="true">
-      <FlaskConical size={Math.round(size * 0.58)} />
-    </span>;
-  }
-  return <img className="gear-consumable-art" src={src} alt="" width={size} height={size}
-    onError={() => setFailedSrc(src)} />;
+  const hasImage = Boolean(src && failedSrc !== src);
+  const campCrop = hasImage ? campCropFor(entry, src) : undefined;
+  const spriteCrop = hasImage ? spriteCropFor(src) : undefined;
+  const cropped = Boolean(campCrop || spriteCrop);
+  const Fallback = fallbackIcon(entry);
+  const tier = hasImage ? undefined : gmBlessingTier(entry);
+  return <span
+    className={'gear-consumable-art' + (hasImage ? '' : ' gear-consumable-fallback')}
+    data-camp={campCrop}
+    data-sprite={spriteCrop}
+    data-custom={!catalogId ? 'true' : undefined}
+    style={{ width: size, height: size }}
+    aria-hidden="true">
+    {hasImage
+      ? <img src={src} alt="" width={cropped ? undefined : size} height={cropped ? undefined : size}
+        onError={() => setFailedSrc(src)} />
+      : <><Fallback size={Math.round(size * 0.56)} />{tier && <span className="gear-consumable-fallback-badge">{tier}</span>}</>}
+  </span>;
 }
 
 function EffectsEditor({ effects, change }: { effects: Effects; change: (effects: Effects) => void }) {
@@ -672,7 +736,7 @@ export default function ConsumablesWorkspace({ draft, builds, patch, region, hid
         <div className="gear-consumables-search">
           <Search size={14} aria-hidden="true" />
           <input ref={searchInput} type="search" aria-label="Search supplies or effects" value={query}
-            placeholder="Search supply, category, or effect..."
+            placeholder="Search consumables"
             onChange={event => { setQuery(event.target.value); setNotice(''); }} />
           {query && <button type="button" className="icon-btn gear-consumables-clear" aria-label="Clear search"
             onClick={() => { setQuery(''); searchInput.current?.focus(); }}>
