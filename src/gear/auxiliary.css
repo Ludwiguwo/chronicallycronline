@@ -76,49 +76,6 @@
   color:var(--accent-ink);
 }
 .gear-reforge-clear.icon-btn { width:32px; min-height:32px; padding:4px; }
-.gear-reforge-effects { margin:0; color:var(--ink-2); line-height:1.45; }
-.gear-reforge-costs {
-  border:1px solid var(--border-1);
-  border-radius:6px;
-  background:var(--bg-subtle);
-}
-.gear-reforge-costs > summary {
-  display:flex;
-  justify-content:space-between;
-  align-items:center;
-  gap:10px;
-  padding:8px 10px;
-  font-size:.875rem;
-  font-weight:600;
-  color:var(--ink-1);
-  list-style:none;
-}
-.gear-reforge-costs > summary::-webkit-details-marker { display:none; }
-.gear-reforge-costs > summary::after {
-  content:"▾";
-  color:var(--ink-3);
-  margin-inline-start:6px;
-  transition:transform .16s;
-}
-.gear-reforge-costs[open] > summary::after { transform:rotate(180deg); }
-.gear-reforge-costs-body {
-  display:grid;
-  gap:8px;
-  padding:8px 10px 10px;
-  border-top:1px solid var(--border-1);
-}
-.gear-reforge-cost-row {
-  display:grid;
-  grid-template-columns:minmax(0,1fr) auto;
-  gap:6px;
-  align-items:end;
-}
-.gear-reforge-cost-row .btn[aria-pressed=true] {
-  border-color:var(--accent);
-  background:var(--accent-soft);
-  color:var(--accent-ink);
-}
 @media (max-width:780px) {
-  .gear-reforge-costs > summary { min-height:40px; }
   .gear-reforge-clear.icon-btn { width:40px; min-height:40px; }
 }

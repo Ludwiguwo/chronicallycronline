@@ -4,8 +4,8 @@ import type { RegionCode } from '../../shared/types';
 import { EquipmentIcon } from './EquipmentIcon';
 import { formatSilver } from '../lib/format';
 import { useStored } from '../lib/storage';
-import { agentPatch, equipmentFor, type Equipment, type EquipmentTier } from './catalog';
-import { equip, exchangeFor, handoff, ingredients, material, modifications, requirement, resolve, sameItem } from './equipment';
+import { equipmentFor, type Equipment, type EquipmentTier } from './catalog';
+import { equip, exchangeFor, handoff, ingredients, material, modifications, resolve, sameItem } from './equipment';
 import { SovereignReforgeSection } from './AuxiliaryPanel';
 import { reforgeHands, sovereignWeapon } from './auxiliary';
 import { editPiece, empty, initial, maxCost, pieceSheetStats, priceEdit, slots, totals, weaponApRange, type Build, type Piece, type Stat } from './model';
@@ -590,85 +590,83 @@ function SolareDetails({ selection, piece, current, index, className, choose, op
   </>;
 }
 
-export function PieceEditor({ index, original, proposed, edit, region, revision, className, plan, back, draft, patch, onPendingChange }: {
-  index: number; original: Piece; proposed?: Piece; edit: (piece: Piece) => void; region: RegionCode; revision?: number;
+export function PieceEditor({ index, original, proposed, edit, region, revision, className, plan, back, draft, patch, onPendingChange, pricing }: {
+  index: number; original: Piece; proposed?: Piece; edit: (piece: Piece, commit?: boolean) => boolean | void; region: RegionCode; revision?: number;
   className: string; plan: (index: number, p: Piece) => void; back: () => void; draft?: Build; patch?: WorkspaceProps['patch'];
-  onPendingChange?: (pending: boolean) => void;
+  onPendingChange?: (pending: boolean) => void; pricing?: boolean;
 }) {
   const slot = slots[index];
+  const explicitTransaction = !!proposed || !!pricing;
   const initialMode = original.equipment || original.solare ? 'equipment' : index < 16 && !hasPiece(original) ? 'picker' : 'custom';
   const [mode, show] = useState(proposed ? 'equipment' : initialMode);
   const [query, search] = useState('');
   const [arena, setArena] = useState(!!(proposed ?? original).solare);
-  const [piece, set] = useState(proposed ?? original);
+  const [staged, setStaged] = useState(proposed ?? original);
   const [invalid, setInvalid] = useState('');
-  const [costOpen, setCostOpen] = useState(false);
   const [focusSearch, setFocusSearch] = useState(false);
   const head = useRef<HTMLHeadingElement>(null);
   const pendingRef = useRef(onPendingChange);
   pendingRef.current = onPendingChange;
+  const piece = explicitTransaction ? staged : original;
+  const customPiece = mode === 'custom' && (piece.equipment || piece.solare) ? empty : piece;
   const gear = resolve(piece.equipment);
   const options = solareOptions(index, className);
   const choosingArena = arena && options.length > 0;
-  const changed = JSON.stringify(original) !== JSON.stringify(piece);
+  const changed = explicitTransaction && JSON.stringify(original) !== JSON.stringify(piece);
 
   useEffect(() => {
     pendingRef.current?.(changed);
   }, [changed]);
   useEffect(() => () => { pendingRef.current?.(false); }, []);
-  const trade = exchangeFor(original, index, className);
+  const trade = pricing ? exchangeFor(original, index, className) : undefined;
   const reform = changed && (ingredients(original, piece) || sameItem(trade?.equipment, piece.equipment));
-  const target = gear && !reform && (!changed && !piece.cost && !piece.market
-    ? gear.item.tiers[gear.tier.level + 1] ?? gear.tier : gear.tier);
-  const need = gear && !ingredients(original, piece) ? requirement(gear.item) : undefined;
+  const target = pricing && gear && !reform ? (!changed && !piece.cost && !piece.market
+    ? gear.item.tiers[gear.tier.level + 1] ?? gear.tier : gear.tier) : undefined;
   const reforgeHand = index < 3 ? reforgeHands[index] : undefined;
   const persistedSovereignId = draft && reforgeHand ? sovereignWeapon(draft, reforgeHand) : undefined;
   const editingEquippedSovereign = !!draft && !!patch && !!reforgeHand && !!gear &&
     persistedSovereignId !== undefined && gear.item.id === persistedSovereignId && original.equipment?.id === persistedSovereignId;
-  const tentativeSovereignSwitch = !!draft && !!patch && !!reforgeHand && !!gear &&
+  const tentativeSovereignSwitch = explicitTransaction && !!draft && !!patch && !!reforgeHand && !!gear &&
     gear.item.id !== original.equipment?.id &&
     (persistedSovereignId !== undefined || /^(?:(?:Fiery|Storm Devoured|Earthshaking) )?Sovereign /.test(gear.item.name));
   const pending = piece.market === 'reprice';
-  const component = ingredients(original, piece);
-  const request = component?.id ?? (!gear?.step && gear?.tier.market?.id);
+  const component = pricing ? ingredients(original, piece) : undefined;
+  const request = pricing ? (component?.id ?? (!gear?.step && gear?.tier.market?.id)) : undefined;
   const quotes = usePrices(region, request && mode !== 'picker' ? [request] : []);
-  const price = priceFor(piece, original, quotes.prices, region);
-  const link = gear ? gear.tier.market && !gear.step && !changed ? {
+  const price = pricing ? priceFor(piece, original, quotes.prices, region) : undefined;
+  const link = pricing ? (gear ? gear.tier.market && !gear.step && !changed ? {
     href: gearSearch(region, index, piece.name, revision, piece.equipment), label: 'Market',
-  } : null : !piece.solare && piece.name.trim() && !changed ? gearDestination(region, index, piece.name, revision) : null;
+  } : null : !piece.solare && piece.name.trim() && !changed ? gearDestination(region, index, piece.name, revision) : null) : null;
 
   function reset() {
     if (history.state?.gearPreview) history.replaceState(null, '');
     show(initialMode);
     setArena(!!original.solare);
-    set(original);
+    setStaged(original);
     setInvalid('');
     back();
   }
+  function updatePiece(next: Piece) {
+    if (explicitTransaction) {
+      setStaged(next);
+      return true;
+    }
+    return edit(next, false) !== false;
+  }
   function choose(candidate: Piece) {
-    set(sameItem(original.equipment, candidate.equipment) ? original : candidate);
+    const next = sameItem(original.equipment, candidate.equipment) ? original : candidate;
+    if (!updatePiece(next)) return;
     setArena(!!candidate.solare);
     setInvalid('');
     show('equipment');
   }
   function focusHead() {
-    requestAnimationFrame(() => {
-      head.current?.focus({ preventScroll: true });
-      if (window.matchMedia('(max-width:780px)').matches) head.current?.scrollIntoView({ block: 'start' });
-    });
+    requestAnimationFrame(() => head.current?.focus({ preventScroll: true }));
   }
   function openPicker() {
     setFocusSearch(true);
     show('picker');
   }
-
-  const costSummary = invalid && pending
-    ? <span className="negative">Invalid cost</span>
-    : pending
-      ? <span className="gold">Price needed{price ? ' · Quote ready' : ''}</span>
-      : !piece.cost
-        ? <span className="note">Owned · 0</span>
-        : <span>{formatSilver(piece.cost)} silver</span>;
 
   return <section className="gear-editor stack" onKeyDown={event => {
     if (event.key === 'Escape' && !(event.target instanceof HTMLInputElement && event.target.type === 'search' && query)) reset();
@@ -677,13 +675,20 @@ export function PieceEditor({ index, original, proposed, edit, region, revision,
       <h2 tabIndex={-1} ref={head}>{slot.label}</h2>
       <div className="row">
         {index < 16 && mode === 'picker' && <button type="button" className="btn small" onClick={() => {
-          set({ ...empty, market: 'reprice' });
+          if (explicitTransaction) setStaged({ ...empty, market: 'reprice' });
           show('custom');
           focusHead();
         }}>Custom item</button>}
         {index < 16 && mode === 'custom' && <button type="button" className="btn small" onClick={openPicker}>Browse catalog</button>}
         {hasPiece(original) && <button type="button" className="icon-btn" aria-label={'Clear ' + slot.label}
-          title={'Clear ' + slot.label} onClick={() => edit({ ...empty })}><X size={16}/></button>}
+          title={'Clear ' + slot.label} onClick={() => {
+            if (edit({ ...empty }, explicitTransaction) === false) return;
+            setStaged({ ...empty });
+            setArena(false);
+            setInvalid('');
+            show(index < 16 ? 'picker' : 'custom');
+            if (!explicitTransaction) focusHead();
+          }}><X size={16}/></button>}
       </div>
     </div>
     {mode === 'picker' ? <>
@@ -708,103 +713,86 @@ export function PieceEditor({ index, original, proposed, edit, region, revision,
           <ChevronRight size={16} aria-hidden/>
         </button>)}
       </div>}
-      {hasPiece(original) && <div className="row"><button type="button" className="btn" onClick={reset}>Cancel</button></div>}
-    </> : piece.solare ? <>
+      {hasPiece(original) && <div className="row"><button type="button" className="btn" onClick={() => { show('equipment'); focusHead(); }}>Back</button></div>}
+    </> : mode === 'equipment' && piece.solare ? <>
       <SolareDetails selection={piece.solare} piece={piece} current={original} index={index} className={className} choose={choose}
         openPicker={index < 16 ? openPicker : undefined} draft={draft}
         actions={changed && <div className="row picker-actions">
           <button type="button" className="btn small primary" disabled={!validSolare(piece, index, className)}
-            onClick={() => edit(piece)}>{hasPiece(original) ? 'Apply changes' : 'Equip'}</button>
+            onClick={() => edit(piece, true)}>{hasPiece(original) ? 'Apply changes' : 'Equip'}</button>
           <button type="button" className="btn small" onClick={reset}>Cancel</button>
         </div>}/>
     </> : <>
-      {gear ? <Details piece={piece} current={original} index={index} className={className} set={choose} draft={draft}
+      {mode === 'equipment' && gear ? <Details piece={piece} current={original} index={index} className={className} set={choose} draft={draft}
         openPicker={index < 16 ? openPicker : undefined}
         actions={changed && <div className="row picker-actions">
           <button type="button" className="btn small primary" disabled={!!invalid}
-            onClick={() => edit(piece)}>{hasPiece(original) ? 'Apply changes' : 'Equip'}</button>
+            onClick={() => edit(piece, true)}>{hasPiece(original) ? 'Apply changes' : 'Equip'}</button>
           <button type="button" className="btn small" onClick={reset}>Cancel</button>
           {!pending && !sameItem(piece.equipment, original.equipment) &&
             <button type="button" className="btn small" onClick={() => plan(index, piece)}>Compare upgrade</button>}
         </div>}/> :
         <>
           <label className="field">Item name
-            <input aria-label={slot.label + ' name'} value={piece.name} maxLength={100}
-              placeholder="Your item or preset" onChange={e => set(editPiece(piece, { name: e.target.value }))}/>
+            <input aria-label={slot.label + ' name'} value={customPiece.name} maxLength={100}
+              placeholder="Your item or preset" onChange={e => updatePiece(editPiece(customPiece, { name: e.target.value }))}/>
           </label>
           <div className="gear-inputs">
             {slot.fields.map(stat => <Amount key={stat} label={statNames[stat]} prefix={slot.label}
-              value={piece[stat]} signed set={n => set(editPiece(piece, { [stat]: n }))}/>)}
+              value={customPiece[stat]} signed set={n => updatePiece(editPiece(customPiece, { [stat]: n }))}/>)}
           </div>
           <p className="note">Manual stats. Check compatibility and exclude any bonuses already in your sheet.</p>
           {changed && <div className="row picker-actions">
             <button type="button" className="btn small primary" disabled={!!invalid}
-              onClick={() => edit(piece)}>{hasPiece(original) ? 'Apply changes' : 'Equip'}</button>
+              onClick={() => edit(piece, true)}>{hasPiece(original) ? 'Apply changes' : 'Equip'}</button>
             <button type="button" className="btn small" onClick={reset}>Cancel</button>
           </div>}
         </>}
-      {editingEquippedSovereign && draft && patch && reforgeHand && gear && <SovereignReforgeSection
+      {mode === 'equipment' && editingEquippedSovereign && draft && patch && reforgeHand && gear && <SovereignReforgeSection
         draft={draft} patch={patch} hand={reforgeHand} equippedItemId={gear.item.id}/>}
-      {tentativeSovereignSwitch && <p className="note">Apply weapon change to edit Sovereign reforges.</p>}
-      <details className="picker-disclosure" open={costOpen || (!!invalid && pending)}
-        onToggle={event => setCostOpen(event.currentTarget.open)}>
-        <summary>
-          <span>Planned cost</span>
-          {costSummary}
-        </summary>
-        <div className="picker-disclosure-body">
-          {trade && !changed && <div className="gear-object">
-            <EquipmentIcon id={trade.equipment!.id}/>
-            <div>
-              <button type="button" className="text-link" onClick={() => choose(trade)}>Preview {trade.name}</button>
-              <p className="note"><a className="text-link" href={exchange} target="_blank" rel="noreferrer">Clorince</a> takes this item. Keeps its cup. No extra silver listed.</p>
-            </div>
-          </div>}
-          <div className="gear-cost">
-            <label className="field">Planned cost (silver)
-              <input aria-label={slot.label + ' Upgrade cost (silver)'} inputMode="numeric"
-                value={pending ? invalid : piece.cost} placeholder="Price needed"
-                aria-invalid={pending && !!invalid} onChange={event => {
-                  const raw = event.target.value;
-                  const changes = priceEdit(raw);
-                  setInvalid(changes.market ? raw : '');
-                  set(editPiece(piece, changes));
-                }}/>
-            </label>
-            <button type="button" className="btn" aria-pressed={!pending && !piece.cost} onClick={() => {
-              setInvalid(''); set(editPiece(piece, { cost: 0 }));
-            }}>Owned &middot; 0</button>
+      {mode === 'equipment' && tentativeSovereignSwitch && <p className="note">Apply weapon change to edit Sovereign reforges.</p>}
+      {pricing && <div className="picker-pricing stack">
+        {trade && !changed && <div className="gear-object">
+          <EquipmentIcon id={trade.equipment!.id}/>
+          <div>
+            <button type="button" className="text-link" onClick={() => choose(trade)}>Preview {trade.name}</button>
+            <p className="note"><a className="text-link" href={exchange} target="_blank" rel="noreferrer">Clorince</a> takes this item. Keeps its cup. No extra silver listed.</p>
           </div>
-          {invalid && pending && <p className="negative">Enter a whole amount up to {maxCost.toLocaleString()}.</p>}
-          {price ? <div className="between">
-            <span className="note">{component ? component.count.toLocaleString() + ' x ' + component.name +
-              (original.cost ? ' + prior cost' : '') : 'Market'} &middot; {region.toUpperCase()} {quotes.stale ? 'cached ' : ''}
-              {new Date(quotes.at!).toLocaleTimeString()} &middot; {price.currentStock.toLocaleString()} in stock</span>
-            <button type="button" className="btn small" onClick={() => { set(price.quoted); setInvalid(''); }}>
-              Use {price.quoted.cost.toLocaleString()}
-            </button>
-          </div> : request ? <p className="note">{quotes.pending ? 'Checking regional prices...' : <>No exact price. <button type="button" className="text-link" onClick={quotes.retry}>Retry</button></>}</p>
-            : gear && pending && <p className="note">No exact listing. Enter the full cost or mark owned.</p>}
-          {piece.market && piece.market !== 'reprice' && <p className="note">{region.toUpperCase()} Market &middot; {listingTitle(piece.market)}</p>}
+        </div>}
+        <div className="gear-cost">
+          <label className="field">Planned cost (silver)
+            <input aria-label={slot.label + ' Upgrade cost (silver)'} inputMode="numeric"
+              value={pending ? invalid : piece.cost} placeholder="Price needed"
+              aria-invalid={pending && !!invalid} onChange={event => {
+                const raw = event.target.value;
+                const changes = priceEdit(raw);
+                setInvalid(changes.market ? raw : '');
+                setStaged(editPiece(piece, changes));
+              }}/>
+          </label>
+          <button type="button" className="btn" aria-pressed={!pending && !piece.cost} onClick={() => {
+            setInvalid(''); setStaged(editPiece(piece, { cost: 0 }));
+          }}>Owned &middot; 0</button>
         </div>
-      </details>
-      <div className="row note picker-handoffs">
-        {link && <a className="text-link" href={link.href}>{link.label}</a>}
-        {gear && target && <TargetLinks region={region} item={gear.item} tier={target} slot={index} revision={revision}
-          keep={() => {
-            if (changed) history.replaceState({ gearPreview: { region, slot: index, revision, piece } }, '');
-          }}/>}
-        {need && <a className="text-link" href={need.url} target="_blank" rel="noreferrer">{need.text}</a>}
-        {gear && (gear.item.series ? <>
-          <a className="text-link" href={gear.item.source} target="_blank" rel="noreferrer">BDX / {gear.item.id}</a>
-          {gear.item.statsSource && <a className="text-link" href={gear.item.statsSource + '&level=' + gear.tier.level} target="_blank" rel="noreferrer">DVG stats</a>}
-          {(!gear.item.statsSource || gear.tier.monsterSeries || gear.tier.caphras) && <a className="text-link"
-            href={gear.item.series + '?level=' + gear.tier.level} target="_blank" rel="noreferrer">
-            {!gear.item.statsSource ? 'Family stat estimate' : [gear.tier.monsterSeries && 'Monster AP', gear.tier.caphras && 'Caphras'].filter(Boolean).join(' & ') + ' from family'}
-          </a>}
-          <a className="text-link" href={agentPatch} target="_blank" rel="noreferrer">Dec 17</a>
-        </> : <a href={gear.item.source + '?level=' + gear.tier.level} className="text-link" target="_blank" rel="noreferrer">BDO Database / {gear.item.id}</a>)}
-      </div>
+        {invalid && pending && <p className="negative">Enter a whole amount up to {maxCost.toLocaleString()}.</p>}
+        {price ? <div className="between">
+          <span className="note">{component ? component.count.toLocaleString() + ' x ' + component.name +
+            (original.cost ? ' + prior cost' : '') : 'Market'} &middot; {region.toUpperCase()} {quotes.stale ? 'cached ' : ''}
+            {new Date(quotes.at!).toLocaleTimeString()} &middot; {price.currentStock.toLocaleString()} in stock</span>
+          <button type="button" className="btn small" onClick={() => { setStaged(price.quoted); setInvalid(''); }}>
+            Use {price.quoted.cost.toLocaleString()}
+          </button>
+        </div> : request ? <p className="note">{quotes.pending ? 'Checking regional prices...' : <>No exact price. <button type="button" className="text-link" onClick={quotes.retry}>Retry</button></>}</p>
+          : gear && pending && <p className="note">No exact listing. Enter the full cost or mark owned.</p>}
+        {piece.market && piece.market !== 'reprice' && <p className="note">{region.toUpperCase()} Market &middot; {listingTitle(piece.market)}</p>}
+        {(link || (gear && target)) && <div className="row note">
+          {link && <a className="text-link" href={link.href}>{link.label}</a>}
+          {gear && target && <TargetLinks region={region} item={gear.item} tier={target} slot={index} revision={revision}
+            keep={() => {
+              if (changed) history.replaceState({ gearPreview: { region, slot: index, revision, piece } }, '');
+            }}/>}
+        </div>}
+      </div>}
     </>}
   </section>;
 }

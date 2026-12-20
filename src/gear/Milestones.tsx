@@ -176,6 +176,7 @@ export default function Milestones({ plans, params, region, apply, edit, silverP
   const [target, choose] = useState(recognized ? requested : 'ap');
   const [hand, setHand] = useState<'ap' | 'aap'>(params.get('hand') === 'aap' ? 'aap' : 'ap');
   const [choice, select] = useState(0);
+  const [priceSlot, setPriceSlot] = useState(0);
   const limits = useMemo(() => draft.limits ?? { includeEmpty: false, locks: [], available: [], stock: false }, [draft.limits]);
   function setLimits(next: Limits) {
     select(0);
@@ -340,6 +341,14 @@ export default function Milestones({ plans, params, region, apply, edit, silverP
         <details>
           <summary>Your alternatives &middot; {options.length}</summary>
           <p className="note">Select an item, set its full cost or mark a spare owned, then choose Compare upgrade. Each price applies to its slot, class and exact tier.</p>
+          <div className="row">
+            <label className="field">Slot to price or compare
+              <select value={priceSlot} onChange={e => setPriceSlot(Number(e.target.value))}>
+                {slots.map((slot, i) => <option key={i} value={i}>{slot.label}</option>)}
+              </select>
+            </label>
+            <button type="button" className="btn small" onClick={() => edit(priceSlot)}>Edit price / compare</button>
+          </div>
           {options.map((o, i) => <div key={i} className="between">
             <span className="note">{o.className} / {slots[o.slot].label} / {title(o.piece)} {o.estimate ? '/ Enhancement average' : ''} &middot; {formatSilver(o.piece.cost)}</span>
             <button className="icon-btn" title={'Remove ' + title(o.piece)} onClick={() => remove(i)}><X size={15}/></button>

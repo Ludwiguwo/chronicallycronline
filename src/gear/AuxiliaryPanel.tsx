@@ -1,6 +1,5 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import { BookOpen, Check, Moon, Package, Shirt, Sun, X } from 'lucide-react';
-import { formatSilver } from '../lib/format';
 import {
   auxiliarySlots, auxiliaryStats, maxAuxiliaryCost, maxAuxiliaryEffect,
   reforgeById, reforgeOptions, reforgePositions, reforgeSource, sovereignWeapon, toggleAuxiliaryBuff,
@@ -89,13 +88,7 @@ export function SovereignReforgeSection({
 
   const saved = draft.auxiliary?.reforges?.[hand];
   const stones = saved?.itemId === itemId ? saved.stones : reforgePositions.map(() => null);
-  const active = reforgePositions.flatMap(position => {
-    const stone = stones[position];
-    const option = stone && reforgeById.get(stone.option);
-    return stone && option ? [{ position, stone, option }] : [];
-  });
-  const unpricedCount = active.filter(({ stone }) => stone.cost === null).length;
-  const knownCost = active.reduce((sum, { stone }) => sum + (stone.cost ?? 0), 0);
+  const filled = stones.filter(Boolean).length;
 
   function update(position: ReforgePosition, stone: ReforgeStone | null) {
     const next = [...stones];
@@ -112,7 +105,7 @@ export function SovereignReforgeSection({
   return <section className="gear-reforge-inline stack" aria-label="Sovereign reforges">
     <div className="between">
       <h3 className="gear-reforge-title">Sovereign reforges</h3>
-      <span className="note">{active.length} / {reforgePositions.length} · <a href={reforgeSource} className="text-link" target="_blank" rel="noreferrer">Source</a></span>
+      <span className="note">{filled} / {reforgePositions.length} · <a href={reforgeSource} className="text-link" target="_blank" rel="noreferrer">Source</a></span>
     </div>
     <div className="gear-reforge-rows">
       {reforgePositions.map(position => {
@@ -143,31 +136,6 @@ export function SovereignReforgeSection({
         </div>;
       })}
     </div>
-    {active.length > 0 && <>
-      <p className="note gear-reforge-effects" aria-label="Active reforge effects">
-        {active.map(({ position, option }, index) => <span key={position}>
-          {index > 0 && ' · '}{option.effect}
-        </span>)}
-      </p>
-      <details className="gear-reforge-costs">
-        <summary>
-          <span>Reforge stone costs</span>
-          <span className={unpricedCount > 0 ? 'gold' : 'note'}>
-            {unpricedCount > 0 ? `${unpricedCount} unpriced` : knownCost > 0 ? `${formatSilver(knownCost)} silver` : 'All owned · 0'}
-          </span>
-        </summary>
-        <div className="gear-reforge-costs-body">
-          {active.map(({ position, stone, option }) => <div className="gear-reforge-cost-row" key={position}>
-            <NumberField key={stone.option} label={`Slot ${position + 1} · ${shortReforgeName(option.name)}`}
-              placeholder="Price needed" value={stone.cost} max={maxAuxiliaryCost}
-              change={cost => update(position, { ...stone, cost })}/>
-            <button type="button" className="btn small" aria-pressed={stone.cost === 0}
-              onClick={() => update(position, { ...stone, cost: 0 })}>Owned · 0</button>
-          </div>)}
-          <p className="note">Leave cost blank if unknown, or mark Owned · 0 for an owned stone.</p>
-        </div>
-      </details>
-    </>}
   </section>;
 }
 

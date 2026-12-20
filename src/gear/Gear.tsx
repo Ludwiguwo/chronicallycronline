@@ -171,10 +171,11 @@ function GearArt({ index }: { index: number }) {
     : <Fallback aria-hidden size={24}/>;
 }
 
-function Workbench({ draft, patch, base, region, start, plan, ref, view, activate, buildControls, beforeEditor,
+function Workbench({ draft, patch, patchPiece, base, region, start, plan, ref, view, activate, buildControls, beforeEditor,
   afterEditor, inspector, auxiliarySlot, auxiliaryOpen, requestAuxiliary, upgradesExpanded, toggleUpgrades }: {
-  draft: Build; patch: (build: Partial<Build>) => void; base?: Summary; region: ToolProps['region']; start: number;
-  plan: (index: number, p: Piece) => boolean; ref: Ref<(slot: number, proposed?: Piece) => void>;
+  draft: Build; patch: (build: Partial<Build>) => void; patchPiece: (slot: number, piece: Piece) => void;
+  base?: Summary; region: ToolProps['region']; start: number;
+  plan: (index: number, p: Piece) => boolean; ref: Ref<(slot: number, proposed?: Piece, pricing?: boolean) => void>;
   view: View; activate: () => void; buildControls: ReactNode; beforeEditor: ReactNode;
   afterEditor: ReactNode; inspector: ReactNode;
   auxiliarySlot?: AuxiliarySlot; auxiliaryOpen: boolean; requestAuxiliary: (slot: AuxiliarySlot) => void;
@@ -182,6 +183,7 @@ function Workbench({ draft, patch, base, region, start, plan, ref, view, activat
 }) {
   const [index, setIndex] = useState(start);
   const [editorVersion, setEditorVersion] = useState(0);
+  const [pricingMode, setPricingMode] = useState(false);
   const className = draft.className ?? 'Warrior';
   const sheet = index < 0;
   const life = view === 'life';
@@ -194,7 +196,7 @@ function Workbench({ draft, patch, base, region, start, plan, ref, view, activat
   const onPendingChange = useCallback((pending: boolean) => { pendingEdit.current = pending; }, []);
   const [suggestion, suggest] = useState<Piece>();
   const [outside, setOutside] = useState(false);
-  useImperativeHandle(ref, () => (slot: number, proposed?: Piece) => choose(slot, proposed, true));
+  useImperativeHandle(ref, () => (slot: number, proposed?: Piece, pricing = false) => choose(slot, proposed, true, pricing));
   useEffect(() => {
     if (!wheel.current || !('IntersectionObserver' in window)) return;
     // Keep the return action available when focusing a price or zooming
@@ -211,11 +213,12 @@ function Workbench({ draft, patch, base, region, start, plan, ref, view, activat
     center.current?.scrollIntoView({ block: 'start' });
   }, [view]);
 
-  function choose(i: number, proposed?: Piece, focus = false) {
-    if (pendingEdit.current && i !== index && view === 'equipment' &&
+  function choose(i: number, proposed?: Piece, focus = false, pricing = false) {
+    if (pendingEdit.current && (i !== index || pricing !== pricingMode) && view === 'equipment' &&
       !window.confirm('Discard unapplied equipment changes? Cancel to keep editing and choose Apply.')) return;
-    if (i !== index) pendingEdit.current = false;
+    if (i !== index || pricing !== pricingMode) pendingEdit.current = false;
     suggest(proposed);
+    setPricingMode(pricing);
     setIndex(i);
     if (view !== 'equipment') activate();
     const params = gearParams();
@@ -255,13 +258,19 @@ function Workbench({ draft, patch, base, region, start, plan, ref, view, activat
     event.preventDefault();
     tileRefs.current[next]?.focus();
   }
-  function edit(piece: Piece) {
-    if (!usesPreset && !used && hasSheet && !window.confirm('Equipped stats are added to your entered sheet. Continue only if this item is excluded from those values.')) return;
+  function edit(piece: Piece, commit = false) {
+    if (!usesPreset && !used && hasSheet && !window.confirm('Equipped stats are added to your entered sheet. Continue only if this item is excluded from those values.')) return false;
     pendingEdit.current = false;
-    suggest(undefined);
-    patch({ pieces: draft.pieces.map((p, i) => i === index ? piece : p) });
-    if (window.matchMedia(compactGear).matches) backToSlots();
-    else requestAnimationFrame(() => editor.current?.focus({ preventScroll: true }));
+    if (commit) {
+      suggest(undefined);
+      setPricingMode(false);
+    }
+    patchPiece(index, piece);
+    if (commit) {
+      if (window.matchMedia(compactGear).matches) backToSlots();
+      else requestAnimationFrame(() => editor.current?.focus({ preventScroll: true }));
+    }
+    return true;
   }
   return <section className={'gear-work' + (life ? ' gear-work-life' : '')} aria-label="Gear workbench">
     <div className="gear-navigation">
@@ -503,14 +512,15 @@ function Workbench({ draft, patch, base, region, start, plan, ref, view, activat
             <a className="text-link note" href={changes} target="_blank" rel="noreferrer">Dec 17 migration</a>
           </div>
         </div> : <PieceEditor index={index}
-          key={index + ':' + className + ':' + JSON.stringify(draft.pieces[index]) + ':' + editorVersion + ':' + JSON.stringify(suggestion)}
+          key={index + ':' + className + ':' + editorVersion + ':' + JSON.stringify(suggestion) + ':' + (pricingMode ? '1' : '0')}
           proposed={suggestion} original={draft.pieces[index]} draft={draft} patch={patch} region={region}
-          revision={draft.revision} edit={edit} className={className} onPendingChange={onPendingChange}
-          back={() => { pendingEdit.current = false; suggest(undefined); backToSlots(); }}
+          revision={draft.revision} edit={edit} className={className} onPendingChange={onPendingChange} pricing={pricingMode}
+          back={() => { pendingEdit.current = false; suggest(undefined); setPricingMode(false); backToSlots(); }}
           plan={(slot, piece) => {
             if (!plan(slot, piece)) return;
             pendingEdit.current = false;
             suggest(undefined);
+            setPricingMode(false);
             setEditorVersion(version => version + 1);
           }}/>}
       </div>}
@@ -571,7 +581,7 @@ function GearDraft({ region, params }: ToolProps) {
   const [auxiliaryOpen, setAuxiliaryOpen] = useState(false);
   const [budgetOpen, setBudgetOpen] = useState(false);
   const auxiliaryDisclosure = useRef<HTMLDetailsElement>(null);
-  const openSlot = useRef<(slot: number, proposed?: Piece) => void>(null);
+  const openSlot = useRef<(slot: number, proposed?: Piece, pricing?: boolean) => void>(null);
   const selected = builds.find(b => b.name === compare);
   const stats = totals(draft);
   const originalStats = selected && totals(selected);
@@ -590,7 +600,7 @@ function GearDraft({ region, params }: ToolProps) {
     if (saved && saved.region === region && saved.revision === draft.revision && Number.isInteger(saved.slot) && slots[saved.slot] &&
         saved.piece?.equipment && validPlans({ ...initial, draft: { ...draft,
           pieces: draft.pieces.map((p, i) => i === saved.slot ? saved.piece : p) } }, region)) {
-      openSlot.current?.(saved.slot, saved.piece);
+      openSlot.current?.(saved.slot, saved.piece, true);
       return;
     }
     if (!params.has('slot') || ['price', 'piece', 'target', 'spot', 'estimate'].some(k => params.has(k)) ||
@@ -615,6 +625,10 @@ function GearDraft({ region, params }: ToolProps) {
   function patch(changes: Partial<Build>) {
     setMessage('');
     save(p => ({ ...p, draft: revise(p.draft, changes) }));
+  }
+  function patchPiece(slotIndex: number, piece: Piece) {
+    setMessage('');
+    save(p => ({ ...p, draft: revise(p.draft, { pieces: p.draft.pieces.map((old, i) => i === slotIndex ? piece : old) }) }));
   }
   function load(build: Build) {
     if (JSON.stringify({ ...draft, revision: undefined }) !== JSON.stringify(blank()) &&
@@ -727,7 +741,7 @@ function GearDraft({ region, params }: ToolProps) {
   const beforeEditor = (view === 'upgrades' || (view === 'equipment' && expanded)) && <div ref={planner}>
       <Milestones plans={plans} region={region} params={currentParams} expanded={expanded} toggle={toggle} apply={apply}
         changeLimits={limits => save(p => ({ ...p, draft: { ...p.draft, limits } }))}
-        setBudget={budget => save({ ...plans, budget })} edit={(i, p) => openSlot.current?.(i, p)}
+        setBudget={budget => save({ ...plans, budget })} edit={(i, p) => openSlot.current?.(i, p, true)}
         remove={i => save({ ...plans, options: plans.options?.filter((_, j) => i !== j) })}
         silverPerHour={silverPerHour} partial={partial}/>
     </div>;
@@ -751,7 +765,7 @@ function GearDraft({ region, params }: ToolProps) {
         <Amount value={budget} max={slots.length * maxCost} label="Available silver" set={budget => save({ ...plans, budget })}/>
         {stats.cost === null || !gap ? <div>
           <div className="row"><span role="status">Price needed for</span>
-            {stats.missing.map(i => <button key={i} className="btn small" onClick={() => openSlot.current?.(i)}>
+            {stats.missing.map(i => <button key={i} className="btn small" onClick={() => openSlot.current?.(i, undefined, true)}>
               {slots[i].label}
             </button>)}
           </div>
@@ -882,7 +896,7 @@ function GearDraft({ region, params }: ToolProps) {
       </div>
     </section> : <p className="panel" role="alert">This price does not match the listing, region or current draft.
       {' '}<a href={'#/gear?slot=' + start} className="text-link">Back to {slots[start]?.label ?? 'sheet'} to check the price</a></p>)}
-    <Workbench key={revision} ref={openSlot} draft={draft} patch={patch} base={originalStats} region={region}
+    <Workbench key={revision} ref={openSlot} draft={draft} patch={patch} patchPiece={patchPiece} base={originalStats} region={region}
       start={start} plan={plan} view={view} activate={() => navigate('equipment')} buildControls={buildControls}
       beforeEditor={beforeEditor} afterEditor={afterEditor} inspector={<Inspector {...workspace}/>}
       auxiliarySlot={auxiliarySlot} auxiliaryOpen={auxiliaryOpen} requestAuxiliary={requestAuxiliary}
