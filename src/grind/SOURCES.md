@@ -77,7 +77,7 @@ starts empty. For a timed item, divide the exact session length by the
 effect duration and round up to whole uses. This assumes one use at the
 start and another only while time remains. Zero elapsed time costs no
 automatic uses. Override the count, including zero, or return to automatic.
-The picker offers 99 supplies. Four legacy potion entries remain available
+The picker offers 100 supplies. Four legacy potion entries remain available
 only on historical runs, preserving their recorded costs. A custom item accepts a quantity and a personal price.
 
 Regional market requests use up to 16 item IDs per batch and check the

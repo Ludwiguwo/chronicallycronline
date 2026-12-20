@@ -3,13 +3,13 @@
 Checked 19 December 2026 for the [web grind log](grind-buffs.md).
 The [catalog](../src/grind/catalog.ts) holds the names, keys, durations,
 conflict groups, prices for fixed-cost items and source IDs. This is a
-curated PvE list with 99 selectable items (85 market and 14 fixed-cost).
+curated PvE list with 100 selectable items (86 market and 14 fixed-cost).
 Use a custom line for event editions, unlisted Immortal variants,
 exceptions such as Whale Tendon Elixir, and other unlisted items.
 
 ## Market and effect checks
 
-All 85 market items matched the English item name, exact ID, SID 0 and a
+All 86 market items matched the English item name, exact ID, SID 0 and a
 positive base price in both [EU](https://api.arsha.io/v2/eu/item?id=9692,795,734&lang=en)
 and [NA](https://api.arsha.io/v2/na/item?id=9692,795,734&lang=en).
 Other regions were not sampled. The log uses a regional base price as an
@@ -24,6 +24,11 @@ explains the groups and preset behavior. The picker records choices for a
 cost estimate. It does not check skill level, synchronize timers or apply
 buffs in the game.
 
+- [Blessing of Mystic Beasts - All AP](https://www.naeu.playblackdesert.com/News/Notice/Detail?groupContentNo=8591&countryType=en-US)
+  grants +15 All AP for one hour and replaces a furniture buff. On 20 December
+  2026, both the [EU](https://api.arsha.io/v2/eu/item?id=767969&lang=en)
+  and [NA](https://api.arsha.io/v2/na/item?id=767969&lang=en) listings matched
+  item 767969, SID 0.
 - [Simple Cron Meal](https://bdoatlas.com/item/9692/simple-cron-meal/)
   lasts 120 minutes. Cron meals replace all other food. The ordinary meals
   allow a rotation. Adjust counts if those meals were staggered.
@@ -96,7 +101,7 @@ Their purchase price is excluded from session costs.
 ## Artwork register
 
 All [local PNGs](../public/bdo/supplies/) are original, byte-for-byte
-Pearl Abyss files. For the 85 market entries and four potions the filename
+Pearl Abyss files. For the 86 market entries and four potions the filename
 is the item ID above or in the catalog, with the original URL
 `https://s1.pearlcdn.com/NAEU/TradeMarket/Common/img/BDO/item/{id}.png`.
 For example, [795.png](https://s1.pearlcdn.com/NAEU/TradeMarket/Common/img/BDO/item/795.png)

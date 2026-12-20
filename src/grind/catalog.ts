@@ -119,6 +119,7 @@ export const SUPPLIES: readonly SupplyItem[] = [
   boon(120, 3_500_000),
   boon(300, 12_000_000),
   camp('turning-gates', 'Turning Gates', 'Turning Gates', 60, 200_000, 'villa', 'camp'),
+  market('Scrolls & camp', 'mystic-beasts-ap', 767969, 'Blessing of Mystic Beasts - All AP', 'Mystic Beasts AP', 60, 'furniture'),
 
   { key: 'hp', name: 'HP Potion (Extra Large)', shortName: 'HP XL', group: 'Potions', vendor: 1250, icon: icon(524) },
   { key: 'mp', name: 'MP Potion (Extra Large)', shortName: 'MP XL', group: 'Potions', vendor: 1250, icon: icon(526) },

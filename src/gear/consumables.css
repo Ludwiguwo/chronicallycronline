@@ -1,0 +1,369 @@
+.gear-consumables {
+  gap: 12px;
+  padding: 12px;
+}
+.gear-consumables h3 {
+  margin: 0;
+  font-size: .875rem;
+}
+.gear-consumables-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
+}
+.gear-consumables-title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+}
+.gear-consumables-setup-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+.gear-consumables-setup-bar select {
+  width: auto;
+  min-width: 10rem;
+  max-width: 100%;
+  min-height: 30px;
+  padding-block: 4px;
+  font-size: .8125rem;
+}
+.gear-consumables-notice {
+  padding: 6px 9px;
+  border: 1px solid var(--border-1);
+  border-radius: 5px;
+  background: var(--bg-nav);
+  color: var(--ink-2);
+}
+.gear-consumables-summary {
+  display: grid;
+  gap: 8px;
+  padding: 10px 12px;
+  border: 1px solid var(--border-1);
+  border-radius: 6px;
+  background: var(--bg-nav);
+}
+.gear-consumables-cost-row {
+  gap: 8px;
+}
+.gear-consumables-hourly {
+  display: block;
+  font-size: 1.0625rem;
+  line-height: 1.25;
+  color: var(--accent-ink);
+  font-variant-numeric: tabular-nums;
+}
+.gear-consumables-effects-disclosure {
+  border-top: 1px solid var(--border-1);
+  padding-top: 6px;
+}
+.gear-consumables-effects-disclosure summary {
+  color: var(--ink-2);
+  font-size: .75rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+.gear-consumables-effects-disclosure summary:hover { color: var(--ink-1); }
+.gear-consumables-effects-body {
+  margin-top: 6px;
+}
+.gear-consumable-art {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  border-radius: 4px;
+  object-fit: contain;
+}
+.gear-consumable-fallback {
+  border: 1px solid var(--border-1);
+  background: var(--bg-canvas);
+  color: var(--ink-3);
+}
+.gear-consumables-active {
+  gap: 6px;
+}
+.gear-consumables-item {
+  display: grid;
+  gap: 6px;
+  padding: 8px 10px;
+  border: 1px solid var(--border-1);
+  border-radius: 6px;
+  background: var(--bg-subtle);
+}
+.gear-consumables-item-top {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 8px;
+}
+.gear-consumables-item-meta {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+.gear-consumables-item-title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 8px;
+}
+.gear-consumables-item-title strong {
+  font-size: .875rem;
+  color: var(--ink-1);
+}
+.gear-consumables-item-effects {
+  font-size: .75rem;
+  color: var(--ink-2);
+}
+.gear-consumables-harmony-swap {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+}
+.gear-consumables-harmony-swap .btn.small {
+  min-height: 24px;
+  padding: 2px 7px;
+  font-size: .71875rem;
+}
+.gear-consumables-item-disclosures {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+}
+.gear-consumables-item-disclosures > details[open] {
+  flex-basis: 100%;
+}
+.gear-consumables-item-edit summary {
+  color: var(--ink-3);
+  font-size: .75rem;
+  cursor: pointer;
+}
+.gear-consumables-item-edit summary:hover { color: var(--ink-1); }
+.gear-consumables-item-body {
+  gap: 8px;
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px solid var(--border-1);
+}
+.gear-consumables-catalog {
+  gap: 7px;
+  padding: 10px;
+  border: 1px solid var(--border-1);
+  border-radius: 6px;
+  background: var(--bg-subtle);
+}
+.gear-consumables-catalog-bar {
+  display: grid;
+  grid-template-columns: minmax(0, 1.4fr) minmax(8.5rem, 1fr) auto;
+  gap: 6px;
+  align-items: center;
+}
+.gear-consumables-search {
+  position: relative;
+  display: flex;
+  align-items: center;
+  min-width: 0;
+}
+.gear-consumables-search svg {
+  position: absolute;
+  left: 9px;
+  color: var(--ink-3);
+  pointer-events: none;
+}
+.gear-consumables-search input {
+  width: 100%;
+  min-height: 32px;
+  padding-left: 28px;
+  padding-right: 30px;
+  font-size: .8125rem;
+}
+.gear-consumables-clear {
+  position: absolute;
+  right: 2px;
+  width: 28px;
+  min-height: 28px;
+  padding: 4px;
+}
+.gear-consumables-catalog-bar select {
+  min-height: 32px;
+  padding-block: 4px;
+  font-size: .8125rem;
+}
+.gear-consumables-catalog-list {
+  display: grid;
+  max-height: 19rem;
+  overflow-y: auto;
+  border: 1px solid var(--border-1);
+  border-radius: 6px;
+  background: var(--bg-nav);
+  scrollbar-width: thin;
+}
+.gear-consumables-row {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 9px;
+  border-bottom: 1px solid var(--border-1);
+}
+.gear-consumables-row:last-child { border-bottom: 0; }
+.gear-consumables-row:hover { background: var(--bg-subtle); }
+.gear-consumables-row-equipped { background: var(--accent-soft); }
+.gear-consumables-row .btn[aria-disabled="true"] { cursor: default; }
+.gear-consumables-row-body {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+.gear-consumables-row-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 8px;
+}
+.gear-consumables-row-head strong {
+  font-size: .8125rem;
+  color: var(--ink-1);
+}
+.gear-consumables-row-effects {
+  font-size: .75rem;
+  color: var(--ink-2);
+}
+.gear-consumables-more {
+  padding: 7px 9px;
+  text-align: center;
+}
+.gear-consumables-manage,
+.gear-consumables-recs {
+  gap: 8px;
+  padding: 10px;
+  border: 1px solid var(--border-1);
+  border-radius: 6px;
+  background: var(--bg-nav);
+}
+.gear-consumables-rec-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
+  gap: 8px;
+}
+.gear-consumables-rec {
+  gap: 7px;
+  padding: 9px 10px;
+  border: 1px solid var(--border-1);
+  border-radius: 6px;
+  background: var(--bg-surface);
+}
+.gear-consumables-rec-active {
+  border-color: var(--accent);
+}
+.gear-consumables-rec-head {
+  gap: 6px;
+}
+.gear-consumables-rec-head strong {
+  font-size: .8125rem;
+}
+.gear-consumables-rec-actions {
+  gap: 5px;
+}
+.gear-consumables-rec-summary {
+  font-size: .75rem;
+  line-height: 1.35;
+}
+.gear-consumables-rec-icons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+.gear-consumables-rec-icon {
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  padding: 3px;
+  border: 1px solid var(--border-2);
+  border-radius: 6px;
+  background: var(--bg-canvas);
+  color: var(--ink-1);
+}
+.gear-consumables-rec-icon:hover {
+  border-color: var(--ink-3);
+  background: var(--bg-hover);
+}
+.gear-consumables-rec-icon.active {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  outline: 2px solid var(--accent-ink);
+  outline-offset: 1px;
+}
+.gear-consumables-rec-qty {
+  position: absolute;
+  right: 1px;
+  bottom: 1px;
+  padding: 0 3px;
+  border-radius: 3px;
+  background: var(--bg-nav);
+  border: 1px solid var(--border-1);
+  color: var(--ink-1);
+  font-size: .625rem;
+  font-weight: 700;
+  line-height: 1.25;
+  pointer-events: none;
+}
+.gear-consumables-rec-detail {
+  gap: 6px;
+  padding: 8px 9px;
+  border: 1px solid var(--border-2);
+  border-radius: 5px;
+  background: var(--bg-nav);
+}
+.gear-consumables-rec-detail-title {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+}
+.gear-consumables-rec-detail-title strong {
+  display: block;
+  font-size: .8125rem;
+}
+.gear-consumables-rec-close {
+  width: 28px;
+  min-height: 28px;
+  padding: 4px;
+}
+@media (max-width: 600px) {
+  .gear-consumables-catalog-bar {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .gear-consumables-item-top {
+    grid-template-columns: auto minmax(0, 1fr) 44px;
+  }
+  .gear-consumables-item-top .gear-presets-consumable-price {
+    grid-column: 2;
+    margin-inline-start: 0;
+  }
+  .gear-consumables-remove {
+    grid-column: 3;
+    grid-row: 1 / span 2;
+    width: 44px;
+    min-height: 44px;
+  }
+  .gear-consumables .gear-presets-consumable-fields {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .gear-consumables-setup-bar select,
+  .gear-consumables-catalog-bar select,
+  .gear-consumables-search input { font-size: 16px; }
+  .gear-consumables-setup-bar .btn,
+  .gear-consumables-row .btn,
+  .gear-consumables-rec .btn,
+  .gear-consumables-harmony-swap .btn.small { min-height: 36px; }
+  .gear-consumables-rec-icon { width: 42px; height: 42px; }
+}

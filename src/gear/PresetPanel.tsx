@@ -4,13 +4,13 @@ import {
   activeAddonSkill, addonSkillClasses, addonSkillContext, addonSkillGroups, addonSkillSpecOptions,
   addonSkillTier, type AddonSkillContext, type AddonSkillRef,
 } from './addonSkills';
+import ConsumablesWorkspace from './ConsumablesWorkspace';
 import CrystalWorkspace from './CrystalWorkspace';
 import { changeClass } from './equipment';
 import { gearConsumableFor } from './gearConsumables';
 import {
   addonCatalog, artifactCatalog, crystalCatalog, lightstoneCatalog, lightstoneItems, type CatalogEntry,
 } from './presetData';
-import PresetConsumables from './PresetConsumables';
 import {
   activePreset, addonConflicts, canAddCrystal, canonicalPresetLine, catalogLine, copyPreset,
   duplicateAddonSkill, effectsFor, emptyGroup, equippedStones, fittedSet,
@@ -654,7 +654,6 @@ function PresetWorkspace({ draft, builds, patch, region, kind }: WorkspaceProps 
         {kind === 'crystals' || kind === 'artifacts' ? <OneTimeSummary preset={preset} kind={kind} /> : null}
       </div>
       <div key={preset.id} className="stack">
-        {kind === 'consumables' && <PresetConsumables lines={preset.lines} change={lines => change({ ...preset, lines })} region={region} />}
         {kind === 'addons' && <AddonEditor skills={preset.skills ?? []} draft={draft} patch={patch} change={skills => change({ ...preset, skills })} />}
         {kind === 'artifacts' && <ArtifactEditor preset={preset} change={change} />}
       </div>
@@ -670,8 +669,9 @@ function OneTimeSummary({ preset, kind }: { preset: NamedPreset; kind: 'crystals
   return <span className="note">One-time cost {formatSilver(known)} silver{missing ? ' · ' + missing + ' missing prices' : ''}</span>;
 }
 
-export default function PresetPanel(props: WorkspaceProps) {
+export default function PresetPanel(props: WorkspaceProps & { hideConsumableRecommendations?: boolean }) {
   const kind = props.view as PresetKind;
   if (kind === 'crystals') return <CrystalWorkspace {...props} />;
+  if (kind === 'consumables') return <ConsumablesWorkspace {...props} hideRecommendations={props.hideConsumableRecommendations} />;
   return Object.hasOwn(titles, kind) ? <PresetWorkspace {...props} key={kind} kind={kind} /> : null;
 }

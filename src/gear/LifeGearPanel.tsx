@@ -232,7 +232,7 @@ export default function LifeGearPanel(props: WorkspaceProps) {
       </div>
       <Equipment key={'equipment:' + skill} skill={skill} loadout={loadout} save={next => save(skill, next)} />
       <CopyEquipment key={'copy:' + skill} skill={skill} loadout={loadout} loadouts={gear?.loadouts} save={save} />
-    </div> : <PresetPanel {...props} key={skill} view={section}
+    </div> : <PresetPanel {...props} key={skill} view={section} hideConsumableRecommendations
       draft={lifePresetBuild(draft, skill)} builds={builds.map(build => lifePresetBuild(build, skill))}
       patch={({ presets }) => {
         if (presets) save(skill, { ...loadout, presets: { crystals: presets.crystals, consumables: presets.consumables } });

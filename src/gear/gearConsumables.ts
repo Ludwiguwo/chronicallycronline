@@ -13,6 +13,7 @@ export type GearConsumable = {
   source?: string;
   grindKey?: string;
   detail?: string;
+  searchAliases?: readonly string[];
 };
 
 const source = 'https://garmoth.com/character/default/';
@@ -119,18 +120,26 @@ function normalizeName(name: string) {
 
 const grindByName = new Map(SUPPLIES.map(item => [normalizeName(item.name), item]));
 const existingById = new Map(consumableCatalog.map(item => [item.id, item]));
+const preserveBuffIds = new Set(['Blessing of Mystic Beasts - All AP']);
+const consumableAliases: Partial<Record<string, readonly string[]>> = {
+  'Blessing of Mystic Beasts - All AP': ['scroll of mystical beast', 'mystical beast scroll'],
+  'Wind Howling': ['Krogdalo wind horse', 'Krogdalo'],
+};
 const observed: GearConsumable[] = facts.entries.map(entry => {
-  const item = grindByName.get(normalizeName(entry.name));
+  const item = grindByName.get(normalizeName(entry.name))
+    ?? grindByName.get(normalizeName(entry.name.replace(/^\[(?:Villa|Blessing)\]\s+/i, '')));
   const effects: Effects = {};
   for (const [label, amount] of Object.entries(entry.effects)) {
     if (amount === undefined) continue;
     const key = statKeys[label];
     effects[key] = (effects[key] ?? 0) + amount;
   }
+  const id = item && !preserveBuffIds.has(entry.name) ? item.key : 'buff:' + entry.name;
+  const searchAliases = consumableAliases[entry.name];
   return {
-    id: item?.key ?? 'buff:' + entry.name,
-    name: entry.name, effects, group: groups[entry.group], seconds: entry.seconds, source,
+    id, name: entry.name, effects, group: groups[entry.group], seconds: entry.seconds, source,
     grindKey: item?.key,
+    ...(searchAliases ? { searchAliases } : {}),
   };
 });
 
@@ -144,9 +153,10 @@ function grindGroup(item: SupplyItem) {
 }
 
 const observedIds = new Set(observed.map(item => item.id));
+const observedGrindKeys = new Set(observed.flatMap(item => item.grindKey ? [item.grindKey] : []));
 export const gearConsumableCatalog: GearConsumable[] = [
   ...observed,
-  ...SUPPLIES.filter(item => !observedIds.has(item.key)).map(item => {
+  ...SUPPLIES.filter(item => !observedIds.has(item.key) && !observedGrindKeys.has(item.key)).map(item => {
     const existing = existingById.get(item.key);
     return {
       id: item.key, name: item.name, group: grindGroup(item), grindKey: item.key,
@@ -157,14 +167,27 @@ export const gearConsumableCatalog: GearConsumable[] = [
 ];
 
 const catalogById = new Map(gearConsumableCatalog.map(entry => [entry.id, entry]));
+for (const entry of observed) {
+  const legacyId = 'buff:' + entry.name;
+  if (entry.id !== legacyId && !catalogById.has(legacyId)) catalogById.set(legacyId, entry);
+}
 export function gearConsumableFor(id: string) {
   return catalogById.get(id);
+}
+
+export function gearConsumableIcon(id: string): string | undefined {
+  const key = gearConsumableFor(id)?.grindKey;
+  return key ? itemFor(key)?.icon : undefined;
 }
 
 export const gearConsumableGroups = [...Object.values(groups), 'Elixir', 'Scrolls & camp', 'Potions'];
 const singleGroups = new Set([groups.VILLA, groups['CRON MEAL'], groups.PERFUME, groups.DRAUGHT, groups.PET, groups.FURNITURE]);
 const elixirGroups = new Set([groups['ELIXIR (OFFENSIVE)'], groups['ELIXIR (DEFENSIVE)'], groups['ELIXIR (FUNCTIONAL)'], 'Elixir']);
 const replacements = new Map<string, string[]>(Object.entries(facts.replacements));
+const isCombinedBoon = (entry: GearConsumable) =>
+  Boolean(entry.grindKey && itemFor(entry.grindKey)?.conflicts?.includes('boon'));
+const isStandaloneChurch = (entry: GearConsumable) =>
+  entry.group === groups.CHURCH && !isCombinedBoon(entry);
 
 export function gearConsumableConflicts(a: GearConsumable, b: GearConsumable): boolean {
   if (a.id === b.id || (a.group === b.group && singleGroups.has(a.group))) return true;
@@ -172,6 +195,8 @@ export function gearConsumableConflicts(a: GearConsumable, b: GearConsumable): b
       (b.group === groups.FOOD && a.group === groups['CRON MEAL'])) return true;
   if ((a.group === groups.DRAUGHT && elixirGroups.has(b.group)) ||
       (b.group === groups.DRAUGHT && elixirGroups.has(a.group))) return true;
+  if (isCombinedBoon(a) && (isCombinedBoon(b) || isStandaloneChurch(b))) return true;
+  if (isCombinedBoon(b) && isStandaloneChurch(a)) return true;
   if (replacements.get(a.name)?.includes(b.name) || replacements.get(b.name)?.includes(a.name)) return true;
   // Retain existing Grind exclusions for options outside the tooltip catalog.
   if (observedIds.has(a.id) && observedIds.has(b.id)) return false;

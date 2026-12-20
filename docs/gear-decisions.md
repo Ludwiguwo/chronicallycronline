@@ -221,7 +221,19 @@ preset.
   Offensive, Defensive and Functional Elixirs and vice versa. Elixir
   Enhancers can coexist. Named conflicts include specific Feast and
   Elixir pairs. Compatible Foods, Church effects and Other entries can
-  be combined.
+  be combined. Recommended PvE bundles live in
+  `src/gear/consumableRecommendations.ts` and reference live
+  `gearConsumableCatalog` IDs only (no copied stat tables or baked
+  quotes); `consumableRecommendationLines` fails closed (`null`) on any
+  stale ID or `gearConsumableConflicts` violation, and hourly costs stay
+  on existing regional quote and fixed vendor pricing logic. The
+  [NA/EU Pearl Abyss notice](https://www.naeu.playblackdesert.com/News/Notice/Detail?groupContentNo=8591&countryType=en-US)
+  confirms that Blessing of Mystic Beasts - All AP grants +15 All AP
+  and replaces a furniture buff. The [market listing](https://api.arsha.io/v2/eu/item?id=767969&lang=en)
+  identifies the scroll as item 767969. To add or update a
+  bundle, verify the item in `src/gear/gearConsumables.ts` and
+  `src/grind/catalog.ts` first, then update `recommendedConsumables`
+  with its internal source links.
 - **Add-ons** accepts up to six skills with two effects each and prevents
   duplicate skill selections. The catalog has 929 distinct class-and-skill
   name pairs across 32 classes. Search by name for the current class and
