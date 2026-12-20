@@ -1,9 +1,10 @@
-import { useRef, useState, type FormEvent, type KeyboardEvent } from 'react';
+import { useState, type FormEvent } from 'react';
 import { formatSilver } from '../lib/format';
 import {
   activeAddonSkill, addonSkillClasses, addonSkillContext, addonSkillGroups, addonSkillSource, addonSkillSpecOptions,
   addonSkillTier, type AddonSkillContext, type AddonSkillRef,
 } from './addonSkills';
+import CrystalWorkspace from './CrystalWorkspace';
 import { changeClass } from './equipment';
 import { gearConsumableFor } from './gearConsumables';
 import {
@@ -11,10 +12,10 @@ import {
 } from './presetData';
 import PresetConsumables from './PresetConsumables';
 import {
-  activePreset, addonConflicts, canAddCrystal, canonicalPresetLine, catalogLine, copyPreset, crystalPositionKind, crystalPositions, crystalSocketRows,
-  crystalSlot, crystalSlots, duplicateAddonSkill, effectsFor, emptyGroup, equippedStones, fittedSet,
+  activePreset, addonConflicts, canAddCrystal, canonicalPresetLine, catalogLine, copyPreset,
+  duplicateAddonSkill, effectsFor, emptyGroup, equippedStones, fittedSet,
   exportPresetJson, importPresetJson, presetItemMaxUnit, presetLimit, presetNameLimit, presetTransferLimit, statName, validPresetAmount, validPresetStat,
-  type CrystalSlot, type NamedPreset, type PresetKind, type PresetLine, type Skill,
+  type NamedPreset, type PresetKind, type PresetLine, type Skill,
 } from './presets';
 import type { Effects, WorkspaceProps } from './workspace';
 import './presets.css';
@@ -22,18 +23,17 @@ import './presets.css';
 const titles: Record<PresetKind, string> = {
   crystals: 'Crystals', consumables: 'Consumables', addons: 'Skill add-ons', artifacts: 'Artifacts & lightstones',
 };
-const slotNames: Record<CrystalSlot, string> = { standard: 'Standard', outfit: 'Outfit', dawn: 'Dawn' };
 
-function effectText(effects: Effects) {
+export function effectText(effects: Effects) {
   return Object.entries(effects).flatMap(([stat, amount]) => amount
     ? [statName(stat) + ' ' + (amount > 0 ? '+' : '') + amount.toLocaleString()]
     : []);
 }
 
-function EffectList({ effects }: { effects: Effects }) {
+export function EffectList({ effects, emptyText = 'No numeric effects' }: { effects: Effects; emptyText?: string }) {
   const values = effectText(effects);
   return values.length ? <ul className="gear-presets-effects">{values.map((value, index) => <li key={index}>{value}</li>)}</ul>
-    : <span className="note">No numeric effects</span>;
+    : <span className="note">{emptyText}</span>;
 }
 
 function Picker({ label, entries, choose, unavailable, custom, sets = false, groupFilter }: {
@@ -114,7 +114,7 @@ function customLine(name: string): PresetLine {
   return { id: crypto.randomUUID(), name, effects: {} };
 }
 
-function ManualEffects({ effects, change }: { effects: Effects; change: (effects: Effects) => void }) {
+export function ManualEffects({ effects, change }: { effects: Effects; change: (effects: Effects) => void }) {
   const [key, setKey] = useState('');
   const [raw, setRaw] = useState('');
   const stat = key.trim();
@@ -175,106 +175,7 @@ function LineFields({ line, update, price = false }: {
   </div>;
 }
 
-function crystalPositionLabel(position: number): string {
-  const kind = crystalPositionKind(position);
-  if (kind === 'outfit') return 'Ancient Spirit Outfit';
-  if (kind === 'dawn') return 'Dawn ' + (position - 16);
-  return 'Standard ' + (position < 8 ? position + 1 : position);
-}
 
-function CrystalEditor({ lines, change }: { lines: PresetLine[]; change: (lines: PresetLine[]) => void }) {
-  const [selected, select] = useState(0);
-  const sockets = useRef<(HTMLButtonElement | null)[]>([]);
-  const occupied = crystalPositions(lines);
-  const current = occupied[selected];
-  const remaining = lines.filter(line => line.id !== current?.id);
-  const kind = crystalPositionKind(selected);
-  const label = crystalPositionLabel(selected);
-  const entry = crystalCatalog.find(item => item.id === current?.catalog);
-  const entries = crystalCatalog.filter(item => (item.slot ?? 'standard') === kind);
-
-  function setSocket(line: PresetLine | null) {
-    if (line && (crystalSlot(line) !== kind || !canAddCrystal(remaining, line))) return;
-    change(occupied.flatMap((item, position) => {
-      const next = position === selected ? line : item;
-      return next ? [{ ...next, position }] : [];
-    }));
-  }
-
-  function navigate(event: KeyboardEvent<HTMLButtonElement>, rowIndex: number, column: number) {
-    const row = crystalSocketRows[rowIndex];
-    let position: number | undefined;
-    switch (event.key) {
-      case 'ArrowLeft': position = row[column - 1]; break;
-      case 'ArrowRight': position = row[column + 1]; break;
-      case 'Home': position = row[0]; break;
-      case 'End': position = row[row.length - 1]; break;
-      case 'ArrowUp':
-      case 'ArrowDown': {
-        const next = crystalSocketRows[rowIndex + (event.key === 'ArrowUp' ? -1 : 1)];
-        if (next) {
-          const centerColumn = Math.round(column + (next.length - row.length) / 2);
-          position = next[Math.min(next.length - 1, Math.max(0, centerColumn))];
-        }
-        break;
-      }
-      default: return;
-    }
-    event.preventDefault();
-    if (position !== undefined) {
-      select(position);
-      sockets.current[position]?.focus();
-    }
-  }
-
-  return <div className="gear-presets-crystals stack">
-    <div className="gear-presets-actions">
-      {Object.entries(crystalSlots).map(([key, max]) => <span className="gear-presets-chip" key={key}>
-        {slotNames[key as CrystalSlot]} {lines.filter(line => crystalSlot(line) === key).length}/{max}
-      </span>)}
-    </div>
-    <p className="note">Select a socket with the mouse or arrow keys. Standard slots include 12 base and 4 unlockable slots. Outfit and Dawn require eligible gear.</p>
-    <div className="gear-presets-sockets" role="group" aria-label="Crystal sockets">
-      {crystalSocketRows.map((row, rowIndex) => <div key={row[0]} className={rowIndex === 5 ? 'gear-presets-dawn' : undefined}>
-        {rowIndex === 5 && <strong>Dawn sockets</strong>}
-        <div className="gear-presets-socket-row">
-          {row.map((position, column) => {
-            const item = occupied[position];
-            const socketKind = crystalPositionKind(position);
-            const socketLabel = crystalPositionLabel(position);
-            return <button type="button" className="gear-presets-socket" key={position} data-kind={socketKind}
-              data-occupied={!!item} aria-pressed={selected === position} tabIndex={selected === position ? 0 : -1}
-              aria-label={socketLabel + ' · ' + (item?.name ?? 'Empty')} title={socketLabel + ' · ' + (item?.name ?? 'Empty')}
-              ref={node => { sockets.current[position] = node; }}
-              onClick={() => select(position)} onKeyDown={event => navigate(event, rowIndex, column)}>
-              <span>{socketKind === 'outfit' ? 'Outfit' : socketLabel.split(' ')[1]}</span>
-              <strong>{item?.name ?? 'Empty'}</strong>
-            </button>;
-          })}
-        </div>
-      </div>)}
-    </div>
-    <div className="gear-presets-item stack" key={selected}>
-      <div className="gear-presets-item-head">
-        <strong>{label}</strong>
-        <span>{current?.name ?? 'Empty'}</span>
-        {entry?.group && <small>{entry.group}{entry.limit ? ' · Limit ' + entry.limit : ''}</small>}
-        {entry && <a href={entry.source} target="_blank" rel="noreferrer">Source</a>}
-      </div>
-      {current?.catalog && <EffectList effects={current.effects} />}
-      {current && <LineFields key={current.id} line={current} update={setSocket} price />}
-      <Picker label={current ? 'Replace crystal in ' + label : 'Add crystal to ' + label}
-        entries={entries} groupFilter="Crystal group"
-        unavailable={item => !canAddCrystal(remaining, { id: '', name: item.name, catalog: item.id, effects: item.effects })}
-        choose={item => setSocket(catalogLine(item))}
-        custom={() => setSocket({ ...customLine('Custom crystal'), slot: kind })} />
-      {current && <div>
-        <button type="button" className="btn" aria-label={'Remove ' + current.name + ' from ' + label}
-          onClick={() => { setSocket(null); sockets.current[selected]?.focus(); }}>Remove crystal</button>
-      </div>}
-    </div>
-  </div>;
-}
 
 function ItemSlot({ label, line, entries, change, price, unavailable, groupFilter }: {
   label: string;
@@ -550,7 +451,7 @@ function example(kind: PresetKind, name: string, context: AddonSkillContext): Na
   return preset;
 }
 
-function PresetTransfer({ kind, preset, region, full, create }: {
+export function PresetTransfer({ kind, preset, region, full, create }: {
   kind: PresetKind;
   preset?: NamedPreset;
   region: WorkspaceProps['region'];
@@ -605,7 +506,7 @@ function PresetTransfer({ kind, preset, region, full, create }: {
   </details>;
 }
 
-function PresetComparison({ kind, active, candidates, context }: {
+export function PresetComparison({ kind, active, candidates, context }: {
   kind: PresetKind;
   active: NamedPreset;
   candidates: NamedPreset[];
@@ -756,7 +657,6 @@ function PresetWorkspace({ draft, builds, patch, region, kind }: WorkspaceProps 
         {kind === 'crystals' || kind === 'artifacts' ? <OneTimeSummary preset={preset} kind={kind} /> : null}
       </div>
       <div key={preset.id} className="stack">
-        {kind === 'crystals' && <CrystalEditor lines={preset.lines} change={lines => change({ ...preset, lines })} />}
         {kind === 'consumables' && <PresetConsumables lines={preset.lines} change={lines => change({ ...preset, lines })} region={region} />}
         {kind === 'addons' && <AddonEditor skills={preset.skills ?? []} draft={draft} patch={patch} change={skills => change({ ...preset, skills })} />}
         {kind === 'artifacts' && <ArtifactEditor preset={preset} change={change} />}
@@ -775,5 +675,6 @@ function OneTimeSummary({ preset, kind }: { preset: NamedPreset; kind: 'crystals
 
 export default function PresetPanel(props: WorkspaceProps) {
   const kind = props.view as PresetKind;
+  if (kind === 'crystals') return <CrystalWorkspace {...props} />;
   return Object.hasOwn(titles, kind) ? <PresetWorkspace {...props} key={kind} kind={kind} /> : null;
 }
