@@ -112,3 +112,28 @@ drop associations. Names and IDs were cross-checked against the
 [Arsha EU catalog](https://api.arsha.io/v2/eu/market?lang=en). Additional drops
 use the same source directly by item ID. Manual entries without an ID
 retain a plain text label.
+
+## Crystals
+
+[crystalIcons.ts](../src/gear/crystalIcons.ts) maps 144 of 185 catalog
+crystals in [presetData.ts](../src/gear/presetData.ts) to unchanged
+Pearl Abyss PNGs in `public/bdo/crystals/`. The 140 marketable crystals
+use `public/bdo/crystals/{id}.png` from
+`https://s1.pearlcdn.com/NAEU/TradeMarket/Common/img/BDO/item/{id}.png`,
+with English names and IDs cross-checked against the
+[Arsha EU catalog](https://api.arsha.io/v2/eu/market?lang=en) (139 are
+44 x 44; `15672.png`, Corrupted Magic Crystal, is 46 x 46). Four
+unmarketable Wandering Origin crystals use 44 x 44 PNGs from the
+[August 13, 2026 official update](https://www.sa.playblackdesert.com/pt-BR/News/Detail?countryType=pt-BR&groupContentNo=8438):
+
+| Subject | Local filename | Official source |
+| --- | --- | --- |
+| WON Wandering Origin Crystal | `won-wandering-origin-crystal.png` | [PNG](https://s1.pearlcdn.com/KR/Upload/News/3906ca6443320260807121630523.png) |
+| BON Wandering Origin Crystal | `bon-wandering-origin-crystal.png` | [PNG](https://s1.pearlcdn.com/KR/Upload/News/c70f42c2a5820260807121630757.png) |
+| JIN Wandering Origin Crystal | `jin-wandering-origin-crystal.png` | [PNG](https://s1.pearlcdn.com/KR/Upload/News/2a1922acd5120260807121631007.png) |
+| HAN Wandering Origin Crystal | `han-wandering-origin-crystal.png` | [PNG](https://s1.pearlcdn.com/KR/Upload/News/8d875785ddd20260807121631238.png) |
+
+The remaining 41 unmarketable crystals without verified official images
+(including Dusky Ruin, HAN Dawn, Life EXP Dawn, Outfit, Kydict's, Spirit,
+and skill-specific Life/Vital crystals) return `undefined` and use the
+neutral fallback with the item name visible.
