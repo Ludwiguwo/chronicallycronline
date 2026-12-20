@@ -373,8 +373,14 @@
   border-radius: 6px;
   background: var(--bg-surface);
 }
+.gear-crystals-rec-active {
+  border-color: var(--accent);
+}
 .gear-crystals-rec-head {
   gap: 6px;
+}
+.gear-crystals-rec-actions {
+  gap: 5px;
 }
 .gear-crystals-rec-head strong {
   font-size: .8125rem;

@@ -61,6 +61,10 @@ const sixHanDawnAp = [
   'han-dawn-ap', 'han-dawn-ap', 'han-dawn-ap', 'han-dawn-ap', 'han-dawn-ap', 'han-dawn-ap',
 ] as const;
 
+export function recommendationPresetId(recipeId: string): string {
+  return 'rec:' + recipeId;
+}
+
 // Populated from verified build sources; see docs/gear-decisions.md for update rules.
 export const recommendedCrystals: readonly CrystalRecommendation[] = [
   {

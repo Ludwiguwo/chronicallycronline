@@ -1,19 +1,19 @@
 import { useMemo, useRef, useState, type FormEvent, type KeyboardEvent } from 'react';
-import { Copy, Gem, Plus, Search, SlidersHorizontal, Sparkles, Trash2, X } from 'lucide-react';
+import { Gem, Pencil, Plus, RotateCcw, Search, SlidersHorizontal, Sparkles, Trash2, X } from 'lucide-react';
 import { formatSilver } from '../lib/format';
 import { addonSkillContext } from './addonSkills';
 import { crystalIcon } from './crystalIcons';
 import {
-  recommendationLines, recommendedCrystals, type CrystalRecommendation,
+  recommendationLines, recommendationPresetId, recommendedCrystals, type CrystalRecommendation,
 } from './crystalRecommendations';
 import { crystalCatalog, crystalSetBonuses, type CatalogEntry } from './presetData';
 import { EffectList, effectText, ManualEffects, PresetComparison, PresetTransfer } from './PresetPanel';
 import {
-  activePreset, canAddCrystal, catalogLine, copyPreset, crystalPositionKind, crystalPositions, crystalSocketRows,
+  activePreset, canAddCrystal, canonicalPresetLine, catalogLine, copyPreset, crystalPositionKind, crystalPositions, crystalSocketRows,
   crystalSlot, crystalSlots, effectsFor, emptyGroup, presetItemMaxUnit, presetLimit, presetNameLimit,
   type CrystalSlot, type NamedPreset, type PresetLine,
 } from './presets';
-import type { WorkspaceProps } from './workspace';
+import type { Effects, WorkspaceProps } from './workspace';
 import './crystals.css';
 
 const slotNames: Record<CrystalSlot, string> = { standard: 'Standard', outfit: 'Outfit', dawn: 'Dawn' };
@@ -72,17 +72,75 @@ function groupUsage(entry: CatalogEntry, list: PresetLine[]): number {
     : existing.catalog === entry.id).length;
 }
 
-function groupedRecipeCrystals(ids: readonly string[]) {
-  const order: { id: string; entry?: CatalogEntry; count: number }[] = [];
-  const byId = new Map<string, { id: string; entry?: CatalogEntry; count: number }>();
+type CardCrystalItem = {
+  key: string;
+  catalogId?: string;
+  name: string;
+  group?: string;
+  limit?: number;
+  effects?: Effects;
+  custom?: boolean;
+  count: number;
+};
+
+function groupedRecipeCrystals(ids: readonly string[]): CardCrystalItem[] {
+  const order: CardCrystalItem[] = [];
+  const byKey = new Map<string, CardCrystalItem>();
   for (const id of ids) {
-    const existing = byId.get(id);
+    const key = 'cat:' + id;
+    const existing = byKey.get(key);
     if (existing) {
       existing.count += 1;
     } else {
-      const item = { id, entry: crystalById.get(id), count: 1 };
-      byId.set(id, item);
+      const entry = crystalById.get(id);
+      const item: CardCrystalItem = {
+        key,
+        catalogId: id,
+        name: entry?.name ?? id,
+        group: entry?.group,
+        limit: entry?.limit,
+        effects: entry?.effects,
+        count: 1,
+      };
+      byKey.set(key, item);
       order.push(item);
+    }
+  }
+  return order;
+}
+
+function groupedPresetCrystals(presetLines: readonly PresetLine[]): CardCrystalItem[] {
+  const order: CardCrystalItem[] = [];
+  const byKey = new Map<string, CardCrystalItem>();
+  for (const raw of presetLines) {
+    const line = canonicalPresetLine(raw, crystalCatalog);
+    if (line.catalog) {
+      const key = 'cat:' + line.catalog;
+      const existing = byKey.get(key);
+      if (existing) {
+        existing.count += 1;
+      } else {
+        const entry = crystalById.get(line.catalog);
+        const item: CardCrystalItem = {
+          key,
+          catalogId: line.catalog,
+          name: entry?.name ?? line.name,
+          group: entry?.group,
+          limit: entry?.limit,
+          effects: entry?.effects ?? line.effects,
+          count: 1,
+        };
+        byKey.set(key, item);
+        order.push(item);
+      }
+    } else {
+      order.push({
+        key: 'line:' + line.id,
+        name: line.name,
+        effects: line.effects,
+        custom: true,
+        count: 1,
+      });
     }
   }
   return order;
@@ -130,8 +188,9 @@ export default function CrystalWorkspace({ draft, builds, patch, region }: Works
   const [importId, setImportId] = useState('');
   const [notice, setNotice] = useState('');
   const [error, setError] = useState('');
-  const [inspected, setInspected] = useState<{ recipeId: string; crystalId: string; count: number } | null>(null);
+  const [inspected, setInspected] = useState<{ recipeId: string; itemKey: string } | null>(null);
   const inspectedTrigger = useRef<HTMLButtonElement | null>(null);
+  const boardRef = useRef<HTMLDivElement>(null);
   const sockets = useRef<(HTMLButtonElement | null)[]>([]);
   const recsSection = useRef<HTMLElement>(null);
   const recsHeading = useRef<HTMLHeadingElement>(null);
@@ -242,9 +301,24 @@ export default function CrystalWorkspace({ draft, builds, patch, region }: Works
     commitLines(nextLines);
   }
 
-  function copyRecommendation(recipe: CrystalRecommendation) {
+  function focusBoard() {
+    boardRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    sockets.current[selected]?.focus({ preventScroll: true });
+  }
+
+  function openRecommendation(recipe: CrystalRecommendation) {
+    const linkedId = recommendationPresetId(recipe.id);
+    const existing = group.list.find(item => item.id === linkedId);
+    if (existing) {
+      if (group.active !== existing.id) save(group.list, existing.id);
+      setName(existing.name);
+      setError('');
+      setNotice('Editing "' + existing.name + '".');
+      focusBoard();
+      return;
+    }
     if (full) {
-      setNotice('Preset limit reached (' + presetLimit + '/' + presetLimit + '). Remove a preset in Manage to copy.');
+      setNotice('Preset limit reached (' + presetLimit + '/' + presetLimit + '). Remove a preset in Manage to add this setup.');
       return;
     }
     const recipeLines = recommendationLines(recipe);
@@ -252,9 +326,23 @@ export default function CrystalWorkspace({ draft, builds, patch, region }: Works
       setNotice('"' + recipe.name + '" is unavailable for the current crystal catalog or slot limits.');
       return;
     }
-    const created: NamedPreset = { id: crypto.randomUUID(), name: unique(recipe.name), lines: recipeLines };
+    const created: NamedPreset = { id: linkedId, name: unique(recipe.name), lines: recipeLines };
     create(created);
-    setNotice('Created "' + created.name + '" from ' + recipe.name + '.');
+    setName(created.name);
+    setNotice('Activated editable setup "' + created.name + '".');
+    focusBoard();
+  }
+
+  function resetRecommendation(recipe: CrystalRecommendation, existing: NamedPreset) {
+    const recipeLines = recommendationLines(recipe);
+    if (!recipeLines) {
+      setNotice('Default setup for "' + recipe.name + '" is unavailable for the current catalog.');
+      return;
+    }
+    if (!window.confirm('Reset “' + existing.name + '” to the default ' + recipe.name + ' crystals?')) return;
+    save(group.list.map(item => item.id === existing.id ? { ...item, lines: recipeLines } : item));
+    setError('');
+    setNotice('Reset "' + existing.name + '" to default crystals.');
   }
 
   function useName(event: FormEvent<HTMLFormElement>) {
@@ -344,7 +432,7 @@ export default function CrystalWorkspace({ draft, builds, patch, region }: Works
 
     <div className="gear-crystals-main">
       <div className="gear-crystals-map-col stack">
-        <div className="gear-crystals-board" role="group" aria-label="Crystal sockets">
+        <div ref={boardRef} className="gear-crystals-board" role="group" aria-label="Crystal sockets">
           <div className="gear-crystals-matrix">
             {crystalSocketRows.slice(0, 5).map((row, rowIndex) => row.map((position, column) => {
               const item = occupied[position];
@@ -573,17 +661,22 @@ export default function CrystalWorkspace({ draft, builds, patch, region }: Works
     <section ref={recsSection} className="gear-crystals-recs stack" aria-label="Recommended crystal builds">
       <div className="between">
         <h3 ref={recsHeading} tabIndex={-1}>Recommended setups</h3>
-        <span className="note">Click any crystal icon to inspect stats</span>
+        <span className="note">Click any icon to inspect · Edit opens in the board above</span>
       </div>
       {recommendedCrystals.length ? <div className="gear-crystals-rec-grid">
         {recommendedCrystals.map(recipe => {
-          const preview = recommendationLines(recipe);
-          const unavailable = !preview;
-          const items = groupedRecipeCrystals(recipe.crystals);
-          const activeDetail = inspected?.recipeId === recipe.id ? inspected : null;
-          const detailEntry = activeDetail ? crystalById.get(activeDetail.crystalId) : undefined;
+          const linkedId = recommendationPresetId(recipe.id);
+          const linked = group.list.find(item => item.id === linkedId);
+          const isActive = linked !== undefined && group.active === linked.id;
+          const defaultLines = recommendationLines(recipe);
+          const defaultUnavailable = !defaultLines;
+          const items = linked ? groupedPresetCrystals(linked.lines) : groupedRecipeCrystals(recipe.crystals);
+          const activeDetail = inspected?.recipeId === recipe.id
+            ? items.find(item => item.key === inspected.itemKey) ?? null
+            : null;
           const detailId = 'gear-crystal-rec-detail-' + recipe.id;
-          return <article key={recipe.id} className="gear-crystals-rec stack"
+          const cardName = linked?.name ?? recipe.name;
+          return <article key={recipe.id} className={'gear-crystals-rec stack' + (isActive ? ' gear-crystals-rec-active' : '')}
             onKeyDown={event => {
               if (event.key === 'Escape' && activeDetail) {
                 event.stopPropagation();
@@ -592,46 +685,57 @@ export default function CrystalWorkspace({ draft, builds, patch, region }: Works
               }
             }}>
             <div className="between gear-crystals-rec-head">
-              <strong>{recipe.name}</strong>
-              <button type="button" className="btn small primary" disabled={unavailable || full}
-                onClick={() => copyRecommendation(recipe)}>
-                <Copy size={12} aria-hidden="true" /> Use
-              </button>
+              <strong>{cardName}</strong>
+              <div className="row gear-crystals-rec-actions">
+                <button type="button" className={'btn small' + (isActive ? ' active' : ' primary')}
+                  disabled={!linked && (defaultUnavailable || full)}
+                  onClick={() => openRecommendation(recipe)}>
+                  <Pencil size={12} aria-hidden="true" /> {isActive ? 'Editing' : 'Edit'}
+                </button>
+                {linked && <button type="button" className="btn small"
+                  disabled={defaultUnavailable}
+                  aria-label={'Reset ' + linked.name + ' to default'}
+                  title="Reset to default crystals"
+                  onClick={() => resetRecommendation(recipe, linked)}>
+                  <RotateCcw size={12} aria-hidden="true" /> Reset
+                </button>}
+              </div>
             </div>
-            <div className="gear-crystals-rec-icons" role="group" aria-label={recipe.name + ' crystals'}>
+            {items.length ? <div className="gear-crystals-rec-icons" role="group" aria-label={cardName + ' crystals'}>
               {items.map(item => {
-                const isSelected = activeDetail?.crystalId === item.id;
-                const itemName = item.entry?.name ?? item.id;
+                const isSelected = activeDetail?.key === item.key;
                 const qtyLabel = item.count > 1 ? ` ×${item.count}` : '';
-                return <button key={item.id} type="button"
+                return <button key={item.key} type="button"
                   className={'gear-crystals-rec-icon' + (isSelected ? ' active' : '')}
                   aria-expanded={isSelected}
                   aria-controls={isSelected ? detailId : undefined}
-                  aria-label={`${itemName}${qtyLabel} — inspect stats`}
-                  title={`${itemName}${qtyLabel}`}
+                  aria-label={`${item.name}${qtyLabel} — inspect stats`}
+                  title={`${item.name}${qtyLabel}`}
                   onClick={event => {
                     if (isSelected) {
                       setInspected(null);
                     } else {
                       inspectedTrigger.current = event.currentTarget;
-                      setInspected({ recipeId: recipe.id, crystalId: item.id, count: item.count });
+                      setInspected({ recipeId: recipe.id, itemKey: item.key });
                     }
                   }}>
-                  <CrystalArt catalogId={item.id} size={30} />
+                  <CrystalArt catalogId={item.catalogId} size={30} />
                   {item.count > 1 && <span className="gear-crystals-rec-qty" aria-hidden="true">×{item.count}</span>}
                 </button>;
               })}
-            </div>
+            </div> : <span className="note">No crystals equipped in this setup.</span>}
             {activeDetail && <div id={detailId} className="gear-crystals-rec-detail stack" role="region"
-              aria-label={(detailEntry?.name ?? activeDetail.crystalId) + ' stats'}>
+              aria-label={activeDetail.name + ' stats'}>
               <div className="between">
                 <div className="gear-crystals-rec-detail-title">
-                  <CrystalArt catalogId={activeDetail.crystalId} size={24} />
+                  <CrystalArt catalogId={activeDetail.catalogId} size={24} />
                   <div>
-                    <strong>{detailEntry?.name ?? activeDetail.crystalId}{activeDetail.count > 1 ? ` ×${activeDetail.count}` : ''}</strong>
-                    {detailEntry?.group && <small className="note">
-                      {detailEntry.group}{detailEntry.limit ? ` · Limit ${detailEntry.limit}` : ''}
-                    </small>}
+                    <strong>{activeDetail.name}{activeDetail.count > 1 ? ` ×${activeDetail.count}` : ''}</strong>
+                    {activeDetail.custom
+                      ? <small className="note">Custom crystal</small>
+                      : activeDetail.group && <small className="note">
+                        {activeDetail.group}{activeDetail.limit ? ` · Limit ${activeDetail.limit}` : ''}
+                      </small>}
                   </div>
                 </div>
                 <button type="button" className="icon-btn gear-crystals-rec-close" aria-label="Close crystal stats"
@@ -642,14 +746,14 @@ export default function CrystalWorkspace({ draft, builds, patch, region }: Works
                   <X size={14} aria-hidden="true" />
                 </button>
               </div>
-              {detailEntry ? <EffectList effects={detailEntry.effects} /> : <span className="note">Crystal details unavailable.</span>}
+              {activeDetail.effects ? <EffectList effects={activeDetail.effects} /> : <span className="note">Crystal details unavailable.</span>}
             </div>}
             {recipe.requirements && <details className="gear-crystals-rec-details">
               <summary>Requirements</summary>
               <p className="note">{recipe.requirements}</p>
             </details>}
-            {unavailable && <small className="note">Unavailable for the current crystal catalog or slot limits.</small>}
-            {!unavailable && full && <small className="note">Preset limit reached ({presetLimit}/{presetLimit}). Remove a preset in Manage to copy.</small>}
+            {!linked && defaultUnavailable && <small className="note">Unavailable for the current crystal catalog or slot limits.</small>}
+            {!linked && !defaultUnavailable && full && <small className="note">Preset limit reached ({presetLimit}/{presetLimit}). Remove a preset in Manage to add.</small>}
           </article>;
         })}
       </div> : <p className="note">No verified recommended crystal builds are loaded yet.</p>}
