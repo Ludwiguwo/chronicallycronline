@@ -363,20 +363,94 @@
 }
 .gear-crystals-rec-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
   gap: 8px;
 }
 .gear-crystals-rec {
-  gap: 6px;
+  gap: 7px;
   padding: 9px 10px;
   border: 1px solid var(--border-1);
   border-radius: 6px;
   background: var(--bg-surface);
 }
-.gear-crystals-rec-foot {
-  margin-top: 2px;
+.gear-crystals-rec-head {
   gap: 6px;
 }
+.gear-crystals-rec-head strong {
+  font-size: .8125rem;
+}
+.gear-crystals-rec-icons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+.gear-crystals-rec-icon {
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  padding: 3px;
+  border: 1px solid var(--border-2);
+  border-radius: 6px;
+  background: var(--bg-canvas);
+  color: var(--ink-1);
+}
+.gear-crystals-rec-icon:hover {
+  border-color: var(--ink-3);
+  background: var(--bg-hover);
+}
+.gear-crystals-rec-icon.active {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  outline: 2px solid var(--accent-ink);
+  outline-offset: 1px;
+}
+.gear-crystals-rec-qty {
+  position: absolute;
+  right: 1px;
+  bottom: 1px;
+  padding: 0 3px;
+  border-radius: 3px;
+  background: var(--bg-nav);
+  border: 1px solid var(--border-1);
+  color: var(--ink-1);
+  font-size: .625rem;
+  font-weight: 700;
+  line-height: 1.25;
+  pointer-events: none;
+}
+.gear-crystals-rec-detail {
+  gap: 6px;
+  padding: 8px 9px;
+  border: 1px solid var(--border-2);
+  border-radius: 5px;
+  background: var(--bg-nav);
+}
+.gear-crystals-rec-detail-title {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+}
+.gear-crystals-rec-detail-title strong {
+  display: block;
+  font-size: .8125rem;
+}
+.gear-crystals-rec-close {
+  width: 28px;
+  min-height: 28px;
+  padding: 4px;
+}
+.gear-crystals-rec-details {
+  font-size: .75rem;
+}
+.gear-crystals-rec-details summary {
+  color: var(--ink-3);
+  cursor: pointer;
+}
+.gear-crystals-rec-details summary:hover { color: var(--ink-1); }
+.gear-crystals-rec-details p { margin-top: 4px; }
 @media (max-width: 600px) {
   .gear-crystals-setup-bar select,
   .gear-crystals-catalog-bar select,
@@ -385,5 +459,6 @@
   .gear-crystals-setup-bar .btn,
   .gear-crystals-row .btn,
   .gear-crystals-rec .btn { min-height: 38px; }
+  .gear-crystals-rec-icon { width: 42px; height: 42px; }
   .gear-crystal-socket { min-height: 44px; }
 }

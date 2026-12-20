@@ -1,5 +1,5 @@
 import { useMemo, useRef, useState, type FormEvent, type KeyboardEvent } from 'react';
-import { Copy, Gem, Plus, Search, SlidersHorizontal, Sparkles, Trash2 } from 'lucide-react';
+import { Copy, Gem, Plus, Search, SlidersHorizontal, Sparkles, Trash2, X } from 'lucide-react';
 import { formatSilver } from '../lib/format';
 import { addonSkillContext } from './addonSkills';
 import { crystalIcon } from './crystalIcons';
@@ -72,6 +72,22 @@ function groupUsage(entry: CatalogEntry, list: PresetLine[]): number {
     : existing.catalog === entry.id).length;
 }
 
+function groupedRecipeCrystals(ids: readonly string[]) {
+  const order: { id: string; entry?: CatalogEntry; count: number }[] = [];
+  const byId = new Map<string, { id: string; entry?: CatalogEntry; count: number }>();
+  for (const id of ids) {
+    const existing = byId.get(id);
+    if (existing) {
+      existing.count += 1;
+    } else {
+      const item = { id, entry: crystalById.get(id), count: 1 };
+      byId.set(id, item);
+      order.push(item);
+    }
+  }
+  return order;
+}
+
 function CrystalArt({ catalogId, size = 26 }: { catalogId?: string; size?: number }) {
   const src = catalogId ? crystalIcon(catalogId) : undefined;
   const [failedSrc, setFailedSrc] = useState<string>();
@@ -114,6 +130,8 @@ export default function CrystalWorkspace({ draft, builds, patch, region }: Works
   const [importId, setImportId] = useState('');
   const [notice, setNotice] = useState('');
   const [error, setError] = useState('');
+  const [inspected, setInspected] = useState<{ recipeId: string; crystalId: string; count: number } | null>(null);
+  const inspectedTrigger = useRef<HTMLButtonElement | null>(null);
   const sockets = useRef<(HTMLButtonElement | null)[]>([]);
   const recsSection = useRef<HTMLElement>(null);
   const recsHeading = useRef<HTMLHeadingElement>(null);
@@ -555,29 +573,81 @@ export default function CrystalWorkspace({ draft, builds, patch, region }: Works
     <section ref={recsSection} className="gear-crystals-recs stack" aria-label="Recommended crystal builds">
       <div className="between">
         <h3 ref={recsHeading} tabIndex={-1}>Recommended setups</h3>
-        <span className="note">Copies into a new editable preset</span>
+        <span className="note">Click any crystal icon to inspect stats</span>
       </div>
       {recommendedCrystals.length ? <div className="gear-crystals-rec-grid">
         {recommendedCrystals.map(recipe => {
           const preview = recommendationLines(recipe);
-          const recEffects = preview
-            ? effectsFor('crystals', { id: recipe.id, name: recipe.name, lines: preview })
-            : null;
           const unavailable = !preview;
-          return <article key={recipe.id} className="gear-crystals-rec stack">
-            <div className="between">
+          const items = groupedRecipeCrystals(recipe.crystals);
+          const activeDetail = inspected?.recipeId === recipe.id ? inspected : null;
+          const detailEntry = activeDetail ? crystalById.get(activeDetail.crystalId) : undefined;
+          const detailId = 'gear-crystal-rec-detail-' + recipe.id;
+          return <article key={recipe.id} className="gear-crystals-rec stack"
+            onKeyDown={event => {
+              if (event.key === 'Escape' && activeDetail) {
+                event.stopPropagation();
+                setInspected(null);
+                inspectedTrigger.current?.focus();
+              }
+            }}>
+            <div className="between gear-crystals-rec-head">
               <strong>{recipe.name}</strong>
-              <span className="gear-presets-chip">{recipe.patch}</span>
-            </div>
-            <p className="note">{recipe.summary}</p>
-            <p className="note"><strong>Requirements:</strong> {recipe.requirements}</p>
-            {recEffects && <EffectList effects={recEffects} />}
-            <div className="between gear-crystals-rec-foot">
               <button type="button" className="btn small primary" disabled={unavailable || full}
                 onClick={() => copyRecommendation(recipe)}>
-                <Copy size={13} aria-hidden="true" /> Copy to new setup
+                <Copy size={12} aria-hidden="true" /> Use
               </button>
             </div>
+            <div className="gear-crystals-rec-icons" role="group" aria-label={recipe.name + ' crystals'}>
+              {items.map(item => {
+                const isSelected = activeDetail?.crystalId === item.id;
+                const itemName = item.entry?.name ?? item.id;
+                const qtyLabel = item.count > 1 ? ` ×${item.count}` : '';
+                return <button key={item.id} type="button"
+                  className={'gear-crystals-rec-icon' + (isSelected ? ' active' : '')}
+                  aria-expanded={isSelected}
+                  aria-controls={isSelected ? detailId : undefined}
+                  aria-label={`${itemName}${qtyLabel} — inspect stats`}
+                  title={`${itemName}${qtyLabel}`}
+                  onClick={event => {
+                    if (isSelected) {
+                      setInspected(null);
+                    } else {
+                      inspectedTrigger.current = event.currentTarget;
+                      setInspected({ recipeId: recipe.id, crystalId: item.id, count: item.count });
+                    }
+                  }}>
+                  <CrystalArt catalogId={item.id} size={30} />
+                  {item.count > 1 && <span className="gear-crystals-rec-qty" aria-hidden="true">×{item.count}</span>}
+                </button>;
+              })}
+            </div>
+            {activeDetail && <div id={detailId} className="gear-crystals-rec-detail stack" role="region"
+              aria-label={(detailEntry?.name ?? activeDetail.crystalId) + ' stats'}>
+              <div className="between">
+                <div className="gear-crystals-rec-detail-title">
+                  <CrystalArt catalogId={activeDetail.crystalId} size={24} />
+                  <div>
+                    <strong>{detailEntry?.name ?? activeDetail.crystalId}{activeDetail.count > 1 ? ` ×${activeDetail.count}` : ''}</strong>
+                    {detailEntry?.group && <small className="note">
+                      {detailEntry.group}{detailEntry.limit ? ` · Limit ${detailEntry.limit}` : ''}
+                    </small>}
+                  </div>
+                </div>
+                <button type="button" className="icon-btn gear-crystals-rec-close" aria-label="Close crystal stats"
+                  onClick={() => {
+                    setInspected(null);
+                    inspectedTrigger.current?.focus();
+                  }}>
+                  <X size={14} aria-hidden="true" />
+                </button>
+              </div>
+              {detailEntry ? <EffectList effects={detailEntry.effects} /> : <span className="note">Crystal details unavailable.</span>}
+            </div>}
+            {recipe.requirements && <details className="gear-crystals-rec-details">
+              <summary>Requirements</summary>
+              <p className="note">{recipe.requirements}</p>
+            </details>}
             {unavailable && <small className="note">Unavailable for the current crystal catalog or slot limits.</small>}
             {!unavailable && full && <small className="note">Preset limit reached ({presetLimit}/{presetLimit}). Remove a preset in Manage to copy.</small>}
           </article>;
