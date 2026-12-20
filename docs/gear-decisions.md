@@ -236,13 +236,23 @@ Other comparisons need full in-game values. Supplemental stats in the
 Inspector and comparisons reflect tracked contributions. Partial values
 can omit base character stats or equipment effects missing from the catalog.
 
-PvE uses the spot's sheet recommendations and the chosen hand's total
-monster AP. Enter target DR and above-cap retention. Enter a manual cap
-or use the listed cap where available. The damage index adds matching
-species damage after the cap and subtracts target DR. The spot's sheet AP
-recommendation and total AP cap are separate values. The cap reference
-covers selected PC zones and accepts an in-game total AP for comparison.
-Unlisted zones show an unknown cap.
+PvE uses the spot's sheet recommendations and the chosen hand's tracked
+total monster AP. A spot's sheet AP recommendation and total AP cap are
+separate values. Listed zones carry a full-rate AP band, an upper cap,
+and a per-zone above-cap retention rate in percent (mostly 5%, with some
+zones at 30%, 60% or 70%), editable as a scenario assumption and applied
+before matching species damage and separate manual target DR. At Honglim
+Base (1–834 at 2%, 835–1,080 at 100%, above 1,080 at 5%), 1,108 total
+monster AP yields 1,081.4 with upper-cap retention alone and 264.08 across
+both bands before species damage and target DR. Enter target DR, a manual
+cap or above-cap retention to test other scenarios. The cap reference
+covers 93 listed zones across 114 PC zones (including Centaurus Herd at
+312 / 70% and Dehkia Roud Sulfur Mine at 1,130), compares tracked monster
+AP for the selected build and hand with an optional manual override, and
+treats unlisted zones as an unknown cap rather than uncapped. See the
+[monster cap reference](https://garmoth.com/grind-tracker/monster-ap-caps),
+[combat system overhaul](https://garmoth.com/guides/post/combat-system-overhaul)
+and [spot patch notes](https://garmoth.com/patch-notes/spots/200).
 
 PvP uses one build as the attacker and another as the defender.
 Awakening skills use awakening AP. Succession and Absolute skills use

@@ -41,7 +41,36 @@
 .gear-comparison-table th:first-child { width:36%; text-align:left; }
 .gear-comparison-table thead th { color:var(--ink-2); font-size:.8125rem; }
 .gear-comparison-table tbody th { font-weight:500; }
-.gear-comparison-spot { width:min(100%,420px); }
+.gear-comparison-zone {
+  display:flex;
+  flex-wrap:wrap;
+  align-items:end;
+  justify-content:space-between;
+  gap:10px;
+}
+.gear-comparison-spot { flex:1 1 240px; max-width:420px; }
+.gear-comparison-cap-summary {
+  display:grid;
+  gap:6px;
+  padding:10px 12px;
+  background:var(--bg-subtle);
+  border-radius:6px;
+}
+.gear-comparison-bands {
+  display:flex;
+  flex-wrap:wrap;
+  gap:6px 14px;
+  font-size:.8125rem;
+  color:var(--ink-2);
+}
+.gear-comparison-toggle {
+  grid-column:1 / -1;
+  display:flex;
+  align-items:center;
+  gap:8px;
+  width:fit-content;
+  font-size:.875rem;
+}
 .gear-comparison-pvp {
   display:grid;
   grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr));

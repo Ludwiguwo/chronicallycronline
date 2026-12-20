@@ -41,11 +41,22 @@ stat curves.
 The [combat scenarios](../../docs/gear-decisions.md#comparing-builds-and-combat-scenarios)
 use explicit inputs and expose their formulas. The PvP hit-rate calculation
 uses full entered accuracy and evasion, with an optional hit-rate override.
-The Inspector’s Tier 1, Tier 2 and Siege comparisons use tracked build values. The [monster cap
-reference](https://garmoth.com/grind-tracker/monster-ap-caps) covers selected
-PC zones, with [December 17 patch data](https://bdx.gg/patches/2026-12-17)
-for rebalanced entries. Compare the cap with the in-game total AP for the
-buff setup you intend to use.
+The Inspector’s Tier 1, Tier 2 and Siege comparisons use tracked build values.
+The [monster cap reference](https://garmoth.com/grind-tracker/monster-ap-caps)
+covers 93 listed zones across 114 PC zones (including Centaurus Herd at 312 /
+70% and Dehkia Roud Sulfur Mine at 1,130), preserving PC patch overrides from
+[December 17 patch data](https://bdx.gg/patches/2026-12-17) and
+[spot patch notes](https://garmoth.com/patch-notes/spots/200). Each listed
+entry records its first full-rate AP point, upper cap and above-cap retention
+percentage (mostly 5%, with some zones at 30%, 60% or 70%). Spot sheet
+recommendations are separate from total AP caps, and unlisted zones remain
+unknown rather than uncapped. Gear Caps compares tracked monster AP from the
+selected build and hand with an optional manual override. In PvE comparison,
+cap retention is an editable scenario assumption applied before species damage
+and separate manual target DR (referencing the
+[combat system overhaul](https://garmoth.com/guides/post/combat-system-overhaul)):
+at Honglim Base (1–834 at 2%, 835–1,080 at 100%, >1,080 at 5%), 1,108 total
+monster AP gives 1,081.4 upper-only and 264.08 across both bands.
 
 ## Resale preview
 

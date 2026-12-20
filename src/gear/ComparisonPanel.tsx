@@ -4,6 +4,7 @@ import { SPOTS } from '../grind/spots';
 import { useGrind } from '../grind/summary';
 import { formatSilver } from '../lib/format';
 import { slots, totals, type Build } from './model';
+import { capBands, defaultHand, defaultRetention, effectiveAp, monsterAp, scaledAp } from './monsterAp';
 import { monsterApCap } from './monsterCaps';
 import { consumableNames, presetReplacesSlot, statName, withConsumables } from './presets';
 import { effects, equipmentSets, extraCosts, type WorkspaceProps } from './workspace';
@@ -12,7 +13,13 @@ import './comparison.css';
 type Hand = 'build' | 'ap' | 'aap';
 type Setup = { hand: Hand; consumables: string };
 type ConsumableOption = { value: string; label: string; build: Build; name: string };
-type Row = [label: string, left: number | null, right: number | null, format?: (n: number) => string];
+type Row = [
+  label: string,
+  left: number | null,
+  right: number | null,
+  format?: (n: number) => string,
+  deltaFormat?: (n: number) => string,
+];
 
 const unchanged = { hand: 'build', consumables: 'saved' } satisfies Setup;
 const number = new Intl.NumberFormat(undefined, { maximumFractionDigits: 2 });
@@ -36,10 +43,7 @@ function measure(build: Build, setup: Setup, options: ConsumableOption[], region
   const extraCost = costTotal(configured.filter(line => !line.label.endsWith(' / hour')));
   const hourlyCost = costTotal(configured.filter(line => line.label.endsWith(' / hour')));
   const cost = sheet.cost === null || extraCost === null ? null : sheet.cost + extraCost;
-  const hand = (setup.hand === 'build'
-    ? scenario.character?.spec === 'awakening' ? 'aap' : 'ap'
-    : setup.hand);
-  const bracket = hand === 'ap' ? sheet.main : sheet.awakening;
+  const hand = setup.hand === 'build' ? defaultHand(scenario) : setup.hand;
   const all = sheet.all + (extra.all ?? 0);
   const monster = sheet.monster + (extra.monster ?? 0);
   const dr = sheet.dr + (extra.dr ?? 0);
@@ -47,8 +51,7 @@ function measure(build: Build, setup: Setup, options: ConsumableOption[], region
     ap: sheet.ap < 0 || sheet.main.bonus === null ? null : sheet.ap + sheet.main.bonus + all,
     aap: sheet.aap < 0 || sheet.awakening.bonus === null ? null : sheet.aap + sheet.awakening.bonus + all,
   };
-  const ap = weaponAP[hand];
-  const monsterAP = ap === null || bracket.monster === null ? null : ap + bracket.monster + monster;
+  const monsterAP = monsterAp(scenario, hand);
   const manualDR = scenario.pieces.reduce((sum, piece, slot) => {
     if (piece.equipment || presetReplacesSlot(scenario, slot)) return sum;
     return sum + piece.dr;
@@ -99,13 +102,13 @@ function Results({ title, rows, left, right }: { title: string; rows: Row[]; lef
     <caption>{title}</caption>
     <thead><tr><th scope="col">Metric</th><th scope="col">{left}</th><th scope="col">{right}</th>
       <th scope="col">Change</th></tr></thead>
-    <tbody>{rows.map(([label, a, b, format = number.format]) => {
+    <tbody>{rows.map(([label, a, b, format = number.format, deltaFormat = format]) => {
       const delta = a === null || b === null ? null : b - a;
       return <tr key={label}>
         <th scope="row">{label}</th>
         <td>{a === null ? '—' : format(a)}</td>
         <td>{b === null ? '—' : format(b)}</td>
-        <td>{delta === null ? '—' : (delta > 0 ? '+' : '') + format(delta)}</td>
+        <td>{delta === null ? '—' : (delta > 0 ? '+' : '') + deltaFormat(delta)}</td>
       </tr>;
     })}</tbody>
   </table>;
@@ -215,55 +218,225 @@ function ScenarioFields({ fields, values, set }: {
   </fieldset>;
 }
 
-const pveFields: NumberInput[] = [
-  { label: 'Target flat DR', initial: '0', max: 100000 },
-  { label: 'Monster AP cap (optional)', initial: '', max: 100000, optional: true },
-  { label: 'AP retained above cap (%)', initial: '100', max: 100 },
-];
+type ZoneOverride = {
+  dr?: string;
+  cap?: string;
+  retention?: string;
+  uncapped?: boolean;
+};
 
-function PvE({ a, b, left, right, region, params }: Pick<WorkspaceProps, 'region' | 'params'> & {
-  a: Measured; b: Measured; left: string; right: string;
+function capGap(delta: number) {
+  if (delta > 0) return '+' + number.format(delta) + ' (above)';
+  if (delta < 0) return number.format(delta) + ' (below)';
+  return '0 (at cap)';
+}
+
+function parseOptionalNumber(raw: string, max: number) {
+  const trimmed = raw.trim();
+  if (!trimmed) return undefined;
+  const n = Number(trimmed);
+  return Number.isFinite(n) && n >= 0 && n <= max ? n : null;
+}
+
+function readHandoffBuild(view: string, region: WorkspaceProps['region'], builds: Build[]): string {
+  if (view !== 'pve') return '';
+  const handoff = history.state?.gearCapHandoff;
+  if (!handoff || handoff.region !== region || typeof handoff.build !== 'string' || !handoff.build) return '';
+  return builds.some(build => build.name === handoff.build) ? handoff.build : '';
+}
+
+function PvE({ a, b, left, right, leftBuild, region, params }: Pick<WorkspaceProps, 'region' | 'params'> & {
+  a: Measured; b: Measured; left: string; right: string; leftBuild: string;
 }) {
   const [profile] = useGrind(region);
   const [spotId, setSpotId] = useState<string>();
-  const [values, setValues] = useState(() => pveFields.map(field => field.initial));
+  const [overrides, setOverrides] = useState<Record<string, ZoneOverride>>({});
   const spots = [...profile.custom, ...SPOTS].sort((a, b) => spotOrder.compare(a.name, b.name));
   const spot = spots.find(s => s.id === (spotId ?? params.get('spot'))) ?? spots.find(s => s.id === profile.draft.spotId) ?? spots[0];
   const species = spotLoot(spot.id)?.species?.toLowerCase();
-  const listedCap = monsterApCap(spot.id);
-  const [targetDR, cap, retention] = pveFields.map((field, i) => parse(values[i], field));
-  function estimate(build: Measured) {
-    if (build.monsterAP === null || targetDR === null || cap === null || retention === null) return null;
-    const capped = cap ? Math.min(cap, build.monsterAP) + Math.max(0, build.monsterAP - cap) * retention / 100 : build.monsterAP;
-    return Math.max(0, capped + (species ? build.extra[species] ?? 0 : 0) - targetDR);
+  const bands = capBands(spot.id);
+  const listedCap = bands?.cap ?? monsterApCap(spot.id);
+  const listedRetention = bands?.retention ?? defaultRetention;
+  const zoneOverride = overrides[spot.id];
+  const uncapped = Boolean(zoneOverride?.uncapped);
+  const additionalDrRaw = zoneOverride?.dr ?? '';
+  const manualCapRaw = zoneOverride?.cap ?? '';
+  const manualRetentionRaw = zoneOverride?.retention ?? '';
+
+  const parsedDr = parseOptionalNumber(additionalDrRaw, 100000);
+  const additionalDr = parsedDr === undefined ? 0 : parsedDr;
+  const parsedManualCap = uncapped ? undefined : parseOptionalNumber(manualCapRaw, 100000);
+  const effectiveCap = uncapped ? null : parsedManualCap !== undefined ? parsedManualCap : listedCap ?? null;
+  const capUnknown = !uncapped && effectiveCap === null && parsedManualCap === undefined;
+  const capActive = !uncapped && effectiveCap !== null;
+  const parsedManualRetention = !capActive ? undefined : parseOptionalNumber(manualRetentionRaw, 100);
+  const effectiveRetention = parsedManualRetention ?? listedRetention;
+
+  const hasOverride = uncapped || Boolean(additionalDrRaw.trim()) || Boolean(manualCapRaw.trim()) || Boolean(manualRetentionRaw.trim());
+  const differentManualCap = !!bands && !uncapped && parsedManualCap !== undefined && parsedManualCap !== null && parsedManualCap !== bands.cap;
+  const useFullBand = !!bands && !uncapped && parsedManualCap !== null && (parsedManualCap === undefined || parsedManualCap === bands.cap);
+  const inputsValid = additionalDr !== null && parsedManualCap !== null && parsedManualRetention !== null;
+
+  function patchZone(changes: Partial<ZoneOverride>) {
+    setOverrides(current => {
+      const next: ZoneOverride = { ...current[spot.id], ...changes };
+      if (!next.uncapped && !next.dr?.trim() && !next.cap?.trim() && !next.retention?.trim()) {
+        const rest = { ...current };
+        delete rest[spot.id];
+        return rest;
+      }
+      return { ...current, [spot.id]: next };
+    });
   }
+
+  function clearZone() {
+    setOverrides(current => {
+      if (!Object.hasOwn(current, spot.id)) return current;
+      const rest = { ...current };
+      delete rest[spot.id];
+      return rest;
+    });
+  }
+
+  const speciesDamage = (build: Measured) => (species ? build.extra[species] ?? 0 : 0);
+  const vsCap = (build: Measured) =>
+    build.monsterAP === null || effectiveCap === null || parsedManualCap === null ? null : build.monsterAP - effectiveCap;
+  const upperAp = (build: Measured) =>
+    capUnknown || build.monsterAP === null || parsedManualCap === null || parsedManualRetention === null
+      ? null
+      : scaledAp(build.monsterAP, effectiveCap, effectiveRetention);
+  const fullBandAp = (build: Measured) =>
+    !useFullBand || !bands || build.monsterAP === null || parsedManualRetention === null
+      ? null
+      : effectiveAp(build.monsterAP, bands.first, bands.cap, effectiveRetention);
+  const damageIndex = (apAfterCap: number | null, build: Measured) =>
+    capUnknown || apAfterCap === null || additionalDr === null || !inputsValid
+      ? null
+      : Math.max(0, apAfterCap + speciesDamage(build) - additionalDr);
+
+  const capsParams = new URLSearchParams({
+    view: 'caps',
+    spot: spot.id,
+    hand: a.hand,
+    region: params.get('region') ?? region,
+  });
+  const capsHref = '#/gear?' + capsParams;
+
+  const retentionText = parsedManualRetention === null ? 'invalid retention' : rate(effectiveRetention) + ' above cap';
+  const capStatus = uncapped
+    ? 'Uncapped mode · cap scaling disabled for this zone'
+    : parsedManualCap === null
+      ? 'Manual cap override · invalid value'
+      : differentManualCap && parsedManualCap !== undefined
+        ? `Manual cap scenario (upper-cap only) · ${number.format(parsedManualCap)} AP cap · ${retentionText}`
+        : useFullBand && bands
+          ? parsedManualRetention !== undefined
+            ? `Verified zone bands with manual retention · ${number.format(bands.cap)} AP cap · ${retentionText}`
+            : `Verified zone bands active · ${number.format(bands.cap)} AP cap · ${rate(bands.retention)} above cap`
+          : parsedManualCap !== undefined
+            ? `Manual cap scenario (upper-cap only) · ${number.format(parsedManualCap)} AP cap · ${retentionText}`
+            : listedCap !== undefined
+              ? `Listed zone cap · ${number.format(listedCap)} AP cap · ${retentionText}`
+              : 'Zone cap unknown · scaled AP and damage index suppressed';
+
+  const rows: Row[] = [
+    ['Sheet AP vs. recommendation', a.sheet[a.hand] - spot.ap, b.sheet[b.hand] - spot.ap],
+    ['DP vs. recommendation', spot.dp === null ? null : a.sheet.dp - spot.dp, spot.dp === null ? null : b.sheet.dp - spot.dp],
+    ['Total monster AP (before cap)', a.monsterAP, b.monsterAP],
+    ...(!uncapped && !capUnknown ? [['Monster AP vs. cap', vsCap(a), vsCap(b), capGap, number.format] satisfies Row] : []),
+    ...(capUnknown ? [] : useFullBand && bands ? [
+      ['Effective AP (both bands)', fullBandAp(a), fullBandAp(b)] satisfies Row,
+      [`Upper-cap AP (${parsedManualRetention === null ? 'override' : rate(effectiveRetention)} above cap only)`, upperAp(a), upperAp(b)] satisfies Row,
+    ] : [
+      [
+        uncapped
+          ? 'Monster AP (uncapped)'
+          : `Upper-cap AP (${parsedManualRetention === null ? 'override' : rate(effectiveRetention)} above cap${parsedManualCap !== undefined || parsedManualRetention !== undefined ? ', manual' : ''})`,
+        upperAp(a),
+        upperAp(b),
+      ] satisfies Row,
+    ]),
+    ...(species ? [[`${statName(species)} (after cap)`, speciesDamage(a), speciesDamage(b)] satisfies Row] : []),
+    ...(capUnknown ? [] : useFullBand ? [
+      ['Estimated damage index (both bands)', damageIndex(fullBandAp(a), a), damageIndex(fullBandAp(b), b)] satisfies Row,
+      ['Estimated damage index (upper-cap)', damageIndex(upperAp(a), a), damageIndex(upperAp(b), b)] satisfies Row,
+    ] : [
+      [
+        uncapped
+          ? 'Estimated damage index (uncapped)'
+          : parsedManualCap !== undefined || parsedManualRetention !== undefined
+            ? 'Estimated damage index (manual upper-cap scenario)'
+            : 'Estimated damage index (upper-cap)',
+        damageIndex(upperAp(a), a),
+        damageIndex(upperAp(b), b),
+      ] satisfies Row,
+    ]),
+  ];
+
   return <>
-    <label className="field gear-comparison-spot">Grind spot
-      <select value={spot.id} onChange={e => setSpotId(e.target.value)}>
-        {spots.map(s => <option key={s.id} value={s.id}>{s.name}</option>)}
-      </select>
-    </label>
-    <p className="note">Listed recommendation {spot.ap} sheet AP{spot.dp === null ? ' · DP unavailable' : ' · ' + spot.dp + ' DP'}</p>
-    <div className="between">
-      <p className="note">Listed monster AP cap {listedCap === undefined ? 'unknown' : number.format(listedCap)}</p>
-      {listedCap !== undefined && <button className="btn small" type="button"
-        onClick={() => setValues(([dr, , retained]) => [dr, String(listedCap), retained])}>
-        Use listed cap
-      </button>}
+    <div className="gear-comparison-zone">
+      <label className="field gear-comparison-spot">Grind spot
+        <select value={spot.id} onChange={e => setSpotId(e.target.value)}>
+          {spots.map(s => <option key={s.id} value={s.id}>{s.name}</option>)}
+        </select>
+      </label>
+      <a className="btn small" href={capsHref} onClick={e => {
+        if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+        e.preventDefault();
+        location.hash = capsHref;
+        history.replaceState({ ...history.state, gearCapHandoff: { region, build: leftBuild } }, '');
+      }}>Open in Caps</a>
+    </div>
+    <p className="note">Listed recommendation {spot.ap} sheet AP{spot.dp === null ? ' · DP unavailable' : ' · ' + spot.dp + ' DP'}
+      {species ? ' · ' + statName(species) : ''}</p>
+    <div className="gear-comparison-cap-summary">
+      <div className="between">
+        <p className="note"><strong>{capStatus}</strong></p>
+        {hasOverride && <button className="btn small" type="button" onClick={clearZone}>Reset zone overrides</button>}
+      </div>
+      {bands ? <div className="gear-comparison-bands">
+        {bands.first > 1 && <span>1–{number.format(bands.first - 1)} AP: <strong>2%</strong></span>}
+        <span>{number.format(bands.first)}–{number.format(bands.cap)} AP: <strong>100%</strong></span>
+        <span>Above {number.format(bands.cap)} AP: <strong>{useFullBand && parsedManualRetention !== null ? rate(effectiveRetention) : rate(bands.retention)}</strong>
+          {useFullBand && parsedManualRetention !== undefined && parsedManualRetention !== null && parsedManualRetention !== bands.retention
+            ? ` (listed ${rate(bands.retention)})` : ''}</span>
+        {!useFullBand && <span className="note">Verified 2% initial band paused while a different manual cap or uncapped mode is active.</span>}
+      </div> : listedCap !== undefined ? <p className="note">Listed cap {number.format(listedCap)} AP · lower 2% band unavailable for this zone.</p> :
+        <p className="note">No verified PC cap is listed for this zone. Scaled AP and damage index stay hidden until you enter a manual cap or enable uncapped mode below.</p>}
     </div>
     <p className="note">Weapon AP used · {left} {a.hand === 'aap' ? 'awakening' : 'main hand'} · {right} {b.hand === 'aap' ? 'awakening' : 'main hand'}</p>
-    <Results title="PvE comparison" rows={[
-      ['Sheet AP vs. recommendation', a.sheet[a.hand] - spot.ap, b.sheet[b.hand] - spot.ap],
-      ['DP vs. recommendation', spot.dp === null ? null : a.sheet.dp - spot.dp, spot.dp === null ? null : b.sheet.dp - spot.dp],
-      ['Total monster AP', a.monsterAP, b.monsterAP],
-      ...(species ? [[statName(species), a.extra[species] ?? 0, b.extra[species] ?? 0] satisfies Row] : []),
-      ['Estimated damage index', estimate(a), estimate(b)],
-    ]} left={left} right={right}/>
-    <ScenarioFields fields={pveFields} values={values} set={setValues}/>
+    <Results title="PvE comparison" rows={rows} left={left} right={right}/>
+    <fieldset className="gear-comparison-fields">
+      <legend>Scenario inputs (per zone)</legend>
+      <label className="field">Additional flat DR (this zone)
+        <span className="note">Added after cap; blank defaults to 0. Leave blank for full-band zones to avoid double-counting base monster DR.</span>
+        <input type="number" inputMode="decimal" min={0} max={100000} step="any" placeholder="0" value={additionalDrRaw}
+          aria-invalid={additionalDr === null} onChange={e => patchZone({ dr: e.target.value })}/>
+      </label>
+      <label className="field">Manual cap override (this zone)
+        <span className="note">{listedCap !== undefined ? `Leave blank for listed cap (${number.format(listedCap)}).` : 'Enter a cap to estimate this unknown zone.'}</span>
+        <input type="number" inputMode="decimal" min={0} max={100000} step="any" disabled={uncapped}
+          placeholder={listedCap !== undefined ? String(listedCap) : 'Unknown'} value={manualCapRaw}
+          aria-invalid={parsedManualCap === null} onChange={e => patchZone({ cap: e.target.value })}/>
+      </label>
+      <label className="field">Above-cap retention override (%)
+        <span className="note">Leave blank for zone default ({rate(listedRetention)}).</span>
+        <input type="number" inputMode="decimal" min={0} max={100} step="any" disabled={!capActive}
+          placeholder={String(listedRetention)} value={manualRetentionRaw}
+          aria-invalid={parsedManualRetention === null} onChange={e => patchZone({ retention: e.target.value })}/>
+      </label>
+      <label className="gear-comparison-toggle">
+        <input type="checkbox" checked={uncapped} onChange={e => patchZone({ uncapped: e.target.checked })}/>
+        Uncapped mode for this zone (ignore cap scaling)
+      </label>
+      {!inputsValid && <p className="note gear-comparison-input-error">Fill in the highlighted inputs within their allowed ranges.</p>}
+    </fieldset>
     <details className="gear-comparison-assumptions">
       <summary>Estimate formula and assumptions</summary>
-      <p>Total monster AP adds the selected weapon’s sheet AP, bracket AP, monster bracket AP, and tracked all AP and monster AP, including applicable set bonuses. A listed or manual cap uses the above-cap retention entered in the scenario.</p>
-      <p>Damage index = max(0, AP after cap + matching species damage − target DR). The estimate treats one point of species damage as one point in the index. Spot recommendations are sheet thresholds. Cap and DR come from scenario inputs. The index omits skill and encounter mechanics.</p>
+      <p>Total monster AP before cap adds the selected weapon’s sheet AP, bracket AP, monster bracket AP, and tracked all AP and monster AP, including active set bonuses.</p>
+      <p>Verified zones apply three bands automatically: 2% below the first full-rate AP point, 100% through the zone cap, and the zone’s soft-cap retention rate above the cap. Changing only retention or matching the listed cap keeps the 2% initial band and updates both the full-band effective AP and the upper-cap-only AP (min(total, cap) + max(0, total − cap) × retention).</p>
+      <p>Additional flat DR, manual cap overrides, retention overrides, and uncapped mode apply only to the selected zone and do not carry over when switching zones. A different manual cap uses a separate upper-cap-only scenario. Zones with an unknown cap suppress scaled AP and damage index until you enter a manual cap or enable uncapped mode.</p>
+      <p>Matching species damage is added after cap scaling: Damage index = max(0, AP after cap + matching species damage − additional flat DR). Because the 2% band already reflects base monster DR, leave additional flat DR blank (0) unless testing extra DR or a manual/upper-cap scenario. Spot recommendations are sheet thresholds, and skill or encounter mechanics stay outside this estimate.</p>
     </details>
   </>;
 }
@@ -378,8 +551,9 @@ function PvP({ attacker, defender }: { attacker: Measured; defender: Measured })
 }
 
 export default function ComparisonPanel({ draft, builds, region, params, view }: WorkspaceProps) {
-  const [leftName, setLeft] = useState('');
-  const [rightName, setRight] = useState<string>();
+  const [leftName, setLeft] = useState(() => readHandoffBuild(view, region, builds));
+  const [rightName, setRight] = useState<string | undefined>(() =>
+    readHandoffBuild(view, region, builds) ? '' : undefined);
   const [linked, setLinked] = useState(true);
   const [leftSetup, setLeftSetup] = useState<Setup>(() => {
     const hand = params.get('hand');
@@ -425,7 +599,7 @@ export default function ComparisonPanel({ draft, builds, region, params, view }:
         setup={second} options={options} onChange={setRightSetup} hand={view === 'pve'}/>}
     </div>
     {pvp ? <PvP attacker={a} defender={b}/> : view === 'pve' ?
-      <PvE a={a} b={b} left={left} right={right} region={region} params={params}/> :
+      <PvE a={a} b={b} left={left} right={right} leftBuild={currentLeft?.name ?? ''} region={region} params={params}/> :
       <StatComparison a={a} b={b} left={left} right={right} base={base} candidate={candidate}/>}
     <SetBonuses a={a} b={b} left={left} right={right}/>
   </section>;

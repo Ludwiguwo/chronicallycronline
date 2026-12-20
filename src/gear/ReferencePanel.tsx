@@ -1,10 +1,13 @@
-import { useMemo, useState } from 'react';
-import { SPOTS, filterSpots } from '../grind/spots';
+import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type MouseEvent } from 'react';
+import { benchmark, spotLoot } from '../grind/rates';
+import { SPOTS, filterSpots, type Spot } from '../grind/spots';
+import { useGrind } from '../grind/summary';
 import { formatSilver } from '../lib/format';
 import { attack, defense } from './brackets';
 import { requirement, resolve } from './equipment';
 import { slots, totals, type Limits } from './model';
-import { monsterApCap, monsterApCapCount } from './monsterCaps';
+import { capBands, defaultHand, defaultRetention, effectiveAp, monsterAp, scaledAp } from './monsterAp';
+import { monsterApCap } from './monsterCaps';
 import { title } from './PieceEditor';
 import { usePrices } from './prices';
 import { candidates, priceChanges, priceIds, type Goal } from './routes';
@@ -252,53 +255,417 @@ function BracketReference({ draft, builds, params, region }: WorkspaceProps) {
 }
 
 const revisedZones = new Set(['honglim-base', 'gyfin-rhasia-temple-underground', 'orzekea-elvia', 'jade-starlight-forest']);
+const decimal = new Intl.NumberFormat(undefined, { maximumFractionDigits: 2 });
+const officialSpotIds = new Set(SPOTS.map(spot => spot.id));
+const spotAreas = [...new Set(SPOTS.map(spot => spot.area))].sort((a, b) => a.localeCompare(b));
 
-function MonsterCaps({ params, region }: WorkspaceProps) {
+type CapFilter = 'all' | 'nearest' | 'capped' | 'below' | 'unknown';
+type CapStatus = 'met' | 'over' | 'below' | 'unknown' | 'none';
+type CapBands = NonNullable<ReturnType<typeof capBands>>;
+
+type CapRow = {
+  spot: Spot;
+  custom: boolean;
+  bands?: CapBands;
+  cap?: number;
+  delta: number | null;
+  status: CapStatus;
+  upperAp: number | null;
+  fullAp: number | null;
+};
+
+function formatBandSummary(bands: CapBands) {
+  const full = `${bands.first.toLocaleString()}–${bands.cap.toLocaleString()} at 100%`;
+  const above = `>${bands.cap.toLocaleString()} at ${bands.retention}%`;
+  return bands.first > 1
+    ? `1–${(bands.first - 1).toLocaleString()} at 2% · ${full} · ${above}`
+    : `${full} · ${above}`;
+}
+
+function statusLabel(row: CapRow) {
+  if (row.status === 'unknown') return 'Unknown';
+  if (row.status === 'none' || row.delta === null) return '—';
+  if (row.status === 'met') return 'Met';
+  if (row.status === 'over') return `Over +${row.delta.toLocaleString()}`;
+  return `Below −${Math.abs(row.delta).toLocaleString()}`;
+}
+
+function readHandoffBuild(region: WorkspaceProps['region'], builds: WorkspaceProps['builds']): string {
+  const handoff = history.state && typeof history.state === 'object'
+    ? (history.state as { gearCapHandoff?: unknown }).gearCapHandoff
+    : undefined;
+  if (!handoff || typeof handoff !== 'object') return '';
+  const { region: fromRegion, build } = handoff as { region?: unknown; build?: unknown };
+  if (fromRegion !== region || typeof build !== 'string' || !build) return '';
+  return builds.some(item => item.name === build) ? build : '';
+}
+
+function MonsterCaps({ draft, builds, params, region }: WorkspaceProps) {
+  const [profile] = useGrind(region);
+  const paramSpot = params.get('spot') ?? '';
+  const paramHand = params.get('hand');
+  const linkRegion = params.get('region') || region;
+
+  const [buildName, setBuildName] = useState(() => readHandoffBuild(region, builds));
+  const [handOverride, setHandOverride] = useState<Hand | null>(() =>
+    paramHand === 'ap' || paramHand === 'aap' ? paramHand : null);
+  const [manualTotal, setManualTotal] = useState('');
   const [search, setSearch] = useState('');
-  const [zoneId, setZone] = useState(params.get('spot') ?? '');
-  const [manualTotal, setTotal] = useState('');
-  const zones = filterSpots(SPOTS, search, '', 0, 0).sort((a, b) => a.name.localeCompare(b.name));
-  const zone = SPOTS.find(spot => spot.id === zoneId);
-  const cap = zone && monsterApCap(zone.id);
-  const current = /^\d{1,5}$/.test(manualTotal) ? Number(manualTotal) : null;
-  const delta = current !== null && cap !== undefined ? cap - current : null;
+  const [area, setArea] = useState('');
+  const [filter, setFilter] = useState<CapFilter>('all');
+  const [zoneId, setZoneId] = useState(paramSpot);
+  const rowRefs = useRef<Array<HTMLButtonElement | null>>([]);
 
-  return <section className="panel stack gear-ref">
-    <h2>Monster zone AP caps</h2>
-    <div className="gear-ref-controls">
-      <label className="field">Search zones
-        <input type="search" value={search} onChange={event => setSearch(event.target.value)}/>
-      </label>
-      <label className="field">Monster zone
-        <select value={zone?.id ?? ''} onChange={event => setZone(event.target.value)}>
-          <option value="">{zones.length ? 'Select a zone' : 'No matching zones'}</option>
-          {zone && !zones.includes(zone) && <option value={zone.id}>{zone.name}</option>}
-          {zones.map(spot => <option key={spot.id} value={spot.id}>{spot.name} · {spot.area}</option>)}
+  useEffect(() => {
+    if (paramSpot) setZoneId(paramSpot);
+  }, [paramSpot]);
+
+  useEffect(() => {
+    if (paramHand === 'ap' || paramHand === 'aap') setHandOverride(paramHand);
+  }, [paramHand]);
+
+  const selectedBuild = builds.find(build => build.name === buildName) ?? draft;
+  const isDraft = selectedBuild === draft;
+  const specHand = defaultHand(selectedBuild);
+  const hand: Hand = handOverride ?? specHand;
+  const sheetStats = useMemo(() => totals(selectedBuild), [selectedBuild]);
+  const trackedTotal = useMemo(() => monsterAp(selectedBuild, hand), [selectedBuild, hand]);
+
+  const trimmedManual = manualTotal.trim();
+  const manualValue = /^\d{1,5}$/.test(trimmedManual) ? Number(trimmedManual) : null;
+  const manualInvalid = trimmedManual !== '' && manualValue === null;
+  const usingManual = trimmedManual !== '' && manualValue !== null;
+  const activeTotal = manualInvalid ? null : usingManual ? manualValue : trackedTotal;
+
+  const allSpots = useMemo(() => {
+    const custom = profile.custom.filter(spot => !officialSpotIds.has(spot.id));
+    return [...SPOTS, ...custom];
+  }, [profile.custom]);
+
+  const { verifiedCount, bandCount } = useMemo(() => {
+    let verified = 0;
+    let withBands = 0;
+    for (const spot of SPOTS) {
+      const bands = capBands(spot.id);
+      if (bands) withBands++;
+      if ((bands?.cap ?? monsterApCap(spot.id)) !== undefined) verified++;
+    }
+    return { verifiedCount: verified, bandCount: withBands };
+  }, []);
+
+  const toRow = (spot: Spot): CapRow => {
+    const bands = capBands(spot.id);
+    const cap = bands?.cap ?? monsterApCap(spot.id);
+    const delta = cap !== undefined && activeTotal !== null ? activeTotal - cap : null;
+    const status: CapStatus = cap === undefined ? 'unknown'
+      : delta === null ? 'none'
+      : delta === 0 ? 'met'
+      : delta > 0 ? 'over' : 'below';
+    const upperAp = activeTotal !== null && cap !== undefined
+      ? scaledAp(activeTotal, cap, bands?.retention ?? defaultRetention) : null;
+    const fullAp = activeTotal !== null && bands
+      ? effectiveAp(activeTotal, bands.first, bands.cap, bands.retention) : null;
+    return { spot, custom: !officialSpotIds.has(spot.id), bands, cap, delta, status, upperAp, fullAp };
+  };
+
+  const baseRows = useMemo(() => {
+    const matching = filterSpots(allSpots, search, area, 0, 0);
+    return matching.map(toRow);
+  }, [allSpots, search, area, activeTotal]);
+
+  const counts = useMemo(() => {
+    let capped = 0;
+    let below = 0;
+    let unknown = 0;
+    for (const row of baseRows) {
+      if (row.status === 'met' || row.status === 'over') capped++;
+      else if (row.status === 'below') below++;
+      else if (row.status === 'unknown') unknown++;
+    }
+    return { all: baseRows.length, capped, below, unknown };
+  }, [baseRows]);
+
+  const rows = useMemo(() => {
+    if (filter === 'nearest') {
+      return baseRows
+        .filter(row => row.cap !== undefined)
+        .sort((a, b) => {
+          const distA = activeTotal !== null ? Math.abs(a.cap! - activeTotal) : a.cap!;
+          const distB = activeTotal !== null ? Math.abs(b.cap! - activeTotal) : b.cap!;
+          return distA - distB || a.cap! - b.cap! || a.spot.name.localeCompare(b.spot.name);
+        });
+    }
+    if (filter === 'capped') {
+      return baseRows
+        .filter(row => row.status === 'met' || row.status === 'over')
+        .sort((a, b) => b.cap! - a.cap! || a.spot.name.localeCompare(b.spot.name));
+    }
+    if (filter === 'below') {
+      return baseRows
+        .filter(row => row.status === 'below')
+        .sort((a, b) => Math.abs(a.delta!) - Math.abs(b.delta!) || a.cap! - b.cap! || a.spot.name.localeCompare(b.spot.name));
+    }
+    if (filter === 'unknown') {
+      return baseRows
+        .filter(row => row.status === 'unknown')
+        .sort((a, b) => b.spot.ap - a.spot.ap || a.spot.name.localeCompare(b.spot.name));
+    }
+    return [...baseRows].sort((a, b) =>
+      (a.cap ?? Infinity) - (b.cap ?? Infinity) || a.spot.ap - b.spot.ap || a.spot.name.localeCompare(b.spot.name));
+  }, [baseRows, filter, activeTotal]);
+
+  const selectedSpot = useMemo(() => {
+    if (zoneId) {
+      const exact = allSpots.find(spot => spot.id === zoneId);
+      if (exact) return exact;
+    }
+    return rows[0]?.spot;
+  }, [allSpots, zoneId, rows]);
+
+  const selectedRow = useMemo(() => (selectedSpot ? toRow(selectedSpot) : undefined), [selectedSpot, activeTotal]);
+  const selectedLoot = selectedRow ? spotLoot(selectedRow.spot.id) : undefined;
+  const selectedBenchmark = selectedRow ? benchmark(selectedRow.spot.id) : undefined;
+
+  const pveHref = selectedRow
+    ? '#/gear?' + new URLSearchParams({ view: 'pve', spot: selectedRow.spot.id, hand, region: linkRegion })
+    : null;
+  const grindHref = selectedRow
+    ? '#/grind?' + new URLSearchParams({ spot: selectedRow.spot.id, setup: '1', region: linkRegion })
+    : null;
+  const capSourceHref = selectedRow && revisedZones.has(selectedRow.spot.id) ? patchSource : zoneSource;
+
+  function onPveClick(event: MouseEvent<HTMLAnchorElement>) {
+    if (!pveHref || event.defaultPrevented || event.button !== 0 ||
+      event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    event.preventDefault();
+    location.hash = pveHref;
+    const state = history.state && typeof history.state === 'object' ? history.state : {};
+    history.replaceState({ ...state, gearCapHandoff: { region, build: isDraft ? '' : selectedBuild.name } }, '');
+  }
+
+  function onRowKeyDown(index: number, event: KeyboardEvent<HTMLButtonElement>) {
+    let next = -1;
+    if (event.key === 'ArrowDown') next = Math.min(rows.length - 1, index + 1);
+    else if (event.key === 'ArrowUp') next = Math.max(0, index - 1);
+    else if (event.key === 'Home') next = 0;
+    else if (event.key === 'End') next = rows.length - 1;
+    if (next < 0 || next === index) return;
+    event.preventDefault();
+    const target = rows[next];
+    if (target) {
+      setZoneId(target.spot.id);
+      rowRefs.current[next]?.focus();
+    }
+  }
+
+  const filterButtons: { id: CapFilter; label: string }[] = [
+    { id: 'all', label: `All (${counts.all})` },
+    { id: 'nearest', label: 'Nearest' },
+    { id: 'capped', label: `Capped (${counts.capped})` },
+    { id: 'below', label: `Below (${counts.below})` },
+    { id: 'unknown', label: `Unknown (${counts.unknown})` },
+  ];
+
+  return <section className="panel stack gear-ref gear-caps">
+    <div className="between">
+      <h2>Monster zone AP caps</h2>
+      <span className="note">{allSpots.length} zones · {verifiedCount} verified caps</span>
+    </div>
+
+    <div className="gear-caps-setup">
+      <label className="field">Build
+        <select value={isDraft ? '' : selectedBuild.name} onChange={event => {
+          setBuildName(event.target.value);
+          setHandOverride(null);
+        }}>
+          <option value="">Current draft</option>
+          {builds.map(build => <option key={build.name} value={build.name}>{build.name}</option>)}
         </select>
       </label>
-      <label className="field">Your in-game total AP (manual)
-        <input value={manualTotal} inputMode="numeric" maxLength={5} aria-invalid={!!manualTotal && current === null}
-          onChange={event => setTotal(event.target.value)} />
+      <label className="field">Weapon hand
+        <select value={hand} onChange={event => setHandOverride(event.target.value === 'aap' ? 'aap' : 'ap')}>
+          <option value="ap">Main hand (AP){specHand === 'ap' ? ' · Default' : ''}</option>
+          <option value="aap">Awakening (AAP){specHand === 'aap' ? ' · Default' : ''}</option>
+        </select>
+      </label>
+      <div className="field gear-caps-manual">
+        <label htmlFor="gear-caps-manual-ap">Manual total AP (optional)</label>
+        <div className="gear-caps-manual-row">
+          <input id="gear-caps-manual-ap" value={manualTotal} inputMode="numeric" maxLength={5}
+            placeholder={trackedTotal !== null ? String(trackedTotal) : 'e.g. 1108'}
+            aria-invalid={manualInvalid}
+            onChange={event => setManualTotal(event.target.value)}/>
+          {manualTotal !== '' && <button type="button" className="btn small" onClick={() => setManualTotal('')}>
+            Clear
+          </button>}
+        </div>
+      </div>
+    </div>
+
+    <div className="gear-caps-provenance" aria-live="polite">
+      <div className="gear-caps-total">
+        <strong>{activeTotal !== null ? `${activeTotal.toLocaleString()} total AP` : 'Total AP unavailable'}</strong>
+        <span className={`gear-caps-badge ${usingManual ? 'gear-caps-badge-manual' : 'gear-caps-badge-tracked'}`}>
+          {usingManual ? 'Manual override' : 'Tracked build'}
+        </span>
+      </div>
+      <div className="note">
+        {manualInvalid ? 'Enter a whole number up to 99,999, or clear to use the tracked build total.'
+          : usingManual
+            ? `Manual in-game total AP · Tracked ${unit[hand]} monster AP is ${trackedTotal !== null ? trackedTotal.toLocaleString() : 'unavailable'}.`
+            : trackedTotal !== null
+              ? `${isDraft ? 'Current draft' : selectedBuild.name} · ${hand === 'aap' ? 'Awakening' : 'Main hand'}${handOverride === null ? ' (spec default)' : ''} · includes brackets and active effects.`
+              : `${isDraft ? 'Current draft' : selectedBuild.name} · Tracked monster AP unavailable (outside 0–450 sheet AP brackets). Enter a manual total AP to compare.`}
+        {' '}Sheet stats: {sheetStats[hand]} {unit[hand]} / {sheetStats.dp} DP.
+      </div>
+    </div>
+
+    {selectedRow && <article className="gear-caps-detail stack" aria-live="polite">
+      <div className="between">
+        <div>
+          <h3>{selectedRow.spot.name}</h3>
+          <span className="note">
+            {selectedRow.spot.area || 'Custom region'}
+            {selectedRow.custom ? ' · Custom spot' : ''}
+            {selectedLoot?.species ? ` · ${selectedLoot.species}` : ''}
+            {revisedZones.has(selectedRow.spot.id) ? ' · Dec 17 patch cap' : ''}
+          </span>
+        </div>
+        <span className={`gear-caps-status gear-caps-status-${selectedRow.status}`}>
+          {statusLabel(selectedRow)}
+        </span>
+      </div>
+
+      <div className="gear-ref-grid">
+        <div className="gear-ref-summary">
+          <strong>Sheet recommendation</strong>
+          <div>{selectedRow.spot.ap} AP / {selectedRow.spot.dp === null ? 'DP unknown' : `${selectedRow.spot.dp} DP`}</div>
+          <small className="note">Separate from total monster AP cap</small>
+        </div>
+        <div className="gear-ref-summary">
+          <strong>Monster AP cap</strong>
+          <div>{selectedRow.cap !== undefined ? selectedRow.cap.toLocaleString() : 'Unknown for this zone'}</div>
+          <small className="note">
+            {selectedRow.bands ? formatBandSummary(selectedRow.bands)
+              : selectedRow.cap !== undefined ? `Above cap uses ${defaultRetention}% default retention`
+              : 'No verified PC cap listed'}
+          </small>
+        </div>
+        <div className="gear-ref-summary">
+          <strong>Full-band effective AP</strong>
+          <div>{selectedRow.fullAp !== null ? decimal.format(selectedRow.fullAp) : '—'}</div>
+          <small className="note">
+            {selectedRow.bands && activeTotal !== null
+              ? activeTotal < selectedRow.bands.first
+                ? `${(selectedRow.bands.first - activeTotal).toLocaleString()} AP below 100% band (${selectedRow.bands.first.toLocaleString()})`
+                : `Includes 2%, 100% and ${selectedRow.bands.retention}% bands`
+              : selectedRow.cap === undefined ? 'Requires known zone bands' : 'Enter or compute total AP'}
+          </small>
+        </div>
+        <div className="gear-ref-summary">
+          <strong>Upper-cap scaled AP</strong>
+          <div>{selectedRow.upperAp !== null ? decimal.format(selectedRow.upperAp) : '—'}</div>
+          <small className="note">
+            {selectedRow.cap !== undefined && activeTotal !== null
+              ? `100% up to ${selectedRow.cap.toLocaleString()}, ${selectedRow.bands?.retention ?? defaultRetention}% above`
+              : 'Upper cap scaling only'}
+          </small>
+        </div>
+      </div>
+
+      {selectedBenchmark && <p className="note">
+        Reference grind rate: {formatSilver(selectedBenchmark.silver)}/h · {selectedBenchmark.trash.toLocaleString()} trash/h ({selectedBenchmark.source}).
+      </p>}
+
+      <div className="row">
+        {pveHref && <a className="btn small primary" href={pveHref} onClick={onPveClick}>Compare in PvE</a>}
+        {grindHref && <a className="btn small" href={grindHref}>Open grind setup</a>}
+        <a className="text-link" href={capSourceHref}>
+          {revisedZones.has(selectedRow.spot.id) ? 'Dec 17 patch source' : 'Cap source'}
+        </a>
+      </div>
+    </article>}
+
+    <div className="gear-caps-filters">
+      <label className="field">Search zones
+        <input type="search" value={search} placeholder="Zone, region, or drop"
+          onChange={event => setSearch(event.target.value)}/>
+      </label>
+      <label className="field">Region
+        <select value={area} onChange={event => setArea(event.target.value)}>
+          <option value="">All regions</option>
+          {spotAreas.map(name => <option key={name} value={name}>{name}</option>)}
+        </select>
       </label>
     </div>
-    {zone && <div className="gear-ref-grid" aria-live="polite">
-      <div className="gear-ref-summary">
-        <strong>Recommended sheet stats</strong>
-        <div>{zone.ap} AP / {zone.dp === null ? 'DP unknown' : zone.dp + ' DP'}</div>
-      </div>
-      <div className="gear-ref-summary">
-        <strong>Max total AP limit</strong>
-        <div>{cap?.toLocaleString() ?? 'Unknown for this zone'}</div>
-        {delta !== null && <small className="note">{delta > 0 ? delta + ' AP below the limit' :
-          delta < 0 ? -delta + ' AP above the limit' : 'At the limit'}</small>}
-      </div>
-    </div>}
-    <p className="note">Enter the relevant total AP shown in game with your intended buffs. Separate zone bonuses and
-      scaling can affect damage. Cap data covers {monsterApCapCount} PC zones and was checked 19 Dec 2026.</p>
-    <div className="row">
-      {zone && <a className="text-link" href={'#/grind?spot=' + zone.id + '&setup=1&region=' + region}>Open grind setup</a>}
-      <a className="text-link" href={zone && revisedZones.has(zone.id) ? patchSource : zoneSource}>Cap source</a>
+
+    <div className="row gear-caps-pills" role="group" aria-label="Quick cap filters">
+      {filterButtons.map(item => <button key={item.id} type="button"
+        className={`btn small${filter === item.id ? ' active' : ''}`}
+        aria-pressed={filter === item.id}
+        onClick={() => setFilter(item.id)}>
+        {item.label}
+      </button>)}
     </div>
+
+    {rows.length ? <div className="gear-ref-scroll gear-caps-list" role="region" aria-label="Monster zone AP caps comparison" tabIndex={0}>
+      <table className="gear-ref-table gear-caps-table">
+        <thead>
+          <tr>
+            <th scope="col">Zone</th>
+            <th scope="col">Sheet rec.</th>
+            <th scope="col">Total cap</th>
+            <th scope="col">Status</th>
+            <th scope="col">Effective / Upper</th>
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map((row, index) => {
+            const active = selectedRow?.spot.id === row.spot.id;
+            return <tr key={row.spot.id} className={active ? 'gear-caps-row-active' : undefined}>
+              <th scope="row">
+                <button ref={el => { rowRefs.current[index] = el; }} type="button"
+                  className="gear-caps-zone-btn" aria-pressed={active}
+                  onClick={() => setZoneId(row.spot.id)}
+                  onKeyDown={event => onRowKeyDown(index, event)}>
+                  <span>{row.spot.name}</span>
+                  <small className="note">{row.spot.area || 'Custom'}{row.custom ? ' · Custom' : ''}</small>
+                </button>
+              </th>
+              <td>{row.spot.ap} / {row.spot.dp ?? '—'}</td>
+              <td>
+                {row.cap !== undefined ? row.cap.toLocaleString() : 'Unknown'}
+                {row.bands && <small className="note">{row.bands.first.toLocaleString()}+ · {row.bands.retention}%</small>}
+              </td>
+              <td>
+                <span className={`gear-caps-status gear-caps-status-${row.status}`}>
+                  {statusLabel(row)}
+                </span>
+              </td>
+              <td>
+                {row.fullAp !== null ? <>
+                  <span>{decimal.format(row.fullAp)}</span>
+                  <small className="note">{row.upperAp !== null ? `${decimal.format(row.upperAp)} upper` : ''}</small>
+                </> : row.upperAp !== null ? <>
+                  <span>{decimal.format(row.upperAp)}</span>
+                  <small className="note">upper only</small>
+                </> : '—'}
+              </td>
+            </tr>;
+          })}
+        </tbody>
+      </table>
+    </div> : <p className="note">
+      {activeTotal === null && (filter === 'capped' || filter === 'below')
+        ? 'Tracked monster AP is unavailable for this build. Enter a manual total AP above to filter capped or below-cap zones.'
+        : 'No zones match the current search and filter.'}
+    </p>}
+
+    <p className="note">
+      Compare against your in-game total monster AP with intended buffs. Cap data covers {verifiedCount} of {SPOTS.length} PC zones
+      {bandCount === verifiedCount ? ' with AP rate bands' : ` (${bandCount} with AP rate bands)`}, checked 19 Dec 2026.
+      Unknown caps stay listed for manual comparison in PvE.
+    </p>
   </section>;
 }
 

@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { lifeSkills, rankMastery } from './character';
 import { resolve } from './equipment';
 import { slots, totals, type Build } from './model';
+import { monsterAp } from './monsterAp';
 import { hasPiece, title } from './PieceEditor';
 import { presetReplacesSlot, statName } from './presets';
 import { searchText } from './search';
@@ -28,9 +29,9 @@ function readout(draft: Build) {
   const all = sheet.all + (extra.all ?? 0);
   const monster = sheet.monster + (extra.monster ?? 0);
   const adventurer = extra.pvp ?? extra.adventurer ?? extra.adventure;
-  const offense = (ap: number, bracket: typeof sheet.main, unit: string): StatRow[] => {
+  const offense = (hand: 'ap' | 'aap', ap: number, bracket: typeof sheet.main, unit: string): StatRow[] => {
     const total = ap < 0 || bracket.bonus === null ? null : ap + bracket.bonus + all;
-    const pve = total === null || bracket.monster === null ? null : total + bracket.monster + monster;
+    const pve = monsterAp(draft, hand);
     return [
       ['Total ' + unit, total],
       ['Adventure ' + unit, total === null ? null : total + (adventurer ?? 0)],
@@ -39,8 +40,8 @@ function readout(draft: Build) {
     ];
   };
   return { sheet, extra, all, monster, adventurer,
-    succession: offense(sheet.ap, sheet.main, 'AP'),
-    awakening: offense(sheet.aap, sheet.awakening, 'AAP'),
+    succession: offense('ap', sheet.ap, sheet.main, 'AP'),
+    awakening: offense('aap', sheet.aap, sheet.awakening, 'AAP'),
   };
 }
 
