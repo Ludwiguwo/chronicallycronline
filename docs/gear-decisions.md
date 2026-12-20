@@ -187,7 +187,22 @@ preset.
 - **Crystals** displays 16 standard sockets, one outfit socket and six
   separate Dawn sockets. Select a socket with the mouse or arrow keys to
   add, replace or remove a crystal. Supported catalog entries have limits
-  and set bonuses. Check socket eligibility in game.
+  and set bonuses. Check socket eligibility in game; two quest standard
+  sockets come from Cliff’s Olvia Academy Lv. 60 *A Gift for the Student*
+  ([Dec 17 NA/EU release notes](https://www.naeu.playblackdesert.com/en-US/News/Detail?countryType=en-US&groupContentNo=10989)),
+  separate from awakening unlocks. Recommended setups live in
+  `src/gear/crystalRecommendations.ts` (citing the
+  [Aug 13 PC Edania crystal table](https://www.sa.playblackdesert.com/pt-BR/News/Detail?countryType=pt-BR&groupContentNo=8438)
+  and build guides) and reference live `crystalCatalog` IDs only (no
+  copied stat tables or quote assumptions). Recommendations fill the 12
+  base standard sockets first (excluding unlock corners 0, 2, 14 and 16),
+  then the bottom quest unlocks (14, 16), then the top awakening unlocks
+  (0, 2); manual socket editing remains unrestricted. To add a new crystal
+  to a recommendation, add its verified entry to `crystalCatalog` in
+  `src/gear/presetData.ts` first, then reference its ID in
+  `recommendedCrystals` with patch and source links. Any removed or
+  renamed catalog ID fails closed in `recommendationLines` (`null`) until
+  updated or removed.
 - **Consumables** uses 332 observed public tooltip records across 14
   groups in the combat and Life skill editors. The records cover 73
   numeric tooltip fields, with individual calculations using the fields

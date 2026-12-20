@@ -39,6 +39,23 @@ covers rank-based mastery, separate per-skill loadouts and manual prices.
 See [Life gear data](lifeGearData.ts) for the item families and modeled
 stat curves.
 
+Crystal catalog provenance and icons: [crystalIcons.ts](crystalIcons.ts)
+maps 144 of 185 entries in [presetData.ts](presetData.ts) to local
+official Pearl Abyss PNGs (140 Central Market IDs plus 4 Wandering Origin
+release icons; see [crystal artwork](../../docs/gear-grind-art.md#crystals)).
+The [August 13, 2026 official update](https://www.sa.playblackdesert.com/pt-BR/News/Detail?countryType=pt-BR&groupContentNo=8438)
+(cross-checked against [Edania Part 2](https://garmoth.com/guides/post/edania-part-2))
+confirms unmarketable Wandering Origin Crystal stats (90/120/150/180
+Edania AP, +20 Monster DR, Edania group max 1) and Fused Crystal of
+Decimation (+10 Monster AP, +1.5% Back Attack, shared Decimation group
+max 2). The [December 17, 2026 NA/EU update](https://www.naeu.playblackdesert.com/en-US/News/Detail?countryType=en-US&groupContentNo=10989)
+confirms the two quest crystal sockets now come from Cliff's Olvia Academy
+Lv. 60 Gift for the Student (two Vials of Battle Fortune, separate from
+awakening unlocks), the one-per-family Outer Edania "Last Ten" quests for
+Dusky Ruin material (10 held → 90 rewarded by AP tier), and Jade Starlight
+Forest drop additions for Stalwart Fortitude, Dogged Patience and
+Unyielding Spirit.
+
 The [combat scenarios](../../docs/gear-decisions.md#comparing-builds-and-combat-scenarios)
 use explicit inputs and expose their formulas. The PvP hit-rate calculation
 uses full entered accuracy and evasion, with an optional hit-rate override.
