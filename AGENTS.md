@@ -15,13 +15,16 @@ guidance below.
 | --- | --- | --- |
 | Product director (primary agent only) | `gpt-6.3-astra` | `max` |
 | Project manager | `gpt-6.3-astra` | `medium` |
-| Implementation agents at any depth while Gemini usage remains | `gemini-4-neon` | `medium` |
+| Implementation agents at any depth | `gemini-4-neon` (then `claude-opus-5-5`, then `gpt-6.2-sol` on quota exhaustion) | `medium` |
 | Department heads, research, review, independent QA and other agents | `gpt-6.2-sol` | `medium` |
 
-For implementation, use Gemini Neon through T3's Antigravity provider
-with `thought_level` set to `medium`. When the Gemini allowance is
-exhausted, use the prior implementation setting of `gpt-6.2-sol` at
-`medium`. Report other provider failures without silently switching.
+For implementation at any depth, use Gemini Neon (`gemini-4-neon`) through
+T3's Antigravity provider with `thought_level` set to `medium` while Gemini
+quota remains. Only when Neon quota is exhausted, use Claude Opus 5.5
+(`claude-opus-5-5`) through T3's `claudeAgent` provider with `effort` set
+to `medium`. Only when Opus allowance is exhausted, use Codex `gpt-6.2-sol`
+with `reasoningEffort` set to `medium`. Report other provider failures
+without silently switching.
 
 Each delegator explicitly sets the model and reasoning effort for every
 assignment using this table. Pass the applicable settings and the obligation
