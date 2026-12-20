@@ -14,6 +14,10 @@ function localArt(id: number) {
   if (item.name.includes('Kharazad ') && kharazad[item.slot]) return kharazad[item.slot] + '.png';
   if (item.name.includes('Ekleta ') && ekleta[item.slot]) return ekleta[item.slot] + '.png';
   if (item.name.includes('Apeiron ') && apeiron[item.slot]) return apeiron[item.slot] + '.png';
+  if (item.slot === 13 && item.name.includes("Vell's Heart")) return '45332.png';
+  if (item.slot === 14 && item.name.startsWith("Kabua's ")) return '742269.png';
+  if (item.slot === 14 && (id === 748021 || id === 930612)) return '748021.png';
+  if (item.slot === 14 && (id === 748022 || id === 930613)) return '748022.png';
   if ([719897, 719898, 719899, 719900, 930601, 930602, 930603, 930604].includes(id)) return id + '.png';
 }
 

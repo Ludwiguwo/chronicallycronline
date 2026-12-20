@@ -41,6 +41,10 @@ catalog. Files are in `public/bdo/gear/`.
 | Edana - Abyssveil (armor) | 930602 | [930602.png](https://s1.pearlcdn.com/KR/Upload/News/17c4552a16120250730181413259.png) |
 | Edana - Oathgrip (gloves) | 930603 | [930603.png](https://s1.pearlcdn.com/KR/Upload/News/1cce2042a1620250730181408064.png) |
 | Edana - Furystride (shoes) | 930604 | [930604.png](https://s1.pearlcdn.com/KR/Upload/News/236beef0c5620250730181400858.png) |
+| Vell's Heart | 45332 | [45332.png](https://s1.pearlcdn.com/NAEU/TradeMarket/Common/img/BDO/item/45332.png) |
+| Kabua's Artifact | 742269 | [742269.png](https://s1.pearlcdn.com/NAEU/TradeMarket/Common/img/BDO/item/742269.png) |
+| Dehkia's Artifact - All Damage Reduction | 748021 | [748021.png](https://s1.pearlcdn.com/NAEU/TradeMarket/Common/img/BDO/item/748021.png) |
+| Dehkia's Artifact - All Evasion | 748022 | [748022.png](https://s1.pearlcdn.com/NAEU/TradeMarket/Common/img/BDO/item/748022.png) |
 
 Pearl Abyss published the 44 x 44 Ekleta and Edana icons in its
 [August 2026 accessory update](https://www.sa.playblackdesert.com/pt-BR/News/Detail?countryType=pt-BR&groupContentNo=8438)
@@ -52,6 +56,15 @@ Central Market. Their IDs and names match the
 [EU market catalog](https://api.arsha.io/v2/eu/market?lang=en).
 The icon identifies the accessory family and slot. The item label
 distinguishes a reformed accessory from its base version.
+
+The Vell's Heart (`45332.png`), Kabua's Artifact (`742269.png`) and
+Dehkia's Artifact (`748021.png`, `748022.png`) icons are unchanged
+44 x 44 PNGs from the official NA/EU Central Market CDN. Because the
+CDN omits untradeable upgraded and Heralding IDs (`768185`, `768508`,
+`761839`–`761862`, `930611`, `930612`, `930613`), each family reuses its
+base item icon while the item label identifies the exact variant.
+Untradeable artifacts without verified official icons keep the existing
+neutral fallback.
 
 The [Shai reform table](https://www.sa.playblackdesert.com/pt-br/Wiki?wikiNo=404)
 shows an enhanced Fiery Primordial Artina Sol. Its PEN badge would
