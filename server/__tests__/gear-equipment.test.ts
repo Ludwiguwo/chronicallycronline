@@ -96,7 +96,7 @@ test('hearts, cups, Vell and both accessory and artifact slots contribute once t
   draft.pieces[13] = piece("Vell's Heart");
   draft.pieces[14] = draft.pieces[15] = piece("Kabua's Artifact");
   const stats = totals(draft);
-  assert.equal(stats.ap, 157 + 58 + 26 + 17 + 18 + 3);
+  assert.equal(stats.ap, 2 + 156 + 58 + 26 + 17 + 18 + 3);
   assert.equal(stats.aap, stats.ap);
   assert.equal(stats.all, 3);
   assert.equal(stats.dr, 6 + 5 + 2 * 20);
@@ -171,7 +171,7 @@ test('spot attack checks the chosen hand and missing quotes still permit confirm
   const draft = blank();
   draft.pieces[1] = piece('Sovereign Greatsword', 9);
   draft.dp = 380;
-  const goal: Goal = { attack: 155, hand: 'aap', defense: 380 };
+  const goal: Goal = { attack: 154, hand: 'aap', defense: 380 };
   const estimate = (prices: Prices, available: string[]) => {
     const choices = candidates({ ...initial, draft }, goal, { ...limits, available });
     return rank(draft, goal, priceChanges(choices, draft, prices, 'eu', true), available);
@@ -181,7 +181,7 @@ test('spot attack checks the chosen hand and missing quotes still permit confirm
   assert.deepEqual(estimate(new Map([['9771:0', { ...row, currentStock: 0 }]]), []), []);
   const next = preview(draft, estimate(new Map(), ['heart'])[0]);
   assert.equal(totals(next).ap, 0);
-  assert.equal(totals(next).aap, 155);
+  assert.equal(totals(next).aap, 154);
   assert.equal(totals(next).cost, 0);
 });
 

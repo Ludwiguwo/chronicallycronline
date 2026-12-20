@@ -1,6 +1,6 @@
 import { equipmentFor } from './catalog';
 import { equip, exchangeFor, heart, ingredients, modifications, resolve, sameItem } from './equipment';
-import { empty, maxCost, totals, type Build, type Limits, type Piece, type Plans } from './model';
+import { empty, maxCost, pieceSheetStats, totals, type Build, type Limits, type Piece, type Plans } from './model';
 import { priceFor, type Prices } from './prices';
 import { armor, crafts, journals, materials, stones } from './rewards';
 import type { RegionCode } from '../../shared/types';
@@ -27,9 +27,11 @@ const unlisted = /^(Ekleta |Sovereign |Kharazad |Edana -|Primordial Artina )/;
 const slumbering = /^(Labreska's Helmet|Fallen God's Armor|Ator's Shoes|Dahn's Gloves)$/;
 
 function gains(slot: number, before: Piece, piece: Piece, goal: Goal) {
-  const ap = piece.ap - before.ap;
-  const aap = piece.aap - before.aap + (slot === 0 ? 0 : ap);
-  const defense = piece.dp - before.dp;
+  const from = pieceSheetStats(slot, before);
+  const to = pieceSheetStats(slot, piece);
+  const ap = to.ap - from.ap;
+  const aap = to.aap - from.aap;
+  const defense = to.dp - from.dp;
   if (ap < 0 || aap < 0 || defense < 0) return;
   return { attack: goal.hand === 'ap' ? ap : aap, defense };
 }

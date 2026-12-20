@@ -22,7 +22,17 @@ Saved builds can be renamed, cloned, compared and deleted. The draft
 and up to 30 named snapshots are stored locally for each region.
 
 In Character, record class, specialization, level, a display name and
-notes. The starting character level is 60. Enter each fitness level
+notes. The starting character level is 60. Sheet totals start from a
+1/1/1 character baseline and add +1 DP at level 56 and +1 AP and
+awakening AP at level 60 (2/2/2 naked at level 60, or 12/12/12 with all
+journals); manual base sheet fields supersede the automatic baseline.
+For matching verified weapon series whose official AP range has a
+half-point midpoint (15 verified families across Sovereign, Blackstar,
+Kzarka, Dandelion, Kutum, Nouver and Tuvala, with explicit range checks
+taking precedence), sheet calculation floors the midpoint without
+mutating stored catalog values; Shai Sol, manual, unverified and
+distinct-stat pieces keep their stored values and missing ranges are
+not inferred. Enter each fitness level
 from 0 to 50. Breath supplies stamina, Strength supplies weight, and Health
 supplies HP and MP, WP or SP. Leave a bonus blank to use the verified
 value for its fitness level. At level 29, Breath gives 475 stamina,

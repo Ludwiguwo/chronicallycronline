@@ -1,8 +1,9 @@
+import { equipmentById } from './catalog';
 import { journals } from './rewards';
 import { attack, defense } from './brackets';
 import type { RegionCode } from '../../shared/types';
 import { auxiliarySheetAdjustments, type Auxiliary } from './auxiliary';
-import type { Character } from './character';
+import { defaultCharacterLevel, type Character } from './character';
 import type { LifeGear } from './lifeGear';
 import { presetReplacesSlot, type Presets } from './presets';
 import { progressSheetAdjustments, type Progress } from './progress';
@@ -131,30 +132,151 @@ export function revise(draft: Build, changes: Partial<Build>): Build {
   return { ...draft, ...changes, revision: (draft.revision ?? 0) + 1 };
 }
 
-export function totals(build: Build) {
-  let { ap, aap, dp } = build;
-  for (const reward of journals) {
-    if (!build.claimed?.includes(reward.id)) continue;
-    ap += reward.ap;
-    aap += reward.ap;
-    dp += reward.dp;
+export type SheetStats = { ap: number; aap: number; dp: number };
+export type SheetComponent = { label: string } & SheetStats;
+
+// Explicit verified weapon AP ranges [min, max] keyed by catalog id:level (caphras 0).
+const explicitWeaponRanges: Partial<Record<string, readonly [number, number]>> = {
+  '930701:8': [149, 156],
+  '10010:8': [43, 47],
+  '10010:20': [122, 126],
+  '715001:20': [131, 137],
+  '747601:6': [143, 154],
+  '14702:20': [122, 131],
+  '731101:20': [131, 142],
+  '930401:8': [55, 57],
+};
+
+const fierySovereignAP = weaponAP.map(value => value + 3);
+const sovereignOffAP = Array.from({ length: 11 }, (_, i) => 48 + i);
+const kzarkaMainAP = [20, 24, 27, 30, 32, 34, 37, 40, 45, 50, 55, 60, 65, 70, 75, 80, 88, 96, 108, 116, 124];
+const tuvalaMainAP = [...kzarkaMainAP, 126, 128, 130, 132, 134];
+const blackstarMainAP = [25, 28, 31, 33, 35, 38, 41, 46, 51, 56, 61, 66, 71, 76, 81, 89, 97, 109, 117, 125, 134];
+const dandelionAwkAP = [23, 27, 30, 33, 35, 37, 40, 43, 48, 53, 58, 63, 68, 73, 78, 83, 91, 99, 111, 119, 127];
+const tuvalaAwkAP = [...dandelionAwkAP, 129, 131, 133, 135, 137];
+const blackstarAwkAP = [28, 31, 34, 36, 38, 41, 44, 49, 54, 59, 64, 69, 74, 79, 84, 92, 100, 112, 120, 128, 137];
+const kutumOffAP = [5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 22, 24, 28, 30, 32];
+const tuvalaOffAP = [...kutumOffAP, 32, 32, 33, 33, 34];
+const nouverOffAP = [7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 19, 21, 23, 25, 27, 30, 33, 39, 42, 45];
+const blackstarOffAP = [6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 22, 24, 28, 30, 32, 34];
+
+type WeaponRangeSeries = {
+  slot: 0 | 1 | 2;
+  match: RegExp;
+  series: readonly number[];
+  minOffset: number;
+  maxOffset: number;
+};
+
+// Verified weapon family series from verified-ranges.json; excludes distinct items such as Shai Sol.
+const verifiedWeaponSeries: readonly WeaponRangeSeries[] = [
+  { slot: 0, match: /^Sovereign /, series: weaponAP, minOffset: -4, maxOffset: 3 },
+  { slot: 0, match: /^Fiery Sovereign /, series: fierySovereignAP, minOffset: -4, maxOffset: 3 },
+  { slot: 1, match: /^(?:Storm Devoured )?Sovereign /, series: weaponAP, minOffset: -6, maxOffset: 5 },
+  { slot: 1, match: /^Fiery Sovereign /, series: fierySovereignAP, minOffset: -6, maxOffset: 5 },
+  { slot: 2, match: /^(?:(?:Fiery|Earthshaking) )?Sovereign /, series: sovereignOffAP, minOffset: -1, maxOffset: 1 },
+  { slot: 0, match: /^Blackstar /, series: blackstarMainAP, minOffset: -3, maxOffset: 3 },
+  { slot: 1, match: /^(?:(?:Fiery|Storm Devoured) )?Blackstar /, series: blackstarAwkAP, minOffset: -6, maxOffset: 5 },
+  { slot: 2, match: /^(?:(?:Fiery|Earthshaking) )?Blackstar /, series: blackstarOffAP, minOffset: -1, maxOffset: 1 },
+  { slot: 0, match: /^Kzarka /, series: kzarkaMainAP, minOffset: -2, maxOffset: 2 },
+  { slot: 1, match: /^(?:(?:Fiery|Storm Devoured) )?Dandelion /, series: dandelionAwkAP, minOffset: -5, maxOffset: 4 },
+  { slot: 2, match: /^(?:(?:Fiery|Earthshaking) )?Kutum /, series: kutumOffAP, minOffset: -1, maxOffset: 1 },
+  { slot: 2, match: /^(?:(?:Fiery|Earthshaking) )?Nouver /, series: nouverOffAP, minOffset: -1, maxOffset: 1 },
+  { slot: 0, match: /^(?:Combatant's )?Tuvala /, series: tuvalaMainAP, minOffset: -2, maxOffset: 2 },
+  { slot: 1, match: /^(?:Combatant's )?Tuvala /, series: tuvalaAwkAP, minOffset: -5, maxOffset: 4 },
+  { slot: 2, match: /^(?:Combatant's )?Tuvala /, series: tuvalaOffAP, minOffset: -1, maxOffset: 1 },
+];
+
+export function weaponApRange(piece: Piece): readonly [number, number] | undefined {
+  const selection = piece.equipment;
+  if (!selection || selection.caphras !== 0) return undefined;
+  const item = equipmentById(selection.id);
+  const tier = item?.tiers.find(entry => entry.level === selection.level);
+  if (tier?.aapMin !== undefined && tier.aapMax !== undefined) return [tier.aapMin, tier.aapMax];
+  const key = `${selection.id}:${selection.level}`;
+  if (Object.hasOwn(explicitWeaponRanges, key)) return explicitWeaponRanges[key];
+  if (!item) return undefined;
+  for (const spec of verifiedWeaponSeries) {
+    if (!item.slots.includes(spec.slot) || !spec.match.test(item.name)) continue;
+    if (item.tiers.length !== spec.series.length) continue;
+    if (!item.tiers.every((tier, index) => tier.level === index && (spec.slot === 1 ? tier.aap : tier.ap) === spec.series[index])) continue;
+    const raw = spec.series[selection.level];
+    if (raw !== undefined) return [raw + spec.minOffset, raw + spec.maxOffset];
+  }
+  return undefined;
+}
+
+export function pieceSheetStats(slot: number, piece: Piece): SheetStats {
+  const range = weaponApRange(piece);
+  const floored = range ? Math.floor((range[0] + range[1]) / 2) : undefined;
+  const ceiled = range ? Math.ceil((range[0] + range[1]) / 2) : undefined;
+  const ap = (slot === 0 || slot === 2) && floored !== undefined && piece.ap === ceiled ? floored : piece.ap;
+  const aapBase = slot === 1 && floored !== undefined && piece.aap === ceiled ? floored : piece.aap;
+  const aap = aapBase + (slot === 0 ? 0 : ap);
+  return { ap, aap, dp: piece.dp };
+}
+
+function characterSheetRows(build: Build): SheetComponent[] {
+  if (build.ap || build.aap || build.dp) return [];
+  const level = build.character?.level ?? defaultCharacterLevel;
+  const rows: SheetComponent[] = [{ label: 'Character base', ap: 1, aap: 1, dp: 1 }];
+  if (level >= 56) {
+    const ap = level >= 60 ? 1 : 0;
+    rows.push({ label: `Character level (Lv. ${level})`, ap, aap: ap, dp: 1 });
+  }
+  return rows;
+}
+
+function activePieces(build: Build) {
+  return build.pieces.flatMap((piece, index) =>
+    build.presets && presetReplacesSlot(build, index) ? [] : [{ index, piece }],
+  );
+}
+
+export function sheetBreakdown(build: Build): SheetComponent[] {
+  const rows: SheetComponent[] = [];
+  if (build.ap || build.aap || build.dp) {
+    rows.push({ label: 'Base stats', ap: build.ap, aap: build.aap, dp: build.dp });
+  } else {
+    rows.push(...characterSheetRows(build));
   }
   const progress = progressSheetAdjustments(build);
+  let journalAp = progress.ap;
+  let journalDp = progress.dp;
+  for (const reward of journals) {
+    if (!build.claimed?.includes(reward.id)) continue;
+    journalAp += reward.ap;
+    journalDp += reward.dp;
+  }
+  if (journalAp || journalDp) {
+    rows.push({ label: 'Journals', ap: journalAp, aap: journalAp, dp: journalDp });
+  }
   const auxiliary = auxiliarySheetAdjustments(build);
-  ap += progress.ap + auxiliary.ap;
-  aap += progress.ap + auxiliary.ap;
-  dp += progress.dp + auxiliary.dp;
+  if (auxiliary.ap) rows.push({ label: 'Sun', ap: auxiliary.ap, aap: auxiliary.ap, dp: 0 });
+  if (auxiliary.dp) rows.push({ label: 'Moon', ap: 0, aap: 0, dp: auxiliary.dp });
+  for (const { index, piece } of activePieces(build)) {
+    const { ap, aap, dp } = pieceSheetStats(index, piece);
+    if (ap || aap || dp) {
+      rows.push({ label: slots[index]?.label ?? 'Slot ' + (index + 1), ap, aap, dp });
+    }
+  }
+  return rows;
+}
+
+export function totals(build: Build) {
+  let ap = 0, aap = 0, dp = 0;
+  for (const row of sheetBreakdown(build)) {
+    ap += row.ap;
+    aap += row.aap;
+    dp += row.dp;
+  }
   let cost = 0, all = 0, monster = 0, dr = 0;
   const missing: number[] = [];
-  for (const [i, piece] of build.pieces.entries()) {
-    if (build.presets && presetReplacesSlot(build, i)) continue;
-    ap += piece.ap;
-    aap += piece.aap + (i === 0 ? 0 : piece.ap);
-    dp += piece.dp;
+  for (const { index, piece } of activePieces(build)) {
     all += piece.all;
     monster += piece.monster;
     dr += piece.dr;
-    if (piece.market === 'reprice') missing.push(i);
+    if (piece.market === 'reprice') missing.push(index);
     else cost += piece.cost;
   }
   return { ap, aap, dp, main: attack(ap), awakening: attack(aap), defense: defense(dp),
