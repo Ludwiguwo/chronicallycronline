@@ -143,8 +143,9 @@ const crystalItemIds: Readonly<Record<string, number>> = {
   'won-magic-crystal-viper': 15809,
 };
 
-// Official Pearl Abyss Aug 13, 2026 release icons for unmarketable Wandering Origin crystals.
+// Official Pearl Abyss release icons for unmarketable crystals (docs/gear-grind-art.md).
 const crystalLocalFiles: Readonly<Record<string, string>> = {
+  'han-dawn-ap': 'han-dawn-ap.png',
   'won-wandering-origin-crystal': 'won-wandering-origin-crystal.png',
   'bon-wandering-origin-crystal': 'bon-wandering-origin-crystal.png',
   'jin-wandering-origin-crystal': 'jin-wandering-origin-crystal.png',
