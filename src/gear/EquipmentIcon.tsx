@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { ItemIcon } from '../components/ItemIcon';
+import { Diamond, Gem, Hexagon, ImageOff, Package, Shield, Sparkles, Sword, Swords } from 'lucide-react';
+import { itemIconUrl } from '../../shared/itemIcon';
 import { identified } from './identity';
 
 // The official Market CDN omits many untradeable IDs. Pearl Abyss publishes
@@ -21,11 +22,36 @@ function localArt(id: number) {
   if ([719897, 719898, 719899, 719900, 930601, 930602, 930603, 930604].includes(id)) return id + '.png';
 }
 
+function slotFallback(slot?: number) {
+  if (slot === 0) return Sword;
+  if (slot === 1) return Swords;
+  if (slot !== undefined && slot >= 2 && slot <= 6) return Shield;
+  if (slot !== undefined && slot >= 7 && slot <= 13) return Gem;
+  if (slot === 14 || slot === 15) return Hexagon;
+  if (slot === 16) return Sparkles;
+  if (slot === 17) return Diamond;
+  return Package;
+}
+
 export function EquipmentIcon({ id, eager = false, size }: { id: number; eager?: boolean; size?: number }) {
-  const [failed, setFailed] = useState<number>();
+  const [localFailed, setLocalFailed] = useState<number>();
+  const [cdnFailed, setCdnFailed] = useState<{ id: number; inGear: boolean }>();
   const file = localArt(id);
-  if (!file || id === failed) return <ItemIcon id={id} size={size} eager={eager}/>;
+  const validId = Number.isSafeInteger(id) && id > 0;
+  if (file && localFailed !== id) {
+    return <span aria-hidden="true" className="item-icon" style={{ width: size }}>
+      <img key={'local:' + id} alt="" src={'/bdo/gear/' + file} loading={eager ? 'eager' : 'lazy'} onError={() => setLocalFailed(id)}/>
+    </span>;
+  }
+  if (validId && cdnFailed?.id !== id) {
+    return <span aria-hidden="true" className="item-icon" style={{ width: size }}>
+      <img key={'cdn:' + id} alt="" src={itemIconUrl(id)} referrerPolicy="no-referrer"
+        loading={eager ? 'eager' : 'lazy'}
+        onError={event => setCdnFailed({ id, inGear: !!event.currentTarget.closest('.gear') })}/>
+    </span>;
+  }
+  const Fallback = cdnFailed?.id === id && cdnFailed.inGear ? slotFallback(identified(id)?.slot) : null;
   return <span aria-hidden="true" className="item-icon" style={{ width: size }}>
-    <img key={id} alt="" src={'/bdo/gear/' + file} loading={eager ? 'eager' : 'lazy'} onError={() => setFailed(id)}/>
+    {Fallback ? <Fallback size={18}/> : <ImageOff size={17}/>}
   </span>;
 }

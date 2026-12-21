@@ -279,7 +279,7 @@ function Workbench({ draft, patch, patchPiece, base, region, start, plan, ref, v
         <a className="btn small" href={viewLink('life')} aria-current={life ? 'page' : undefined}>Life skill gear</a>
       </nav>
       {!life && <nav className="gear-combat-nav" aria-label="Combat gear views">
-        {primaryViews.map(([id, label]) => <a key={id} href={viewLink(id)} className="btn small"
+        {primaryViews.map(([id, label]) => <a key={id} href={viewLink(id)} className="gear-nav-tab"
           aria-current={view === id ? 'page' : undefined}>{label}</a>)}
         <select aria-label="Other gear views" value={otherViews.some(([id]) => id === view) ? view : ''}
           onChange={event => {
@@ -489,7 +489,15 @@ function Workbench({ draft, patch, patchPiece, base, region, start, plan, ref, v
       {beforeEditor}
       {view === 'equipment' && <div className="panel gear-side" ref={editor} tabIndex={-1} role="group"
         aria-label={sheet ? 'Sheet stats' : slots[index].label}>
-        {outside && <button className="btn small gear-return" onClick={backToSlots}>Back to slots</button>}
+        <div className={'gear-mobile-bar' + (outside ? ' is-outside' : '')}>
+          <button type="button" className="btn small gear-return" onClick={backToSlots}>Back to slots</button>
+          <div className="gear-mobile-stats" aria-label="Build stats">
+            <span><b>{stats.ap}</b> AP</span>
+            <span><b>{stats.aap}</b> AAP</span>
+            <span><b>{stats.dp}</b> DP</span>
+            <span><b>{gearScore(stats)}</b> GS</span>
+          </div>
+        </div>
         {usesPreset ? <p className="note gear-additive">
           The active {index === 17 ? 'crystal' : 'artifact'} preset supplies this slot’s stats and costs.
           {' '}Changes here are saved for when the preset stops supplying the slot.

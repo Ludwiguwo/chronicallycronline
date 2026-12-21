@@ -76,6 +76,9 @@ function tierAccessibleLabel(label: string) {
   const short = tierShortLabel(label);
   return short === label ? label : `${label} (${short})`;
 }
+function isRawPlusLevel(label: string) {
+  return /^\+\d+$/.test(label);
+}
 
 function detailedStats(piece: Piece, details: ReturnType<typeof equipmentDetails>) {
   const { tier, step } = resolve(piece.equipment) ?? {};
@@ -345,12 +348,15 @@ function Picker({ slot, className, choose, query, search, current, region, draft
   const preview = items.find(row => row.item.id === (hovered ?? focused)) ?? items[0];
   const candidate = preview && equip(preview.item, preview.tier);
   const numericSort = sort === 'ap' || sort === 'accuracy' || sort === 'reduction' || sort === 'evasion';
+  const primaryLevels = levels.filter(label => !isRawPlusLevel(label));
+  const rawLevels = levels.filter(isRawPlusLevel);
+  const shownLevels = primaryLevels.length ? primaryLevels : levels;
   return <>
     <div className="picker-controls">
       <label className="gear-search">
         <Search size={16}/>
         <input ref={searchInput} type="search" aria-label={'Search ' + slots[slot].label}
-          placeholder={'Search ' + slots[slot].label.toLowerCase() + ' gear'}
+          placeholder="Search gear"
           value={query} onChange={e => { search(e.target.value); setLevel('Base'); setHovered(undefined); }}/>
       </label>
       <select aria-label="Sort equipment" value={sort} onChange={e => { setSort(e.target.value as PickerSort); setHovered(undefined); }}>
@@ -358,10 +364,20 @@ function Picker({ slot, className, choose, query, search, current, region, draft
           <option key={key} value={key}>{pickerSorts[key]}</option>)}
       </select>
     </div>
-    {!typedLevel && levels.length > 1 && <div className="picker-levels" role="group" aria-label="Enhancement level">
-      {levels.map(label => <button key={label} type="button" className="btn small picker-tier-btn" aria-pressed={level === label}
-        aria-label={tierAccessibleLabel(label)} title={label}
-        onClick={() => { setLevel(label); setHovered(undefined); }}>{tierShortLabel(label)}</button>)}
+    {!typedLevel && levels.length > 1 && <div className="picker-level-bar" role="group" aria-label="Enhancement level">
+      <div className={'picker-levels' + (shownLevels.length <= 11 ? ' picker-levels-compact' : '')}>
+        {shownLevels.map(label => <button key={label} type="button" className="btn small picker-tier-btn" aria-pressed={level === label}
+          aria-label={tierAccessibleLabel(label)} title={label}
+          onClick={() => { setLevel(label); setHovered(undefined); }}>{tierShortLabel(label)}</button>)}
+      </div>
+      {primaryLevels.length > 0 && rawLevels.length > 0 && <select className="picker-raw-level"
+        aria-label="Raw enhancement level (+1 to +15)"
+        data-active={isRawPlusLevel(level) || undefined}
+        value={isRawPlusLevel(level) ? level : ''}
+        onChange={e => { if (e.target.value) { setLevel(e.target.value); setHovered(undefined); } }}>
+        <option value="">+1–+15</option>
+        {rawLevels.map(label => <option key={label} value={label}>{label}</option>)}
+      </select>}
     </div>}
     {sort === 'popularity' && <p className="note">
       Counts saved {className} builds in {region.toUpperCase()}. Items with the same count follow catalog order.
@@ -451,6 +467,9 @@ function Details({ piece, current, index, className, set, draft, openPicker, act
     const keep = target.caphras?.find(c => c.level === step?.level);
     set(equip(to, target, keep?.level));
   };
+  const primaryTiers = item.tiers.filter(t => !isRawPlusLevel(t.label));
+  const rawTiers = item.tiers.filter(t => isRawPlusLevel(t.label));
+  const shownTiers = primaryTiers.length ? primaryTiers : item.tiers;
 
   return <>
     {openPicker ? <button type="button" className="picker-item-trigger" onClick={openPicker}
@@ -498,13 +517,26 @@ function Details({ piece, current, index, className, set, draft, openPicker, act
           {previewing ? `Previewing ${tierAccessibleLabel(previewTier.label)} vs. ${tierAccessibleLabel(tier.label)}${previewTier.caphras ? ' (C0)' : ''}` : 'Hover or focus a level to preview'}
         </span>
       </div>
-      <div className={'picker-levels' + (item.tiers.length <= 11 ? ' picker-levels-compact' : '')} role="group" aria-label="Gear level"
+      <div className="picker-level-bar" role="group" aria-label="Gear level"
         onMouseLeave={() => setHoveredLevel(undefined)}>
-        {item.tiers.map(t => <button key={t.level} type="button" className="btn small picker-tier-btn"
-          aria-pressed={tier.level === t.level} aria-label={tierAccessibleLabel(t.label)} title={t.label}
-          onMouseEnter={() => setHoveredLevel(t.level)}
-          onFocus={() => { setFocusedLevel(t.level); setHoveredLevel(undefined); }}
-          onBlur={() => setFocusedLevel(undefined)} onClick={() => choose(t)}>{tierShortLabel(t.label)}</button>)}
+        <div className={'picker-levels' + (shownTiers.length <= 11 ? ' picker-levels-compact' : '')}>
+          {shownTiers.map(t => <button key={t.level} type="button" className="btn small picker-tier-btn"
+            aria-pressed={tier.level === t.level} aria-label={tierAccessibleLabel(t.label)} title={t.label}
+            onMouseEnter={() => setHoveredLevel(t.level)}
+            onFocus={() => { setFocusedLevel(t.level); setHoveredLevel(undefined); }}
+            onBlur={() => setFocusedLevel(undefined)} onClick={() => choose(t)}>{tierShortLabel(t.label)}</button>)}
+        </div>
+        {primaryTiers.length > 0 && rawTiers.length > 0 && <select className="picker-raw-level"
+          aria-label="Raw enhancement level (+1 to +15)"
+          data-active={isRawPlusLevel(tier.label) || undefined}
+          value={isRawPlusLevel(tier.label) ? String(tier.level) : ''}
+          onChange={e => {
+            const target = rawTiers.find(t => String(t.level) === e.target.value);
+            if (target) choose(target);
+          }}>
+          <option value="">+1–+15</option>
+          {rawTiers.map(t => <option key={t.level} value={t.level}>{t.label}</option>)}
+        </select>}
       </div>
     </div>}
     {actions}

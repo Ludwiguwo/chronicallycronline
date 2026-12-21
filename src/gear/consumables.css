@@ -203,12 +203,18 @@
   padding-top: 8px;
   border-top: 1px solid var(--border-1);
 }
+.gear-consumables-price-cta {
+  min-height: 26px;
+  padding: 2px 8px;
+  font-size: .75rem;
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  color: var(--accent-ink);
+}
 .gear-consumables-catalog {
   gap: 7px;
-  padding: 10px;
-  border: 1px solid var(--border-1);
-  border-radius: 6px;
-  background: var(--bg-subtle);
+  padding-top: 10px;
+  border-top: 1px solid var(--border-1);
 }
 .gear-consumables-catalog-bar {
   display: grid;
@@ -407,6 +413,12 @@
   width: 28px;
   min-height: 28px;
   padding: 4px;
+}
+@media (max-width: 780px) {
+  .gear-consumables-catalog-list {
+    max-height: none;
+    overflow-y: visible;
+  }
 }
 @media (max-width: 600px) {
   .gear-consumables-catalog-bar {

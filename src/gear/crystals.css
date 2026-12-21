@@ -228,11 +228,12 @@
   color: var(--cron);
 }
 .gear-crystals-editor {
+  container-type: inline-size;
   gap: 10px;
   padding: 10px;
   border: 1px solid var(--border-1);
   border-radius: 6px;
-  background: var(--bg-subtle);
+  background: var(--bg-nav);
 }
 .gear-crystals-selected {
   display: flex;
@@ -275,15 +276,29 @@
 }
 .gear-crystals-catalog-bar {
   display: grid;
-  grid-template-columns: minmax(0, 1.5fr) repeat(auto-fit, minmax(min(100%, 8.5rem), 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 8.5rem), 1fr));
   gap: 6px;
   align-items: center;
 }
 .gear-crystals-search {
+  grid-column: 1 / -1;
   position: relative;
   display: flex;
   align-items: center;
   min-width: 0;
+}
+@container (min-width: 520px) {
+  .gear-crystals-catalog-bar {
+    display: flex;
+    align-items: center;
+  }
+  .gear-crystals-search {
+    flex: 1.5 1 12rem;
+  }
+  .gear-crystals-catalog-bar select {
+    flex: 1 1 8.5rem;
+    width: auto;
+  }
 }
 .gear-crystals-search svg {
   position: absolute;
@@ -352,6 +367,10 @@
 .gear-crystals-row-effects {
   font-size: .75rem;
   color: var(--ink-2);
+}
+.gear-crystals-more {
+  padding: 8px;
+  text-align: center;
 }
 .gear-crystals-manage,
 .gear-crystals-recs {
@@ -457,6 +476,12 @@
 }
 .gear-crystals-rec-details summary:hover { color: var(--ink-1); }
 .gear-crystals-rec-details p { margin-top: 4px; }
+@media (max-width: 780px) {
+  .gear-crystals-catalog-list {
+    max-height: none;
+    overflow-y: visible;
+  }
+}
 @media (max-width: 600px) {
   .gear-crystals-setup-bar select,
   .gear-crystals-catalog-bar select,

@@ -47,15 +47,17 @@
 .gear-inspector-search input { width:100%; min-width:0; min-height:32px; padding-left:28px; font-size:.8125rem; }
 .gear-inspector-filter-btn { min-height:32px; width:32px; padding:0; }
 .gear-inspector-sections {
-  display:flex;
-  flex-wrap:wrap;
-  gap:4px;
+  display:grid;
+  grid-template-columns:auto repeat(3,minmax(0,1fr)) auto;
+  gap:2px;
 }
 .gear-inspector-sections .btn.small {
   min-height:24px;
-  padding:2px 7px;
-  font-size:.71875rem;
+  min-width:0;
+  padding:2px 4px;
+  font-size:.65625rem;
   font-weight:600;
+  white-space:nowrap;
 }
 .gear-inspector-cap-bar {
   display:grid;
@@ -97,6 +99,50 @@
   letter-spacing:.04em;
   text-transform:uppercase;
 }
+.gear-inspector-group-selected h3 {
+  background:var(--accent-soft);
+  color:var(--accent-ink);
+}
+.gear-inspector-disclosure {
+  margin:0;
+  border-top:1px solid color-mix(in srgb, var(--border-1) 55%, transparent);
+}
+.gear-inspector-disclosure > summary {
+  display:grid;
+  grid-template-columns:minmax(0,1fr) auto;
+  align-items:center;
+  gap:6px;
+  padding:4px 6px;
+  color:var(--ink-3);
+  font-size:.78125rem;
+  cursor:pointer;
+  list-style:none;
+  border-radius:4px;
+}
+.gear-inspector-disclosure > summary::-webkit-details-marker { display:none; }
+.gear-inspector-disclosure-label {
+  display:inline-flex;
+  align-items:center;
+  gap:3px;
+  min-width:0;
+}
+.gear-inspector-chevron {
+  flex:none;
+  transition:transform 150ms ease;
+}
+.gear-inspector-disclosure[open] .gear-inspector-chevron { transform:rotate(90deg); }
+.gear-inspector-disclosure > summary:hover { background:var(--bg-subtle); color:var(--ink-1); }
+.gear-inspector-disclosure > summary:focus-visible { outline:2px solid var(--accent); outline-offset:1px; }
+.gear-inspector-disclosure-val {
+  color:var(--ink-2);
+  font-weight:600;
+  text-align:end;
+  font-variant-numeric:tabular-nums;
+}
+.gear-inspector-disclosure > dl {
+  padding-inline-start:11px;
+  font-size:.78125rem;
+}
 .gear-inspector-group dl { margin:0; font-size:.8125rem; }
 .gear-inspector-group dl > div {
   display:grid;
@@ -136,11 +182,12 @@
 .gear-inspector-caps td { color:var(--ink-1); font-weight:600; }
 @media (min-width:1091px) {
   .gear-inspector-rail { position:sticky; inset-block-start:12px; }
-  .gear-inspector.panel { max-height:calc(100dvh - 24px); grid-template-rows:auto minmax(0,1fr); }
+  .gear-inspector.panel { max-height:calc(100dvh - 24px); grid-template-rows:auto minmax(0,1fr); padding:10px; }
   .gear-inspector-view { overflow-y:auto; scrollbar-width:thin; padding-inline-end:2px; }
 }
 @media (max-width:780px) {
   .gear-inspector-tab { min-height:38px; }
-  .gear-inspector-sections .btn.small { min-height:32px; padding-inline:9px; }
+  .gear-inspector-sections { display:flex; flex-wrap:wrap; gap:4px; }
+  .gear-inspector-sections .btn.small { min-height:32px; padding-inline:9px; font-size:.75rem; }
   .gear-inspector-search input,.gear-inspector-cap-bar select,.gear-inspector-options select { font-size:16px; }
 }

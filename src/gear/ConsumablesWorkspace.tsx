@@ -333,6 +333,9 @@ export default function ConsumablesWorkspace({ draft, builds, patch, region, hid
 
   const [query, setQuery] = useState('');
   const [category, setCategory] = useState('');
+  const [catalogLimit, setCatalogLimit] = useState(24);
+  const [showSetups, setShowSetups] = useState(false);
+  const [openPricing, setOpenPricing] = useState<Record<string, boolean>>({});
   const [newCustom, setNewCustom] = useState<string>();
   const [manage, setManage] = useState(false);
   const [name, setName] = useState('');
@@ -344,8 +347,8 @@ export default function ConsumablesWorkspace({ draft, builds, patch, region, hid
   const workspaceHead = useRef<HTMLDivElement>(null);
   const workspaceHeading = useRef<HTMLHeadingElement>(null);
   const searchInput = useRef<HTMLInputElement>(null);
-  const recsSection = useRef<HTMLElement>(null);
-  const recsHeading = useRef<HTMLHeadingElement>(null);
+  const priceInputs = useRef<Record<string, HTMLInputElement | null>>({});
+  const usesInputs = useRef<Record<string, HTMLInputElement | null>>({});
 
   const ids = useMemo(() => lines.flatMap(line => {
     const id = linkedSupply(line)?.marketId;
@@ -407,6 +410,7 @@ export default function ConsumablesWorkspace({ draft, builds, patch, region, hid
 
   function create(item: NamedPreset) {
     save([...group.list, item], item.id);
+    setShowSetups(false);
     setError('');
     setName('');
   }
@@ -489,9 +493,13 @@ export default function ConsumablesWorkspace({ draft, builds, patch, region, hid
     commitLines([...lines, { id, name: 'Custom item', effects: {} }], 'Added custom item.');
   }
 
-  function focusWorkspace() {
-    workspaceHead.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-    workspaceHeading.current?.focus({ preventScroll: true });
+  function openPriceField(lineId: string, target: 'price' | 'uses') {
+    setOpenPricing(current => (current[lineId] ? current : { ...current, [lineId]: true }));
+    requestAnimationFrame(() => {
+      const input = target === 'uses' ? usesInputs.current[lineId] : priceInputs.current[lineId];
+      input?.focus();
+      input?.select();
+    });
   }
 
   function openRecommendation(recipe: ConsumableRecommendation) {
@@ -499,10 +507,12 @@ export default function ConsumablesWorkspace({ draft, builds, patch, region, hid
     const existing = group.list.find(item => item.id === linkedId);
     if (existing) {
       if (group.active !== existing.id) save(group.list, existing.id);
+      setShowSetups(false);
+      setInspected(null);
       setName(existing.name);
       setError('');
       setNotice('Editing "' + existing.name + '".');
-      focusWorkspace();
+      requestAnimationFrame(() => workspaceHeading.current?.focus({ preventScroll: true }));
       return;
     }
     if (presetFull) {
@@ -516,9 +526,10 @@ export default function ConsumablesWorkspace({ draft, builds, patch, region, hid
     }
     const created: NamedPreset = { id: linkedId, name: unique(recipe.name), lines: recipeLines };
     create(created);
+    setInspected(null);
     setName(created.name);
-    setNotice('Activated editable setup "' + created.name + '".');
-    focusWorkspace();
+    setNotice('Activated "' + created.name + '".');
+    requestAnimationFrame(() => workspaceHeading.current?.focus({ preventScroll: true }));
   }
 
   function resetRecommendation(recipe: ConsumableRecommendation, existing: NamedPreset) {
@@ -550,6 +561,104 @@ export default function ConsumablesWorkspace({ draft, builds, patch, region, hid
     setError('');
   }
 
+  const recommendationsSection = !hideRecommendations && <section id="gear-consumables-recs" className="gear-consumables-recs stack" aria-label="Recommended consumable builds">
+    <div className="between">
+      <h3>Recommended setups</h3>
+      <span className="note">Click any icon for stats</span>
+    </div>
+    {recommendedConsumables.length ? <div className="gear-consumables-rec-grid">
+      {recommendedConsumables.map(recipe => {
+        const linkedId = recommendationPresetId(recipe.id);
+        const linked = group.list.find(item => item.id === linkedId);
+        const isActive = linked !== undefined && group.active === linked.id;
+        const defaultUnavailable = !recipeAvailability.get(recipe.id);
+        const items = linked ? groupedPresetConsumables(linked.lines) : groupedRecipeConsumables(recipe.consumables);
+        const activeDetail = inspected?.recipeId === recipe.id
+          ? items.find(item => item.key === inspected.itemKey) ?? null
+          : null;
+        const detailId = 'gear-consumable-rec-detail-' + recipe.id;
+        const cardName = linked?.name ?? recipe.name;
+        const recipePerfumes = recipe.consumables.filter(id => gearConsumableFor(id)?.group === 'Perfume');
+        const showSummary = Boolean(recipe.summary) && (!linked || recipePerfumes.every(id =>
+          linked.lines.some(line => line.catalog === id)));
+        return <article key={recipe.id} className={'gear-consumables-rec stack' + (isActive ? ' gear-consumables-rec-active' : '')}
+          onKeyDown={event => {
+            if (event.key === 'Escape' && activeDetail) {
+              event.stopPropagation();
+              setInspected(null);
+              inspectedTrigger.current?.focus();
+            }
+          }}>
+          <div className="between gear-consumables-rec-head">
+            <strong>{cardName}</strong>
+            <div className="row gear-consumables-rec-actions">
+              <button type="button" className={'btn small' + (isActive ? ' active' : ' primary')}
+                disabled={!linked && (defaultUnavailable || presetFull)}
+                onClick={() => openRecommendation(recipe)}>
+                <Pencil size={12} aria-hidden="true" /> {isActive ? 'Editing' : 'Use setup'}
+              </button>
+              {linked && <button type="button" className="btn small"
+                disabled={defaultUnavailable}
+                aria-label={'Reset ' + linked.name + ' to default'}
+                title="Reset to default consumables"
+                onClick={() => resetRecommendation(recipe, linked)}>
+                <RotateCcw size={12} aria-hidden="true" /> Reset
+              </button>}
+            </div>
+          </div>
+          {showSummary && <p className="note gear-consumables-rec-summary">{recipe.summary}</p>}
+          {items.length ? <div className="gear-consumables-rec-icons" role="group" aria-label={cardName + ' consumables'}>
+            {items.map(item => {
+              const isSelected = activeDetail?.key === item.key;
+              const qtyLabel = item.count > 1 ? ` ×${item.count}` : '';
+              return <button key={item.key} type="button"
+                className={'gear-consumables-rec-icon' + (isSelected ? ' active' : '')}
+                aria-expanded={isSelected}
+                aria-controls={isSelected ? detailId : undefined}
+                aria-label={`${item.name}${qtyLabel} — inspect stats`}
+                title={`${item.name}${qtyLabel}`}
+                onClick={event => {
+                  if (isSelected) {
+                    setInspected(null);
+                  } else {
+                    inspectedTrigger.current = event.currentTarget;
+                    setInspected({ recipeId: recipe.id, itemKey: item.key });
+                  }
+                }}>
+                <ConsumableArt catalogId={item.catalogId} size={30} />
+                {item.count > 1 && <span className="gear-consumables-rec-qty" aria-hidden="true">×{item.count}</span>}
+              </button>;
+            })}
+          </div> : <span className="note">No consumables in this setup.</span>}
+          {activeDetail && <div id={detailId} className="gear-consumables-rec-detail stack" role="region"
+            aria-label={activeDetail.name + ' stats'}>
+            <div className="between">
+              <div className="gear-consumables-rec-detail-title">
+                <ConsumableArt catalogId={activeDetail.catalogId} size={24} />
+                <div>
+                  <strong>{activeDetail.name}{activeDetail.count > 1 ? ` ×${activeDetail.count}` : ''}</strong>
+                  <small className="note">
+                    {[activeDetail.custom ? 'Custom item' : activeDetail.group, formatDuration(activeDetail.seconds)].filter(Boolean).join(' · ')}
+                  </small>
+                </div>
+              </div>
+              <button type="button" className="icon-btn gear-consumables-rec-close" aria-label="Close consumable stats"
+                onClick={() => {
+                  setInspected(null);
+                  inspectedTrigger.current?.focus();
+                }}>
+                <X size={14} aria-hidden="true" />
+              </button>
+            </div>
+            {activeDetail.effects ? <EffectList effects={activeDetail.effects} /> : <span className="note">Consumable details unavailable.</span>}
+          </div>}
+          {!linked && defaultUnavailable && <small className="note">Unavailable for the current consumables catalog.</small>}
+          {!linked && !defaultUnavailable && presetFull && <small className="note">Preset limit reached ({presetLimit}/{presetLimit}). Remove a preset in Manage to add.</small>}
+        </article>;
+      })}
+    </div> : <p className="note">No recommended consumable setups are loaded yet.</p>}
+  </section>;
+
   return <section className="panel gear-presets gear-consumables stack" aria-label="Consumables">
     <div ref={workspaceHead} className="gear-consumables-head">
       <div className="gear-consumables-title">
@@ -559,6 +668,8 @@ export default function ConsumablesWorkspace({ draft, builds, patch, region, hid
       <div className="gear-consumables-setup-bar">
         <select aria-label="Active consumable preset" value={group.active} onChange={event => {
           save(group.list, event.target.value);
+          setShowSetups(false);
+          setInspected(null);
           setName(group.list.find(item => item.id === event.target.value)?.name ?? '');
           setError('');
           setNotice('');
@@ -572,10 +683,11 @@ export default function ConsumablesWorkspace({ draft, builds, patch, region, hid
           setName(item.name);
           setNotice('Created "' + item.name + '".');
         }}><Plus size={13} aria-hidden="true" /> New</button>
-        {!hideRecommendations && <button type="button" className="btn small" onClick={() => {
-          recsSection.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-          recsHeading.current?.focus({ preventScroll: true });
-        }}><Sparkles size={13} aria-hidden="true" /> Recommendations</button>}
+        {!hideRecommendations && preset && <button type="button" className={'btn small' + (showSetups ? ' active' : '')}
+          aria-expanded={showSetups} aria-controls="gear-consumables-recs"
+          onClick={() => setShowSetups(open => !open)}>
+          <Sparkles size={13} aria-hidden="true" /> Setups
+        </button>}
         <button type="button" className={'btn small' + (manage ? ' active' : '')} aria-expanded={manage} onClick={() => {
           setManage(!manage);
           setName(preset?.name ?? '');
@@ -585,6 +697,8 @@ export default function ConsumablesWorkspace({ draft, builds, patch, region, hid
     </div>
 
     {notice && <p role="status" className="note gear-consumables-notice">{notice}</p>}
+
+    {(!preset || showSetups) && recommendationsSection}
 
     <div className="gear-consumables-summary" aria-live="polite">
       <div className="between gear-consumables-cost-row">
@@ -641,9 +755,13 @@ export default function ConsumablesWorkspace({ draft, builds, patch, region, hid
               </div>
               {effectSummary && <div className="gear-consumables-item-effects">{effectSummary}</div>}
             </div>
-            <span className="gear-presets-consumable-price">
-              {persistent ? 'Persistent' : cost === null ? (missingCount ? 'Uses needed' : 'Price needed') : (lineEstimated ? 'Est. ' : '') + silver(cost) + '/h'}
-            </span>
+            {!persistent && cost === null ? <button type="button"
+              className="btn small gear-presets-consumable-price gear-consumables-price-cta"
+              onClick={() => openPriceField(line.id, missingCount ? 'uses' : 'price')}>
+              {missingCount ? 'Uses needed' : 'Price needed'}
+            </button> : <span className="gear-presets-consumable-price">
+              {persistent ? 'Persistent' : (lineEstimated ? 'Est. ' : '') + silver(cost!) + '/h'}
+            </span>}
             <button type="button" className="icon-btn gear-consumables-remove" aria-label={'Remove ' + label}
               onClick={() => commitLines(lines.filter(current => current.id !== line.id), 'Removed ' + label + '.')}>
               <X size={15} />
@@ -664,7 +782,12 @@ export default function ConsumablesWorkspace({ draft, builds, patch, region, hid
             })}
           </div>}
           <div className="gear-consumables-item-disclosures">
-            {!persistent && <details className="gear-consumables-item-edit">
+            {!persistent && <details className="gear-consumables-item-edit"
+              open={!!openPricing[line.id]}
+              onToggle={event => {
+                const isOpen = event.currentTarget.open;
+                setOpenPricing(current => (current[line.id] === isOpen ? current : { ...current, [line.id]: isOpen }));
+              }}>
               <summary>{missingCount ? 'Set uses & price' : `${uses} uses/h · Price`}</summary>
               <div className="gear-consumables-item-body stack">
                 <div className="gear-presets-consumable-fields">
@@ -675,12 +798,14 @@ export default function ConsumablesWorkspace({ draft, builds, patch, region, hid
                       })} />
                   </label>
                   <label className="field">Uses per hour
-                    <input type="number" inputMode="numeric" min={0} max={MAX_USES} value={line.quantity ?? ''}
+                    <input ref={el => { usesInputs.current[line.id] = el; }}
+                      type="number" inputMode="numeric" min={0} max={MAX_USES} value={line.quantity ?? ''}
                       placeholder={duration ? uses + ' auto' : 'Enter uses'}
                       onChange={event => updateLine(line, { quantity: count(event.target.value, MAX_USES) })} />
                   </label>
                   <label className="field">Silver each
-                    <input type="number" inputMode="numeric" min={0} max={MAX_UNIT} value={line.unit ?? ''}
+                    <input ref={el => { priceInputs.current[line.id] = el; }}
+                      type="number" inputMode="numeric" min={0} max={MAX_UNIT} value={line.unit ?? ''}
                       placeholder={String(savedQuote ?? item?.vendor ?? price ?? 'Price needed')}
                       onChange={event => updateLine(line, { unit: count(event.target.value, MAX_UNIT) })} />
                   </label>
@@ -737,14 +862,14 @@ export default function ConsumablesWorkspace({ draft, builds, patch, region, hid
           <Search size={14} aria-hidden="true" />
           <input ref={searchInput} type="search" aria-label="Search supplies or effects" value={query}
             placeholder="Search consumables"
-            onChange={event => { setQuery(event.target.value); setNotice(''); }} />
+            onChange={event => { setQuery(event.target.value); setCatalogLimit(24); setNotice(''); }} />
           {query && <button type="button" className="icon-btn gear-consumables-clear" aria-label="Clear search"
-            onClick={() => { setQuery(''); searchInput.current?.focus(); }}>
+            onClick={() => { setQuery(''); setCatalogLimit(24); searchInput.current?.focus(); }}>
             <X size={13} aria-hidden="true" />
           </button>}
         </div>
         <select aria-label="Consumable category" value={category}
-          onChange={event => { setCategory(event.target.value); setNotice(''); }}>
+          onChange={event => { setCategory(event.target.value); setCatalogLimit(24); setNotice(''); }}>
           <option value="">All categories</option>
           {gearConsumableGroups.map(groupName => <option key={groupName} value={groupName}>{groupName}</option>)}
         </select>
@@ -758,7 +883,7 @@ export default function ConsumablesWorkspace({ draft, builds, patch, region, hid
         {suppliesFull && <span className="note">Remove a supply to add non-replacing items.</span>}
       </div>
       {catalogMatches.length ? <div className="gear-consumables-catalog-list" role="region" aria-label="Consumables catalog">
-        {catalogMatches.slice(0, 80).map(item => {
+        {catalogMatches.slice(0, catalogLimit).map(item => {
           const replaced = lines.filter(line => {
             const current = gearConsumableFor(line.catalog ?? '');
             return current && gearConsumableConflicts(current, item);
@@ -786,9 +911,11 @@ export default function ConsumablesWorkspace({ draft, builds, patch, region, hid
             </button>
           </div>;
         })}
-        {catalogMatches.length > 80 && <p className="note gear-consumables-more">
-          Showing 80 of {catalogMatches.length}. Refine search or category to narrow results.
-        </p>}
+        {catalogMatches.length > catalogLimit && <div className="gear-consumables-more">
+          <button type="button" className="btn small" onClick={() => setCatalogLimit(n => n + 24)}>
+            Show more ({Math.min(catalogLimit, catalogMatches.length)} of {catalogMatches.length})
+          </button>
+        </div>}
       </div> : <p className="note">No supplies match the current search and category.</p>}
     </div>
 
@@ -812,6 +939,8 @@ export default function ConsumablesWorkspace({ draft, builds, patch, region, hid
           <button type="button" className="btn small" onClick={() => {
             if (!window.confirm('Remove preset “' + preset.name + '”?')) return;
             save(group.list.filter(item => item.id !== preset.id), '');
+            setShowSetups(false);
+            setInspected(null);
             setName('');
             setNotice('Removed "' + preset.name + '".');
           }}>Remove</button>
@@ -842,104 +971,6 @@ export default function ConsumablesWorkspace({ draft, builds, patch, region, hid
       {preset && group.list.length > 1 && <PresetComparison kind="consumables" active={preset}
         candidates={group.list.filter(item => item.id !== preset.id)} context={context} />}
       {error && <p role="status" className="negative">{error}</p>}
-    </section>}
-
-    {!hideRecommendations && <section ref={recsSection} className="gear-consumables-recs stack" aria-label="Recommended consumable builds">
-      <div className="between">
-        <h3 ref={recsHeading} tabIndex={-1}>Recommended setups</h3>
-        <span className="note">Click any icon to inspect · Edit opens above</span>
-      </div>
-      {recommendedConsumables.length ? <div className="gear-consumables-rec-grid">
-        {recommendedConsumables.map(recipe => {
-          const linkedId = recommendationPresetId(recipe.id);
-          const linked = group.list.find(item => item.id === linkedId);
-          const isActive = linked !== undefined && group.active === linked.id;
-          const defaultUnavailable = !recipeAvailability.get(recipe.id);
-          const items = linked ? groupedPresetConsumables(linked.lines) : groupedRecipeConsumables(recipe.consumables);
-          const activeDetail = inspected?.recipeId === recipe.id
-            ? items.find(item => item.key === inspected.itemKey) ?? null
-            : null;
-          const detailId = 'gear-consumable-rec-detail-' + recipe.id;
-          const cardName = linked?.name ?? recipe.name;
-          const recipePerfumes = recipe.consumables.filter(id => gearConsumableFor(id)?.group === 'Perfume');
-          const showSummary = Boolean(recipe.summary) && (!linked || recipePerfumes.every(id =>
-            linked.lines.some(line => line.catalog === id)));
-          return <article key={recipe.id} className={'gear-consumables-rec stack' + (isActive ? ' gear-consumables-rec-active' : '')}
-            onKeyDown={event => {
-              if (event.key === 'Escape' && activeDetail) {
-                event.stopPropagation();
-                setInspected(null);
-                inspectedTrigger.current?.focus();
-              }
-            }}>
-            <div className="between gear-consumables-rec-head">
-              <strong>{cardName}</strong>
-              <div className="row gear-consumables-rec-actions">
-                <button type="button" className={'btn small' + (isActive ? ' active' : ' primary')}
-                  disabled={!linked && (defaultUnavailable || presetFull)}
-                  onClick={() => openRecommendation(recipe)}>
-                  <Pencil size={12} aria-hidden="true" /> {isActive ? 'Editing' : 'Edit'}
-                </button>
-                {linked && <button type="button" className="btn small"
-                  disabled={defaultUnavailable}
-                  aria-label={'Reset ' + linked.name + ' to default'}
-                  title="Reset to default consumables"
-                  onClick={() => resetRecommendation(recipe, linked)}>
-                  <RotateCcw size={12} aria-hidden="true" /> Reset
-                </button>}
-              </div>
-            </div>
-            {showSummary && <p className="note gear-consumables-rec-summary">{recipe.summary}</p>}
-            {items.length ? <div className="gear-consumables-rec-icons" role="group" aria-label={cardName + ' consumables'}>
-              {items.map(item => {
-                const isSelected = activeDetail?.key === item.key;
-                const qtyLabel = item.count > 1 ? ` ×${item.count}` : '';
-                return <button key={item.key} type="button"
-                  className={'gear-consumables-rec-icon' + (isSelected ? ' active' : '')}
-                  aria-expanded={isSelected}
-                  aria-controls={isSelected ? detailId : undefined}
-                  aria-label={`${item.name}${qtyLabel} — inspect stats`}
-                  title={`${item.name}${qtyLabel}`}
-                  onClick={event => {
-                    if (isSelected) {
-                      setInspected(null);
-                    } else {
-                      inspectedTrigger.current = event.currentTarget;
-                      setInspected({ recipeId: recipe.id, itemKey: item.key });
-                    }
-                  }}>
-                  <ConsumableArt catalogId={item.catalogId} size={30} />
-                  {item.count > 1 && <span className="gear-consumables-rec-qty" aria-hidden="true">×{item.count}</span>}
-                </button>;
-              })}
-            </div> : <span className="note">No consumables in this setup.</span>}
-            {activeDetail && <div id={detailId} className="gear-consumables-rec-detail stack" role="region"
-              aria-label={activeDetail.name + ' stats'}>
-              <div className="between">
-                <div className="gear-consumables-rec-detail-title">
-                  <ConsumableArt catalogId={activeDetail.catalogId} size={24} />
-                  <div>
-                    <strong>{activeDetail.name}{activeDetail.count > 1 ? ` ×${activeDetail.count}` : ''}</strong>
-                    <small className="note">
-                      {[activeDetail.custom ? 'Custom item' : activeDetail.group, formatDuration(activeDetail.seconds)].filter(Boolean).join(' · ')}
-                    </small>
-                  </div>
-                </div>
-                <button type="button" className="icon-btn gear-consumables-rec-close" aria-label="Close consumable stats"
-                  onClick={() => {
-                    setInspected(null);
-                    inspectedTrigger.current?.focus();
-                  }}>
-                  <X size={14} aria-hidden="true" />
-                </button>
-              </div>
-              {activeDetail.effects ? <EffectList effects={activeDetail.effects} /> : <span className="note">Consumable details unavailable.</span>}
-            </div>}
-            {!linked && defaultUnavailable && <small className="note">Unavailable for the current consumables catalog.</small>}
-            {!linked && !defaultUnavailable && presetFull && <small className="note">Preset limit reached ({presetLimit}/{presetLimit}). Remove a preset in Manage to add.</small>}
-          </article>;
-        })}
-      </div> : <p className="note">No recommended consumable setups are loaded yet.</p>}
     </section>}
   </section>;
 }
