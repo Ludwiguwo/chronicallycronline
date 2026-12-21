@@ -205,11 +205,11 @@ export function Preferences({ profile, validators, close, backup }: {
         <label className="field">Adventurer name
           <input maxLength={24} placeholder="Adventurer" value={profile.name} onChange={e => profile.setName(e.target.value)}/>
         </label>
-        <div className="row" role="group" aria-label="Color theme">
+        <div className="pref-theme-switch" role="group" aria-label="Color theme">
           {(['dark', 'light'] as const).map(value =>
-            <button key={value} className={'btn' + (profile.theme === value ? ' active' : '')}
+            <button key={value} type="button" className="btn small"
               aria-pressed={profile.theme === value} onClick={() => profile.setTheme(value)}>
-              {value === 'dark' ? <><Moon size={16}/>Dark</> : <><Sun size={16}/>Light</>}
+              {value === 'dark' ? <><Moon size={15}/>Dark</> : <><Sun size={15}/>Light</>}
             </button>)}
         </div>
         <p className="note">This name and theme apply to all servers in this browser.</p>

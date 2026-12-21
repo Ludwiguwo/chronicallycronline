@@ -52,96 +52,117 @@ function Batch({ book, save, recipe, region }: BookProps & { recipe?: Recipe; re
     batchCost: total.cost === null ? '' : String(total.cost),
   });
   return <div className="recipe-plan stack">
-    <div className="between">
-      <a className="row gold" href="#/recipes"><ChevronLeft size={15}/>Recipes</a>
+    <div className="recipe-bar">
+      <div className="row recipe-bar-main">
+        <a className="btn small ghost" href="#/recipes"><ChevronLeft size={15}/>Recipes</a>
+        <span className="craft-divider" aria-hidden="true"/>
+        {recipe ? <ItemName item={recipe}/> : <h2>Custom recipe</h2>}
+        {recipe && <span className="craft-badge">{recipe.method}</span>}
+      </div>
       {recipe && <PriceStatus region={region} prices={prices}/>}
     </div>
     <div className="recipe-work">
-      <section className="panel stack recipe-input">
-        <div className="between">
-          {recipe ? <ItemName item={recipe}/> : <h2>Custom recipe</h2>}
-          <span className="note">{recipe?.method}</span>
-        </div>
-        {!recipe && <label className="field">Product name<input maxLength={60} value={custom.name}
-          onChange={e => save({ ...book, custom: { ...custom, name: e.target.value } })}/></label>}
-        <div className="row recipe-presets">
-          {[1, 10, 100, 1000].map(n => <button key={n} className={'btn small ' + (plan.batches === n ? 'active' : '')}
-            onClick={() => change('batches', n)}>x{display(n)}</button>)}
-        </div>
-        <div className="fields">
-          <NumberField title="Batches" value={plan.batches} max={100000} set={v => change('batches', v)}/>
-          <NumberField title="Yield per batch" value={plan.yield} decimal max={100} set={v => change('yield', v)}/>
-        </div>
-        {recipe && <p className="note">
-          <a className="text-link" href={recipe.skill === 'Processing'
-            ? 'https://grumpygreen.cricket/bdo-processing-guide-t2/'
-            : 'https://bdolifespot.com/en/' + recipe.skill.toLowerCase() + '/'}>Reference yield</a>
-          {' '}{recipe.referenceYield} per batch. Rare outputs and mastery bonuses excluded.
-          {plan.yield !== recipe.referenceYield &&
-            <> <button className="text-link" onClick={() => change('yield', recipe.referenceYield)}>Use reference</button></>}
-        </p>}
-        <details open={editingPrice} onToggle={e => setEditingPrice(e.currentTarget.open)}>
-          <summary className="gold">Output price {display(product.price)} / extra costs {display(plan.costs)}</summary>
-          <div className="fields">
-            <PriceField book={book} save={save} item={product}/>
-            <NumberField title="Other costs (total)" value={plan.costs} max={1e12} set={v => change('costs', v)}/>
-            {recipe && <NumberField title="Finished units owned" value={product.owned} set={v =>
-              save({ ...book, items: { ...book.items, [product.name]: { price: book.items[product.name]?.price ?? null, owned:v ?? 0 } } })}/>}
+      <div className="recipe-sidebar stack">
+        <section className="panel stack craft-totals">
+          <div className="between">
+            <h2>Estimated return</h2>
+            {valid && <strong className="gold">{display(total.output)} units</strong>}
           </div>
-          <p className="note">Use your average regular yield for mastery and skill. Output rounds down to whole units. Owned output is separate from this plan.</p>
-        </details>
-        <div className="between">
-          <label className="row"><input type="checkbox" checked={bonus.valuePack}
-            onChange={e => setBonus({ ...bonus, valuePack: e.target.checked })}/> Value Pack</label>
-          <a className="text-link" href={taxLink}>Check sale tax</a>
-          <p className="note">Value Pack applies to all tools.</p>
-        </div>
-      </section>
-      <section className="panel stack craft-totals">
-        <div className="between"><h2>Estimated return</h2>{valid && <strong className="gold">{display(total.output)} units</strong>}</div>
-        {valid ? <>
-          <CostComparison cost={total.cost} buy={total.result?.gross ?? null}/>
-          {stock !== undefined && stock < total.output &&
-            <span className="gold">Only {display(stock)} finished units in market stock.</span>}
-          <Metric label="Shopping cost" value={total.shopping}/>
-          <Metric label={'Net sale' + (total.result ? ' (' + total.result.percentKept + '%)' : '')} value={total.result?.received ?? null}/>
-          <div className="craft-profit"><Metric label="Profit after tax" value={total.profit} color/></div>
-          <details>
-            <summary>Cost per unit and savings</summary>
-            <Metric label="Cost per unit, rounded up" value={total.unit}/>
-            <Metric label="Savings from crafting" value={total.savings} color/>
+          {valid ? <>
+            <div className="craft-hero" aria-live="polite">
+              <div className="craft-profit"><Metric label="Profit after tax" value={total.profit} color/></div>
+              <CostComparison cost={total.cost} buy={total.result?.gross ?? null}/>
+            </div>
+            {stock !== undefined && stock < total.output &&
+              <p className="gold craft-alert">Only {display(stock)} finished units in market stock.</p>}
+            <div className="craft-breakdown">
+              <Metric label="Shopping cost" value={total.shopping}/>
+              <Metric label={'Net sale' + (total.result ? ' (' + total.result.percentKept + '%)' : '')} value={total.result?.received ?? null}/>
+            </div>
+            <details className="craft-details">
+              <summary>Cost per unit and savings</summary>
+              <div className="craft-breakdown">
+                <Metric label="Cost per unit, rounded up" value={total.unit}/>
+                <Metric label="Savings from crafting" value={total.savings} color/>
+              </div>
+            </details>
+            {recipe?.box && <a className="btn primary" href={'#/imperial?id=' + recipe.id + '&plan=1'}>Compare imperial delivery <ArrowRight size={16}/></a>}
+          </> : <p className="gold">Enter at least one batch and one whole output in total, with a name and quantity for each ingredient.</p>}
+        </section>
+        <section className="panel stack recipe-input">
+          <div className="between">
+            <h2>Batch scale</h2>
+            <div className="row recipe-presets">
+              {[1, 10, 100, 1000].map(n => <button key={n} className={'btn small ' + (plan.batches === n ? 'active' : '')}
+                onClick={() => change('batches', n)}>x{display(n)}</button>)}
+            </div>
+          </div>
+          {!recipe && <label className="field">Product name<input maxLength={60} value={custom.name}
+            onChange={e => save({ ...book, custom: { ...custom, name: e.target.value } })}/></label>}
+          <div className="fields">
+            <NumberField title="Batches" value={plan.batches} max={100000} set={v => change('batches', v)}/>
+            <NumberField title="Yield per batch" value={plan.yield} decimal max={100} set={v => change('yield', v)}/>
+          </div>
+          {recipe && <p className="note">
+            <a className="text-link" href={recipe.skill === 'Processing'
+              ? 'https://grumpygreen.cricket/bdo-processing-guide-t2/'
+              : 'https://bdolifespot.com/en/' + recipe.skill.toLowerCase() + '/'}>Reference yield</a>
+            {' '}{recipe.referenceYield}/batch. Rare procs excluded.
+            {plan.yield !== recipe.referenceYield &&
+              <> <button className="text-link" onClick={() => change('yield', recipe.referenceYield)}>Use reference</button></>}
+          </p>}
+          <details className="craft-details" open={editingPrice} onToggle={e => setEditingPrice(e.currentTarget.open)}>
+            <summary className="gold">Output price {display(product.price)} · Extra costs {display(plan.costs)}</summary>
+            <div className="fields">
+              <PriceField book={book} save={save} item={product}/>
+              <NumberField title="Other costs (total)" value={plan.costs} max={1e12} set={v => change('costs', v)}/>
+              {recipe && <NumberField title="Finished units owned" value={product.owned} set={v =>
+                save({ ...book, items: { ...book.items, [product.name]: { price: book.items[product.name]?.price ?? null, owned:v ?? 0 } } })}/>}
+            </div>
+            <p className="note">Output rounds down to whole units. Owned output is separate from this plan.</p>
           </details>
-          {recipe?.box && <a className="btn primary" href={'#/imperial?id=' + recipe.id + '&plan=1'}>Compare imperial delivery <ArrowRight size={16}/></a>}
-        </> : <p className="gold">Enter at least one batch and one whole output in total, with a name and quantity for each ingredient.</p>}
-      </section>
+          <div className="between craft-tax-bar">
+            <label className="row"><input type="checkbox" checked={bonus.valuePack}
+              onChange={e => setBonus({ ...bonus, valuePack: e.target.checked })}/> Value Pack</label>
+            <a className="text-link" href={taxLink}>Check sale tax</a>
+          </div>
+        </section>
+      </div>
       <section className="panel stack recipe-shop">
         <div className="between">
-          <h2>Ingredients</h2>
+          <div>
+            <h2>Ingredients</h2>
+            <p className="note">Owned stock reduces shopping only · shared across region</p>
+          </div>
           <button className="btn small" disabled={!valid || !shopping} onClick={async () => {
             try { await navigator.clipboard.writeText(shopping); setCopy('Copied'); setTimeout(() => setCopy(''), 2400); }
             catch { setCopy('Clipboard unavailable'); }
           }}><Copy size={15}/>{copy || 'Copy shopping list'}</button>
         </div>
         {copy === 'Clipboard unavailable' && <textarea aria-label="Shopping list" readOnly value={shopping} onFocus={e => e.currentTarget.select()}/>}
-        <p className="note">Owned stock reduces shopping only. Prices and stock are shared across this region.</p>
-        {total.rows.map((row, i) => {
-          const patch = (update: Partial<typeof row>) => customRows(custom.rows.map((r, j) => i === j ? { ...r, ...update } : r));
-          return <div key={i} className={'craft-row' + (recipe ? '' : ' craft-custom')}>
-            {recipe ? <div><ItemName item={items[i]}/><div className="note">{row.units} per batch</div></div> :
-              <label className="field">Ingredient {i + 1}<input value={row.name} maxLength={60} onChange={e => patch({ name: e.target.value })}/></label>}
-            {!recipe && <NumberField title="Per batch" max={50} value={row.units} set={v => patch({ units: v ?? 0 })}/>}
-            <NumberField title="Owned" value={row.owned} set={v => recipe
-              ? save({ ...book, items: { ...book.items, [row.name]: { ...(book.items[row.name] ?? empty), owned: v ?? 0 } } })
-              : patch({ owned: v ?? 0 })}/>
-            {recipe ? <PriceField book={book} save={save} item={items[i]}/> :
-              <NumberField title="Unit silver" max={maxPrice} value={row.price} set={price => patch({ price })} hint="Set price"/>}
-            <div className="recipe-buy"><div className="note">Need {display(row.need)}</div>
-              <strong className={row.buy ? 'gold' : 'positive'}>{row.buy ? 'Buy ' + display(row.buy) : 'In stock'}</strong>
-              {row.buy > 0 && <span className="note">{row.price === null ? 'Set price' : display(row.buy * row.price) + ' silver'}</span>}</div>
-            {!recipe && <button className="icon-btn" aria-label={'Remove ingredient ' + (i + 1)}
-              disabled={rows.length === 1} onClick={() => customRows(custom.rows.filter((_, j) => i !== j))}><Trash2 size={16}/></button>}
-          </div>;
-        })}
+        <div className="recipe-shop-list">
+          {recipe && <div className="craft-row craft-row-head" aria-hidden="true">
+            <span>Ingredient</span><span>Owned</span><span>Unit price</span><span>Need / Buy</span>
+          </div>}
+          {total.rows.map((row, i) => {
+            const patch = (update: Partial<typeof row>) => customRows(custom.rows.map((r, j) => i === j ? { ...r, ...update } : r));
+            return <div key={i} className={'craft-row' + (recipe ? '' : ' craft-custom')}>
+              {recipe ? <div><ItemName item={items[i]}/><div className="note">{row.units} per batch</div></div> :
+                <label className="field">Ingredient {i + 1}<input value={row.name} maxLength={60} onChange={e => patch({ name: e.target.value })}/></label>}
+              {!recipe && <NumberField title="Per batch" max={50} value={row.units} set={v => patch({ units: v ?? 0 })}/>}
+              <NumberField title="Owned" value={row.owned} set={v => recipe
+                ? save({ ...book, items: { ...book.items, [row.name]: { ...(book.items[row.name] ?? empty), owned: v ?? 0 } } })
+                : patch({ owned: v ?? 0 })}/>
+              {recipe ? <PriceField book={book} save={save} item={items[i]}/> :
+                <NumberField title="Unit silver" max={maxPrice} value={row.price} set={price => patch({ price })} hint="Set price"/>}
+              <div className="recipe-buy"><div className="note">Need {display(row.need)}</div>
+                <strong className={row.buy ? 'gold' : 'positive'}>{row.buy ? 'Buy ' + display(row.buy) : 'In stock'}</strong>
+                {row.buy > 0 && <span className="note">{row.price === null ? 'Set price' : display(row.buy * row.price) + ' silver'}</span>}</div>
+              {!recipe && <button className="icon-btn" aria-label={'Remove ingredient ' + (i + 1)}
+                disabled={rows.length === 1} onClick={() => customRows(custom.rows.filter((_, j) => i !== j))}><Trash2 size={16}/></button>}
+            </div>;
+          })}
+        </div>
         {!recipe && <button className="btn" disabled={rows.length >= 12}
           onClick={() => customRows([...custom.rows, blank()])}><Plus size={16}/> Add ingredient</button>}
       </section>

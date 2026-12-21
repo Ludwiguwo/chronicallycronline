@@ -14,7 +14,11 @@
   align-items:end;
   grid-template-columns:repeat(2,88px) repeat(2,minmax(0,1fr)) auto;
   gap:10px;
-  padding-block:8px 14px;
+  padding:12px 14px;
+  margin-bottom:8px;
+  background:var(--bg-surface);
+  border:1px solid var(--border-1);
+  border-radius:10px;
 }
 .spot-filters > * { min-width:0; }
 .spot-filters .note { grid-column:1/-1; }
@@ -27,22 +31,37 @@
   padding:6px 12px;
 }
 .spot-grid > :is(:nth-child(1),:nth-child(2),:nth-child(3)) { text-align:left; }
-.spot-head { padding-block:8px; color:var(--ink-2); }
+.spot-list {
+  background:var(--bg-surface);
+  border:1px solid var(--border-1);
+  border-radius:10px;
+  overflow:hidden;
+}
+.spot-head {
+  padding-block:8px;
+  color:var(--ink-3);
+  font-size:12px;
+  font-weight:550;
+  background:var(--bg-subtle);
+  border-bottom:1px solid var(--border-1);
+}
 .spot-head span:first-child { padding-left:22px; }
 .spot-entry { background:var(--bg-surface); border-bottom:1px solid var(--border-1); }
+.spot-entry:last-child { border-bottom:0; }
 .spot-entry:hover,.spot-entry.expanded { background:var(--bg-subtle); }
-.spot-name { text-align:left; gap:6px; min-height:44px; overflow-wrap:anywhere; }
-.spot-name svg { flex:none; color:var(--ink-3); }
+.spot-name { text-align:left; gap:6px; min-height:42px; overflow-wrap:anywhere; }
+.spot-name svg { flex:none; color:var(--ink-3); transition:transform .14s ease; }
 .spot-name:hover,.spot-entry.expanded .spot-name { color:var(--accent-ink); }
-.spot-entry.expanded .spot-name svg { transform:rotate(180deg); }
+.spot-entry.expanded .spot-name svg { transform:rotate(180deg); color:var(--accent-ink); }
 .spot-name small,.spot-rate small { display:block; font-size:12px; color:var(--ink-3); }
 .spot-rate strong { font-size:16px; color:var(--accent-ink); }
 .spot-gear small,.spot-rate strong small,.spot-rate .spot-phone { display:none; }
 .spot-other { color:var(--ink-2); }
-.spot-icons { gap:5px; min-height:40px; }
+.spot-icons { gap:5px; min-height:38px; }
 .spot-index .spot-log { justify-self:end; color:var(--accent-ink); background:var(--accent-soft); border-color:transparent; }
 .spot-index .spot-log:hover { color:var(--ink-1); border-color:var(--accent); }
-.spot-details { padding:12px 34px 18px; border-top:1px solid var(--border-1); overflow-wrap:anywhere; }
+.spot-details { padding:12px 24px 16px; border-top:1px solid var(--border-1); overflow-wrap:anywhere; }
+.spot-custom-actions { padding:0 24px 12px; }
 .spot-links { display:flex; flex-wrap:wrap; gap:4px 18px; }
 .spot-links a { gap:6px; min-height:40px; font-size:13px; }
 .spot-links a:hover { color:var(--accent-ink); }
@@ -64,17 +83,18 @@
     grid-template-columns:minmax(0,1fr) 108px 42px;
     grid-template-areas:'name rate log' 'gear loot log';
     gap:2px 6px;
-    padding:9px 10px;
+    padding:7px 10px;
   }
-  .spot-name { grid-area:name; align-self:end; align-items:end; min-height:35px; font-size:15px; line-height:1.28; }
+  .spot-name { grid-area:name; align-self:end; align-items:end; min-height:32px; font-size:14.5px; line-height:1.25; }
   .spot-name small { display:none; }
-  .spot-gear { grid-area:gear; font-size:13px; color:var(--ink-2); padding-left:22px; align-self:start; }
+  .spot-gear { grid-area:gear; font-size:12.5px; color:var(--ink-2); padding-left:22px; align-self:start; }
   .spot-gear small,.spot-rate strong small { display:inline; font-size:12px; }
   .spot-rate { grid-area:rate; }
-  .spot-icons { grid-area:loot; justify-content:flex-end; }
-  .spot-index .spot-log { grid-area:log; flex-direction:column; gap:4px; padding:6px; font-size:12px; }
+  .spot-icons { grid-area:loot; justify-content:flex-end; min-height:32px; }
+  .spot-index .spot-log { grid-area:log; flex-direction:column; gap:3px; padding:6px; font-size:12px; }
   .spot-log span { display:block; }
-  .spot-details { padding:10px; }
+  .spot-details { padding:10px 12px 12px; }
+  .spot-custom-actions { padding:0 12px 10px; }
 }
 @container (max-width:350px) {
   .spot-grid:not(.spot-head) { padding-inline:6px; }
@@ -87,25 +107,27 @@
   display:grid;
   grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);
   align-items:center;
-  gap:10px 24px;
-  padding:12px 14px;
+  gap:10px 20px;
+  padding:10px 14px;
   background:var(--bg-surface);
-  border-radius:9px;
+  border:1px solid var(--border-1);
+  border-radius:10px;
   margin-bottom:8px;
 }
-.spot-forecast .stack { gap:5px; }
+.spot-forecast .stack { gap:4px; }
 .spot-forecast .switcher { width:100%; }
 .spot-forecast .switcher button { flex:1; padding-inline:5px; min-height:32px; }
 .spot-yields > div {
   display:grid; grid-template-columns:minmax(0,1fr) minmax(76px,.2fr) minmax(84px,.2fr);
-  align-items:center; gap:5px; padding-block:6px; border-bottom:1px solid var(--border-2);
+  align-items:center; gap:5px; padding-block:6px; border-bottom:1px solid var(--border-1);
 }
+.spot-yields > div:not(:first-child):hover { background:var(--bg-hover); }
 .spot-yields :is(a,.spot-drop) { display:flex; align-items:center; gap:8px; }
 .spot-yields a:hover { color:var(--accent-ink); }
 .spot-yields small { display:block; font-size:12px; color:var(--ink-3); }
 .spot-yields > div > :nth-child(n+2) { white-space:nowrap; text-align:right; }
 @container (max-width:860px) {
-  .spot-forecast { grid-template-columns:1fr; gap:4px; padding:9px; }
+  .spot-forecast { grid-template-columns:1fr; gap:6px; padding:8px 10px; }
 }
 @container (max-width:510px) {
   .spot-yields > div { grid-template-columns:minmax(0,1fr) 64px 65px; font-size:13px; }

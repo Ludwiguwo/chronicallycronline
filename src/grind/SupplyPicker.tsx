@@ -25,6 +25,7 @@ type Props = {
   savePreset?: (preset: SupplyPreset) => void;
   last?: Supply[];
   pricing: SupplyPricing;
+  defaultOpen?: boolean;
 };
 
 const phone = typeof window !== 'undefined' && window.matchMedia('(max-width: 899px)');
@@ -92,12 +93,12 @@ function Catalog({ grouped, lines, tile, entry }: {
   </div>;
 }
 
-export function SupplyPicker({ spotId, buffs, setBuffs, plan, lines, durationMs, onChange, presets = [], savePreset, last, pricing }: Props) {
+export function SupplyPicker({ spotId, buffs, setBuffs, plan, lines, durationMs, onChange, presets = [], savePreset, last, pricing, defaultOpen = true }: Props) {
   const grouped = groupsFor(spotId);
   const effects = { ...dropDefaults, ...buffs, camp: tentLevel(lines) };
   const zone = SPOTS.find(s => s.id === spotId);
   const compact = useSyncExternalStore(subscribePhone, () => phone && phone.matches, () => false);
-  const [open, setOpen] = useState(true);
+  const [open, setOpen] = useState(defaultOpen);
   const [chosen, setChosen] = useState<number>();
   const [browse, setBrowse] = useState(false);
   const [slot, setSlot] = useState<number>();
@@ -150,7 +151,7 @@ export function SupplyPicker({ spotId, buffs, setBuffs, plan, lines, durationMs,
   return <section className="supply-picker" aria-label="Buffs and supplies">
     <div className="between">
       <h2>Buffs &amp; supplies</h2>
-      <button className="btn small" aria-expanded={open} onClick={() => setOpen(!open)}>
+      <button className={'btn small' + (!open ? ' supply-choose' : '')} aria-expanded={open} onClick={() => setOpen(!open)}>
         {open ? <>Hide items <ChevronUp size={15}/></> : <>Choose items <ChevronDown size={15}/></>}
       </button>
     </div>

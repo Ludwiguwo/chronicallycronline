@@ -72,7 +72,8 @@ export function Barter({ region }: Props) {
       {presets && <div>
         <p className="note">Base LT for Epheria ships. Adjust for gear and crew.</p>
         <div className="sail-ships">
-          {ships.map(ship => <button key={ship.id} className="btn"
+          {ships.map(ship => <button key={ship.id} className={'btn' + (capacity === ship.capacity ? ' active' : '')}
+            aria-pressed={capacity === ship.capacity}
             onClick={() => {
             edit({ capacity: ship.capacity });
             showShips(false);
@@ -146,7 +147,7 @@ export function Barter({ region }: Props) {
           const expanded = open === i;
           const heavy = capacity > 0 && leg.over > 0;
           const issue = !!leg.shortage || heavy || leg.parley < 0;
-          return <li id={'leg-' + i} key={i} className={expanded ? 'sail-active' : ''}>
+          return <li id={'leg-' + i} key={i} className={(expanded ? 'sail-active' : '') + (issue ? ' sail-issue' : '')}>
             <div className="sail-row">
               <button className="sail-select" aria-expanded={expanded} onClick={() => select(expanded ? null : i)}>
                 <span className={'sail-number ' + (issue ? 'negative' : '')}>{i + 1}</span>

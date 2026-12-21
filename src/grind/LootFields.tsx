@@ -11,6 +11,7 @@ import { vendorItems } from './lootImport';
 import { useStored } from '../lib/storage';
 import { defaults, validBonus } from '../market/validation';
 import { bonusPercent, unitProceeds } from './quotes';
+import { shortSilver } from './receipt';
 
 export function DropIcon({ drop }: { drop: Pick<Drop, 'item' | 'id'> }) {
   const local = Object.keys(lootNames).find(id => lootNames[Number(id)] === drop.item);
@@ -56,10 +57,12 @@ export function LootFields({ loot, patch, spot, vendorSpot, region, fileAction, 
       </div>
       <div>
         {fileAction}
-        <p className="note">{loot.price ? loot.price.toLocaleString() + ' each' : 'No vendor price'}</p>
+        <p className="note">
+          {loot.price ? loot.price.toLocaleString() + ' each' : 'No vendor price'}
+          {loot.trash > 0 && loot.price > 0 && <strong className="grind-trash-total" title={(loot.trash * loot.price).toLocaleString()}> / {shortSilver(loot.trash * loot.price)}</strong>}
+        </p>
       </div>
     </div>
-    {supplies}
     <div className="stack grind-loot">
       <div className="between">
         <h2>Loot</h2>
@@ -113,5 +116,6 @@ export function LootFields({ loot, patch, spot, vendorSpot, region, fileAction, 
       <p className="note">Vendor trash is untaxed.{' '}
         <a className="text-link" href="#/tax">Calculate sale proceeds</a></p>
     </div>
+    {supplies}
   </>;
 }

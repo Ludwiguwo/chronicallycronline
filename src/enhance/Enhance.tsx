@@ -144,7 +144,7 @@ function Plan({ region, params }: ToolProps) {
       <section className="panel stack">
         <div className="between">
           <h2 tabIndex={-1} id="enh-budget">Silver budget</h2>
-          <a className="text-link" href="#/gear">Gear planner</a>
+          <span className="note">{region.toUpperCase()}</span>
         </div>
         {omitted.length > 0 && <div className="enh-note">
           <strong>Missing costs</strong> / {omitted.join(', ')}.
@@ -152,9 +152,9 @@ function Plan({ region, params }: ToolProps) {
             <input type="checkbox" checked={confirmed} onChange={e => setConfirmed(e.target.checked)}/> Use partial cost for my goal
           </label>}
         </div>}
-        <div className="row">
+        <div className="enh-actions">
           {(!omitted.length || confirmed) && <Goal region={region} amount={r.total} primary/>}
-          {!!r.maxCrons && <a className="btn small" href={'#/crons?target=' + r.maxCrons + '&region=' + region}>
+          {!!r.maxCrons && <a className="btn" href={'#/crons?target=' + r.maxCrons + '&region=' + region}>
             Compare Cron sources <ArrowRight size={14}/></a>}
         </div>
         <details>
@@ -167,7 +167,9 @@ function Plan({ region, params }: ToolProps) {
           </dl>
           <p className="note">Totals cover all attempts until success at your rates. A guaranteed try costs materials only. The goal uses expected spending.</p>
         </details>
-        <Odds r={r} attempts={plan.attempts} set={attempts => patch({ attempts })}/>
+        <div className="enh-section stack">
+          <Odds r={r} attempts={plan.attempts} set={attempts => patch({ attempts })}/>
+        </div>
       </section>
     </div>
     <p className="note">PC presets from <a className="text-link" href="https://bdodb.wiki/items/blackstar-amulet?level=20" target="_blank" rel="noreferrer">BDO Database</a>, Dec 2026. Verify regional values in game.</p>

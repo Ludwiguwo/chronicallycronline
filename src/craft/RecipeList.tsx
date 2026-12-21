@@ -40,33 +40,37 @@ export function RecipeList({ book, region, params }: {book: Notebook; region: Re
   if (sort === 'saved') matches.sort((a,b) => Number(!!book.plans[String(b.recipe.id)]) - Number(!!book.plans[String(a.recipe.id)]));
 
   return <section className="stack recipe-catalog">
-    <div className="recipe-search">
-      <label><Search size={16}/><input aria-label="Find recipe or ingredient" type="search" placeholder="Output or ingredient"
-        value={search} onChange={e => setSearch(e.target.value)}/></label>
-      <a className="btn" href="#/recipes?id=custom"><Plus size={16}/> Custom</a>
-    </div>
-    <div className="between">
+    <div className="craft-nav">
       <div className="switcher" role="group" aria-label="Discipline">
         {(['All','Cooking','Alchemy','Processing'] as const).map(s =>
           <button key={s} aria-pressed={skill === s} onClick={() => setSkill(s)}>{s}</button>)}
       </div>
-      <select aria-label="Order recipes" value={sort} onChange={e => setSort(e.target.value)}>
-        <option value="catalog">Recipe order</option>
-        <option value="profit">Highest profit</option>
-        <option value="saved">Saved plans first</option>
-      </select>
-      <a className="text-link" href={skill === 'Alchemy' ? '#/imperial?skill=Alchemy' : '#/imperial'}>Imperial delivery</a>
+      <div className="recipe-search">
+        <label><Search size={15}/><input aria-label="Find recipe or ingredient" type="search" placeholder="Output or ingredient"
+          value={search} onChange={e => setSearch(e.target.value)}/></label>
+        <select aria-label="Order recipes" value={sort} onChange={e => setSort(e.target.value)}>
+          <option value="catalog">Recipe order</option>
+          <option value="profit">Highest profit</option>
+          <option value="saved">Saved plans first</option>
+        </select>
+      </div>
+      <div className="row craft-nav-actions">
+        <a className="btn small" href="#/recipes?id=custom"><Plus size={15}/> Custom</a>
+        <a className="btn small ghost" href={skill === 'Alchemy' ? '#/imperial?skill=Alchemy' : '#/imperial'}>Imperial delivery <ChevronRight size={15}/></a>
+      </div>
     </div>
-    <PriceStatus region={region} prices={prices}/>
-    <p className="note">Saved or reference yields. Rare outputs and mastery bonuses excluded.</p>
+    <div className="between craft-meta">
+      <PriceStatus region={region} prices={prices}/>
+      <span className="note">{matches.length} recipes · Saved or reference yields</span>
+    </div>
     <div className="recipe-lines">
-      <div className="recipe-line note">
-        <span>{matches.length} recipes</span><span>Ingredients</span><span>Make / buy</span><span>Net profit</span>
+      <div className="recipe-line recipe-head" aria-hidden="true">
+        <span>Output</span><span>Ingredients</span><span>Make / Buy</span><span>Net profit</span><span/>
       </div>
       {matches.map(({recipe:r, batch, plan}) => <a key={r.id} className="recipe-line" href={'#/recipes?id=' + r.id}>
         <div className="recipe-name">
           <ItemIcon id={r.id!}/>
-          <div><strong>{r.name}</strong><p className="note">{r.method} / {display(batch.output)} units</p></div>
+          <div><strong>{r.name}</strong><p className="note">{r.method} · {display(batch.output)} units</p></div>
         </div>
         <div className="recipe-icons">
           {r.ingredients.filter(i => i.id).map(i => <span key={i.id} title={i.name + ' x ' + i.units}>
@@ -75,18 +79,18 @@ export function RecipeList({ book, region, params }: {book: Notebook; region: Re
           {r.ingredients.some(i => i.vendor) && <span className="note">+ vendor</span>}
         </div>
         <div className="recipe-compare">
-          <span title={display(batch.cost)}>{formatSilver(batch.cost)}</span>
-          <span className="note" title={display(batch.result?.gross ?? null)}> / {formatSilver(batch.result?.gross)}</span>
+          <span title={'Make: ' + display(batch.cost)}>{formatSilver(batch.cost)}</span>
+          <span className="note" title={'Buy: ' + display(batch.result?.gross ?? null)}>Buy {formatSilver(batch.result?.gross)}</span>
         </div>
-        <div><strong className={batch.profit === null ? 'muted' : batch.profit < 0 ? 'negative' : 'positive'} title={display(batch.profit)}>
+        <div className="recipe-profit-cell"><strong className={batch.profit === null ? 'muted' : batch.profit < 0 ? 'negative' : 'positive'} title={display(batch.profit)}>
           {batch.profit === null ? 'Unpriced' : (batch.profit > 0 ? '+' : '') + formatSilver(batch.profit)}</strong>
-          <p className="note">{display(plan.batches)} batches</p></div>
+          <p className="note">{display(plan.batches)} {plan.batches === 1 ? 'batch' : 'batches'}</p></div>
         <ChevronRight className="muted" size={16}/>
       </a>)}
-      {!matches.length && <div className="between py-4"><span>No matching recipes.</span>
-        <button className="btn" onClick={() => {setSearch(''); setSkill('All');}}>Clear filters</button>
+      {!matches.length && <div className="between recipe-empty"><span>No matching recipes.</span>
+        <button className="btn small" onClick={() => {setSearch(''); setSkill('All');}}>Clear filters</button>
       </div>}
     </div>
-    <p className="note">Profit includes costs and market tax. Edit your yield for mastery and skill.</p>
+    <p className="note">Profit includes ingredient costs and market tax; rare outputs and mastery yield bonuses excluded. Edit your yield inside any recipe.</p>
   </section>;
 }

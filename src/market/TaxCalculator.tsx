@@ -111,12 +111,12 @@ export default function Tax({ params, region }: { params: URLSearchParams; regio
         <button aria-pressed={!targetMode} onClick={() => setTargetMode(false)}>Sell at a price</button>
         <button aria-pressed={targetMode} onClick={() => setTargetMode(true)}>Reach a target</button>
       </div>
-      <div className="between">
+      <div className="between tax-item-bar">
         <div className="tax-item">
-          {name && id > 0 ? <ItemIcon id={id} eager/> : <ToolArt id="market" className="tool-art"/>}
+          {name && id > 0 ? <ItemIcon id={id} size={40} eager/> : <ToolArt id="market" className="tool-art"/>}
           <strong>{name || 'Standard market sale'}</strong>
         </div>
-        <button className={id ? 'btn active' : 'btn primary'} onClick={() => setPicker(true)}>{id ? 'Change item' : 'Choose item'}</button>
+        <button className={id ? 'btn' : 'btn primary'} onClick={() => setPicker(true)}>{id ? 'Change item' : 'Choose item'}</button>
       </div>
       {picker && <TaxPicker region={region} close={() => setPicker(false)} select={(picked, row, at) => {
         const price = String(row.basePrice);
@@ -170,7 +170,7 @@ export default function Tax({ params, region }: { params: URLSearchParams; regio
       </label> : <p className="note">Check your item's tax mark and ownership. Only an eligible first Pearl sale is exempt. Collection bonuses excluded.</p>}
       {result && <div className="between tax-mobile-total" aria-live="polite">
         <strong>{targetMode ? 'Charge per item' : 'You keep'}</strong>
-        <strong className="value gold">{display(targetMode ? result.targetPrice : result.received)}</strong>
+        <strong className="value">{display(targetMode ? result.targetPrice : result.received)}</strong>
       </div>}
       {id > 0 && mode && !targetMode && <BuyerComparison region={region} id={id} sid={sid}
         quantity={/^\d+$/.test(fields.quantity) ? Number(fields.quantity) : 0} price={fields.price} bonus={totalBonus} mode={mode}
@@ -196,12 +196,12 @@ export default function Tax({ params, region }: { params: URLSearchParams; regio
       {result ? <>
         <div className="between tax-desktop-total">
           <h2>{targetMode ? 'Charge per item' : 'You keep'}</h2>
-          <strong className="value gold">{display(targetMode ? result.targetPrice : result.received)}</strong>
+          <strong className="value">{display(targetMode ? result.targetPrice : result.received)}</strong>
         </div>
         <div>
           <div className="tax-ratio" aria-hidden="true"><div style={{ width: result.percentKept + '%' }}/></div>
           <div className="between note">
-            <span className="gold">{result.percentKept}% kept</span>
+            <span className="positive">{result.percentKept}% kept</span>
             <span>{Number((100 - result.percentKept).toFixed(4))}% tax</span>
           </div>
         </div>

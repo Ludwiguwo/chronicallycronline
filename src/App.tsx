@@ -184,27 +184,30 @@ export function App() {
               <ToolArt id={id} className="tool-art"/>
             </a>)}
           </nav>
-          <HeaderDate/>
-          <label className="region-select">
-            <Globe2 size={17}/>{region.startsWith('console_') ? 'Console' : 'PC'} {region.replace('console_', '').toUpperCase()}
-            <ChevronDown size={14}/>
-            <select aria-label="Server region" value={region} onChange={e => setRegion(e.target.value as RegionCode)}>
-              {REGIONS.map(r => <option key={r.code} value={r.code}>{r.label}</option>)}
-            </select>
-          </label>
-          <button className="icon-btn" aria-label="Toggle color theme" title="Toggle color theme"
-            onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}>
-            {theme === 'dark' ? <Sun size={19}/> : <Moon size={19}/>}
-          </button>
-          <button className="profile-open" aria-label={(name || 'Settings') + ' - Personalize and back up'} title={name || 'Personalize and back up'}
-            onClick={() => setOverlay('settings')}><Settings size={19}/><span>{name || 'Settings'}</span></button>
+          <div className="topbar-utilities">
+            <HeaderDate/>
+            <span className="topbar-divider" aria-hidden="true"/>
+            <label className="region-select">
+              <Globe2 size={16}/>{region.startsWith('console_') ? 'Console' : 'PC'} {region.replace('console_', '').toUpperCase()}
+              <ChevronDown size={14}/>
+              <select aria-label="Server region" value={region} onChange={e => setRegion(e.target.value as RegionCode)}>
+                {REGIONS.map(r => <option key={r.code} value={r.code}>{r.label}</option>)}
+              </select>
+            </label>
+            <button className="icon-btn" aria-label="Toggle color theme" title="Toggle color theme"
+              onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}>
+              {theme === 'dark' ? <Sun size={18}/> : <Moon size={18}/>}
+            </button>
+            <button className="profile-open" aria-label={(name || 'Settings') + ' - Personalize and back up'} title={name || 'Personalize and back up'}
+              onClick={() => setOverlay('settings')}><Settings size={18}/><span>{name || 'Settings'}</span></button>
+          </div>
         </div>
       </header>
       <main id="main" tabIndex={-1} ref={main}>
         {warning && <p role="alert" className="save-warning">{warning}{' '}
           <button className="text-link" onClick={() => setOverlay('backup')}>Back up now</button></p>}
         <ToolBoundary key={region + ':' + hash}>
-          {tool === 'home' ? <Dashboard profile={profile} edit={edit}/> :
+          {tool === 'home' ? <Dashboard profile={profile}/> :
             <div className="tool-page">
               <ToolTitle id={tool} pinned={favorite} toggle={toggle}/>
               <Suspense fallback={<div className="panel muted" role="status">Opening {page?.label}...</div>}>

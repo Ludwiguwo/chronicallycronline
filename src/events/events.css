@@ -1,23 +1,27 @@
-.event-controls, .event-caption, .event-controls label, .event-tools, .event-filters, .event-source, .event-actions {
+.event-controls, .event-caption, .event-search, .event-tools, .event-filters, .event-source, .event-actions {
   display:flex; align-items:center;
 }
-.event-controls { gap:16px; }
-.event-controls label { flex:1; position:relative; }
-.event-controls label svg { position:absolute; left:12px; color:var(--ink-3); }
-.event-controls label input[type="search"] { padding-left:38px; }
+.event-controls { gap:10px 14px; padding-bottom:10px; border-bottom:1px solid var(--border-1); }
+.event-search { flex:1; position:relative; min-width:0; }
+.event-search > svg { position:absolute; left:10px; color:var(--ink-3); pointer-events:none; }
+.event-search input[type="search"] { padding-left:32px; padding-right:30px; min-height:34px; font-size:.8125rem; }
+.event-search input[type="search"]::-webkit-search-cancel-button { -webkit-appearance:none; appearance:none; }
+.event-clear { position:absolute; right:2px; width:28px; min-height:28px; padding:4px; border-color:transparent; background:transparent; }
 .event-filters { gap:2px; }
-.event-filters button { padding:8px 11px; color:var(--ink-2); border-bottom:2px solid transparent; font-weight:550; }
-.event-filters button span { font-size:12px; opacity:.9; }
-.event-filters button:hover { background:var(--bg-hover); }
-.event-filters [aria-pressed=true] { border-color:var(--accent); color:var(--accent-ink); }
-.event-tools { gap:8px; }
-.event-source { display:inline-flex; gap:4px; color:var(--accent-ink); font-size:13px; font-weight:550; min-height:36px; }
+.event-filters button { display:inline-flex; align-items:baseline; gap:5px; min-height:34px; padding:5px 10px; border-radius:5px; color:var(--ink-2); border-bottom:2px solid transparent; font-size:.8125rem; font-weight:600; }
+.event-filters button span { font-size:11.5px; color:var(--ink-3); font-weight:500; }
+.event-filters button:hover { background:var(--bg-subtle); color:var(--ink-1); }
+.event-filters [aria-pressed=true] { border-color:var(--accent); border-bottom-left-radius:0; border-bottom-right-radius:0; color:var(--accent-ink); background:transparent; }
+.event-filters [aria-pressed=true] span { color:var(--accent-ink); }
+.event-tools { gap:6px; }
+.event-source { display:inline-flex; gap:4px; color:var(--accent-ink); font-size:13px; font-weight:600; min-height:34px; padding-inline:4px; }
 .event-source:hover, .event-offer a:hover { text-decoration:underline; }
-.event-caption { justify-content:space-between; color:var(--ink-3); font-size:12px; margin:14px 0 8px; flex-wrap:wrap; gap:3px 12px; }
-.event-stream { background:var(--bg-surface); border-radius:6px; }
-.event-stream li { display:grid; grid-template-columns: minmax(124px, 16%) 1fr minmax(160px, 22%) 139px; align-items:center; gap:16px; padding:12px 16px 12px 12px; }
+.event-caption { justify-content:space-between; color:var(--ink-3); font-size:12px; margin:10px 0 8px; flex-wrap:wrap; gap:3px 12px; }
+.event-stream { background:var(--bg-surface); border:1px solid var(--border-1); border-radius:6px; overflow:hidden; }
+.event-stream li { display:grid; grid-template-columns: minmax(124px, 16%) 1fr minmax(160px, 22%) 139px; align-items:center; gap:16px; padding:12px 16px 12px 12px; transition:background-color .14s; }
+.event-stream li:hover { background:var(--bg-subtle); }
 .event-stream li + li { border-top:1px solid var(--border-1); }
-.event-stream .selected-event { background:var(--accent-soft); box-shadow:inset 3px 0 var(--accent); }
+.event-stream .selected-event { background:var(--accent-soft); outline:1px solid color-mix(in srgb, var(--accent) 55%, transparent); outline-offset:-1px; }
 .event-art { display:grid; place-items:center; overflow:hidden; background:var(--bg-subtle); color:var(--ink-3); aspect-ratio:16/9; border-radius:4px; }
 .event-art img { display:block; object-fit:cover; width:100%; height:100%; }
 .event-offer { display:grid; gap:3px; }
@@ -54,13 +58,13 @@
   .event-offer p {line-height:1.35;}
   .event-tools { gap:2px; }
   .event-source { font-size:12px; }
-  .event-controls label input[type="search"] { font-size:13px; }
+  .event-search input[type="search"] { font-size:16px; }
   .event-actions .btn {min-height:40px;}
 }
 @media(max-width:365px) {
   .event-filters button span {display:none;}
   .event-stream li {gap:8px;}
   .event-actions {gap:0;}
-  .event-controls label svg {display:none;}
-  .event-controls label input[type=search] {padding-left:6px;}
+  .event-search > svg {display:none;}
+  .event-search input[type=search] {padding-left:8px;}
 }

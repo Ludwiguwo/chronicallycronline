@@ -87,15 +87,15 @@ export default function Caphras({ region, params }: ToolProps) {
       </section>
       <section className="panel stack">
         <div className="between">
-          <div className="row"><Art file="tools/721003.png"/>
+          <div className="row"><Art file="tools/721003.png" size={38}/>
             <div><h2>{empty ? 'Enter a stone count' : <><strong className="value gold">{number(result.need)}</strong> stones to buy</>}</h2>
               {!empty && <p className="note">{number(result.total)} to infuse - {number(result.total - result.need)} from inventory</p>}
             </div>
           </div>
-
+          <span className="note">{region.toUpperCase()}</span>
         </div>
-        {!empty && <div className="enh-total">
-          <span>{region.toUpperCase()} purchase cost</span>
+        {!empty && <div className="enh-total enh-total-single">
+          <span className="note">{region.toUpperCase()} purchase cost</span>
           <strong className="value gold">{result.cost == null ? 'Awaiting price' : silver(result.cost) + ' silver'}</strong>
         </div>}
         <div className="fields">
@@ -112,10 +112,10 @@ export default function Caphras({ region, params }: ToolProps) {
                 onClick={() => refresh(n => n + 1)}><RefreshCw size={16}/></button>}
           </div>
         </div>
-        <div className="row">
+        <div className="enh-actions">
           {!!result.cost && <Goal region={region} amount={result.cost} primary/>}
-          <a className="btn small" href="#/market?id=721003&sid=0">Check market <ArrowRight size={14}/></a>
-          <a className="text-link" href="#/gear">Gear planner</a>
+          <a className="btn" href="#/market?id=721003&sid=0">Check market <ArrowRight size={14}/></a>
+          <a className="btn" href="#/gear">Gear planner</a>
         </div>
         <p className="note">PC reference, Dec 2026. Other tiers and regions can use Custom.
           Market prices can lag by 30 minutes. Enter an override to hold a price.</p>

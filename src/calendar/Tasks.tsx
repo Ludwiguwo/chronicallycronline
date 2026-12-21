@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { ArrowUpRight, Check, ExternalLink, Minus, Plus, SlidersHorizontal, Trash2 } from 'lucide-react';
+import { ArrowUpRight, Check, ExternalLink, Minus, Plus, Search, SlidersHorizontal, Trash2, X } from 'lucide-react';
 import { eventDetail } from '../../shared/events';
 import { boundary } from '../events/catalog';
 import type { RegionCode } from '../../shared/types';
@@ -235,19 +235,38 @@ export function Tasks({ checklist, region, now, initial, queryParam }: {
     setQuery('one-time goals');
     searchInput.current?.focus();
   }}>Find one-time goals</button>;
+  const periodTabs: readonly { id: string; label: string }[] = [
+    { id: 'all', label: 'All' },
+    { id: 'weekly', label: 'Weekly' },
+    { id: 'daily', label: 'Daily' },
+    ...(eventCount > 0 ? [{ id: 'events', label: 'Events' }] : []),
+  ];
   return <div className="stack">
     <div className="cc-commands" data-manage={manage}>
-      <input type="search" ref={searchInput} value={query} aria-label="Search activities" placeholder="Search activities"
-        onChange={e => setQuery(e.target.value)}/>
-      <button className={'btn' + (manage ? ' primary' : '')} aria-pressed={manage} onClick={() => {
-        setManage(!manage);
-        if (manage) resetFilter();
-        else {
-          setPeriod('all');
-          setShowEvents({ daily: false, weekly: false });
-        }
-      }}>{manage ? <Check size={16}/> : <SlidersHorizontal size={16}/>}{manage ? 'Done' : 'Customize'}</button>
-      {manage && <button className="btn" disabled={full} onClick={() => setDialog(true)}><Plus size={16}/>Add task</button>}
+      <div className="cc-period-tabs" role="group" aria-label="Activity cadence">
+        {periodTabs.map(tab => <button key={tab.id} type="button" aria-pressed={period === tab.id}
+          onClick={() => setPeriod(tab.id)}>
+          {tab.label}
+        </button>)}
+      </div>
+      <div className="cc-search">
+        <Search size={15} aria-hidden="true"/>
+        <input type="search" ref={searchInput} value={query} aria-label="Search activities" placeholder="Search activities"
+          onChange={e => setQuery(e.target.value)}/>
+        {query && <button type="button" className="icon-btn cc-search-clear" aria-label="Clear search"
+          onClick={() => { setQuery(''); searchInput.current?.focus(); }}><X size={14} aria-hidden="true"/></button>}
+      </div>
+      <div className="cc-command-actions">
+        <button type="button" className={'btn small' + (manage ? ' primary' : '')} aria-pressed={manage} onClick={() => {
+          setManage(!manage);
+          if (manage) resetFilter();
+          else {
+            setPeriod('all');
+            setShowEvents({ daily: false, weekly: false });
+          }
+        }}>{manage ? <Check size={15}/> : <SlidersHorizontal size={15}/>}{manage ? 'Done' : 'Customize'}</button>
+        {manage && <button type="button" className="btn small" disabled={full} onClick={() => setDialog(true)}><Plus size={15}/>Add task</button>}
+      </div>
     </div>
     {manage && <div className="between note">
       <span>Choose what to track. Hiding keeps your progress.

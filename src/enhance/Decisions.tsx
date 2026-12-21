@@ -90,7 +90,7 @@ function Forecast({ plan, patch, selection, projection, buying }: {
       <div><p className="note">{certain ? (plan.stone || !tier.pity ? 'Guaranteed' : 'Anvil ready') : 'Next chance'}</p>
         <strong className="value positive">{chance}</strong></div>
       <div><p className="note">{certain ? 'Crons needed' : 'Crons next try'}</p>
-        <strong className="value gold"><Art file="tools/cron-stone.png" size={24}/> {number(nextCrons)}</strong></div>
+        <strong className="value gold enh-kpi-inline"><Art file="tools/cron-stone.png" size={24}/> {number(nextCrons)}</strong></div>
     </div>
     {result && !!result.maxCrons && (buying ?
       <div className="switcher enh-amounts" role="group" aria-label="Crons to purchase">
@@ -122,10 +122,11 @@ function Forecast({ plan, patch, selection, projection, buying }: {
             crystals: plan.crystals ? plan.crystals - 1 : undefined })}>Record failure</button>}
       </div>
     </div>}
-    {!certain && !!tier.crons && <div className="between">
+    {!certain && !!tier.crons && <div className="enh-protect">
       <label className="row"><input type="checkbox" checked={protection}
-        onChange={e => patch({ off: Number(!e.target.checked), crystals: undefined })}/> Cron protection</label>
-      <span className="note">{number(tier.crons)} per paid try</span>
+        onChange={e => patch({ off: Number(!e.target.checked), crystals: undefined })}/>
+        <Art file="tools/cron-stone.png" size={24}/> Cron protection</label>
+      <strong>{number(tier.crons)} per paid try</strong>
     </div>}
     {!certain && !tier.crons && <p className="note">No Cron count listed for this tier. Estimate excludes protection.</p>}
     {stacked && !protection && <details>
@@ -160,36 +161,44 @@ export default function Decisions({ manual, ...props }: ToolProps & { manual: Re
   const { result, nextCrons } = projection;
   const count = result ? [nextCrons, Math.round(result.crons), result.maxCrons][plan.purchase ?? 1] : 0;
   const error = invalid && <p role="alert" className="enh-note">Unavailable equipment, level or region. Showing local inputs.</p>;
+  const equipHref = targetLink(tool, region, plan, params);
+  const manualHref = buying ? '#/crons' : '#/enhance?manual=1';
+  const crossHref = targetLink(buying ? 'enhance' : 'crons', region, plan, params);
+  const nav = <nav className="enh-nav" aria-label={buying ? 'Cron calculator mode' : 'Enhancement mode'}>
+    <div className="enh-mode-tabs">
+      <a href={equipHref} aria-current={!useManual ? 'page' : undefined}>By equipment</a>
+      <a href={manualHref} aria-current={useManual ? 'page' : undefined}>{buying ? 'Outfit calculator' : 'Manual calculator'}</a>
+    </div>
+    <div className="enh-nav-links">
+      {buying ? <>
+        {!useManual && <a className="btn small" href={crossHref}>Enhancement costs <ArrowRight size={14}/></a>}
+        <a className="btn small" href="#/outfits">Find outfits <ArrowRight size={14}/></a>
+      </> : <a className="btn small" href="#/gear">Gear planner <ArrowRight size={14}/></a>}
+    </div>
+  </nav>;
   if (useManual) {
-    return <div className="stack">
+    return <div className="stack enhance">
+      {nav}
       {error}
-      <div className="between">
-        <strong>{buying ? 'Outfit calculator' : 'Manual calculator'}</strong>
-        <a className="btn" href={targetLink(tool, region, plan, params)}>Plan by equipment <ArrowRight size={14}/></a>
-      </div>
       {buying ? <Crons {...props}/> : manual}
     </div>;
   }
-  const link = targetLink(buying ? 'enhance' : 'crons', region, plan, params);
   const panel = <section className="panel stack enh-target">
     <EquipmentPicker selection={selection} pick={select}/>
     {selection.item.series && <p className="note">{selection.item.statsSource
       ? 'DVG lists Wraith Scythe Crons and Agris limits. Chances and stack caps use the matching weapon family.'
       : 'Wraith Scythe stats and rates are family estimates. Check this weapon in game.'}</p>}
     <Forecast plan={plan} patch={patch} selection={selection} projection={projection} buying={buying}/>
-    <div className="between">
-      <a className="text-link" href={buying ? '#/crons' : '#/enhance?manual=1'}>{buying ? 'Manual target' : 'Manual calculator'}</a>
-      {buying ? <a className="text-link" href={link}>Enhancement costs</a> : <a className="text-link" href="#/gear">Gear planner</a>}
-    </div>
     <Evidence selection={selection} projection={projection}/>
   </section>;
   return <div className="stack enhance">
+    {nav}
     {error}
     <div className="enh-pair">
       {panel}
       {buying ? (count > 0 ? <Crons {...props} equipment={{ plan, count }}/> :
         <section className="panel stack"><h2>{result ? 'No Crons to buy' : 'No purchase estimate'}</h2>
-          <a className="text-link" href={link}>View materials in Enhancement</a></section>) :
+          <a className="btn small" href={crossHref}>View materials in Enhancement <ArrowRight size={14}/></a></section>) :
         result && <Budget {...props} selection={selection} plan={plan} patch={patch} unit={unit}/>}
     </div>
     {result && result.outcomes.length > 1 && <section className="panel stack">

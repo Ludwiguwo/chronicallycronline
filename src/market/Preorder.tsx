@@ -23,6 +23,24 @@ export function Preorder({ item, data, order, quantity, bid, request }: {
   const obstacle = random ? 'Matching can be random at the cap' : above ? 'Outbid' :
     belowAsk ? 'Below the lowest ask' : belowLast ? 'Below the recent sale price' : '';
   return <section className="market-preorder" aria-label="Preorder wait">
+    <div className="order-result" role="status" aria-atomic="true">
+      <div className="between">
+        <strong>{bookReady && !remaining ? 'Available now' : obstacle ? 'Demand turnover' : 'Estimated preorder wait'}</strong>
+        <strong className={bookReady && !remaining ? 'positive' : undefined}>
+          {bookReady && !remaining ? units(immediate) + ' of ' + units(order.quantity) :
+            days == null ? 'Unknown' : formatEta(days)}
+        </strong>
+      </div>
+      {bookReady && <>
+        {!!remaining && <p>{units(immediate)} available now / {units(remaining)} to preorder</p>}
+        {immediateCost !== undefined && <p>Cost for {units(immediate)} now / <strong>{units(immediateCost)}</strong> silver</p>}
+        {!!remaining && <p>{units(above)} units bid higher / {units(same)} at your price</p>}
+        {!!remaining && obstacle && <p className="negative">{obstacle}. Your wait is unknown.</p>}
+      </>}
+      {reason && <p className="note">{reason}</p>}
+      {rate !== undefined && !reason && <p className="note">{region} / {order.sample} / {units(Number(rate.toPrecision(3)))}/day
+        {sparse && ' / Thin sample'}</p>}
+    </div>
     <div className="market-bid">
       <label className="field">Bid limit per item
         <select value={price} onChange={e => bid(Number(e.target.value))}>
@@ -35,24 +53,6 @@ export function Preorder({ item, data, order, quantity, bid, request }: {
         <input type="text" inputMode="numeric" value={quantity} onFocus={e => e.currentTarget.select()}
           onChange={e => { if (/^\d*$/.test(e.target.value)) request(e.target.value); }}/>
       </label>
-    </div>
-    <div className="order-result" role="status" aria-atomic="true">
-      <div className="between">
-        <strong>{bookReady && !remaining ? 'Available now' : obstacle ? 'Demand turnover' : 'Estimated preorder wait'}</strong>
-        <strong className={bookReady && !remaining ? 'positive' : 'gold'}>
-          {bookReady && !remaining ? units(immediate) + ' of ' + units(order.quantity) :
-            days == null ? 'Unknown' : formatEta(days)}
-        </strong>
-      </div>
-      {bookReady && <>
-        {!!remaining && <p>{units(immediate)} available now / {units(remaining)} to preorder</p>}
-        {immediateCost !== undefined && <p>Cost for {units(immediate)} now / <strong>{units(immediateCost)}</strong> silver</p>}
-        {!!remaining && <p>{units(above)} units bid higher / {units(same)} at your price</p>}
-        {!!remaining && obstacle && <p className="gold">{obstacle}. Your wait is unknown.</p>}
-      </>}
-      {reason && <p className="note">{reason}</p>}
-      {rate !== undefined && !reason && <p className="note">{region} / {order.sample} / {units(Number(rate.toPrecision(3)))}/day
-        {sparse && ' / Thin sample'}</p>}
     </div>
     {above > 0 && topBid && <div className="row">
       <button className="btn small" onClick={() => bid(topBid.price)}>Match top bid / {units(topBid.price)}</button>
@@ -78,7 +78,7 @@ export function Preorder({ item, data, order, quantity, bid, request }: {
           <input type="number" inputMode="decimal" min="0" step="any" value={manual} placeholder="Units per day"
             onChange={e => setManual(e.target.value)}/>
         </label>
-        {entered > 0 && Number.isFinite(entered) && <p className="gold">
+        {entered > 0 && Number.isFinite(entered) && <p className="positive">
           Your demand scenario / {formatEta((above + same + remaining) / entered)}
         </p>}
       </> : <p className="note">The estimate uses the cheapest offers first. Listed quantities can change.</p>}

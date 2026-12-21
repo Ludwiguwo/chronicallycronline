@@ -6,13 +6,14 @@
 .drop-gauge button { padding:5px 7px; color:var(--ink-2); min-height:32px; border:1px solid transparent; border-radius:5px; }
 .drop-gauge button[aria-pressed=true] { border-color:var(--accent-ink); color:var(--accent-ink); background:var(--accent-soft); }
 .drop-gauge button:hover,.drop-open:hover { background:var(--bg-hover); }
-.drop-direct { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)) auto; gap:10px; align-items:start; margin-bottom:6px; }
+.drop-direct { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)) auto; gap:8px 10px; align-items:start; margin-bottom:4px; }
 .drop-percent label { display:flex; align-items:center; justify-content:space-between; gap:4px; font-size:13px; font-weight:550; }
-.drop-percent input { width:76px; min-height:34px; padding:4px 6px; font-size:15px; font-weight:600; color:var(--accent-ink); }
-.drop-percent small,.drop-percent button { display:flex; align-items:center; gap:4px; min-height:28px; font-size:12px; }
-.drop-percent small { color:var(--ink-3); flex-wrap:wrap; gap:0 6px; }
+.drop-percent input { width:72px; min-height:34px; padding:4px 6px; font-size:15px; font-weight:600; color:var(--accent-ink); }
+.drop-percent small,.drop-percent button { display:flex; align-items:center; gap:4px; font-size:12px; }
+.drop-percent small { min-height:18px; line-height:1.3; color:var(--ink-3); flex-wrap:wrap; gap:0 6px; margin-top:2px; }
+.drop-percent button { min-height:24px; }
 .drop-percent [role=alert] { color:var(--spirit); }
-.drop-open.btn { gap:5px; align-self:stretch; padding:6px 10px; }
+.drop-open.btn { gap:5px; align-self:start; min-height:34px; padding:5px 10px; }
 .drop-open svg { flex:none; color:var(--accent-ink); }
 .drop-gauge span { display:flex; align-items:center; gap:4px; white-space:nowrap; }
 .agris-art { width:22px; height:22px; flex:none; border-radius:50%; background:url('/bdo/supplies/agris.png') -31.625px -4.125px / 401.5px auto; }
@@ -24,10 +25,11 @@
 }
 @container (max-width:480px) {
   .drop-gauges { grid-template-columns:1fr; gap:4px; }
-  .drop-gauge button { flex:0 1 21%; }
-  .drop-percent label { display:grid; grid-template-columns:minmax(0,1fr); gap:3px; }
+  .drop-gauge { padding:2px; }
+  .drop-gauge button { flex:0 1 21%; min-height:30px; }
+  .drop-percent label { display:grid; grid-template-columns:minmax(0,1fr); gap:2px; }
   .drop-percent input { width:100%; }
-  .drop-open.btn { align-self:center; min-height:38px; }
+  .drop-open.btn { align-self:end; min-height:34px; }
 }
 @container (max-width:365px) {
   .drop-direct { gap:4px 8px; grid-template-columns:repeat(2,minmax(0,1fr)); }

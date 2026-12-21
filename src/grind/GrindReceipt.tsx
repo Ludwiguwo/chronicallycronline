@@ -10,11 +10,11 @@ export function Receipt({ loot, durationMs }: { loot: Loot; durationMs: number }
   const partial = unpriced(loot);
   const hourly = rate(net, durationMs);
   return <div className="grind-earnings" aria-live="polite" aria-atomic="true">
-    <span>Loot <strong title={earned.toLocaleString()}>{shortSilver(earned)}</strong></span>
-    <span>Supplies <strong title={supplies.total.toLocaleString()}>{supplies.total ? '-' + shortSilver(supplies.total) : supplies.partial ? '?' : '0'}{supplies.partial && !!supplies.total && ' + ?'}</strong></span>
-    {!!loot.costs && <span>Other <strong title={loot.costs.toLocaleString()}>-{shortSilver(loot.costs)}</strong></span>}
-    <span>{partial ? 'Partial' : 'Net'} <strong className={net < 0 ? 'negative' : 'positive'} title={net.toLocaleString()}>{shortSilver(net)}</strong></span>
-    <span>Silver/h <strong title={hourly?.toLocaleString()}>{shortSilver(hourly)}</strong></span>
+    <span className="grind-metric-sub">Loot <strong title={earned.toLocaleString()}>{shortSilver(earned)}</strong></span>
+    <span className="grind-metric-sub">Supplies <strong title={supplies.total.toLocaleString()}>{supplies.total ? '-' + shortSilver(supplies.total) : supplies.partial ? '?' : '0'}{supplies.partial && !!supplies.total && ' + ?'}</strong></span>
+    {!!loot.costs && <span className="grind-metric-sub">Other <strong title={loot.costs.toLocaleString()}>-{shortSilver(loot.costs)}</strong></span>}
+    <span className="grind-metric-main">{partial ? 'Partial' : 'Net'} <strong className={net < 0 ? 'negative' : 'positive'} title={net.toLocaleString()}>{shortSilver(net)}</strong></span>
+    <span className="grind-metric-main">Silver/h <strong title={hourly?.toLocaleString()}>{shortSilver(hourly)}</strong></span>
   </div>;
 }
 

@@ -1,27 +1,74 @@
-.energy-plan { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; align-items: start; max-width: 1080px; }
-.energy-inputs, .energy-modes, .energy-doses { display: grid; gap: 8px; grid-template-columns: repeat(3,minmax(0,1fr)); }
-.energy-gauge { padding: 14px; background: var(--bg-nav); border-radius: 6px; }
-.energy-bar { position: relative; margin: 18px 0; }
-.energy-bar progress { width: 100%; height: 12px; display: block; appearance: none; border: 0; border-radius: 4px; background: var(--bg-hover); accent-color: var(--cron); }
+.energy-plan {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+  align-items: start;
+  font-variant-numeric: tabular-nums;
+}
+.energy-plan > .panel { border: 1px solid var(--border-1); }
+.energy-inputs, .energy-modes, .energy-doses { display: grid; gap: 8px; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+
+.energy-gauge {
+  padding: 14px;
+  background: var(--bg-nav);
+  border: 1px solid var(--border-1);
+  border-radius: 6px;
+}
+.energy-bar { position: relative; margin: 16px 0; }
+.energy-bar progress {
+  width: 100%; height: 12px; display: block; appearance: none; border: 0;
+  border-radius: 4px; background: var(--bg-hover); accent-color: var(--cron);
+}
 .energy-bar progress::-webkit-progress-bar { background: var(--bg-hover); border-radius: 4px; }
 .energy-bar progress::-webkit-progress-value { background: var(--cron); border-radius: 4px; }
 .energy-bar progress::-moz-progress-bar { background: var(--cron); border-radius: 4px; }
-.energy-bar span { position: absolute; inset-block: -5px; width: 3px; margin-left: -1px; border-radius: 2px; background: var(--accent); box-shadow: 0 0 0 1px var(--bg-nav); }
-.energy-times > div:last-child { text-align: right; }
-.energy-modes, .energy-custom { grid-template-columns: repeat(2,minmax(0,1fr)); }
-.energy-modes button, .energy-doses button {
-  display: grid; gap: 3px; font-weight: 550; text-align: left; padding: 9px;
-  background: var(--bg-nav); border: 1px solid var(--border-1); border-radius: 5px;
+.energy-bar span {
+  position: absolute; inset-block: -5px; width: 3px; margin-left: -1px;
+  border-radius: 2px; background: var(--accent); box-shadow: 0 0 0 1px var(--bg-nav);
 }
-.energy-plan button[aria-pressed]:hover { background: var(--bg-hover); }
-.energy-plan button[aria-pressed=true] { border-color: var(--accent); background: var(--accent-soft); color: var(--accent-ink); }
-.energy-doses { grid-template-columns: repeat(5,minmax(0,1fr)); gap: 6px; }
-.energy-doses button { place-items: center; padding: 6px 2px; }
+.energy-times {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  padding-top: 10px;
+  border-top: 1px solid var(--border-1);
+}
+.energy-times > div:last-child {
+  text-align: right;
+  padding-inline-start: 12px;
+  border-inline-start: 1px solid var(--border-1);
+}
+.energy-next {
+  padding: 8px 12px;
+  background: var(--bg-nav);
+  border: 1px solid var(--border-1);
+  border-radius: 5px;
+  font-size: .875rem;
+}
+
+.energy-modes, .energy-custom { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.energy-modes button, .energy-doses button {
+  display: grid; gap: 4px; font-weight: 550; text-align: left; padding: 10px;
+  background: var(--bg-nav); border: 1px solid var(--border-1); border-radius: 6px;
+}
+.energy-modes button strong { font-size: .9375rem; font-weight: 650; }
+.energy-plan button[aria-pressed]:hover { background: var(--bg-hover); border-color: var(--border-2); }
+.energy-plan button[aria-pressed=true] {
+  border-color: var(--accent); background: var(--accent-soft); color: var(--accent-ink);
+}
+
+.energy-section {
+  border-top: 1px solid var(--border-1);
+  padding-top: 12px;
+}
+.energy-doses { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; }
+.energy-doses button { place-items: center; padding: 8px 4px; min-height: 64px; font-size: .8125rem; }
+
 @media (max-width: 740px) {
-  .energy-plan { grid-template-columns: minmax(0,1fr); gap: 12px; }
+  .energy-plan { grid-template-columns: minmax(0, 1fr); gap: 12px; }
   .energy-plan .stack { gap: 10px; }
-  .energy-modes button { padding: 7px 9px; }
-  .energy-gauge { padding: 10px; }
+  .energy-modes button { padding: 8px 10px; }
+  .energy-gauge { padding: 12px; }
   .energy-bar { margin-block: 13px; }
 }
 @media (max-width: 379px) {

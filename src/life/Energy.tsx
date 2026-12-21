@@ -85,7 +85,7 @@ export function Energy({ region }: Props) {
           <Timing label={'Full ' + fmt(maximum)} ms={result.fullMs} now={now}/>
         </div> : <p className={maximum ? 'negative' : 'note'} role="status">{problem}</p>}
       </div>
-      {running && !!result?.fullMs && <p className="between">
+      {running && !!result?.fullMs && <p className="between energy-next">
         <span>Next +{fmt(Math.min(gain, maximum - result.amount))} energy</span>
         <strong>{Math.floor(nextTick / 60)}m {String(nextTick % 60).padStart(2, '0')}s</strong>
       </p>}
@@ -122,7 +122,7 @@ export function Energy({ region }: Props) {
           <Amount label="Energy per tick" max={10000} value={gain} set={gain => edit({ gain })}/>
           <Amount label="Minutes per tick" max={1440} value={interval} set={interval => edit({ interval })}/>
         </div>}
-        <div className="between">
+        <div className="between energy-section">
           <h2>Energy Potion at start</h2>
           {dose && <a className="btn small" href={'#/market?id=' + dose.id + '&sid=0'}>Market <ArrowUpRight size={14}/></a>}
         </div>

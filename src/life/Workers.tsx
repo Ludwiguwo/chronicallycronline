@@ -58,7 +58,7 @@ function Ranking({ rows, pick, selected, choose }: {
   rows: Row[]; pick?: boolean; selected?: number; choose: (row: Row) => void;
 }) {
   return <div className="worker-list">
-    <div className="worker-line note"><span>Product / node</span><span>CP</span><span>Net / day</span><span>Net / CP</span></div>
+    <div className="worker-line worker-head" aria-hidden="true"><span>Product / node</span><span>CP</span><span>Net / day</span><span>Net / CP</span><span/></div>
     {rows.map(row => {
       const { job, index, cp, net, perPoint } = row;
       return <button key={index} className="worker-line"
@@ -69,8 +69,8 @@ function Ranking({ rows, pick, selected, choose }: {
         <strong className={net === null ? 'note' : net < 0 ? 'negative' : 'gold'} title={fmt(perPoint)}>
           {!cp ? 'No CP' : !job.minutes ? 'Set time' : !job.units ? 'Set yield' : net === null ? 'Set price' : formatSilver(perPoint)}
         </strong>
-        {pick ? <><Plus className="gold" size={18}/><span className="sr-only">Add job</span></> :
-          <><ChevronRight size={17}/><span className="sr-only">Edit job</span></>}
+        {pick ? <><Plus className="gold" size={17}/><span className="sr-only">Add job</span></> :
+          <><ChevronRight className="muted" size={16}/><span className="sr-only">Edit job</span></>}
       </button>;
     })}
   </div>;
@@ -79,17 +79,17 @@ function Ranking({ rows, pick, selected, choose }: {
 function Returns({ row }: { row: Row }) {
   const { net, perPoint, units, cp, cycles, job } = row;
   return <div className="worker-returns" aria-live="polite">
-    <p className="between">
-      <span>{fmt(cycles)} cycles <span className="muted">/</span> {fmt(units)} units</span>
-      <span>{cp} CP</span>
+    <p className="between worker-returns-meta">
+      <span>{fmt(cycles)} cycles · {fmt(units)} units</span>
+      <span className="worker-cp-tag">{cp} CP</span>
     </p>
-    <div className="between">
+    <div className="worker-kpi-grid">
       <div><p className="note">Est. net silver / day</p>
         <strong className={net !== null && net < 0 ? 'value negative' : 'value'}>{formatSilver(net)}</strong></div>
       <div><p className="note">Per CP / day</p>
         <strong className={net !== null && net < 0 ? 'value negative' : 'value gold'}>{cp ? formatSilver(perPoint) : 'No CP'}</strong></div>
     </div>
-    {net !== null ? <p className="note">{fmt(net)} silver after expenses{cp ? ' / ' + fmt(perPoint) + ' per CP' : ''}</p>
+    {net !== null ? <p className="note">{fmt(net)} silver after expenses{cp ? ' · ' + fmt(perPoint) + ' per CP' : ''}</p>
       : <p className="note">{!job.minutes || !job.units ? 'Enter cycle time and yield.' : 'Enter a net price to estimate daily silver.'}</p>}
   </div>;
 }
@@ -106,23 +106,24 @@ function WorkerEditor({ row, hours, setHours, edit, remove, back, add, region, s
     price: String(quote.gross), name: node.product, region, id: String(node.id),
   }) : '#/tax';
   return <>
-    <div className="between">
+    <div className="between worker-editor-head">
       <button className="btn small worker-back" onClick={back}><ArrowLeft size={16}/> Rankings</button>
       <h2>{add ? (row.perPoint === null ? 'Sample job' : 'Top estimate') : 'Job details'}</h2>
       {!add && <span className="note">Auto-saved</span>}
     </div>
-    {!add && node && <p className="note">{job.worker || worker} / {fmt(hours)} h per day</p>}
     <div className="between">
       <Resource row={row}/>
       {node && <a className="btn small" href={'#/market?id=' + node.id + '&sid=0'}>Market <ArrowUpRight size={15}/></a>}
     </div>
     <Returns row={row}/>
     {add ? <>
-      <div className="stack note">
-        <p>{worker} / {fmt(job.minutes)} min per cycle with travel</p>
-        <p>{fmt(job.units)} {node?.product} per cycle / {hours} h per day</p>
-        <p>{job.connection} connection CP + {job.production} production CP</p>
-      </div>
+      <dl className="worker-specs">
+        <div><dt>Worker</dt><dd>{worker}</dd></div>
+        <div><dt>Cycle incl. travel</dt><dd>{fmt(job.minutes)} min</dd></div>
+        <div><dt>Yield / cycle</dt><dd>{fmt(job.units)} {node?.product}</dd></div>
+        <div><dt>Route CP</dt><dd>{job.connection} connection + {job.production} production</dd></div>
+        <div><dt>Active hours</dt><dd>{hours} h / day</dd></div>
+      </dl>
       <button className="btn primary" onClick={add}><Plus size={16}/> Add job and adjust</button>
     </> : <>
       {!node && <label className="field">Node and resource<input maxLength={60} value={job.name}
@@ -134,31 +135,35 @@ function WorkerEditor({ row, hours, setHours, edit, remove, back, add, region, s
         <Amount label="Production + lodging CP" max={1000} value={job.production} set={production => edit({ production })}/>
       </div>
       <p className="note">Count shared connections once. Set connection CP to 0 for an existing path.</p>
-      <div className="fields worker-pair">
-        <Amount label="Net silver / unit" optional max={1e8} value={job.value} placeholder={quote ? 'Auto ' + fmt(quote.net) : 'Enter net price'}
-          set={value => edit({ value })}/>
-        <Amount label="Expenses / cycle" max={1e9} value={job.expenses} set={expenses => edit({ expenses })}/>
+      <div className="worker-section">
+        <div className="fields worker-pair">
+          <Amount label="Net silver / unit" optional max={1e8} value={job.value} placeholder={quote ? 'Auto ' + fmt(quote.net) : 'Enter net price'}
+            set={value => edit({ value })}/>
+          <Amount label="Expenses / cycle" max={1e9} value={job.expenses} set={expenses => edit({ expenses })}/>
+        </div>
       </div>
     </>}
     <div className="between note">
-      <span>{quote ? 'Base ' + fmt(quote.gross) + ' / net ' + fmt(quote.net) : 'Use after-tax silver'}</span>
+      <span>{quote ? 'Base ' + fmt(quote.gross) + ' · net ' + fmt(quote.net) : 'Use after-tax silver'}</span>
       <a className="text-link" href={tax}>Tax per unit</a>
       {quote && job.value !== null && <button className="btn small" onClick={() => edit({ value: null })}>Use market</button>}
     </div>
     {!add && <>
-      <div className="fields worker-identity">
-        <label className="field">Worker<input value={job.worker ?? worker} maxLength={60} placeholder="Worker and town"
-          onChange={e => edit({ worker: e.currentTarget.value })}/></label>
-        <Amount label="Hours / day (all jobs)" decimal max={24} value={hours} set={setHours}/>
+      <div className="worker-section">
+        <div className="fields worker-identity">
+          <label className="field">Worker<input value={job.worker ?? worker} maxLength={60} placeholder="Worker and town"
+            onChange={e => edit({ worker: e.currentTarget.value })}/></label>
+          <Amount label="Hours / day (all jobs)" decimal max={24} value={hours} set={setHours}/>
+        </div>
       </div>
-      <div className="between">
-        {confirm ? <><button className="btn" onClick={() => ask(false)}>Cancel</button>
-          <button className="btn negative" onClick={remove}>Confirm removal</button></> :
+      <div className="between worker-section">
+        {confirm ? <><button className="btn small" onClick={() => ask(false)}>Cancel</button>
+          <button className="btn small negative" onClick={remove}>Confirm removal</button></> :
           <button className="btn small ghost" onClick={() => ask(true)}><Trash2 size={15}/> Remove job</button>}
         <button className="btn primary worker-back" onClick={back}>Compare jobs</button>
       </div>
     </>}
-    {node && <p className="note">{status}. <a className="text-link" href={node.source}>BDO Database</a> / Dec 19, 2026. Main product only. Adjust yield, time, lodging and food for your worker.</p>}
+    {node && <p className="note">{status}. <a className="text-link" href={node.source}>BDO Database</a> · Dec 19, 2026. Main product only.</p>}
   </>;
 }
 

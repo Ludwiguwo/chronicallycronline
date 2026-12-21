@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { ArrowRight, BookmarkCheck, Check, ChevronRight, Minus, Moon, NotebookPen, Pencil, Plus, RotateCcw, Sun } from 'lucide-react';
+import { ArrowRight, BookmarkCheck, Check, ChevronRight, Minus, Moon, NotebookPen, Plus, RotateCcw, Sun } from 'lucide-react';
 import type { RegionCode } from '../../shared/types';
 import { eventBoard } from '../../shared/events';
 import { useChecklist, type TaskStatus } from '../calendar/checklist';
@@ -16,12 +16,12 @@ import { grindDuration } from '../grind/grindDuration';
 import { SPOTS, filterSpots } from '../grind/spots';
 import { benchmark, drops } from '../grind/rates';
 import { LootIcon } from '../grind/LootIcon';
-import { initial, totals } from '../gear/model';
+import { initial, pieceSheetStats, totals } from '../gear/model';
+import { presetReplacesSlot } from '../gear/presets';
 import { validPlans } from '../gear/validation';
 import { useStored } from '../lib/storage';
 import { atTarget, useWatchlist } from '../market/watch';
 import { formatRelativeTime, formatSilver } from '../lib/format';
-import { toolById } from '../lib/tools';
 import type { Profile } from '../lib/profile';
 import { BossPortrait } from './BossPortrait';
 import { ItemIcon } from './ItemIcon';
@@ -37,7 +37,7 @@ function spawnTime(at: number, now: number) {
 }
 
 type Live = { region: RegionCode; now: number };
-type HomeProps = { profile: Profile; edit: () => void };
+type HomeProps = { profile: Profile };
 type Spawn = ReturnType<typeof upcomingBosses>[number];
 
 function Following({ spawn, now }: { spawn: Spawn; now: number }) {
@@ -71,17 +71,6 @@ function Encounter({ region, now }: Live) {
         <Following key={spawn.at} spawn={spawn} now={now}/>)}
     </section>
   </div>;
-}
-
-function QuickLinks({ profile: { pins }, edit }: HomeProps) {
-  const ids = [...new Set(['grind', ...pins, 'outfits'])];
-  return <nav aria-label="Quick access" className="today-tools">
-    <div>{ids.map(id => <a key={id} href={'#/' + id}>
-      <ToolArt id={id} className="tool-art"/>
-      <span>{id === 'grind' ? 'Log run' : id === 'market' ? 'Market' : id === 'enhance' ? 'Enhance' : toolById.get(id)?.label}</span>
-    </a>)}</div>
-    <button className="icon-btn" type="button" onClick={edit} aria-label="Edit favorites" title="Edit favorites"><Pencil size={15}/></button>
-  </nav>;
 }
 
 function total(tasks: TaskStatus[]) {
@@ -173,7 +162,13 @@ function Silver({ region, now }: Live) {
   const [plans] = useStored('gear.' + region, initial, validPlans);
   const { ap, aap, dp } = totals(plans.draft);
   const attack = Math.max(ap, aap);
-  const geared = attack > 0 && dp > 0;
+  const hasManualSheet = plans.draft.ap > 0 || plans.draft.aap > 0;
+  const hasEquippedStats = plans.draft.pieces.some((piece, index) => {
+    if (plans.draft.presets && presetReplacesSlot(plans.draft, index)) return false;
+    const stats = pieceSheetStats(index, piece);
+    return stats.ap > 0 || stats.aap > 0 || stats.dp > 0;
+  });
+  const geared = (hasManualSheet || hasEquippedStats) && attack > 0 && dp > 0;
   const [profile] = useGrind(region);
   const grind = summarize(profile);
   const picks = geared
@@ -206,7 +201,7 @@ function Silver({ region, now }: Live) {
     </a>}
     <section>
       <header><h2><a href={link}>{geared ? 'For your gear' : 'Grind spots'} <ChevronRight size={16}/></a></h2>
-        <span>Est. silver/h</span>
+        <span>{geared ? `${attack} AP · ${dp} DP` : 'Est. silver/h'}</span>
       </header>
       {picks.map(spot => {
         const estimate = benchmark(spot.id)!;
@@ -216,10 +211,10 @@ function Silver({ region, now }: Live) {
           <div><strong className="gold" title={estimate.silver.toLocaleString() + ' silver per hour'}>{formatSilver(estimate.silver)}</strong><span>{estimate.source}</span></div>
         </a>;
       })}
-      {!picks.length && <a href="#/gear" className="today-all">No estimate at {attack} AP / {dp} DP. Edit gear <ChevronRight size={15}/></a>}
+      {geared && !picks.length && <a href="#/gear" className="today-all">No estimate at {attack} AP / {dp} DP. Edit gear <ChevronRight size={15}/></a>}
       <div className="today-go">
         <a className="btn primary" href="#/grind"><NotebookPen size={15}/>{grind.hasDraft ? 'Edit draft' : 'Log session'}</a>
-        <a href={link}>Compare spots <ArrowRight size={14}/></a>
+        <a href={geared ? link : '#/gear'}>{geared ? 'Compare spots' : 'Set up gear'} <ArrowRight size={14}/></a>
       </div>
     </section>
     {!!watch.length && <section>
@@ -241,7 +236,7 @@ function Silver({ region, now }: Live) {
   </div>;
 }
 
-export default function Dashboard({ profile, edit }: HomeProps) {
+export default function Dashboard({ profile }: HomeProps) {
   const { name, region } = profile;
   const [now, setNow] = useState(Date.now);
   useEffect(() => {
@@ -262,7 +257,6 @@ export default function Dashboard({ profile, edit }: HomeProps) {
       <a href="#/tasks"><RotateCcw size={14}/>Daily reset <b>{countdown(nextReset('daily', now, region) - now)}</b></a>
     </div>
     <Encounter region={region} now={now}/>
-    <QuickLinks profile={profile} edit={edit}/>
     <div className="today-desktop">
       <ResetList region={region} now={now}/>
       <Ending region={region} now={now}/>

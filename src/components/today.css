@@ -1,13 +1,13 @@
 .dashboard { min-width:0; overflow-wrap:anywhere; }
-.today-head, .today-head a, .today-tools, .today-tools div, .today-tools a, .today-follow, .today-following header, .today-portraits, .today-task, .today-task label, .today-period, .today-stepper, .today-stepper button, .today-progress, .today-desktop header, .today-desktop header a, .today-event, .today-spot, .today-all, .today-go, .today-go a, .today-goal, .today-market, .today-following h2 a, .today-stat, .count-line, .world-time, .today-clock h2 { display:flex; align-items:center; }
+.today-head, .today-head a, .today-follow, .today-following header, .today-portraits, .today-task, .today-task label, .today-period, .today-stepper, .today-stepper button, .today-progress, .today-desktop header, .today-desktop header a, .today-event, .today-spot, .today-all, .today-go, .today-go a, .today-goal, .today-market, .today-following h2 a, .today-stat, .count-line, .world-time, .today-clock h2 { display:flex; align-items:center; }
 .dashboard header, .today-all, .today-stat { justify-content:space-between; gap:8px; }
-.today-head { min-height:46px; gap:24px; margin-bottom:8px; }
-.today-head h1 { font-size:24px; font-weight:650; letter-spacing:-.03em; margin-right:auto; }
+.today-head { min-height:42px; gap:20px; margin-bottom:10px; }
+.today-head h1 { font-size:22px; font-weight:650; letter-spacing:-.025em; margin-right:auto; }
 .today-head h1 span { color:var(--ink-2); font-weight:450; }
-.today-head a { gap:6px; color:var(--ink-2); font-size:13px; white-space:nowrap; padding-block:8px; }
+.today-head a { gap:6px; color:var(--ink-2); font-size:13px; white-space:nowrap; padding-block:6px; }
 .today-head b { color:var(--ink-1); font-weight:600; }
 .today-head svg { color:var(--accent-ink); }
-.today-encounter { display:grid; grid-template-columns: minmax(0,1.52fr) minmax(340px,1fr); overflow:hidden; background:var(--bg-surface); border-radius:7px; }
+.today-encounter { display:grid; grid-template-columns: minmax(0,1.52fr) minmax(340px,1fr); overflow:hidden; background:var(--bg-surface); border:1px solid var(--border-1); border-radius:7px; }
 .today-clock {
   display:flex; position:relative; isolation:isolate; overflow:hidden;
   flex-direction:column; justify-content:center; align-items:flex-start; gap:2px;
@@ -36,15 +36,9 @@
 .today-follow time { text-align:right; }
 .today-portraits { width:58px; flex:none; }
 .today-portraits > * + * { margin-left:-11px; }
-.today-tools { --art-size:31px; border-bottom:1px solid var(--border-1); margin:4px 0 12px; gap:5px; }
-.today-tools div { gap:8px; overflow-x:auto; scrollbar-width:thin; margin-right:auto; }
-.today-tools a { flex:none; padding:12px 12px; gap:7px; border-radius:5px; }
-.today-tools a:first-child { padding-left:3px; }
-.today-tools a:focus-visible { outline-offset:-3px; }
-.today-tools a:hover, .today-event:hover, .today-spot:hover { background:var(--bg-hover); }
-.today-tools span { font-size:13px; font-weight:550; }
-.today-desktop { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1.24fr) minmax(0,1fr); gap:24px; }
-.today-desktop header { min-height:43px; }
+.today-event:hover, .today-spot:hover { background:var(--bg-hover); }
+.today-desktop { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1.24fr) minmax(0,1fr); gap:22px; margin-top:16px; }
+.today-desktop header { min-height:38px; border-bottom:1px solid var(--border-1); padding-bottom:6px; margin-bottom:4px; }
 .today-reset { order:1; }
 .today-events { order:2; }
 .today-silver { order:3; min-width:0; }
@@ -61,7 +55,7 @@
 .dashboard progress::-webkit-progress-bar { background:var(--bg-hover); }
 .dashboard progress::-webkit-progress-value { background:var(--accent); }
 .dashboard progress::-moz-progress-bar { background:var(--accent); }
-.today-track { background:var(--bg-surface); padding-inline:12px; border-radius:6px; }
+.today-track { background:var(--bg-surface); border:1px solid var(--border-1); padding-inline:12px; border-radius:6px; }
 .today-task { gap:9px; min-height:56px; padding:6px 0; }
 .today-task + .today-task, .today-event + .today-event, .today-spot + .today-spot { border-top:1px solid var(--border-1); }
 .today-task > span:nth-child(2) { flex:1; font-weight:550; font-size:13px; }
@@ -78,7 +72,7 @@
 .today-stepper button:hover { background:var(--bg-hover); }
 .today-all { font-size:12px; min-height:42px; color:var(--accent-ink); padding:6px 0; }
 .today-all span { color:var(--ink-3); text-align:right; }
-.today-event { gap:12px; padding:10px 0; }
+.today-event { gap:12px; padding:10px 6px; border-radius:5px; }
 .today-event .event-art { display:grid; flex:none; place-items:center; border-radius:4px; width:29%; aspect-ratio:1.55; overflow:hidden; color:var(--ink-3); background:var(--bg-subtle); }
 .today-event img { width:100%; height:100%; object-fit:cover; }
 .today-event strong, .today-spot strong { font-size:14px; font-weight:600; line-height:1.34; }
@@ -87,11 +81,11 @@
 .today-event div > span { color:var(--accent-ink); font-size:12px; }
 .today-regional { display:grid; justify-items:start; gap:10px; padding-block:10px; }
 .today-silver > * + * { margin-top:16px; }
-.today-spot { gap:8px; padding:10px 0; }
+.today-spot { gap:8px; padding:10px 6px; border-radius:5px; }
 .today-spot > :last-child { margin-left:auto; text-align:right; flex:none; }
 .today-spot .gold { font-size:16px; }
-.today-go { gap:16px; margin-top:8px; flex-wrap:wrap; }
-.today-goal { background:var(--bg-surface); padding:12px; gap:10px; }
+.today-go { gap:14px; margin-top:10px; flex-wrap:wrap; }
+.today-goal { background:var(--bg-surface); border:1px solid var(--border-1); border-radius:6px; padding:12px; gap:10px; }
 .today-goal > span + span { display:grid; gap:4px; flex:1; font-size:13px; }
 .today-market { gap:8px; }
 .today-stat { font-size:14px; padding-block:6px; }
@@ -109,12 +103,11 @@
   .today-clock h2 { max-width:60%; }
   .today-cast { inset-inline-end:6px; width:40%; }
   .today-cast .boss-portrait + .boss-portrait { transform:none; align-self:center; }
-  .today-tools a, .today-task { padding-block:7px; }
-  .today-tools a { padding-inline:6px; }
+  .today-task { padding-block:7px; }
   .today-stepper button { width:40px; min-height:40px; }
 }
 @media(max-width:720px) {
-  .today-head { gap:12px; margin-bottom:4px; min-height:36px; }
+  .today-head { gap:12px; margin-bottom:6px; min-height:36px; }
   .today-head h1 { font-size:19px; }
   .today-head a { font-size:12px; gap:4px; }
   .today-head h1 span, .today-head a span { display:none; }
@@ -133,17 +126,14 @@
   .today-follow::before {content:"Then"; flex:none; font-size:12px; color:var(--ink-3);}
   .today-follow { gap:6px; font-size:12px; padding-block:6px; }
   .today-follow time {white-space:nowrap;}
-  .today-tools { --art-size:29px; margin:4px 0 6px; }
-  .today-tools div {gap:5px;}
-  .today-tools a { display:grid; justify-items:center; gap:3px; padding:6px 3px; min-width:56px; }
-  .today-tools span {font-size:11px;}
+  .today-desktop { margin-top:12px; }
   .today-desktop, .today-silver { display:flex; flex-direction:column; gap:14px; }
   .today-reset { order:1; }
   .today-task { min-height:49px; padding:4px 0; }
   .today-track .today-task:nth-child(n+4) {display:none;}
   .today-progress {min-height:32px;}
   .today-all { min-height:38px; }
-  .today-desktop header { min-height:38px; }
+  .today-desktop header { min-height:36px; }
   .today-spot { gap:12px; }
 }
 @media(max-width:374px) {
@@ -155,9 +145,6 @@
   .today-stepper strong {min-width:28px;}
   .today-task {gap:5px;}
   .today-track {padding-inline:7px;}
-  .today-tools a {min-width:42px; padding-inline:1px;}
-  .today-tools div {gap:3px;}
-  .today-tools .icon-btn {width:32px;}
   .today-period {gap:12px;}
 }
 /* A console slot can have three simultaneous spawns. Keep the names and

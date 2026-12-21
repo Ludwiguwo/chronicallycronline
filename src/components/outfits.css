@@ -1,63 +1,159 @@
-.outfits { container-type:inline-size; gap:9px; overflow-wrap:anywhere; }
-.outfit-sync { gap:6px; }
+.outfits { container-type:inline-size; gap:10px; overflow-wrap:anywhere; }
+.outfit-sync { gap:8px; padding-bottom:8px; border-bottom:1px solid var(--border-1); }
 .outfit-sync .note { margin-left:auto; }
-.outfit-filters { display:grid; grid-template-columns: repeat(2,auto) 1fr; gap:8px; }
+.outfit-sync .switcher, .outfit-filters .switcher { border:1px solid var(--border-1); }
+
+.outfit-pick {
+  display:grid;
+  grid-template-columns:minmax(0,1.3fr) auto auto;
+  align-items:center;
+  gap:12px 20px;
+  padding:12px 14px;
+  background:var(--bg-surface);
+  border:1px solid var(--border-1);
+  border-radius:6px;
+}
+.outfit-pick-item { display:flex; align-items:center; gap:10px; min-width:0; }
+.outfit-pick-item strong { display:block; font-size:.9375rem; font-weight:650; color:var(--ink-1); line-height:1.25; }
+.outfit-pick-item .note { display:block; margin-top:2px; font-size:12px; }
+.outfit-pick-metrics { display:flex; align-items:baseline; gap:20px; text-align:right; }
+.outfit-pick-metrics > div { display:grid; gap:1px; justify-items:end; }
+.outfit-pick-metrics .note { font-size:11.5px; }
+.outfit-pick-metrics strong { font-size:1rem; font-weight:650; color:var(--ink-1); line-height:1.25; }
+.outfit-pick-actions { display:flex; align-items:center; gap:8px; --art-size:18px; }
+
+.outfit-filters { display:grid; grid-template-columns:repeat(2,auto) minmax(0,1fr); gap:8px; align-items:center; }
 .outfit-search { display:flex; align-items:center; position:relative; }
-.outfit-search > svg { position:absolute; left:10px; color:var(--ink-3); }
+.outfit-search > svg { position:absolute; left:10px; color:var(--ink-3); pointer-events:none; }
 .outfit-search input { padding-inline:33px; }
 .outfit-search button { position:absolute; right:0; }
-.outfit-ledger { background:var(--bg-surface); border-radius:6px; padding-inline:12px; }
-.outfit-line { display:grid; grid-template-columns:minmax(0,1fr) 118px; gap:8px; }
-.outfit-row, .outfit-sale { border-top:1px solid var(--border-1); }
-.outfit-row:has(button[aria-expanded=true]), .outfit-line:hover, .outfit-sale:hover { background:var(--bg-subtle); }
-.outfit-columns { display:grid; grid-template-columns:minmax(0,1fr) 12% 10% 18% 14%; align-items:center; text-align:right; gap:10px; padding-block:10px; }
-.outfit-columns > :first-child { text-align:left; }
-.outfit-columns.note { margin-right:126px; }
-.outfit-name, .outfit-sale { display:grid; align-items:center; gap:8px; grid-template-columns:22px auto 1fr auto; font-weight:550; }
-.outfit-name svg { color:var(--ink-3); }
-.outfit-columns[aria-expanded=true] .outfit-name svg { transform:rotate(180deg); }
-.outfit-sale { grid-template-columns:auto 1fr auto; padding-top:10px; }
+
+.outfit-ledger {
+  background:var(--bg-surface);
+  border:1px solid var(--border-1);
+  border-radius:6px;
+  overflow:hidden;
+}
+.outfit-line { display:grid; grid-template-columns:minmax(0,1fr) 114px; gap:8px; padding-inline:12px; }
+.outfit-row { border-top:1px solid var(--border-1); }
+.outfit-row:has(button[aria-expanded=true]) { background:var(--bg-subtle); }
+.outfit-line:hover, .outfit-sale:hover { background:var(--bg-subtle); }
+
+.outfit-columns {
+  display:grid;
+  grid-template-columns:minmax(0,1fr) 13% 10% 19% 14%;
+  align-items:center;
+  text-align:right;
+  gap:10px;
+  padding-block:9px;
+  color:var(--ink-2);
+}
+.outfit-columns > :first-child { text-align:left; color:var(--ink-1); }
+.outfit-columns.outfit-head {
+  padding:8px 134px 8px 12px;
+  background:var(--bg-nav);
+  font-size:12px;
+  font-weight:550;
+  color:var(--ink-3);
+}
+.outfit-columns.outfit-head > :first-child { color:var(--ink-3); }
+
+.outfit-name { display:grid; align-items:center; gap:8px; grid-template-columns:22px auto 1fr auto; font-weight:550; }
+.outfit-rank { font-size:12px; color:var(--ink-3); font-weight:500; text-align:right; }
+.outfit-name svg { color:var(--ink-3); transition:transform .16s; }
+.outfit-columns[aria-expanded=true] .outfit-name svg { transform:rotate(180deg); color:var(--accent-ink); }
+.outfit-columns[aria-expanded=true] .outfit-name { color:var(--accent-ink); }
+.outfit-time strong { color:var(--ink-1); font-weight:650; }
+.outfit-time strong.positive { color:var(--cron); }
+
+.outfit-sales-panel { border:1px solid var(--border-1); gap:0; }
+.outfit-sales-panel h2 { padding-bottom:10px; }
+.outfit-sale {
+  display:grid;
+  align-items:center;
+  gap:10px;
+  grid-template-columns:auto 1fr auto;
+  padding:10px 4px;
+  border-top:1px solid var(--border-1);
+  font-weight:550;
+  color:var(--ink-1);
+}
+.outfit-sale strong { font-weight:650; color:var(--ink-1); }
+
 .outfits small, .outfit-odds { display:block; font-size:12px; color:var(--ink-3); font-weight:400; }
 .outfit-odds > span { display:block; height:3px; margin-top:3px; border-radius:2px; background:var(--border-2); }
 .outfit-odds i { height:100%; background:var(--cron); display:block; }
-.outfit-actions { display:flex; align-items:center; justify-content:end; --art-size:20px; }
-.outfit-actions .btn { padding-inline:5px; color:var(--accent-ink); }
+
+.outfit-actions { display:flex; align-items:center; justify-content:end; gap:2px; --art-size:18px; }
+.outfit-actions .btn { padding-inline:6px; color:var(--ink-2); }
+.outfit-actions .btn:hover { color:var(--ink-1); }
 .outfit-label { display:none; }
-.outfit-detail { padding:12px; font-size:13px; }
-.outfit-detail summary { padding-block:8px; }
-.outfit-detail td { overflow-wrap:normal; padding-inline:4px; }
+.outfit-more { padding:12px; text-align:center; border-top:1px solid var(--border-1); }
+
+.outfit-detail { padding:12px 14px 14px; font-size:13px; border-top:1px solid var(--border-1); background:var(--bg-nav); }
+.outfit-detail summary { padding-block:6px; color:var(--ink-2); }
+.outfit-detail summary:hover { color:var(--ink-1); }
+.outfit-forecast { gap:8px; padding-block:8px; border-block:1px solid var(--border-1); }
+.outfit-forecast-head { gap:6px 14px; }
+.outfit-forecast-crons { color:var(--ink-2); }
+.outfit-forecast-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px 16px; }
+.outfit-forecast-row {
+  display:grid;
+  grid-template-columns:auto auto 1fr auto;
+  align-items:center;
+  gap:8px;
+  padding-top:4px;
+  color:var(--ink-2);
+}
+.outfit-forecast-row strong { color:var(--ink-1); }
+.outfit-book-table th, .outfit-book-table td { text-align:right; overflow-wrap:normal; padding-inline:6px; }
+.outfit-book-table th:first-child, .outfit-book-table td:first-child { text-align:left; }
+
 @container (max-width: 825px) {
+  .outfit-pick { grid-template-columns:minmax(0,1fr); gap:10px; padding:12px; }
+  .outfit-pick-metrics { justify-content:space-between; text-align:left; padding-top:8px; border-top:1px solid var(--border-1); }
+  .outfit-pick-metrics > div { justify-items:start; }
+  .outfit-pick-metrics > div:last-child { justify-items:end; text-align:right; }
+  .outfit-pick-actions { display:grid; grid-template-columns:1fr auto; }
+
   .outfit-filters { grid-template-columns:minmax(0,1fr) 108px; gap:6px; }
-  .outfit-filters .switcher {grid-column:1/-1;}
-  .outfit-search {grid-area:1/1;}
-  .outfit-filters select {grid-area:1/2;}
-  .outfit-sync .note { order:3; width:100%; font-size:12px; }
-  .outfit-line { display:block; position:relative; }
-  .outfit-actions { position:absolute; right:0; bottom:0; }
-  .outfit-columns.note, .outfit-trades small, .outfit-price small { display:none; }
-  .outfit-columns { width:100%; grid-template-columns:auto 1fr auto; gap:6px 10px; text-align:left; font-size:13px; padding-bottom:6px; }
-  .outfit-name { grid-column:1/3; grid-row:1; grid-template-columns:auto 32px 1fr auto; }
+  .outfit-filters .switcher { grid-column:1/-1; }
+  .outfit-search { grid-area:1/1; }
+  .outfit-filters select { grid-area:1/2; }
+  .outfit-sync .note { order:3; width:100%; font-size:12px; margin-left:0; }
+
+  .outfit-columns.outfit-head { display:none; }
+  .outfit-row:first-of-type { border-top:0; }
+  .outfit-line { display:grid; grid-template-columns:1fr; gap:0; position:relative; padding-inline:10px; }
+  .outfit-actions { position:absolute; right:8px; bottom:4px; }
+  .outfit-columns {
+    width:100%;
+    grid-template-columns:auto 1fr auto;
+    gap:3px 8px;
+    text-align:left;
+    font-size:13px;
+    padding-bottom:0;
+  }
+  .outfit-name { grid-column:1/3; grid-row:1; grid-template-columns:auto 32px 1fr auto; gap:5px; }
   .outfit-name .item-icon { width:32px; }
   .outfit-time { grid-column:3; grid-row:1; text-align:right; }
   .outfit-time strong { font-size:15px; }
-  .outfit-price { grid-column:1; }
-  .outfit-demand { grid-column:2; }
-  .outfit-label { display:inline; }
-  .outfit-trades { grid-column:3; text-align:right; }
-  .outfit-price,.outfit-demand,.outfit-trades { color:var(--ink-2); font-size:12px; }
-
-  .outfit-ledger { padding-inline:8px; }
-  .outfit-row:first-of-type { border:0; }
-  .outfit-line { display:grid; grid-template-columns:1fr; gap:0; }
-  .outfit-columns { padding-bottom:0; grid-template-columns:auto 1fr auto; gap:3px 8px; }
-  .outfit-price { grid-column:1/4; grid-row:3; padding-block:10px; padding-right:120px; }
-  .outfit-demand { grid-column:1; }
-  .outfit-trades { grid-column:2/4; text-align:left; }
-  .outfit-price small { display:inline; padding-left:6px; }
-  .outfit-name { gap:5px; }
-  .outfit-detail { padding-inline:4px; }
-}
-@container (max-width: 825px) {
-  .outfit-trades { display:flex; flex-wrap:wrap; gap:0 10px; align-items:center; }
+  .outfit-demand { grid-column:1; color:var(--ink-2); font-size:12px; }
+  .outfit-trades {
+    grid-column:2/4;
+    display:flex;
+    flex-wrap:wrap;
+    gap:0 10px;
+    align-items:center;
+    color:var(--ink-2);
+    font-size:12px;
+  }
+  .outfit-trades small { display:none; }
   .outfit-trades small.outfit-lifetime { display:inline; }
+  .outfit-price { grid-column:1/4; grid-row:3; padding-block:10px; padding-right:120px; color:var(--ink-2); font-size:12px; }
+  .outfit-price small { display:inline; padding-left:6px; }
+  .outfit-label { display:inline; }
+
+  .outfit-detail { padding:10px; }
+  .outfit-forecast-grid { grid-template-columns:minmax(0,1fr); }
 }

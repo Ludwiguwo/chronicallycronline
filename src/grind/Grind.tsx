@@ -66,7 +66,7 @@ function Picks({ profile, select, region }: {
   ];
   const score = (name: string) => preferred.includes(name) ? preferred.indexOf(name) : Infinity;
   options.sort((a, b) => score(a.name) - score(b.name));
-  return <section className="panel stack">
+  return <section className="stack grind-picks">
     <div className="between">
       <h2>{recent.length ? 'Recent and suggested zones' : 'Choose a destination'}</h2>
       <a className="btn small ghost" href="#/spots"><MapPin size={15}/> Compare spots</a>
@@ -354,8 +354,8 @@ function Log({ region, params }: ToolProps) {
     {hasDraft && feedback && <p className="note" role="status">{feedback}</p>}
     <Sharing key={region} region={region}
       run={!hasDraft && newRun && JSON.stringify(newRun) === JSON.stringify(history[0]) ? newRun : undefined}/>
-    <div className="stack">
-      <section className={'panel grind-entry' + (hasDraft ? ' has-draft' : '')}>
+    <div className="panel grind-workspace">
+      <section className={'grind-entry' + (hasDraft ? ' has-draft' : '')}>
         <button type="button" className="grind-selected" aria-expanded={changing}
           onClick={() => setChanging(!changing)}>
           {items[0] ? <LootIcon id={items[0].id} size={38}/> : <MapPin size={24}/>}
@@ -369,13 +369,13 @@ function Log({ region, params }: ToolProps) {
         </div>
       </section>
       {changing && <Picks profile={profile} region={region} select={selectSpot}/>}
-      <section className="panel stack grind-form">
+      <section className="stack grind-form">
         <Duration value={draft.banked} recovered={draft.started !== null}
           set={banked => patch({ banked, started: null, supplies: setDuration(supplies, banked) })}/>
         {draft.buffs && ((draft.buffs.ball && !effects?.ball) || (draft.buffs.dellus && !effects?.dellus)) &&
           <p className="note">An event buff is unavailable here or has ended. This log excludes it.</p>}
         <LootFields region={region} loot={{ ...draft, buffs: effects }} patch={patch} spot={spot.id}
-          supplies={<SupplyPicker spotId={spot.id} buffs={effects} plan={plan}
+          supplies={<SupplyPicker spotId={spot.id} buffs={effects} plan={plan} defaultOpen={false}
             setBuffs={changeBuffs} lines={supplies} durationMs={draft.banked} onChange={changeSupplies}
             pricing={pricing} presets={profile.presets} last={history[0]?.supplies}
             savePreset={preset => save(p => ({ ...p, presets: [

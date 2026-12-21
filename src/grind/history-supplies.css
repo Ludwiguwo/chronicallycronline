@@ -41,7 +41,7 @@
 .grind-correction .field { min-width:145px; flex:1; }
 .grind-row-total { display:none; }
 .grind-price-row > strong { text-align:end; }
-@container (max-width:620px) {
+@container (max-width:470px) {
   .grind-price-row > strong { display:none; }
   .grind-price-row .grind-net { justify-items:end; text-align:end; }
   .grind-price-row .grind-net-value { margin-left:auto; }

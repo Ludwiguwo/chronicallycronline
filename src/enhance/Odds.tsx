@@ -28,22 +28,26 @@ export function Odds({ r, attempts, set }: {
   const maxSteps = r.outcomes.length;
   const currentStep = Math.min(attempts, maxSteps);
   const quantile = (p: number) => r.outcomes.find(row => row.cumulative >= p)!.step;
-  return <>
+  return <div className="enh-odds-wrap stack">
     <div className="between">
       <h2>Success by try {currentStep}</h2>
       <strong className="value gold">{percent(r.within)}</strong>
     </div>
-    <Probabilities outcomes={r.outcomes} attempts={attempts}/>
-    <div className="enh-slider">
-      <Input label="Planned attempts" value={attempts} min={1} max={1001} set={attempts => set(attempts)}/>
-      <input type="range" min={1} max={maxSteps} step={1} disabled={maxSteps === 1} aria-label="Cumulative odds by attempt"
-        value={currentStep} onChange={e => set(Number(e.target.value))}/>
+    <div className="enh-odds-grid">
+      <div className="stack">
+        <Probabilities outcomes={r.outcomes} attempts={attempts}/>
+        <div className="enh-slider">
+          <Input label="Planned attempts" value={attempts} min={1} max={1001} set={attempts => set(attempts)}/>
+          <input type="range" min={1} max={maxSteps} step={1} disabled={maxSteps === 1} aria-label="Cumulative odds by attempt"
+            value={currentStep} onChange={e => set(Number(e.target.value))}/>
+        </div>
+      </div>
+      <dl className="enh-results">
+        <div><dt>Expected attempts</dt><dd>{number(r.expected)}</dd></div>
+        <div><dt>Tries for 50% / 90%</dt><dd>{quantile(.5)} / {quantile(.9)}</dd></div>
+        <div><dt>Chance of reaching Anvil</dt><dd>{percent(r.anvil)}</dd></div>
+      </dl>
     </div>
-    <dl className="enh-results">
-      <div><dt>Expected attempts</dt><dd>{number(r.expected)}</dd></div>
-      <div><dt>Tries for 50% / 90%</dt><dd>{quantile(.5)} / {quantile(.9)}</dd></div>
-      <div><dt>Chance of reaching Anvil</dt><dd>{percent(r.anvil)}</dd></div>
-    </dl>
     <details>
       <summary>Attempt probabilities</summary>
       <div className="scroll enh-odds">
@@ -55,5 +59,5 @@ export function Odds({ r, attempts, set }: {
         </table>
       </div>
     </details>
-  </>;
+  </div>;
 }

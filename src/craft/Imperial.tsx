@@ -41,62 +41,78 @@ function Planner({ book, save, row, collection, fromPlan, back }: BookProps & {
   const shortage = Math.max(0, packed.remaining * box.units - available);
   const comparison = compareDelivery(batch, planned, product.price, collection);
   return <section className="stack imp-detail">
-    <div className="between">
-      <a className="btn small ghost" href={back}><ArrowLeft size={15}/>All boxes</a>
+    <div className="imp-detail-bar">
+      <div className="row">
+        <a className="btn small ghost" href={back}><ArrowLeft size={15}/>All boxes</a>
+        <span className="craft-divider" aria-hidden="true"/>
+        <ItemName item={recipe}/>
+        <span className="craft-badge">{box.grade} · {box.units}/box</span>
+      </div>
       <a className="btn small primary" href={'#/recipes?id=' + recipe.id}>Edit recipe <ArrowRight size={15}/></a>
     </div>
     <div className="split">
-      <div className="panel stack">
+      <div className="panel stack imp-card">
         <div className="between">
-          <ItemName item={recipe}/>
-          <span>{box.grade} / {box.units} per box</span>
-        </div>
-        <div className="switcher" role="group" aria-label="Estimate supply">
-          <button aria-pressed={!usePlan} onClick={() => setPlan(false)}>Owned stock</button>
-          <button aria-pressed={usePlan} onClick={() => setPlan(true)}>Recipe plan</button>
+          <h2>Supply & payout</h2>
+          <div className="switcher" role="group" aria-label="Estimate supply">
+            <button aria-pressed={!usePlan} onClick={() => setPlan(false)}>Owned stock</button>
+            <button aria-pressed={usePlan} onClick={() => setPlan(true)}>Recipe plan</button>
+          </div>
         </div>
         <div className="imp-fields">
-          {usePlan ? <div>
-            <p className="note">{display(plan.batches)} batches x {plan.yield}</p>
-            <strong>{display(batch.output)} planned</strong>
+          {usePlan ? <div className="imp-plan-summary">
+            <span className="note">{display(plan.batches)} batches × {plan.yield}</span>
+            <strong>{display(batch.output)} planned units</strong>
           </div> : <NumberField title="Units owned" value={product.owned}
             set={v => save({ ...book, items: { ...book.items, [recipe.name]: {
               ...(book.items[recipe.name] ?? empty), owned: v ?? 0,
             } } })} />}
           <PriceField item={product} book={book} save={save}/>
         </div>
-        <div aria-live="polite">
+        <div className="imp-kpi" aria-live="polite">
           <div className="between"><strong>Estimated payout</strong><strong className="gold value">{display(packed.revenue)}</strong></div>
-          <p>{boxCount(packed.boxes)} / {display(packed.consumed)} used / {display(packed.left)} left</p>
+          <p className="imp-kpi-line">{boxCount(packed.boxes)} · {display(packed.consumed)} used · {display(packed.left)} left</p>
           <p className="note">{!packed.remaining ? 'Daily allowance used.' : shortage
             ? display(shortage) + (shortage === 1 ? ' more unit' : ' more units') + ' to fill ' + boxCount(packed.remaining) + '.'
             : 'Enough for the remaining allowance.'}</p>
         </div>
         <p className="note">Estimates leave inventory and actual deliveries unchanged.</p>
       </div>
-      <div className="panel stack">
-        <div className="between"><h2>Margin per box</h2><strong>{display(packed.payout)} payout</strong></div>
-        <Metric label="Buy finished goods" value={row.buy} color/>
-        <p className={row.short ? 'gold' : 'note'}>{row.stock === undefined
-          ? 'Market stock unknown.' : display(row.stock) + ' in market stock.'}
-          {row.short && ' Too few to buy a full box.'}</p>
-        <Metric label="Craft from ingredients" value={row.craft} color/>
-        <p className="note">Base payout {display(grades[box.grade])}. Mastery adds {packed.bonus}% to the underlying trade value at the 250% rate.</p>
-        <h3>{usePlan ? 'Pack boxes and sell leftovers' : 'Pack owned stock'}</h3>
-        {usePlan && !batch.output ? <p className="gold">Edit the recipe for at least one whole unit.</p> : usePlan ? <>
-          <Metric label="Batch production cost" value={batch.cost}/>
-          <Metric label="Profit after production costs" value={comparison.profit} color/>
-          <Metric label="Difference vs. selling all" value={comparison.advantage} color/>
-          <p className="note">Includes market tax on {display(planned.left)} leftover units. Change ingredient costs or yield in the recipe.</p>
-          <details>
-            <summary>Purchase alternative</summary>
+      <div className="panel stack imp-card">
+        <div className="between"><h2>Margin per box</h2><strong className="gold">{display(packed.payout)} payout</strong></div>
+        <div className="imp-margin-cards">
+          <div className="imp-margin-box">
+            <span className="note">Buy finished goods</span>
+            <Margin value={row.buy} label="Buy"/>
+            <span className={row.short ? 'gold note' : 'note'}>{row.stock === undefined
+              ? 'Stock unknown' : display(row.stock) + ' in stock'}
+              {row.short && ' · Short'}</span>
+          </div>
+          <div className="imp-margin-box">
+            <span className="note">Craft from ingredients</span>
+            <Margin value={row.craft} label="Craft"/>
+            <span className="note">Base {display(grades[box.grade])} (+{packed.bonus}% mastery)</span>
+          </div>
+        </div>
+        <div className="imp-breakdown">
+          <h3>{usePlan ? 'Pack boxes and sell leftovers' : 'Pack owned stock'}</h3>
+          {usePlan && !batch.output ? <p className="gold">Edit the recipe for at least one whole unit.</p> : usePlan ? <>
+            <Metric label="Batch production cost" value={batch.cost}/>
+            <Metric label="Profit after production costs" value={comparison.profit} color/>
+            <Metric label="Difference vs. selling all" value={comparison.advantage} color/>
+            <p className="note">Includes market tax on {display(planned.left)} leftover units. Change ingredient costs or yield in the recipe.</p>
+            <details className="craft-details">
+              <summary>Purchase alternative</summary>
+              <div className="craft-breakdown">
+                <Metric label="Value of units packed" value={packed.costs}/>
+                <Metric label="Margin over purchase cost" value={packed.profit} color/>
+              </div>
+            </details>
+          </> : <>
             <Metric label="Value of units packed" value={packed.costs}/>
             <Metric label="Margin over purchase cost" value={packed.profit} color/>
-          </details>
-        </> : <>
-          <Metric label="Value of units packed" value={packed.costs}/>
-          <Metric label="Margin over purchase cost" value={packed.profit} color/>
-        </>}
+          </>}
+        </div>
       </div>
     </div>
   </section>;
@@ -151,21 +167,21 @@ export default function Imperial({ region, params }: ToolProps) {
   }, [rank, sort, query]);
 
   return <div className="stack imp">
-    <div className="imp-overview">
+    <div className="panel imp-overview">
       <div className="switcher" role="group" aria-label="Profession">
         {(['Cooking', 'Alchemy'] as Profession[]).map(skill =>
           <button key={skill} aria-pressed={skill === profession}
             onClick={() => { location.hash = '/imperial?skill=' + skill; }}>{skill}</button>)}
       </div>
-      <div className="imp-allowance" aria-live="polite">
-        <div className="between"><strong>{profession} boxes left</strong><strong className="gold">{remaining} / {daily}</strong></div>
-        <progress value={remaining} max={daily || 1} aria-label={profession + ' boxes left'}/>
-        <p className="note">Resets {dayTime(reset)} local</p>
-      </div>
       <div className="imp-config">
         <NumberField title="Total CP" max={1000} value={book.cp} set={v => save({ ...book, cp: v ?? 0 })}/>
         <NumberField title="Mastery" max={3000} value={mastery} set={v => change(v ?? 0, delivered)}/>
         <NumberField title="Delivered today" max={500} value={delivered} set={v => change(mastery, v ?? 0)}/>
+      </div>
+      <div className="imp-allowance" aria-live="polite">
+        <div className="between"><strong>{profession} allowance</strong><strong className="gold">{remaining} / {daily}</strong></div>
+        <progress value={remaining} max={daily || 1} aria-label={profession + ' boxes left'}/>
+        <p className="note">Resets {dayTime(reset)} local</p>
       </div>
     </div>
     {delivered > daily && <p className="negative" role="alert">Delivered count exceeds the allowance. Check your CP or delivery count.</p>}
@@ -174,33 +190,27 @@ export default function Imperial({ region, params }: ToolProps) {
     {selected && <Planner row={selected} book={book} save={save} collection={collection}
       fromPlan={params.get('plan') === '1'} back={back}/>}
     <div className="imp-toolbar">
-      <label className="imp-search"><Search size={16}/>
+      <label className="imp-search"><Search size={15}/>
         <input type="search" aria-label="Search box ingredients" placeholder={profession === 'Cooking' ? 'Find dish' : 'Find elixir'} value={query}
           onChange={e => setQuery(e.target.value)}/>
       </label>
       <select aria-label="Maximum skill rank" value={rank} onChange={e => setRank(e.target.value as Grade)}>
         {ranks.map(r => <option key={r} value={r}>Up to {r}</option>)}
       </select>
-      {!selected && <PriceStatus region={region} prices={prices}/>}
-    </div>
-    <div className="between">
-      <div>
-        <h2>Est. margin per box</h2>
-        <p className="note">Saved yield or 2.5 per batch</p>
-      </div>
       <select aria-label="Order boxes by" value={sort} onChange={e => setSort(e.target.value as Sort)}>
         <option value="best">Best margin</option>
         <option value="buy">Buy margin</option>
         <option value="craft">Craft margin</option>
         <option value="ready">Ready now</option>
       </select>
+      {!selected && <PriceStatus region={region} prices={prices}/>}
     </div>
     <div className="imp-list">
-      <div className="imp-grid note" aria-hidden="true">
-        <span>Ingredient / box</span><span className="imp-gross">Payout</span>
-        <span className="imp-stock">Ready now</span><span>Buy</span><span>Craft</span>
+      <div className="imp-grid imp-head" aria-hidden="true">
+        <span>Box / ingredient</span><span className="imp-gross">Payout</span>
+        <span className="imp-stock">Ready now</span><span>Buy margin</span><span>Craft margin</span><span/>
       </div>
-      {!eligible.length && <div className="between p-3">
+      {!eligible.length && <div className="between imp-empty">
         No matching boxes.
         <button className="btn small" onClick={() => { setQuery(''); setRank('Guru'); }}>Clear filters</button>
       </div>}
@@ -210,7 +220,7 @@ export default function Imperial({ region, params }: ToolProps) {
           <span className="imp-product">
             <ItemIcon id={recipe.id}/>
             <span><strong>{recipe.name}</strong>
-              <span className="note">{recipe.box.grade} x{recipe.box.units}</span></span>
+              <span className="note">{recipe.box.grade} ×{recipe.box.units}</span></span>
           </span>
           <span className="imp-gross"><span className="imp-mobile">Pays </span>{display(owned.payout)}</span>
           <span className="imp-stock">
@@ -223,11 +233,10 @@ export default function Imperial({ region, params }: ToolProps) {
             {stock === undefined && buy !== null && <span className="note">Stock ?</span>}
           </span>
           <Margin value={craft} label="Craft"/>
-          <ChevronRight className="gold" size={16}/>
+          <ChevronRight className="muted" size={16}/>
         </a>)}
     </div>
-    <p className="note">Buy uses the finished item price. Ranking excludes purchases with too little stock for one box.
-      Craft rounds unit costs up and excludes rare output and mastery yield bonuses. N/A means a missing price or no output. Ready counts use owned stock.</p>
+    <p className="note">Est. margin per box uses saved yield or 2.5/batch. Buy excludes boxes with insufficient stock; Craft rounds unit costs up and excludes rare procs and mastery yield bonuses. N/A means missing price or no output.</p>
     <p className="note">Cooking and Alchemy each allow half your contribution points per day. PC reference, Dec 2026. Check console and event adjustments in game. <a className="text-link" href="https://www.blackdesertfoundry.com/imperial-crafting-delivery-guide/">Box data</a> / <a className="text-link" href="https://bdo-foxtrading.com/en/guide/imperial.html">Payout formula</a></p>
   </div>;
 }

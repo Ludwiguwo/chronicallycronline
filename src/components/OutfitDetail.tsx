@@ -74,7 +74,7 @@ export function OutfitDetail({ outfit, update, nowSec, stale }: {
       <div>
         <h3>Order book</h3>
         {!orders.length ? <p className="note">{outfit.ordersSyncedAt === null ? 'Book unavailable' : 'No orders'}</p> :
-          <table className="data-table">
+          <table className="data-table outfit-book-table">
             <thead><tr><th>Price</th><th>Buyers</th><th>Sellers</th></tr></thead>
             <tbody>{orders.map(o => <tr key={o.price}><td>{o.price.toLocaleString()}</td><td>{o.buyers}</td><td>{o.sellers}</td></tr>)}</tbody>
           </table>}

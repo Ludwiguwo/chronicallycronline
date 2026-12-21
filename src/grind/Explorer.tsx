@@ -183,50 +183,54 @@ export default function Explorer({ region, params }: ToolProps) {
         {areaSpot && <p className="note">Area effects at {areaSpot.name} only.</p>}
       </div>
     </div>
-    <div className="spot-grid spot-head note">
-      <span>Monster zone</span><span>AP / DP</span><span>Featured loot</span>
-      <span>{sort === 'price' ? 'Silver/trash' : logs.size ? 'My net/h' : 'Trash/h'}</span><span>Est. loot/h</span>
-    </div>
-    {filtered.map((s, index) => {
-      const f = forecasts.get(s.id)!.forecast;
-      const matches = search.trim() ? f.rows.filter(d => matchesDrop(d, search)) : [];
-      const items = (matches.length ? matches : f.rows).filter((d, i, rows) => rows.findIndex(r => r.id === d.id) === i);
-      const personal = logs.get(s.name)?.perHour;
-      const partial = logs.get(s.name)?.partial;
-      const expanded = open === s.id;
-      return <div key={s.id} className={'spot-entry' + (expanded ? ' expanded' : '')}>
-        <div className="spot-grid">
-          <button className="spot-name" aria-expanded={expanded} onClick={() => setOpen(expanded ? null : s.id)}>
-            <ChevronDown size={16}/><span><strong>{s.name}</strong><small>{s.area}</small></span>
-          </button>
-          <span className="spot-gear">{s.ap}<small> AP</small> / {s.dp ?? '?'}<small> DP</small></span>
-          {items.length ? <button className="spot-icons" aria-label={'Featured loot at ' + s.name} aria-expanded={expanded} onClick={() => setOpen(expanded ? null : s.id)}>{items.slice(0, 3).map(d => <LootIcon key={d.id} id={d.id} size={30}/>)}</button> : <span className="spot-icons note">Custom</span>}
-          <span className="spot-other">{sort === 'price' ? (s.price || '-').toLocaleString() : logs.size ? shortSilver(personal) : f.trash?.toLocaleString() ?? '-'}
-            {partial && sort !== 'price' && <small className="block gold">Partial</small>}</span>
-          <span className="spot-rate">
-            {f.total != null ? <>
-              <strong title={f.total.toLocaleString()}>{shortSilver(f.total)}<small>/h</small></strong>
-              {f.pace ? <small className="spot-adjusted">Your pace{sort === 'estimate' && desc ? ' / #' + (index + 1) : ''}</small>
-              : <small>{f.samples ? f.samples + (f.samples === 1 ? ' run' : ' runs') : (f.hours?.toLocaleString() ?? '?') + 'h sample'}</small>}
-            </> : <button className="text-link" onClick={() => setOpen(expanded ? null : s.id)}>{source === 'Reference' ? 'Details' : 'No sample'}</button>}
-            {(personal != null || sort === 'price') && <small className="spot-phone">{sort === 'price' ? s.price.toLocaleString() + ' each' :
-              shortSilver(personal) + '/h ' + (partial ? 'partial' : 'mine')}</small>}
-          </span>
-          <a className="btn small spot-log" href={link(s.id)} aria-label={'Log session at ' + s.name}><NotebookPen size={15}/><span>Log</span></a>
-        </div>
-        {expanded && <>
-          <SpotForecast spot={s} forecast={f} personal={personal} partial={partial} link={link(s.id)}
-            savedPace={paces[s.id]} changePace={pace => changePace(s.id, pace)}
-            openBuffs={() => openBuffs.current?.()}/>
-          {s.id.startsWith('custom-') && <button className="btn ghost small" disabled={profile.draft.spotId === s.id} onClick={() => {
-            if (window.confirm('Delete this custom spot? Saved sessions will remain.')) {
-              save(p => ({ ...p, custom: p.custom.filter(z => z.id !== s.id) }));
-              setArea('');
-            }
-          }}><Trash2 size={15}/>{profile.draft.spotId === s.id ? 'Change session zone to delete' : 'Delete spot'}</button>}
-        </>}
-      </div>;
-    })}
+    {!!filtered.length && <div className="spot-list">
+      <div className="spot-grid spot-head note">
+        <span>Monster zone</span><span>AP / DP</span><span>Featured loot</span>
+        <span>{sort === 'price' ? 'Silver/trash' : logs.size ? 'My net/h' : 'Trash/h'}</span><span>Est. loot/h</span>
+      </div>
+      {filtered.map((s, index) => {
+        const f = forecasts.get(s.id)!.forecast;
+        const matches = search.trim() ? f.rows.filter(d => matchesDrop(d, search)) : [];
+        const items = (matches.length ? matches : f.rows).filter((d, i, rows) => rows.findIndex(r => r.id === d.id) === i);
+        const personal = logs.get(s.name)?.perHour;
+        const partial = logs.get(s.name)?.partial;
+        const expanded = open === s.id;
+        return <div key={s.id} className={'spot-entry' + (expanded ? ' expanded' : '')}>
+          <div className="spot-grid">
+            <button className="spot-name" aria-expanded={expanded} onClick={() => setOpen(expanded ? null : s.id)}>
+              <ChevronDown size={16}/><span><strong>{s.name}</strong><small>{s.area}</small></span>
+            </button>
+            <span className="spot-gear">{s.ap}<small> AP</small> / {s.dp ?? '?'}<small> DP</small></span>
+            {items.length ? <button className="spot-icons" aria-label={'Featured loot at ' + s.name} aria-expanded={expanded} onClick={() => setOpen(expanded ? null : s.id)}>{items.slice(0, 3).map(d => <LootIcon key={d.id} id={d.id} size={30}/>)}</button> : <span className="spot-icons note">Custom</span>}
+            <span className="spot-other">{sort === 'price' ? (s.price || '-').toLocaleString() : logs.size ? shortSilver(personal) : f.trash?.toLocaleString() ?? '-'}
+              {partial && sort !== 'price' && <small className="block gold">Partial</small>}</span>
+            <span className="spot-rate">
+              {f.total != null ? <>
+                <strong title={f.total.toLocaleString()}>{shortSilver(f.total)}<small>/h</small></strong>
+                {f.pace ? <small className="spot-adjusted">Your pace{sort === 'estimate' && desc ? ' / #' + (index + 1) : ''}</small>
+                : <small>{f.samples ? f.samples + (f.samples === 1 ? ' run' : ' runs') : (f.hours?.toLocaleString() ?? '?') + 'h sample'}</small>}
+              </> : <button className="text-link" onClick={() => setOpen(expanded ? null : s.id)}>{source === 'Reference' ? 'Details' : 'No sample'}</button>}
+              {(personal != null || sort === 'price') && <small className="spot-phone">{sort === 'price' ? s.price.toLocaleString() + ' each' :
+                shortSilver(personal) + '/h ' + (partial ? 'partial' : 'mine')}</small>}
+            </span>
+            <a className="btn small spot-log" href={link(s.id)} aria-label={'Log session at ' + s.name}><NotebookPen size={15}/><span>Log</span></a>
+          </div>
+          {expanded && <>
+            <SpotForecast spot={s} forecast={f} personal={personal} partial={partial} link={link(s.id)}
+              savedPace={paces[s.id]} changePace={pace => changePace(s.id, pace)}
+              openBuffs={() => openBuffs.current?.()}/>
+            {s.id.startsWith('custom-') && <div className="spot-custom-actions">
+              <button className="btn ghost small" disabled={profile.draft.spotId === s.id} onClick={() => {
+                if (window.confirm('Delete this custom spot? Saved sessions will remain.')) {
+                  save(p => ({ ...p, custom: p.custom.filter(z => z.id !== s.id) }));
+                  setArea('');
+                }
+              }}><Trash2 size={15}/>{profile.draft.spotId === s.id ? 'Change session zone to delete' : 'Delete spot'}</button>
+            </div>}
+          </>}
+        </div>;
+      })}
+    </div>}
     {!filtered.length && <div className="panel between"><span role="status">No spots match.</span><button className="btn" onClick={clear}>Clear filters</button></div>}
     <div className="between note">
       <span>PC estimates checked Dec 19, 2026. Console and regions may differ. <a href={PATCH} className="text-link" target="_blank" rel="noreferrer">Patch notes</a></span>

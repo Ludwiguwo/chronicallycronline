@@ -33,22 +33,23 @@ function Pace({ apply }: { apply: (rate: number) => void }) {
   </details>;
 }
 
-function Offer({ label, item, quote, set, proceeds, profit, description }: {
+function Offer({ label, item, quote, set, proceeds, profit, description, best }: {
   label: string; item: string; quote: number | null; set: (n: number | null) => void;
-  proceeds: number | null; profit: number | null; description: string;
+  proceeds: number | null; profit: number | null; description: string; best?: boolean;
 }) {
   const market = label === 'Horse Market';
-  return <section className="ride-offer">
+  return <section className={'ride-offer' + (best ? ' ride-offer-best' : '')}>
     <h3 className="row">
-      <img src={'/bdo/life/ride-sail/' + item + '.png'} width="34" height="34" alt="" onError={e => { e.currentTarget.hidden = true; }}/>
-      {label}
+      <img src={'/bdo/life/ride-sail/' + item + '.png'} width="32" height="32" alt="" onError={e => { e.currentTarget.hidden = true; }}/>
+      <span>{label}</span>
+      {best && <span className="ride-best-tag">Higher net</span>}
     </h3>
     <Amount label={market ? 'Market listing' : 'Imperial offer'} optional value={quote} set={set}/>
-    <div>
+    <div className="ride-offer-stat">
       <p className="note">{description}</p>
       <strong>{proceeds === null ? 'No quote' : fmt(proceeds)}</strong>
     </div>
-    <div>
+    <div className="ride-offer-stat">
       <p className="note">Net silver</p>
       {profit === null ? <strong className="muted">Unknown</strong> :
         <strong className={'value ' + (profit < 0 ? 'negative' : 'positive')}>{fmt(profit)}</strong>}
@@ -92,28 +93,32 @@ export function Horses({ region }: Props) {
     </section>
     <section className="panel stack">
       <div className="between"><h2>Sell your horse</h2><span className="note">All amounts in silver</span></div>
-      <div className="ride-pair">
+      <div className="ride-pair ride-offers">
         <Offer label="Horse Market" item="52706" quote={listing} set={listing => edit({ listing })}
-          proceeds={market} profit={marketProfit} description={'After fees (' + fmt(payout) + '% kept)'}/>
+          proceeds={market} profit={marketProfit} description={'After fees (' + fmt(payout) + '% kept)'}
+          best={difference !== null && difference > 0}/>
         <Offer label="Imperial delivery" item="seal" quote={imperial} set={imperial => edit({ imperial })}
-          proceeds={imperial} profit={imperialProfit} description="Stable proceeds"/>
+          proceeds={imperial} profit={imperialProfit} description="Stable proceeds"
+          best={difference !== null && difference < 0}/>
       </div>
       <p className={'ride-result ' + (difference === null ? 'note' : 'gold')} role="status">
         {difference === null ? 'Enter both offers to compare net silver.' :
           difference === 0 ? 'Equal net silver from both offers.' :
           (difference > 0 ? 'Horse Market' : 'Imperial delivery') + ' pays ' + fmt(Math.abs(difference)) + ' more silver.'}
       </p>
-      <div className="between">
-        <h3>Costs for either sale</h3>
-        <strong>{fmt(cost)} silver</strong>
-      </div>
-      <div className="ride-pair">
-        <Amount label="Purchase cost" value={purchase} set={purchase => edit({ purchase })}/>
-        <Amount label="Training expenses" value={supplies} set={supplies => edit({ supplies })}/>
-      </div>
-      <div className="ride-pair">
-        <Amount label="Market payout (%)" decimal max={100} value={payout} set={payout => edit({ payout })}/>
-        <p className="note">Base 70%. Adjust for Training level. Value Packs have no effect.</p>
+      <div className="ride-costs stack">
+        <div className="between">
+          <h3>Costs for either sale</h3>
+          <strong>{fmt(cost)} silver</strong>
+        </div>
+        <div className="ride-pair">
+          <Amount label="Purchase cost" value={purchase} set={purchase => edit({ purchase })}/>
+          <Amount label="Training expenses" value={supplies} set={supplies => edit({ supplies })}/>
+        </div>
+        <div className="ride-pair">
+          <Amount label="Market payout (%)" decimal max={100} value={payout} set={payout => edit({ payout })}/>
+          <p className="note">Base 70%. Adjust for Training level. Value Packs have no effect.</p>
+        </div>
       </div>
       <p className="note">Use the stable's offer for eligible mounts at Lv. 15+. Excludes seals and time waiting for a buyer. {' '}
         <a className="text-link" href="https://www.sa.playblackdesert.com/pt-BR/Wiki?wikiNo=42">Stable rules</a></p>

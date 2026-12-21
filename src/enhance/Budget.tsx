@@ -80,26 +80,26 @@ export function Budget({ selection, plan, patch, unit, region, params }: {
         Use partial cost for my goal
       </label>}
     </div>}
-    <div className="row">
+    <div className="enh-actions">
       {!!result.maxCrons && <a className="btn primary" href={targetLink('crons', region, plan, params)}>Compare Cron sources <ArrowRight size={15}/></a>}
       {estimate && <a className="btn" href={estimate}>Compare upgrades in Gear <ArrowRight size={15}/></a>}
-      {(!partial || accepted === signature) && <Goal region={region} amount={Math.ceil(result.total)} target={plan}/>}
+      {(!partial || accepted === signature) && <Goal region={region} amount={Math.ceil(result.total)} target={plan} primary={!result.maxCrons}/>}
     </div>
     {partial && <p className="note">Price every cost below to compare this upgrade in Gear.</p>}
     {result.total > 5e13 && <p className="note">This estimate exceeds the 50T silver limit per item in Gear.</p>}
-    {plan.stone ? <p>Use one Distorted Black Stone of Origin. No silver value assigned to this reward.</p> :
-      <div className="enh-spend">
-        <div className="between"><strong>{parts.length === 1 && parts[0].id && <ItemIcon id={parts[0].id} size={22}/>} {material.label} / try {plan.materials !== undefined && '(manual)'}</strong>
+    {plan.stone ? <p className="enh-section">Use one Distorted Black Stone of Origin. No silver value assigned to this reward.</p> :
+      <div className="enh-spend enh-section">
+        <div className="between"><strong className="enh-spend-label">{parts.length === 1 && parts[0].id && <ItemIcon id={parts[0].id} size={22}/>} {material.label} / try {plan.materials !== undefined && '(manual)'}</strong>
           <strong>{supplies === undefined ? 'Enter cost' : silver(supplies)}</strong></div>
         {!certain && material.wear !== 0 && <div className="between">
-          <span>{!!fragments && <ItemIcon id={44195} size={22}/>} {material.wear ? 'Repair ' + material.wear + ' durability' : 'Repairs'} / fail {plan.repair !== undefined && '(manual)'}</span>
+          <span className="enh-spend-label">{!!fragments && <ItemIcon id={44195} size={22}/>} {material.wear ? 'Repair ' + material.wear + ' durability' : 'Repairs'} / fail {plan.repair !== undefined && '(manual)'}</span>
           <strong>{repairs === undefined ? 'Enter cost' : silver(repairs)}</strong></div>}
-        {!!result.maxCrons && <div className="between"><span><Art file="tools/cron-stone.png" size={22}/> Per Cron</span><strong>{silver(unit)}</strong></div>}
+        {!!result.maxCrons && <div className="between"><span className="enh-spend-label"><Art file="tools/cron-stone.png" size={22}/> Per Cron</span><strong>{silver(unit)}</strong></div>}
         {ids.length > 0 && <div className="between">
           <p className="note">{market.pending ? 'Checking market...' : market.at
             ? (market.stale ? 'Stale / ' : '') + 'Arsha base prices / ' + new Date(market.at).toLocaleString()
             : 'Market unavailable'}</p>
-          <button className="text-link" disabled={market.pending} onClick={market.retry}>Refresh</button>
+          <button className="btn small ghost" disabled={market.pending} onClick={market.retry}>Refresh</button>
         </div>}
       </div>}
     {!plan.stone && <details>

@@ -127,7 +127,7 @@ function Watchlist({ region, state: [list, setList], revision, suffix }: {
     if (data && !data.stale) setList(prev => refreshQuotes(prev, data.variants, data.fetchedAt));
   }, [data, setList]);
 
-  return <section className="panel stack">
+  return <section className="panel stack market-watchlist">
     <div className="between">
       <h2 id="market-watchlist" tabIndex={-1}><Bell size={18}/>Favorites / Watchlist</h2>
       <span className="note">{list.length} / {WATCH_LIMIT}</span>
@@ -197,7 +197,7 @@ function PriceChart({ data }: { data: MarketDetail }) {
       <line x1={points[index].x} x2={points[index].x} y1={0} y2={120} stroke="var(--ink-3)" strokeDasharray="4"/>
       <circle cx={points[index].x} cy={points[index].y} r={5} fill="var(--accent-ink)" />
     </svg>}
-    <div className="between"><span>{day(point.timestamp)} UTC</span><strong className="gold">{silver(point.price)}</strong></div>
+    <div className="between"><span>{day(point.timestamp)} UTC</span><strong>{silver(point.price)}</strong></div>
     {history.length > 1 && <>
       <input className="market-scrub" type="range" min={0} max={history.length-1} aria-label="Inspect daily price"
         aria-valuetext={day(point.timestamp) + ' / ' + silver(point.price)} value={index} onChange={e => setSelected(Number(e.target.value))}/>
@@ -258,29 +258,36 @@ function Detail({ data, sid, gear, gearLink, back, state: [list, setList] }: {
   const bid = data.orders?.find(o => o.buyers);
   const quoteLabel = outfit?.stock === undefined ? 'Estimate' : outfit.stock ? 'Ask' : 'Est. bid';
   return <div className="market-detail">
-    <div className="between market-identity">
-      <div className="tax-item"><ItemIcon id={sample.id} size={44} eager/><h2 data-grade={grade}>{sample.name}{grade && <small className="note">{grade} grade</small>}</h2></div>
-      {(data.variants.length > 1 || !item) && <select aria-label="Enhancement listing" value={item ? sid : ''}
-        onChange={e => { location.hash = itemPath(sample.id, Number(e.target.value)) + back + (gear?.suffix ?? ''); }}>
-        {!item && <option value="" disabled>Choose an available listing</option>}
-        {data.variants.map(v => <option key={v.sid} value={v.sid}>{listingName(v, category)} / {silver(v.basePrice)}</option>)}
-      </select>}
-    </div>
-    {!item ? <p>Listing unavailable for this enhancement.</p> : <>
-      <div className="market-quote">
-        <div className="between">
-          <div><p className="note">{gearLink ? 'Gear base price' : 'Base price'}</p><strong className="value gold">{silver(item.basePrice)}</strong></div>
-          <div className="text-right">
-            <strong className={item.currentStock ? 'positive' : ''}>{item.currentStock ? silver(item.currentStock) + ' in stock' : 'Out of stock'}</strong>
-            <p className="note">{offer ? 'Ask from ' + silver(offer.price) : bid ? 'Top bid ' + silver(bid.price)
-              : data.orders ? 'No active bids' : 'Order book unavailable'}</p>
+    <div className="market-detail-head">
+      <div className="market-identity">
+        <div className="tax-item">
+          <ItemIcon id={sample.id} size={44} eager/>
+          <div>
+            <h2 data-grade={grade}>{sample.name}{grade && <small className="note">{grade} grade</small>}</h2>
+            {item && <p className="note">
+              Last sale {item.lastSoldTime ? silver(item.lastSoldPrice) + ' / ' + formatRelativeTime(item.lastSoldTime) : 'unknown'} · {silver(item.totalTrades)} lifetime trades
+            </p>}
           </div>
         </div>
-        <div className="between note">
-          <span>Last sale {item.lastSoldTime ? silver(item.lastSoldPrice) + ' / ' + formatRelativeTime(item.lastSoldTime) : 'unknown'}</span>
-          <span>{silver(item.totalTrades)} lifetime trades</span>
-        </div>
+        {(data.variants.length > 1 || !item) && <select aria-label="Enhancement listing" value={item ? sid : ''}
+          onChange={e => { location.hash = itemPath(sample.id, Number(e.target.value)) + back + (gear?.suffix ?? ''); }}>
+          {!item && <option value="" disabled>Choose an available listing</option>}
+          {data.variants.map(v => <option key={v.sid} value={v.sid}>{listingName(v, category)} / {silver(v.basePrice)}</option>)}
+        </select>}
       </div>
+      {item && <div className="market-quote">
+        <div>
+          <p className="note">{gearLink ? 'Gear base price' : 'Base price'}</p>
+          <strong className="value">{silver(item.basePrice)}</strong>
+        </div>
+        <div className="market-quote-stock">
+          <strong className={item.currentStock ? 'positive' : 'muted'}>{item.currentStock ? silver(item.currentStock) + ' in stock' : 'Out of stock'}</strong>
+          <p className="note">{offer ? 'Ask from ' + silver(offer.price) : bid ? 'Top bid ' + silver(bid.price)
+            : data.orders ? 'No active bids' : 'Order book unavailable'}</p>
+        </div>
+      </div>}
+    </div>
+    {!item ? <p>Listing unavailable for this enhancement.</p> : <>
       <Preorder item={item} data={data} order={order} quantity={buy.quantity}
         bid={price => changeOrder({price})} request={quantity => changeOrder({quantity})}/>
       <div className="market-sell stack">
@@ -288,12 +295,12 @@ function Detail({ data, sid, gear, gearLink, back, state: [list, setList] }: {
           {gear && gearLink && <a className="btn primary market-gear-action" href={gearLink}>
             <ToolArt id="gear" className="tool-art"/>{gear.manual ? 'Review manual price' : 'Price for ' + gear.label}
           </a>}
-          {outfit && <a className="btn active market-outfit-action" href={outfit.href}>
+          {outfit && <a className="btn market-outfit-action" href={outfit.href}>
             <ToolArt id="crons" className="tool-art"/>
             <span>{outfit.stones ? 'Cron cost · ' + outfit.stones + ' Crons' : 'Check yield'}
               <small>{quoteLabel} {silver(outfit.price)}</small></span><ChevronRight size={16}/>
           </a>}
-          <button className={gearLink || outfit ? 'btn' : 'btn primary'} disabled={!watched && list.length >= WATCH_LIMIT}
+          <button className={gearLink ? 'btn' : 'btn primary'} disabled={!watched && list.length >= WATCH_LIMIT}
             onClick={() => setList(prev => watched ? prev.filter(w => w.id !== item.id || w.sid !== sid)
               : [{ id: item.id, sid, name, checkedAt: data.fetchedAt, price: item.basePrice, target: 0, direction: 'below' }, ...prev])}>
             {watched ? <><BellOff size={16}/>Unwatch</> : <><Bell size={16}/>Watch price</>}
@@ -376,7 +383,7 @@ function MarketPage({ region, params }: ToolProps) {
       <input type="search" name="query" defaultValue={q} maxLength={128}
         onFocus={e => e.currentTarget.select()}
         aria-label="Item name or ID" placeholder="Name or item ID" />
-      <button className="btn primary" type="submit"><Search size={16} /> Search</button>
+      <button className={id ? 'btn' : 'btn primary'} type="submit"><Search size={16} /> Search</button>
       <button className="btn" type="button" aria-label="Refresh market and watchlist" title="Refresh market and watchlist"
         disabled={loading} onClick={() => setRevision(v => v + 1)}><RefreshCw size={16} /></button>
     </form>

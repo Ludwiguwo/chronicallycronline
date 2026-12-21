@@ -33,7 +33,7 @@ export function OutfitLedger({
   return <section className="outfit-ledger">
     {!visible.length ? <p className="note py-5" role="status">
       {search.trim() ? <>No outfit boxes match &ldquo;{search}&rdquo;.</> : 'No boxes in this tier.'} Try All Sets.
-    </p> : <div className="outfit-columns note" aria-hidden="true">
+    </p> : <div className="outfit-columns outfit-head note" aria-hidden="true">
       <span>{outfits.length} boxes</span><span>Price / Crons</span><span>Max bids</span><span>{isShort ? 'Sales / last' : 'Sales / lifetime'}</span><span>Est. wait</span>
     </div>}
     {visible.map((o, idx) => {
@@ -48,7 +48,7 @@ export function OutfitLedger({
           <button type="button" className="outfit-columns" aria-expanded={expanded}
             onClick={() => setExpandedId(expanded ? null : o.id)}>
             <span className="outfit-name">
-              <span className="muted">{idx + 1}</span>
+              <span className="outfit-rank">{idx + 1}</span>
               <ItemIcon id={o.id}/>
               <span>{o.name}</span>
               <ChevronDown size={16}/>
@@ -61,7 +61,7 @@ export function OutfitLedger({
               : o.totalTrades.toLocaleString() + ' lifetime'}</small></span>
             <span className="outfit-time">
               <span className="sr-only">Estimated wait </span>
-              <strong className={o.inStock ? 'positive' : 'gold'}>{formatEta(wait, o.inStock)}</strong>
+              <strong className={o.inStock ? 'positive' : undefined}>{formatEta(wait, o.inStock)}</strong>
               {!o.inStock && <FillChance probability={prob} horizon={isShort ? '24h' : '3d'}/>}
             </span>
           </button>
@@ -78,8 +78,8 @@ export function OutfitLedger({
         {expanded && <OutfitDetail outfit={o} update={onOutfitUpdated} nowSec={nowSec} stale={stale}/>}
       </div>;
     })}
-    {outfits.length > 24 && <div className="py-4 text-center">
-      <button type="button" className="btn" onClick={() => setShowAll(v => !v)}>
+    {outfits.length > 24 && <div className="outfit-more">
+      <button type="button" className="btn small" onClick={() => setShowAll(v => !v)}>
         {showAll ? 'Show fewer' : `Show all ${outfits.length.toLocaleString()} boxes`}
       </button>
     </div>}

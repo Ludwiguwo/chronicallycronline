@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { ArrowUpRight, Bookmark, BookmarkCheck, EyeOff, RefreshCw, RotateCcw, Search } from 'lucide-react';
+import { ArrowUpRight, Bookmark, BookmarkCheck, EyeOff, RefreshCw, RotateCcw, Search, X } from 'lucide-react';
 import type { ToolProps } from '../lib/tools';
 import { REGIONS } from '../../shared/types';
 import { eventBoard, eventDetail, checkedAt } from '../../shared/events';
@@ -31,6 +31,7 @@ export default function Events({ region, params }: ToolProps) {
   const [query, setQuery] = useState('');
   const [notice, setNotice] = useState('');
   const filterRef = useRef<HTMLButtonElement>(null);
+  const searchRef = useRef<HTMLInputElement>(null);
   const official = <a className="event-source" href={eventBoard[region]} target="_blank" rel="noreferrer">
     Official events <ArrowUpRight size={15}/></a>;
 
@@ -63,8 +64,11 @@ export default function Events({ region, params }: ToolProps) {
 
   return <div className="event-listing">
     <div className="event-controls">
-      <label><Search size={17}/><input aria-label="Search events and rewards" placeholder="Event or reward" type="search"
-        value={query} onChange={event => setQuery(event.target.value)} maxLength={70}/></label>
+      <label className="event-search"><Search size={15} aria-hidden="true"/><input ref={searchRef} aria-label="Search events and rewards" placeholder="Search events or rewards" type="search"
+        value={query} onChange={event => setQuery(event.target.value)} maxLength={70}/>
+        {query && <button type="button" className="icon-btn event-clear" aria-label="Clear search"
+          onClick={() => { setQuery(''); searchRef.current?.focus(); }}><X size={14} aria-hidden="true"/></button>}
+      </label>
       <div role="group" aria-label="Event filters" className="event-filters">
         {filters.map(f => <button key={f} type="button" ref={f === filter ? filterRef : undefined} aria-pressed={f === filter}
           onClick={() => { setFilter(f); setNotice(''); }}>{f} <span>{views[f].length}</span></button>)}
