@@ -3,7 +3,7 @@ import { buffById,buffLabel } from './consumables'
 import { activeCrystals, crystalById, crystalIconId } from './crystals'
 import { buildCosts } from './comparisonRows'
 import { gearGrade, cups, enhanceMark, pieceByKey, pieceIcon, pieceLabel, reforgeIcon, reforgeName, type Slot } from './equipment'
-import { stoneById } from './lightstones'
+import { stoneById, stoneIconId, artifactGrade } from './lightstones'
 import { buffIconUrl } from './loadoutArtwork'
 import type { QuoteBook } from './pricing'
 import { valuationRequests } from './valuation'
@@ -90,10 +90,10 @@ function equipment(b: Build) {
         slot,
         id: artifact.icon ?? artifact.id,
         label: artifact.name,
-        color: grades[4],
+        color: grades[artifactGrade(artifact)],
         children: stones.slice(index * 2, index * 2 + 2).flatMap<Attachment>((id, socket) => {
           const stone = stoneById[id]
-          return stone ? [{ kind: 'stone', socket, label: stone.name, id }] : []
+          return stone ? [{ kind: 'stone', socket, label: stone.name, id: stoneIconId(id) }] : []
         }),
       })
       continue

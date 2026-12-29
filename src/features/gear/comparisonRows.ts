@@ -15,7 +15,7 @@ import { arenaByKey, arenaChoices, arenaIconId } from './solare'
 import { huntingOverview } from './hunting'
 import { weaponSlots } from './presets'
 import { crystalById, crystalSlotLabel, lockReason, crystalIconId } from './crystals'
-import { artifactByKey, stoneById } from './lightstones'
+import { artifactByKey, stoneById, stoneIconId } from './lightstones'
 import type { QuoteBook } from './pricing'
 import { lifeEquipment } from './lifeGear'
 import { lifeItemKey, lifeSlotName, valuationRows, valueSubtotal, type ValueRow } from './valuation'
@@ -152,7 +152,7 @@ export function equipmentRows(b: Build, groups=activeGroups(b)): ItemLine[] {
       'Lightstones',
       'Lightstone ' + (i + 1),
       stoneById[id]?.name,
-      id,
+      stoneIconId(id),
       !a || !!(b.lifeGear?.separate && (a.life || stoneById[id]?.family === 'Flora')),
     )
   })

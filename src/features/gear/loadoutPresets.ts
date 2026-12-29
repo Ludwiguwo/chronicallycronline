@@ -76,6 +76,7 @@ export function sameLoadout(a: Build, b: Build, kind: LoadoutKind) {
       const other = b.addons[i]
       return (
         r.skill === other.skill &&
+        r.variant === other.variant &&
         r.tier === other.tier &&
         r.note === other.note &&
         r.effects[0] === other.effects[0] &&

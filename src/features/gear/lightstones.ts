@@ -83,7 +83,16 @@ export const stones: Lightstone[] = table.flatMap(([id, name, key, v, b]) => {
     ? [base]
     : [base, { ...base, id: id + 200, name: 'Amplified ' + name, stats: effect(b), amplified: true }]
 })
-export const stoneById: Record<number, Lightstone> = Object.fromEntries(stones.map((s) => [s.id, s]))
+// The two gear builders also offer Disrupt, which has no market listing.
+// Its internal key must never be treated as an icon or a regional price ID.
+export const disruptId = -1
+export const disrupt: Lightstone = { id:disruptId,base:disruptId,name:'Lightstone of Earth: Disrupt',short:'Disrupt',family:'Earth',stats:{},amplified:false }
+export const stoneById: Record<number, Lightstone> = Object.fromEntries([...stones, disrupt].map((s) => [s.id, s]))
+export function stoneIconId(id:number) {
+  const stone=stoneById[id]
+  if (stone === disrupt) return 760004
+  return stone?.amplified && stone.family==='Wind' ? 762205 : id
+}
 export function stoneTier(id: number, amplified: boolean) {
   const base = stoneById[id]?.base ?? 0
   return amplified && stoneById[base + 200] ? base + 200 : base
@@ -222,6 +231,12 @@ export const artifacts: Artifact[] = [
   {"key":"sethra-Sailing","name":"Sethra's Artifact - Sailing Mastery","icon":91000046,"stats":{"sailingMastery":10},"life":true,"source":"Life skills and imperial delivery"},
 ]
 export const artifactByKey = new Map(artifacts.map((a) => [a.key, a]))
+export function artifactGrade(item:Artifact) {
+  return item.key.endsWith('-h')?6:item.id?5:4
+}
+const combatArtifacts=artifacts.filter(item=>!item.life)
+const popularity=[0,3,1,12,2,4,24,20,9,5,11,6,22,19,21,8,14,23,10,13,7,18,17,16,15]
+export const orderedArtifacts=(sort:string)=>sort==='Popularity'?popularity.map(i=>combatArtifacts[i]):combatArtifacts
 
 // Sort related choices together without summing buffs that apply to
 // different attack types or life skills.

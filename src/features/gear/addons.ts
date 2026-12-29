@@ -3,6 +3,7 @@ import { add, type Stats } from './stats'
 
 export interface Addon {
   skill: string
+  variant?: 1
   tier: number
   effects: [string, string]
   // Existing presets can contain an effect saved at a different tier.
@@ -60,10 +61,14 @@ export function skillKey(text: string) {
       .trim() || name
   )
 }
+export function addonKey(row: Pick<Addon,'skill'|'variant'>) {
+  const name=skillKey(row.skill)
+  return name&&row.variant?name+'#'+row.variant:name
+}
 export function addonEffects(rows: Addon[], level: number) {
   const seen = new Set<string>()
   const valid = rows.slice(0, availableSkills(level)).filter((a) => {
-    const key = skillKey(a.skill)
+    const key = addonKey(a)
     if (!key || seen.has(key)) return false
     seen.add(key)
     return true
@@ -121,7 +126,8 @@ export function effectTier(row: Addon, index: number) {
 }
 export function editAddon(row: Addon, patch: Partial<Addon>): Addon {
   const {effectTiers, ...updated} = {...row, ...patch}
-  if (!effectTiers || updated.skill !== row.skill || updated.tier !== row.tier) return updated
+  if(updated.skill!==row.skill && !Object.hasOwn(patch,'variant'))delete updated.variant
+  if (!effectTiers || updated.skill !== row.skill || updated.variant!==row.variant || updated.tier !== row.tier) return updated
   const tierAt = (i: number) => updated.effects[i] && updated.effects[i] === row.effects[i] ? effectTiers[i] : updated.tier
   const tiers: [number, number] = [tierAt(0),tierAt(1)]
   return tiers.every(t=>t===updated.tier) ? updated : {...updated, effectTiers: tiers}

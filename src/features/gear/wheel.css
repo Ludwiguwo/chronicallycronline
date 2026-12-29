@@ -74,7 +74,7 @@
   z-index: 3;
 }
 .gp-wheel .gp-slot:focus-visible { outline: 2px solid #a3d8ff; outline-offset: 2px; }
-.gp-wheel .gp-stone { z-index: 4; background: #111317; border: 1px solid #45474d; }
+.gp-wheel .gp-stone { z-index: 4; background: #111317; border: 1px solid #4299e1; }
 .gp-wheel .gp-stone img, .gp-blessings img, .gp-crystal img, .gp-art > img {
   width: 100%;
   height: 100%;

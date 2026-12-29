@@ -21,7 +21,8 @@ import {
 import { entries, statNames, amount } from './stats'
 import { Hint, ScoreStrip, Source, choices, options, usePlanner, type DialogType } from './shared'
 import { download, exportImage, fileName } from './imageCard'
-import { artifactByKey, findSet, stoneById } from './lightstones'
+import { artifactByKey, stoneById } from './lightstones'
+import { findBuilderSet } from './builderLightstones'
 import { buffById } from './consumables'
 import { crystalById } from './crystals'
 import { pieceLabel, slots, slotNames, reforgeBonus } from './equipment'
@@ -322,7 +323,7 @@ function Preview({
   if (part === 'artifacts' || part === 'loadout')
     labels.push(
       ...build.artifacts.map((k) => artifactByKey.get(k)?.name),
-      findSet(build.stones)?.name,
+      findBuilderSet(build.stones)?.name,
       ...build.stones.map((id) => stoneById[id]?.name),
     )
   if (part === 'crystals' || part === 'loadout') labels.push(...build.crystals.map((id) => crystalById.get(id)?.name))

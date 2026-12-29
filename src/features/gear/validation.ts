@@ -20,7 +20,8 @@ import {
 import { artifactByKey, stoneById } from './lightstones'
 import { crystalCount, crystalError } from './crystals'
 import { buffById, compatibleBuffs, buffGroups } from './consumables'
-import { byEffect } from './addons'
+import { byEffect, type Addon } from './addons'
+import { hasSkillVariant } from './addonPopularity'
 import { journalSchema, passiveSchema, treasures } from './character'
 import { statKeys } from './stats'
 import { caphrasDetails } from './enhancing'
@@ -96,7 +97,7 @@ const gear = z.partialRecord(z.enum(slots), piece)
 const artifact = clean.refine((k) => !k || artifactByKey.has(k))
 const artifactFields = {
   artifacts: z.tuple([artifact, artifact]),
-  stones: z.array(bounded(999999).refine((n) => !n || !!stoneById[n])).length(4),
+  stones: z.array(bounded(999999,-1).refine((n) => !n || !!stoneById[n])).length(4),
 }
 const crystalFields = {
   crystals: z
@@ -124,6 +125,7 @@ const sessionFields = {
   buffsOn: z.boolean(),
 }
 const effect = clean.refine((k) => !k || byEffect.has(k))
+const validVariants=({cls,addons}:{cls:string;addons:Addon[]})=>addons.every(row=>!row.variant || hasSkillVariant(cls,row.skill))
 const addonFields = {
   cls,
   spec: z.enum(['Succession', 'Awakening']),
@@ -132,6 +134,7 @@ const addonFields = {
     .array(
       z.strictObject({
         skill: clean.max(80),
+        variant: z.literal(1).optional(),
         tier: bounded(3, 1),
         effects: z.tuple([effect, effect]).refine((e) => !e[0] || e[0] !== e[1]),
         effectTiers: z.tuple([bounded(3,1),bounded(3,1)]).optional(),
@@ -170,7 +173,7 @@ const partSchema = {
   artifacts: z.strictObject(artifactFields),
   crystals: z.strictObject(crystalFields),
   consumables: z.strictObject(sessionFields),
-  addons: z.strictObject(addonFields),
+  addons: z.strictObject(addonFields).refine(validVariants),
   reforms: z.strictObject(reformFields),
   loadout: z.strictObject({ ...artifactFields, ...crystalFields, ...sessionFields, ...reformFields }),
 }
@@ -209,6 +212,7 @@ const buildSchema = z
       .refine(distinct),
     notes: z.string().max(800),
   })
+  .refine(validVariants)
   .refine(
     (b) =>
       slots.every((slot) => {

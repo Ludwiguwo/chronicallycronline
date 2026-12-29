@@ -1,10 +1,11 @@
 import { z } from 'zod'
 import type { Build } from './build'
-import { gearItemUrl } from './itemArtwork'
 import type { KnotSkill, LifeGear } from './lifeGear'
-import { combinations, type Combination } from './combinations'
-import { stones, type Lightstone } from './lightstones'
-import { add, type Stats } from './stats'
+import { stoneIconId } from './lightstones'
+import { findBuilderSet, socketItem, socketUrl, socketSpecial } from './builderLightstones'
+import type { Stats } from './stats'
+export { disruptId } from './lightstones'
+export { builderRecipes, builderSockets as lifeSockets, builderStoneEffects, findBuilderSet, socketItem, socketSpecial, socketUrl } from './builderLightstones'
 import {
   gatheringTools, isLifeFit, isSharedSlot, lifeCatalog, lifeItemByKey, lifeItemUrl, lifeItemValues,
   lifeOptions, lifeOrb, lifeSkills, lifeSlots, lifeTools, sharedSlots,
@@ -47,61 +48,12 @@ export function lifeTitle(item:LifeItem,level:number){
   return (mark.startsWith('+')?mark:stageNames[roman.indexOf(mark)])+' '+item.name
 }
 
-// Disrupt is present in the socket picker but has no market listing. Keep
-// its key local to Life Builder so it can't affect the shared stone catalog.
-export const disruptId=-1
-const disrupt:Lightstone={id:disruptId,base:disruptId,name:'Lightstone of Earth: Disrupt',short:'Disrupt',family:'Earth',stats:{},amplified:false}
-// Values shown in the gear builder differ from some Adventurer's Guide
-// values used by the standalone artifact planner. Keep both data sets intact.
-function lifeSocket(stone:Lightstone):Lightstone{
-  if(stone.id>=764011&&stone.id<=764021)return {...stone,stats:{[Object.keys(stone.stats)[0]]:3}}
-  if(stone.base===758017)return {...stone,stats:{attackLevel:stone.amplified?1.5:1}}
-  return stone
-}
-export const lifeSockets = [...stones.map(lifeSocket),disrupt].sort((a,b)=>(b===disrupt?760005:b.id)-(a===disrupt?760005:a.id))
-const socketIndex=new Map(lifeSockets.map(stone=>[stone.id,stone]))
-export const socketItem=(id:number)=>socketIndex.get(id)
-// The skill builder uses the same amplified Wind artwork for all seven.
-const socketArt=(s:Lightstone)=>s===disrupt?760004:s.amplified&&s.family==='Wind'?762205:s.id
-export function socketUrl(id:number){
-  const stone=socketItem(id)
-  return stone?gearItemUrl(socketArt(stone)):undefined
-}
-export const socketSpecial=(id:number)=>id===disruptId?{'Special Attack Evasion Rate':1}:undefined
 export function socketSource(id:number, index:number, group:LifeSkill):LifeSource|undefined{
   const s=socketItem(id)
   if(!s)return undefined
   return {name:s.name,stats:s.stats,group,image:socketUrl(id),id:id>0?id:undefined,level:0,
-    icon:socketArt(s),slot:'lightstone'+(index+1),grade:3,
+    icon:stoneIconId(id),slot:'lightstone'+(index+1),grade:3,
     effects:socketSpecial(id)}
-}
-
-const setAdjustments:Record<string,Stats>={
-  'Blink of an Eye':{huntingExp:10},
-  'Fundamentals of Cooking':{cookingMastery:25},
-  'A Fragment of a Star':{alchemyMastery:25},
-  'Clang! Clang!':{processingMastery:25},
-  "Ocean's Embrace":{mermaid:3},
-}
-export const builderRecipes:Combination[]=combinations.map(recipe=>{
-  if(recipe.name==='Choice & Focus: Gathering')return {...recipe,ids:[764011,764011,764001,766101]}
-  const name=recipe.name==='A Fragment of a Star, a Spoonful of the Moon'?'A Fragment of a Star':recipe.name
-  const patch=setAdjustments[name]
-  return patch?{...recipe,name,stats:{...recipe.stats,...patch}}:recipe
-})
-const signature=(ids:number[])=>ids.map(id=>socketItem(id)?.base).filter(Boolean).sort().join(',')
-const recipeIndex=new Map(builderRecipes.map(recipe=>[signature(recipe.ids),recipe]))
-export function findBuilderSet(ids:number[]):Combination|undefined{
-  const match=recipeIndex.get(signature(ids))
-  if(match||ids.filter(Boolean).length!==4)return match
-  // A three-piece recipe also works with a fourth, unrelated lightstone.
-  for(let i=0;i<4;i++){
-    const three=recipeIndex.get(signature(ids.toSpliced(i,1)))
-    if(three)return three
-  }
-}
-export function builderStoneEffects(ids:number[]){
-  return add(...ids.map(id=>socketItem(id)?.stats),findBuilderSet(ids)?.stats)
 }
 
 const slotKeys=Object.keys(lifeSlots) as LifeSlot[]

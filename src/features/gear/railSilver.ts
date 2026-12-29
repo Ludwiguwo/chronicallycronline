@@ -15,7 +15,7 @@ import {
   type Piece,
   type Slot,
 } from './equipment'
-import { artifactByKey } from './lightstones'
+import { artifactByKey, artifactGrade, stoneIconId } from './lightstones'
 import { lifeEquipment, type LifeSource } from './lifeGear'
 import { marketIds } from './materialCosts'
 import { baseQuote, bill, emptyPrices, lookupPiece, priceRequests, type QuoteBook } from './pricing'
@@ -334,9 +334,9 @@ export function railSilver(b: Build, book: QuoteBook) {
       key: slot,
       name: item?.name ?? 'Lightstones',
       baseLines,
-      icon: item?.icon ?? item?.id ?? stones[0]?.id,
+      icon: item?.icon ?? item?.id ?? stoneIconId(b.stones[i*2] || b.stones[i*2+1]),
       badge: info?.reform ? 'RFM' : item?.id ? 'MKT' : undefined,
-      grade: 4,
+      grade: item ? artifactGrade(item) : 3,
       lines,
       ...amount(lines),
     }

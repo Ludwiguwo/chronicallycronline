@@ -30,7 +30,8 @@ import {
   reforgeRows,
   type Piece,
 } from './equipment'
-import { findSet, stoneById } from './lightstones'
+import { stoneIconId } from './lightstones'
+import { findBuilderSet, socketItem, socketSpecial } from './builderLightstones'
 import { lifeSources } from './lifeGear'
 import { buffIconUrl, skillIconUrl } from './loadoutArtwork'
 import { arenaByKey, arenaIconId } from './solare'
@@ -114,7 +115,7 @@ function familySources(selected: string[]) {
 export function railSources(b: Build, s: Summary) {
   const crystals = activeCrystals(b.crystals, b.gear, b.unlocks)
   const stones = socketedStones(b)
-  const set = findSet(stones)
+  const set = findBuilderSet(stones)
   const details: Record<string, StatSource[]> = {
     Equipment: [...Object.values(b.gear), ...Object.values(b.extras ?? {})].flatMap((piece) =>
       piece ? equipmentSources(piece, b.cls) : [],
@@ -134,9 +135,10 @@ export function railSources(b: Build, s: Summary) {
     'Guild fame': guildFame.filter((g) => b.fame >= g.min),
     Artifacts: activeArtifacts(b).flatMap((a) => (a ? [{ name: a.name, stats: a.stats, icon: a.icon ?? a.id }] : [])),
     Lightstones: [
-      ...stones.flatMap((id) =>
-        stoneById[id] ? [{ name: stoneById[id].name, stats: stoneById[id].stats, icon: id }] : [],
-      ),
+      ...stones.flatMap((id) => {
+        const stone = socketItem(id)
+        return stone ? [{ name: stone.name, stats: stone.stats, icon: stoneIconId(id), effects:socketSpecial(id) }] : []
+      }),
       ...(set ? [set] : []),
     ],
     Crystals: [

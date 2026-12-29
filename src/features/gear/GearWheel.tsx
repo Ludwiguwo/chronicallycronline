@@ -7,9 +7,11 @@ import { type Build } from './build'
 import { crystalById, crystalIconId, lockReason } from './crystals'
 import { reforgeName, gearGrade, pieceByKey, pieceIcon, pieceLabel, pieceStats, slotNames, slots, enhanceMark, type Piece, type Slot } from './equipment'
 import { classEmblemUrl, emptySlotUrl, gearItemUrl } from './itemArtwork'
-import { artifactByKey, stoneById } from './lightstones'
+import { artifactByKey, artifactGrade, stoneById, stoneIconId } from './lightstones'
 import { Tip } from './shared'
 import { arenaByKey } from './solare'
+import { socketItem, socketSpecial } from './builderLightstones'
+import { socketLines } from './lifeBuilderPresentation'
 import { describe } from './stats'
 import './wheel.css'
 
@@ -69,13 +71,14 @@ export interface GearWheelProps{
   onExtra?:(slot:ExtraSlot)=>void
   onArtifact?:(slot:number)=>void
   onStone?:(position:0|1|2|3)=>void
+  onClearStone?:(position:number)=>void
   onCrystals?:()=>void
   onBlessing?:(key:'sun'|'moon')=>void
   onUnequip?:(slot:WheelSlot)=>void
   crystalName?:string
   className?:string
 }
-export function GearWheel({build:b,selected,onSlot,onExtra,onArtifact,onStone,onCrystals,onBlessing,onUnequip,crystalName,className}:GearWheelProps){
+export function GearWheel({build:b,selected,onSlot,onExtra,onArtifact,onStone,onClearStone,onCrystals,onBlessing,onUnequip,crystalName,className}:GearWheelProps){
   function tile(slot:WheelSlot){
     const equipped = slots.includes(slot as Slot)
     const artifact = slot==='artifact1'?0:slot==='artifact2'?1:undefined
@@ -98,7 +101,7 @@ export function GearWheel({build:b,selected,onSlot,onExtra,onArtifact,onStone,on
         onContextMenu={e=>{if(onUnequip&&(p||a)){e.preventDefault();onUnequip(slot)}}}
         onKeyDown={e=>{if(onUnequip&&(e.key==='Delete'||e.key==='Backspace')&&(p||a)){e.preventDefault();onUnequip(slot)}}}
         onClick={action}>
-        <ArtTile id={id} name={label} slot={slot} piece={p} grade={gearGrade(g,b.cls)??(a?4:undefined)}>
+        <ArtTile id={id} name={label} slot={slot} piece={p} grade={gearGrade(g,b.cls)??(a?artifactGrade(a):undefined)}>
           {sockets.length>0&&<span className="gp-reforges">{sockets.map(({name,socket})=><i key={socket} data-socket={socket+1} aria-label={'Crystal Slot '+(socket+1)+' · '+name}/>)}</span>}
         </ArtTile>
       </Button>
@@ -118,11 +121,13 @@ export function GearWheel({build:b,selected,onSlot,onExtra,onArtifact,onStone,on
       {(Object.keys(layout) as WheelSlot[]).map(tile)}
       {b.stones.map((id,i)=>{
         const stone=stoneById[id]
-        if(!stone||!b.artifacts[Math.floor(i/2)])return null
-        return <Tip key={i} text={stone.name}>
-          <Button className="gp-stone" style={position([i<2?45:321,173+(i%2)*21,19])} variant="ghost" disabled={!onStone}
+        if(!stone)return null
+        return <Tip key={i} text={<><b>{stone.name}</b><div>{socketLines(socketItem(id)!.stats,socketSpecial(id)).map(row=>row.label+' '+row.amount).join(' · ')}</div>{!b.artifacts[Math.floor(i/2)]&&<small>Equip this artifact to activate the socket.</small>}</>}>
+          <Button className="gp-stone" style={position([i<2?55:309,167+(i%2)*25,21])} variant="ghost" disabled={!onStone}
+          onContextMenu={e=>{if(onClearStone){e.preventDefault();onClearStone(i)}}}
+          onKeyDown={e=>{if(onClearStone&&(e.key==='Backspace'||e.key==='Delete')){e.preventDefault();onClearStone(i)}}}
           aria-label={'Lightstone '+(i+1)+' · '+stone.name} onClick={()=>onStone?.(i as 0|1|2|3)}>
-          <img alt="" src={gearItemUrl(id)}/></Button></Tip>
+          <img alt="" src={gearItemUrl(stoneIconId(id))}/></Button></Tip>
       })}
       <MiniCrystals build={b} onClick={onCrystals} name={crystalName}/>
     </div>

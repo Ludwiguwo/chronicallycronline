@@ -361,7 +361,7 @@ export function AnalysisLoadout({
           onStone={(socket) => setEditor({ type: 'artifact', slot: socket > 1 ? 1 : 0, socket })}
           onCrystals={() => setEditor({ type: 'crystals' })}
           onBlessing={toggleBlessing}
-          onUnequip={(slot) => change(removeSlot(b, slot))}
+          onClearStone={i=>change({stones:b.stones.toSpliced(i,1,0)})} onUnequip={(slot) => change(removeSlot(b, slot))}
         />
         {hideBuffs ? (
           <Planner.Provider value={{ ...context, summary: calculate({ ...b, buffsOn: false }) }}>

@@ -35,7 +35,7 @@ import { Collapsible } from 'radix-ui'
 import { Button, Input, Modal, Select, Switch } from '@/components/ui'
 import { classImage } from '@/lib/classes'
 import {
-  addonEffects,
+  addonEffects, addonKey,
   addonTemplates,
   applyAddonTemplate,
   availableSkills,
@@ -54,7 +54,6 @@ import { describe } from './stats'
 import { Hint, Numeric, Source, StatRows, TitleRow, options, usePlanner } from './shared'
 import { LoadoutPanel } from './LoadoutPanel'
 import { SkillIcon } from './LoadoutIcons'
-import { skillKey } from './loadoutArtwork'
 import { AddonPicker, AddonEffect, effectText } from './AddonPicker'
 import { withClass } from './build'
 import { classEmblemUrl } from './itemArtwork'
@@ -74,7 +73,7 @@ function SkillRow({ index }: { index: number }) {
     .map((a) => a.skill.toLowerCase().trim())
     .filter(Boolean)
   const hints = searchSkills(b.cls, b.spec)
-  const duplicate = taken.some((name) => skillKey(name) === skillKey(current.skill))
+  const duplicate = !!current.skill && b.addons.some((row,i)=>i!==index&&addonKey(row)===addonKey(current))
   const locked = index >= availableSkills(b.level)
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({
     id: rowIds[index],
@@ -403,7 +402,7 @@ function CompactSkillRow({ index }: { index: number }) {
   const [open, setOpen] = useState(false)
   const row = b.addons[index]
   const locked = index >= availableSkills(b.level)
-  const duplicate = !!row.skill && b.addons.slice(0, index).some((r) => skillKey(r.skill) === skillKey(row.skill))
+  const duplicate = !!row.skill && b.addons.slice(0, index).some((r) => addonKey(r) === addonKey(row))
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id: rowIds[index] })
   return (
     <div

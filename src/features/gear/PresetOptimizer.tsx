@@ -11,7 +11,7 @@ import { isHunting } from './equipment'
 import { huntingOverview } from './hunting'
 import { fileName } from './imageCard'
 import { downloadJSON } from './LibraryDialogs'
-import { findSet } from './lightstones'
+import { findBuilderSet } from './builderLightstones'
 import { canTestSets, objectives } from './optimizer'
 import {
   categories,
@@ -171,7 +171,7 @@ export function LoadoutReview({ result, t, options }: ReviewProps) {
   const [filter, choose] = useState('')
   const { changes, build } = result
   const name = b.name.slice(0, 50) + ' · optimized'
-  const set = findSet(socketedStones(build))
+  const set = findBuilderSet(socketedStones(build))
   const rows = changes.filter((row) => !filter || row.category === filter)
   const visible = categories.filter((cat) => changes.some((row) => row.category === cat))
   if (!changes.length)

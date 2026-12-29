@@ -3,7 +3,7 @@ import { classImage } from '@/lib/classes'
 import { calculate, socketedStones, type Build } from './build'
 import { pieceIcon, pieceLabel, slotNames, slots } from './equipment'
 import { gearItemUrl } from './itemArtwork'
-import { findSet } from './lightstones'
+import { findBuilderSet } from './builderLightstones'
 import { activeCrystals } from './crystals'
 import { buffById } from './consumables'
 import { addonEffects } from './addons'
@@ -110,7 +110,7 @@ export async function exportImage(b: Build) {
     label(slotNames[slot], x + 65, y + 21, 13, muted)
     label(pieceLabel(p && { ...p, name: undefined }, b.cls), x + 65, y + 44, 17, p ? '#f7f7f8' : muted, 640, 420)
   })
-  const set = findSet(socketedStones(b))
+  const set = findBuilderSet(socketedStones(b))
   const count = activeCrystals(b.crystals, b.gear, b.unlocks).filter(Boolean).length
   const addons = addonEffects(b.addons, b.level)
   label(

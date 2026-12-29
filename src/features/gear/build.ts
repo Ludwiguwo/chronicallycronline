@@ -19,7 +19,8 @@ import {
 } from './equipment'
 import { activeCrystals, crystalCount, crystalEffects, crystalPresets, type Unlocks } from './crystals'
 import { addonEffects, blankAddon, type Addon } from './addons'
-import { artifactByKey, stoneById, stoneEffects } from './lightstones'
+import { artifactByKey, stoneById } from './lightstones'
+import { builderStoneEffects } from './builderLightstones'
 import { buffEffects, type SessionPlan } from './consumables'
 import { preferredSpec, combatProfile, guildFame, guildRanks, fitnessBonuses, journalBonuses, passiveBonuses, levelBonus, type Spec } from './character'
 import { classBonuses } from './railBase'
@@ -289,7 +290,7 @@ export function calculate(b: Build) {
     'Character & adjustments': b.extra,
     'Life gear': lifeBonuses(b),
     Artifacts: add(...activeArtifacts(b).map((a) => a?.stats)),
-    Lightstones: stoneEffects(socketedStones(b)),
+    Lightstones: builderStoneEffects(socketedStones(b)),
     Crystals: crystalEffects(crystals),
     Consumables: b.buffsOn ? buffEffects(b.session.ids) : {},
     'Skill add-ons': b.addonsOn ? addonEffects(b.addons, b.level).stats : {},

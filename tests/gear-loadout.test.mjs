@@ -425,3 +425,99 @@ test('instant effects require one purchase, custom timers repeat, and large list
     assert.ok(Math.ceil(count/columns)*66+136<=h)
   }
 })
+
+test('all displayed class choices keep their published order, usage markers and per-effect shares',async()=>{
+  const {addonChoices,addonUsage}=await gear('addonPopularity')
+  const {addonEffectKeys}=await gear('addonEffects')
+  const {addonKey}=await gear('addons')
+  let rows=0,tables=0,markers=0
+  for(const [cls,categories] of Object.entries(addonSkills)){
+    for(const [style,skills] of Object.entries(categories)){
+      const listed=addonChoices(cls,style,skills)
+      assert.equal(listed.length,skills.length+(cls==='Witch'&&style==='Succession'?4:0))
+      assert.equal(new Set(listed.map(r=>addonKey({skill:r.name,variant:r.variant}))).size,listed.length)
+      for(const row of listed){
+        rows++
+        const usage=addonUsage(cls,style,row.name,row.variant)
+        assert.ok(usage,cls+' '+style+' '+row.name)
+        assert.equal(usage.share,row.share)
+        if(row.share<0)markers++
+        if(!usage.effects)continue
+        tables++
+        assert.equal(usage.effects.length,addonEffectKeys.length)
+        for(const v of usage.effects)assert.ok(v===null||(Number.isInteger(v)&&Math.abs(v)<=100))
+      }
+    }
+  }
+  assert.deepEqual([rows,markers,tables],[1381,170,774])
+  assert.equal(addonUsage('__proto__','Main','Unknown'),undefined)
+})
+
+test('Witch alternate skills occupy independent rows without allowing a fabricated duplicate',async()=>{
+  const {addonUsage}=await gear('addonPopularity')
+  const {editAddon}=await gear('addons')
+  const skill='Prime: Bolide of Destruction'
+  const first={skill,tier:2,effects:['dr','flatEva'],note:''}
+  const second={...first,variant:1,effects:['flatAccuracy','speed']}
+  const b={...blank(),cls:'Witch',spec:'Succession'}
+  b.addons.splice(0,2,first,second)
+  assert.equal(addonUsage('Witch','Succession',skill).share,0)
+  assert.equal(addonUsage('Witch','Succession',skill,1).share,6)
+  assert.deepEqual(addonEffects(b.addons,60).stats,{dr:20,eva:20,accuracy:20,speed:10})
+  assert.deepEqual(addonEffects([first,second,{...second,effects:['move','']}],60).stats,{dr:20,eva:20,accuracy:20,speed:10})
+  const changed=editAddon(second,{skill:'Blizzard I',tier:3})
+  assert.equal(changed.variant,undefined)
+  assert.equal(editAddon(second,{note:'Alternate'}).variant,1)
+  const copy=structuredClone(b)
+  delete copy.addons[1].variant
+  assert.equal(sameLoadout(b,copy,'addons'),false)
+  for(const part of ['addons','build']){
+    const doc=publicDocumentFor(b,part)
+    assert.equal(readDocument(doc).build.addons[1].variant,1)
+    assert.equal(readDocument(publicDocumentFor({...b,cls:'Warrior'},part)),null)
+    const malformed=structuredClone(b)
+    malformed.addons[1].skill='Blizzard I'
+    assert.equal(readDocument(publicDocumentFor(malformed,part)),null)
+    malformed.addons[1]={...second,variant:2}
+    assert.equal(readDocument(publicDocumentFor(malformed,part)),null)
+  }
+})
+
+test('the example preserves individual effect timings until reselected or replaced',async()=>{
+  const {effectTier,editAddon}=await gear('addons')
+  const {effectText}=await gear('addonEffects')
+  const b=exampleLoadout({...blank(),cls:'Warrior',spec:'Awakening'},'addons')
+  const first=b.addons[0]
+  assert.equal(first.skill,'Solar Flare I')
+  assert.equal(effectText(first.effects[0],effectTier(first,0)),'Attack/Casting Speed +10% for 12 sec')
+  assert.equal(effectText(first.effects[1],effectTier(first,1)),'All DP -20 for 10 sec to target')
+  const updated=editAddon(first,{effects:['critDmg',first.effects[1]]})
+  assert.deepEqual(updated.effectTiers,[1,2])
+  assert.equal(editAddon(updated,{tier:3}).effectTiers,undefined)
+  const changed=editAddon(updated,{effects:['critDmg','critical']})
+  assert.equal(changed.effectTiers,undefined)
+  assert.equal(sameLoadout(b,{...b,addons:b.addons.toSpliced(0,1,{...first,effectTiers:undefined})},'addons'),false)
+  assert.deepEqual([1,2,3].map(t=>effectDuration('targetMove',t)),[3,4,5])
+  assert.deepEqual([1,2,3].map(t=>effectDuration('targetSpeed',t)),[3,4,5])
+})
+
+test('new PCs have the two quest sockets and outfit, and both Corrupted crystals grant a single pair bonus',async()=>{
+  const {templateBuild}=await gear('build')
+  const {crystalList,crystalShare,crystalHeading,crystalDescription}=await gear('crystalPicker')
+  const {lockReason}=await gear('crystals')
+  const b=templateBuild('empty','crystals','Crystal check')
+  assert.equal(crystalList.length,185)
+  assert.equal(new Set(crystalList.map(r=>r.id)).size,185)
+  assert.equal(crystalList[0].id,15741)
+  assert.equal(crystalShare(15741),-65)
+  assert.equal(crystalHeading(crystalList[0]),'Increased Extra Damage')
+  assert.match(crystalDescription(15741),/Critical Hit Damage \+10%/)
+  assert.deepEqual(b.unlocks,{quest:2,heart:0,outfit:true})
+  assert.deepEqual(b.crystals.flatMap((id,i)=>!lockReason(i,b.gear,b.unlocks)?i:[]),[0,1,2,3,4,5,6,7,8,9,10,11,12,13,16])
+  for(const a of [15672,15741])for(const c of [15672,15741]){
+    assert.equal(crystalEffects([a,c]).critDmg,22)
+    assert.equal(crystalEffects([a]).critDmg,10)
+    assert.equal(crystalBonuses([a,c]).filter(x=>x.group==='Corrupted').length,1)
+  }
+  assert.equal(crystalBonuses([15672,15254]).some(x=>x.group==='Corrupted'),false)
+})

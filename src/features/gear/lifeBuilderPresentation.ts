@@ -3,7 +3,7 @@ import { gatheringTools, lifeItemValues, lifeSlots, specialEffects, type LifeEff
 import { statNames, unit, type Stat, type Stats } from './stats'
 
 const labels:Partial<Record<Stat,string>>={
-  dr:'Dmg. Reduc.', eva:'Evasion', hiddenEva:'Hidden Evasion', moveLevel:'Movement Level', lucky:'Luck',
+  rage:'Black Spirit Recovery', dr:'Dmg. Reduc.', eva:'Evasion', hiddenEva:'Hidden Evasion', moveLevel:'Movement Level', lucky:'Luck',
   gather:'Gathering Level', fishing:'Fishing Level', autoFish:'Auto Fishing Time',
   mastery:'All Mastery', fishRate:'Chance to Catch Big Fish', huntingDamage:'Hunting Damage',
   barterExp:'Bartering EXP', mermaid:"Mermaid's Wish",
@@ -16,6 +16,7 @@ const mainKeys:LifeEffect[]=['dp','dr','eva','hiddenEva']
 export const lifeLabel=(key:LifeEffect):string=>labels[key as Stat]??statNames[key as Stat]??key
 function lifeUnit(key:LifeEffect){
   if(Object.hasOwn(specialEffects,key))return specialEffects[key as keyof typeof specialEffects]
+  if(key==='jump')return ' Up'
   if(key==='fishRate'||key==='rareFish')return ''
   const suffix=unit(key as Stat)
   return suffix==='s'?' sec':suffix===' LT'?'LT':suffix

@@ -63,7 +63,7 @@ function CombatBuilder(){
         <BuildHeader/>
         <GearWheel build={b} selected={active==='Equipment'?selected:undefined} onSlot={open} onExtra={open}
           onArtifact={i=>open(i===0?'artifact1':'artifact2')} onStone={i=>open(i<2?'artifact1':'artifact2',i)}
-          onCrystals={()=>{edit?.();setActive('Crystals')}} onUnequip={remove}
+          onCrystals={()=>{edit?.();setActive('Crystals')}} onClearStone={i=>change({stones:b.stones.toSpliced(i,1,0)})} onUnequip={remove}
           crystalName={crystal&&crystal.id!==currentId?crystal.build.name:undefined}
           onBlessing={key=>change({blessings:{sun:false,moon:false,...b.blessings,[key]:!b.blessings?.[key]}})}/>
         <BuildScore/>

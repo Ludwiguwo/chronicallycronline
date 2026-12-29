@@ -145,8 +145,8 @@ export function bill(b: Build, book: QuoteBook): BillRow[] {
         part: 'Artifacts',
         label: 'Lightstone ' + (i + 1),
         name: stoneById[id].name,
-        id,
-        price: book.prices[id],
+        id: id>0?id:undefined,
+        price: id>0?book.prices[id]:undefined,
       })
   })
   b.crystals.forEach((id, i) => {

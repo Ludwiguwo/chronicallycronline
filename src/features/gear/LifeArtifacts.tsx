@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react'
+import type { ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import { ArrowRight, Copy } from 'lucide-react'
 import { Button, Select, Switch } from '@/components/ui'
@@ -17,94 +17,23 @@ import {
   type Skill,
 } from './lifeGear'
 import { describe } from './stats'
-import { Hint, Planner, Source, StatRows, TitleRow, usePlanner } from './shared'
-import { SetPicker } from './ArtifactEditor'
-import { ItemSelector, type ItemChoice } from './ItemSelector'
-import { Section } from './EquipmentStats'
-import { activeBuilderStones, builderRecipes, builderStoneEffects, findBuilderSet, hasBuilderPair, lifeSkill, lifeSockets, lifeStones, setLifeSockets, socketItem, socketSource, socketSpecial, socketUrl } from './lifeBuilderModel'
-import { socketLines } from './lifeBuilderPresentation'
+import { Hint, Source, StatRows, TitleRow, usePlanner } from './shared'
+import { ArtifactSockets } from './ArtifactEditor'
+export { LifeStonePreview } from './ArtifactEditor'
+import { activeBuilderStones, hasBuilderPair, lifeSkill, lifeStones, setLifeSockets } from './lifeBuilderModel'
 const familyStones = stones.filter((s) => lifeStone(s.id))
 const recipes = combinations.filter((c) => c.life && c.ids.every(lifeStone))
 
-export function LifeStonePreview({id}:{id:number}){
-  const stone=socketItem(id)
-  if(!stone)return null
-  const lines=socketLines(stone.stats,socketSpecial(id))
-  return <span className="gp-life-preview" data-grade={3}>
-    <span className="gp-life-preview-name">
-      <span className="gp-art"><img alt="" src={socketUrl(id)}/></span>
-      <strong>{stone.name}</strong><small>Lightstone</small>
-    </span>
-    {lines.map(line=><span key={line.key}>{line.label}<b>{line.amount}</b></span>)}
-  </span>
-}
-const crystalChoices:ItemChoice[]=[
-  ...lifeSockets.map(s=>({
-    key:String(s.id),name:s.name,grade:3,image:socketUrl(s.id),
-    keywords:socketLines(s.stats,socketSpecial(s.id)).map(line=>line.label).join(' ')+' '+s.family,
-    tooltip:<LifeStonePreview id={s.id}/>,
-  })),
-  {key:'0',name:'None'},
-]
-
-// Share the project's recipe chooser and favorites. A skill has its own
-// four planned sockets, independent of the combat planner's artifact pair.
+// Every life skill remembers its own artifact pair and four sockets.
 export function LifeArtifactSlots({side,socket,children}:{side:0|1;socket?:number;children:ReactNode}){
-  const planner=usePlanner()
-  const {b,change}=planner
+  const {b,change}=usePlanner()
   const skill=lifeSkill(b)
   const g=b.lifeGear??emptyLifeGear
-  const [dialog,show]=useState(false)
-  const ids=lifeStones(g,skill)
-  const active=activeBuilderStones(g,skill)
-  const row=[side*2,side*2+1]
-  const set=findBuilderSet(ids)
-  const inactive=ids.some((id,i)=>id&&!active[i])
-  const save=(values:number[],message?:string)=>change({lifeGear:setLifeSockets(g,skill,values)},message)
-  return <>
-    <Section title="Crystal Slot" right={<span className="gp-life-count">{row.filter(i=>ids[i]).length} / 2</span>}>
-      <div className="gp-life-stones">
-        <div className="gp-sockets">
-          {row.map(i=>{
-            const stone=socketItem(ids[i])
-            const pick=(key:string)=>save(ids.toSpliced(i,1,+key))
-            return <ItemSelector key={i} small autoOpen={i===socket}
-              label={'Lightstone '+(i+1)} options={crystalChoices}
-              current={stone?crystalChoices.find(c=>c.key===String(stone.id)):undefined}
-              onChange={pick} onRemove={()=>pick('0')}
-              artwork={<span className={'gp-art'+(stone?'':' gp-unfilled')} data-grade={stone?3:undefined}>
-                {stone&&<img src={socketUrl(stone.id)} alt=""/>}
-              </span>}/>
-          })}
-        </div>
-        <Button className="gp-life-pick-set" onClick={()=>show(true)} aria-haspopup="dialog">Pick Set</Button>
-      </div>
-      <div className="gp-life-crystal-list">{row.map(i=>{
-        const source=socketSource(ids[i],i,skill)
-        if(!source)return null
-        return <div key={i} className="gp-life-crystal">
-          <strong>Crystal Slot {i%2+1}</strong>
-          {socketLines(source.stats,source.effects).map(line=>
-            <div key={line.key}><span>{line.label}</span><b>{line.amount}</b></div>)}
-        </div>
-      })}</div>
-    </Section>
+  return <ArtifactSockets side={side} socket={socket}
+    ids={lifeStones(g,skill)} active={activeBuilderStones(g,skill)}
+    save={(values,message)=>change({lifeGear:setLifeSockets(g,skill,values)},message)}>
     {children}
-    {set&&<Section title="Lightstone Set" className="gp-life-set-bonus"
-      right="Including Lightstone Effects">
-      <div className="gp-effects">
-        <div className="gp-set-title"><strong>{set.name}</strong></div>
-        {socketLines(builderStoneEffects(ids)).map(line=>
-          <div key={line.key}><span>{line.label}</span><b>{line.amount}</b></div>)}
-      </div>
-      {inactive&&<small className="muted">Equip both artifacts to activate all four sockets.</small>}
-    </Section>}
-    {dialog&&<Planner.Provider value={{
-      ...planner,b:{...b,stones:ids},change:(patch,message)=>!!patch.stones&&save(patch.stones,message),
-    }}>
-      <SetPicker life={false} recipes={builderRecipes} effects={builderStoneEffects} selectedSet={findBuilderSet} close={()=>show(false)}/>
-    </Planner.Provider>}
-  </>
+  </ArtifactSockets>
 }
 
 export function LifeArtifacts({ skill }: { skill: Skill }) {

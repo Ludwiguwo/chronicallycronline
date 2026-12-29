@@ -329,7 +329,8 @@ test('incompatible documents, duplicates, unknown IDs and invalid edits never re
 })
 test('catalog IDs and stat names are consistent and searchable', () => {
   assert.equal(equipment.length, pieceByKey.size)
-  assert.equal(stones.length, Object.keys(stoneById).length)
+  assert.deepEqual(Object.keys(stoneById).map(Number).sort(),[...stones.map(s=>s.id),-1].sort())
+  assert.equal(stoneById[-1].name,'Lightstone of Earth: Disrupt')
   assert.equal(crystals.length, crystalById.size)
   assert.equal(buffs.length, buffById.size)
   assert.equal(slots.length, 14)

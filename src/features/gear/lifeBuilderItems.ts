@@ -81,7 +81,9 @@ function register(slot:LifeSlot, skill:LifeSkill|undefined, items:Row[]){
   for(const [name,grade,art,market,max,popularity,profile,sets=[]] of items){
     // Several stones have the same display name at different rarities.
     const key=(skill?skill.toLowerCase()+'-':'')+name.toLowerCase().replaceAll("'",'').replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'')+'-'+grade
-    lifeCatalog.push({key,name,slot,skill,grade,art,id:market||undefined,max,profile,popularity,sets})
+    // Preserve stored keys ending in -0. The white grade in the actual
+    // item list, wheel and selection border is rarity 1.
+    lifeCatalog.push({key,name,slot,skill,grade:grade||1,art,id:market||undefined,max,profile,popularity,sets})
   }
 }
 

@@ -4,9 +4,9 @@ import { Collapsible } from 'radix-ui'
 import { ArrowLeftRight, Plus, Search, SlidersHorizontal, Trash2, X } from 'lucide-react'
 import clsx from 'clsx'
 import { Button, Input, Modal, Select, Tabs } from '@/components/ui'
-import { type Addon, byEffect, blankAddon, editAddon, effectTier } from './addons'
+import { type Addon, addonKey, byEffect, blankAddon, editAddon, effectTier } from './addons'
 import { addonEffectKeys, effectText } from './addonEffects'
-import { addonUsage } from './addonPopularity'
+import { addonChoices, addonUsage } from './addonPopularity'
 import { matches } from './stats'
 import { skillForName, skillGroups, skillKey } from './loadoutArtwork'
 import { SkillIcon, Usage } from './LoadoutIcons'
@@ -30,9 +30,9 @@ export function AddonPicker({ index, close }: PickerProps) {
   const groupOf=(name:string)=>groups.find(g=>g.skills.some(s=>skillKey(s[0])===skillKey(name)))
   const original=groupOf(initial.skill)
   const [style, setStyle] = useState<AddonSkillStyle>(original?.style ?? groups.find(g=>g.style==='Awakening')?.style ?? groups[0]?.style ?? 'Main')
-  const names = b.addons.map((row, i) => (i === index ? '' : skillKey(row.skill)))
+  const names = b.addons.map((row, i) => (i === index ? '' : addonKey(row)))
   const skills = groups.find((g) => g.style === style)?.skills ?? []
-  const duplicate = !!draft.skill.trim() && names.includes(skillKey(draft.skill))
+  const duplicate = !!draft.skill.trim() && names.includes(addonKey(draft))
   const custom = query.trim()
   const isSkill = step === 'skill'
   const edit = (patch: Partial<Addon>) => setDraft(editAddon(draft,patch))
@@ -40,30 +40,38 @@ export function AddonPicker({ index, close }: PickerProps) {
     setStep(s)
     search('')
   }
-  const choose = (skill: string, tier: number) => {
-    edit({ skill, tier })
-    go(!draft.effects[0] ? 0 : !draft.effects[1] ? 1 : 0)
+  const choose = (skill: string, tier: number, variant?:1) => {
+    edit({ skill, tier, variant })
+    go(0)
   }
   const assign = (slot: 0 | 1, key: string) => {
     const selected: [string, string] = [...draft.effects]
     selected[slot] = key
     const effectTiers: [number,number] = [effectTier(draft,0),effectTier(draft,1)]
     effectTiers[slot] = draft.tier
-    edit({ effects: selected, effectTiers })
-    if (key && !selected[1 - slot]) go(slot === 0 ? 1 : 0)
+    const next=editAddon(draft,{ effects:selected, effectTiers })
+    // Selecting the second effect finishes this skill. Changes still
+    // belong to the preset draft until it is saved or equipped.
+    if(key && slot===1 && !duplicate)return save(next)
+    setDraft(next)
+    if(key)go(1)
   }
   const save = (value: Addon) => {
     if (change({ addons: b.addons.toSpliced(index, 1, value) })) close()
   }
-  const items = skills.filter(([name, tier]) => matches(query, name, 'Tier ' + tier))
+  const items = addonChoices(b.cls,style,skills).filter(({name,tier}) => matches(query, name, 'Tier ' + tier))
   const choices = addonEffectKeys.filter(key=>matches(query, byEffect.get(key)?.label??'', effectText(key, draft.tier)))
   const activeStyle=groupOf(draft.skill)
-  const usage=activeStyle && addonUsage(b.cls,activeStyle.style,skillForName(b.cls,draft.skill)?.[0])
+  const usage=activeStyle && addonUsage(b.cls,activeStyle.style,skillForName(b.cls,draft.skill)?.[0],draft.variant)
   const useCustom =
     !!custom && !items.length && !names.includes(skillKey(custom)) && !groupOf(custom)
   const canRemove=!!(initial.skill||initial.effects.some(Boolean)||initial.note)
   return (
-    <Modal open onOpenChange={(v) => !v && close()} className="gl-addon-picker" title={'Skill Add-on · ' + (index + 1)}>
+    <Modal open onOpenChange={(v) => {
+        if(v)return
+        if(draft!==initial&&draft.skill.trim()&&!duplicate)save(draft)
+        else close()
+      }} className="gl-addon-picker" title={'Skill Add-on · ' + (index + 1)}>
       <div className="gl-skill-picker-grid">
         <section className="gl-skill-plan">
           <div className="gl-skill-card">
@@ -129,15 +137,16 @@ export function AddonPicker({ index, close }: PickerProps) {
             </div>
             <Command.List label={isSkill ? 'Available skills' : 'Available effects'}>
               {isSkill
-                ? items.map(([skill, tier]) => {
-                    const used = names.indexOf(skillKey(skill))
-                    const active = skillKey(skill) === skillKey(draft.skill)
+                ? items.map(({name:skill,tier,share,variant}) => {
+                    const id=addonKey({skill,variant})
+                    const used = names.indexOf(id)
+                    const active = id === addonKey(draft)
                     return (
-                      <Command.Item key={skill} value={skill} disabled={used >= 0} onSelect={() => choose(skill, tier)}
+                      <Command.Item key={id} value={id} disabled={used >= 0} onSelect={() => choose(skill, tier,variant)}
                         className={clsx(active && 'is-selected')}>
                         <SkillIcon cls={b.cls} skill={skill} size={32} />
                         <span className="gl-choice-title"><strong>{skill}</strong><small>Tier {tier}{used >= 0 && ' · In slot '+(used+1)}</small></span>
-                        <Usage value={addonUsage(b.cls,style,skill)?.share}/>
+                        <Usage value={share}/>
                         <Plus size={16}/>
                       </Command.Item>
                     )
