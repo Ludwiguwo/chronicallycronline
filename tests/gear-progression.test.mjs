@@ -25,9 +25,9 @@ const rows = [
 // Fingerprints of [AP gain, DP gain, after] from the three blank Warrior
 // tables in the guest preview. A row reordering or a lost half point matters.
 const order={
-  Awakening:'099f53190f743d7e762d36affbdf6446690ae94a2d9d5595638ecc82dad3b1a0',
-  Succession:'2a673e5d5314026ba8e6b8edfe6b4703c5090b0729d47f6090aba06852d83ea0',
-  Both:'14dd28b765615505e7a638ed3484ab57d0a001b81dbb1590f937d6e0bf1ea60e',
+  Awakening:'289c4d8dcd2dcbb6a1edaa28d094010fc0330aeed00db34112c5406cef086267',
+  Succession:'2f79e433984d5039a85bbea08fca2e9a4f4d54a4b7e218c2cdc620b133c90777',
+  Both:'43209d310559cbea2b3c8cd82b351e46b63bed6ab44884cc5b545413fa92739d',
 }
 // Controlled EU price fixture with the material inputs shown by Silver
 // and the observed armor resale spreads. Never used for live estimates.
@@ -78,9 +78,9 @@ test('prices distinguish rewards, outright purchases, reform materials, net sale
   const plan=planProgression(blank(),'Awakening',8)
   const prices=plan.steps.map(priceRoute('Awakening',book,'expected'))
   const cost=n=>compactSilver(prices[n-1].cost)
-  assert.deepEqual([13,15,17,18,19,20,24,25,26,39,41,52,71].map(cost),
-    ['149.2 M','412.8 M','8.86 B','10.84 B','3.21 B','10.56 B','4.56 B','11.20 B','5.60 B','52.50 B','72.9 M','32.20 B','13.18 B'])
-  assert.deepEqual(prices[23].ingredients,[9771])
+  assert.deepEqual([13,15,17,18,19,20,21,25,26,39,41,52,71].map(cost),
+    ['149.2 M','412.8 M','8.86 B','10.84 B','4.56 B','3.21 B','10.56 B','11.20 B','5.60 B','52.50 B','72.9 M','32.20 B','13.18 B'])
+  assert.deepEqual(prices[18].ingredients,[9771])
   assert.equal(prices[40].variant,'exchange')
   assert.equal(prices[64].cost,0)
   assert.equal(prices[65].cost,0)
@@ -152,5 +152,51 @@ test('every selectable class has a valid route and local icons for its actual we
     assert.ok(valid(p.build),cls)
     assert.ok(p.reached,cls)
     for(const {to} of p.steps)assert.ok(existsSync('public'+gearItemUrl(pieceIcon(to,cls))),cls+' '+to.key)
+  }
+})
+
+// These are the rounded visible EU quotes at capture time. Replaying a
+// fixed quote book isolates the route from later market fluctuations.
+test('journal bonuses and a worn TRI weapon reproduce every upgrade, quote, level and projected total', async () => {
+  const { readFileSync } = await import('node:fs')
+  const { journalPages } = await gear('characterJournals')
+  const { prices, journals, tri } = JSON.parse(readFileSync(new URL('../docs/sources/gear-progression-checks.json', import.meta.url)))
+  function quote({ from, to }) {
+    if (from?.key.startsWith('kh-') && to.key.startsWith('ek-')) return 0
+    const reform = from?.key.startsWith('sov-') && from.key !== to.key && from.level === to.level
+    const key = to.key + ':' + (reform ? 1 : to.level)
+    assert.ok(Object.hasOwn(prices, key), key)
+    return prices[key]
+  }
+  function verify(b, mode, n, hash, name) {
+    const start = calculate(b)
+    const result = planProgression(b, mode, 8, true, false, quote)
+    assert.equal(result.steps.length, n, name)
+    const values = result.steps.map((row, i) => {
+      assert.equal(row.before, i ? result.steps[i-1].build : b)
+      const { ap, aap, dp } = row.delta
+      const gain = mode==='Both' ? Math.max(ap,aap) : mode==='Succession' ? ap : aap
+      const after = projectedAttack(start, row.summary, mode) + ' · ' + row.summary.dp
+      return [row.to.key, row.from?.level ?? null, row.to.level, gain, dp, after, quote(row)]
+    })
+    assert.equal(createHash('sha256').update(JSON.stringify(values)).digest('hex'),hash,name)
+    assert.ok(result.reached)
+    assert.equal(result.build, result.steps.at(-1).build)
+    assert.deepEqual(result.build.journal, b.journal)
+  }
+  assert.equal(Object.keys(journals).length,50)
+  let count=0
+  for (const [label,[active,n,hash]] of Object.entries(journals)) {
+    const b=blank()
+    b.journal=active.map(i=>journalPages[i].key)
+    verify(b,'Succession',n,hash,label)
+    count+=n
+  }
+  assert.equal(count,6926)
+  assert.equal(Object.keys(tri).length,3)
+  for(const [mode,[n,hash]] of Object.entries(tri)){
+    const b=blank()
+    b.gear.main={key:'sov-main',level:3}
+    verify(b,mode,n,hash,'TRI '+mode)
   }
 })

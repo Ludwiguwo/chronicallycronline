@@ -7,6 +7,7 @@ import {Button} from '@/components/ui'
 import {gearItemUrl} from './itemArtwork'
 import {Tip} from './shared'
 import {matches} from './stats'
+import {useBuilderViewport} from './plannerViewport'
 
 export interface ItemChoice{
   key:string
@@ -34,7 +35,10 @@ interface Props {
   onHover?:(value:string)=>void
 }
 export function ItemSelector({options,current,label,onChange,onRemove,autoOpen=false,artwork,small,emptyText='None',className,onHover}:Props){
-  const [open,setOpen]=useState(autoOpen)
+  // The phone's Edit tab returns to the editor. Only choosing an empty
+  // wheel slot explicitly requests its item picker.
+  const {view,fromSlot}=useBuilderViewport()
+  const [open,setOpen]=useState(autoOpen&&(!view||!!fromSlot))
   const [search,query]=useState('')
   const manual=useRef(false)
   const changeOpen=(v:boolean)=>{

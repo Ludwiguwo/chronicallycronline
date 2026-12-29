@@ -123,6 +123,10 @@
   .gp-desk .gp-builder-left,.gp-desk .gp-center{max-height:none;overflow:visible;margin:0;width:100%;padding:0}
   .gp-desk .gp-builder-left{padding-inline:4px}
   .gp-desk .gp-tabs{top:var(--nav-height)}
+  @container(max-width:514px){
+    .gp-desk .gp-tabs > button{font-size:14px;flex:0 1 40px;padding-inline:7px;gap:6px;min-width:32px}
+    .gp-desk .gp-tabs > button[aria-selected=true]{flex:0 0 auto;padding-inline:9px}
+  }
   .gp-desk .gear-rail{max-height:none;height:auto;overflow:visible}
   .gp-desk .gear-rail-panel{overflow:visible;flex:0 0 auto}
   .gp-desk .gear-rail-tabs{position:sticky;top:var(--nav-height);background:var(--bg);z-index:3}

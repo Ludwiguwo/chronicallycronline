@@ -100,8 +100,23 @@
 .gp-edit-actions .gear-source{margin-left:auto}
 @container(max-width:410px){
  .gp-section-heading>div{font-size:10px}
- .gp-levels button{min-width:27px}
+ .gp-levels button{min-width:34px}
  .gp-effects>div,.gp-effects b{font-size:12px}
- .gp-select-row{gap:5px}
- .gp-select-trigger b{font-size:13px}
+ .gp-select-trigger b{font-size:15px}
+}
+@media (hover:none){.gp-hover-hint{display:none}}
+@media(max-width:514px){
+  .gp-select-content:not(.gp-small-content){
+    --picker-width:var(--radix-popover-trigger-width);
+    width:calc(var(--picker-width) + 60px);
+    background:transparent;box-shadow:none;
+    pointer-events:none;
+  }
+  .gp-select-content:not(.gp-small-content) .gp-select-input{
+    width:var(--picker-width);background:#141516;border-radius:5px 5px 0 0;pointer-events:auto;
+  }
+  .gp-select-content:not(.gp-small-content) [cmdk-list]{
+    background:#141516;border-radius:0 0 5px 5px;pointer-events:auto;
+  }
+  .gp-select-content [cmdk-item]>span{min-width:0;overflow-wrap:anywhere}
 }

@@ -88,11 +88,13 @@ export default function EquipmentPage(){
   const {b}=usePlanner()
   const mobile=useSingleColumn()
   const [view,setView]=useState<BuilderView>('Gear')
-  const go=(next:BuilderView)=>{
+  const [fromSlot,setFromSlot]=useState(false)
+  const go=(next:BuilderView,fromWheel=false)=>{
+    setFromSlot(fromWheel)
     setView(next)
     window.scrollTo({top:0,behavior:'instant'})
   }
-  return <BuilderViewport.Provider value={mobile?{view,edit:()=>go('Edit')}:{}}>
+  return <BuilderViewport.Provider value={mobile?{view,fromSlot,edit:()=>go('Edit',true)}:{}}>
     <div className="gp-desk" data-kind={b.kind??'combat'} data-view={mobile?view:undefined}>
       {b.kind==='life'?<LifeBuilder builds={<BuildList/>}/>:<CombatBuilder/>}
       <StatsRail/>

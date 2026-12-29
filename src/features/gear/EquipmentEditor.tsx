@@ -102,7 +102,7 @@ export function EquipmentEditor({slot,close,autoOpen=true}:EditorProps){
       </Section>}
       {levels.length>1&&<LevelSelector title="Enhancement Level" levels={levels} value={piece.level}
         pick={n=>save(atLevel(n))} preview={v=>setPreview(v===undefined||v===piece.level?undefined:atLevel(v))}
-        format={n=>n<0?String(16+n):roman[n]||'0'} tooltip={n=>stageLabel(base,n)} right="Hover a level to compare"/>}
+        format={n=>n<0?String(16+n):roman[n]||'0'} tooltip={n=>stageLabel(base,n)} right={<span className="gp-hover-hint">Hover a level to compare</span>}/>}
       {detail&&<LevelSelector title="Caphras Level" levels={Array.from({length:detail.costs.length+1},(_,i)=>i)} value={piece.caphras??0}
         pick={n=>save(atCap(n))} preview={v=>setPreview(v===undefined||v===(piece.caphras??0)?undefined:atCap(v))}
         format={String} tooltip={n=>'Caphras '+n}

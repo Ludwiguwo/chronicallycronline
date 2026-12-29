@@ -176,7 +176,7 @@ export function LifeWheel({selected,open,choose,compact}:WheelProps){
 }
 
 function LifeLevels({item,level,onChange}:{item:LifeItem;level:number;onChange:(level:number)=>void}){
-  return <Section title="Enhancement Level" right="Hover a level to compare">
+  return <Section title="Enhancement Level" right={<span className="gp-hover-hint">Hover a level to compare</span>}>
     <ToggleGroup.Root type="single" className="gp-levels" value={String(level)} aria-label="Enhancement Level"
       onValueChange={v=>{if(v!=='')onChange(+v)}}>
       {Array.from({length:item.max+1},(_,n)=>{

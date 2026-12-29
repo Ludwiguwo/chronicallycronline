@@ -67,10 +67,10 @@ function nextPiece(b:Build,id:number,fill:boolean):Piece|undefined{
   let grade=level
   if(old.family===target.family){
     if(target.family==='Sovereign'){
-      // Add Fiery at the player's actual grade, including TRI through DEC.
+      // Add Fiery at the player's actual grade, including PRI through DEC.
       // Keep sub-weapon reforms, paired class variants and sparse sockets.
       const fiery=target.name.startsWith('Fiery ')&&!old.name.startsWith('Fiery ')
-      if(fiery&&level>=2){
+      if(fiery&&level>=1){
         grade=Math.max(level,current.level)
       }else{
         if(current.level>=level)return
@@ -122,17 +122,23 @@ function improvement(before:Build,previous:Summary,id:number,fill:boolean):Upgra
   return {slot,before,from,to,kind,build,summary,delta,stage:stage?.nextLevel===to.level?stage:undefined}
 }
 
-function helps(s:Summary,step:UpgradeStep,goal:UpgradeGoal,mode:WeaponMode) {
-  const {ap,aap,dp}=step.delta
-  return (dp&&s.dp<goal.dp)||(ap&&mode!=='Awakening'&&s.ap<goal.ap)||(aap&&mode!=='Succession'&&s.aap<goal.ap)
+type StepCost=(row:UpgradeStep)=>number|undefined
+// The starter order also resolves equal prices on unrelated slots. It puts
+// the sub-weapon before Awakening and rings before earrings.
+const priority = [...stages.slice(0,13).map(([slot])=>slot),'alchemy'] as Slot[]
+
+// Some milestones have intermediate equipment targets. The next batch
+// compares costs against the AP and DP still missing at that point. These
+// boundaries are shared by all three modes, even with gear already worn.
+function batches(index:number,group:number[]){
+  if(index===3)return [group.slice(0,1),group.slice(1)] // DEC necklace exchange
+  if(index===5)return [group.slice(0,2),group.slice(2,8),group.slice(8)] // PEN, then OCT earrings
+  return [group]
 }
 
-type StepCost=(row:UpgradeStep)=>number|undefined
-// Before the later fixed bundles, the guest page compares the silver
-// needed to close a fraction of each starting shortfall. In Both mode an
-// upgrade to one weapon counts half as much as the same gain to both.
-// Rank only independent heads of the queues. Missing prices keep the
-// observed sequence instead of promoting an unpriced item to first place.
+// Compare the price of closing a fraction of each starting shortfall.
+// An improvement to one weapon counts half as much in Both mode.
+// Missing prices retain the reference sequence within that batch.
 function priceOrder(original:Build,initial:Summary,start:Summary,ids:number[],mode:WeaponMode,goal:UpgradeGoal,fill:boolean,cost:StepCost){
   const remaining=(s:Summary)=>[
     mode==='Awakening'?0:Math.max(0,goal.ap-projectedAttack(start,s,'Succession')),
@@ -140,33 +146,43 @@ function priceOrder(original:Build,initial:Summary,start:Summary,ids:number[],mo
     Math.max(0,goal.dp-s.dp),
   ]
   const gap=remaining(initial)
-  type Entry={id:number;cost:number;gains:number[];order:number}
+  type Entry={id:number;cost:number;gains:number[]}
   const queues=new Map<Slot,Entry[]>()
   let draft=original, summary=initial
-  for(const [order,id] of ids.entries()){
+  for(const id of ids){
     const step=improvement(draft,summary,id,fill)
     if(!step)continue
     const price=cost(step)
     if(price===undefined||!Number.isFinite(price))return ids
     const {ap,aap,dp}=step.delta
     const list=queues.get(step.slot)??[]
-    list.push({id,cost:price,gains:[ap,aap,dp],order})
+    list.push({id,cost:price,gains:[ap,aap,dp]})
     queues.set(step.slot,list)
     draft=step.build
     summary=step.summary
   }
   const left=[...gap]
   const order:number[]=[]
-  const rank=(step:Entry)=>{
-    if(!step.cost)return 0
-    const fraction=step.gains.reduce((sum,gain,k)=>{
-      const weight=mode==='Both'&&k<2?.5:1
-      return sum+(gap[k]?weight*Math.min(left[k],gain)/gap[k]:0)
-    },0)
-    return fraction?step.cost/fraction:Infinity
+  const rank=(queue:Entry[])=>{
+    let total=0
+    for(const step of queue){
+      total+=step.cost
+      if(!total)return 0
+      const fraction=step.gains.reduce((sum,gain,k)=>{
+        const weight=mode==='Both'&&k<2?.5:1
+        return sum+(gap[k]?weight*Math.min(left[k],gain)/gap[k]:0)
+      },0)
+      // A DP-only enhancement can still be needed to unlock the next AP
+      // rank on this same piece. Include its cost in that decision.
+      if(fraction)return total/fraction
+    }
+    return Infinity
   }
+  // Two AP on just one weapon and one AP on both can have the same
+  // weighted gain. The larger displayed increase wins a paid tie.
+  const points=({cost,gains:[ap,aap,dp]}:Entry)=>cost?Math.max(ap,aap)+dp:0
   while(queues.size){
-    const [slot,queue]=[...queues].sort((a,b)=>rank(a[1][0])-rank(b[1][0])||a[1][0].order-b[1][0].order)[0]
+    const [slot,queue]=[...queues].sort((a,b)=>rank(a[1])-rank(b[1])||points(b[1][0])-points(a[1][0])||priority.indexOf(a[0])-priority.indexOf(b[0]))[0]
     const entry=queue.shift()!
     order.push(entry.id)
     entry.gains.forEach((v,i)=>left[i]=Math.max(0,left[i]-v))
@@ -183,39 +199,55 @@ export function planProgression(original:Build,mode:WeaponMode,milestone:number,
   const initial=calculate(original)
   let summary=initial
   const reached=()=>meetsGoal(summary,goal,mode)
-  const take=(step:UpgradeStep)=>{
-    steps.push(step)
-    build=step.build
-    summary=step.summary
-  }
+  let carry:number[]=[]
   for(const [index,group] of paths(mode).entries()){
     if(reached()||(!complete&&index>milestone))break
-    // Once a stat is met, finish useful steps first. Reconsider the others
-    // at this bracket's end, preserving the order within each slot.
-    const pending:number[]=[]
-    const deferred=new Set<Slot>()
     const focus=milestones[Math.min(index,milestone)]
-    const eligible=group.filter(id=>!slotReady(build,stages[id][0],targets[index].get(stages[id][0])!))
-    // Cartian, Caphras and Agris split upgrades into curated bundles.
-    // Keep their progression order even when another piece looks cheaper.
-    const bundled=index>=3&&index<=5
-    const ids=cost&&!bundled?priceOrder(build,summary,initial,eligible,mode,focus,fill,cost):eligible
-    for(const id of ids){
-      if(reached())break
-      const [slot]=stages[id]
-      if(deferred.has(slot)){pending.push(id);continue}
+    const start=build, previous=summary
+    const chosen=new Map<number,UpgradeStep>()
+    const take=(id:number)=>{
       const step=improvement(build,summary,id,fill)
-      if(!step)continue
-      if(!starter(id)&&!helps(summary,step,focus,mode)){
-        pending.push(id)
-        deferred.add(slot)
-      }else take(step)
+      if(!step)return
+      chosen.set(id,step)
+      build=step.build
+      summary=step.summary
     }
-    for(const id of pending){
-      if(reached())break
-      const step=improvement(build,summary,id,fill)
-      if(step&&(index<=milestone||helps(summary,step,goal,mode)))take(step)
+    for(const batch of batches(index,group)){
+      const eligible=[...carry,...batch].filter(id=>!slotReady(build,stages[id][0],targets[index].get(stages[id][0])!))
+      carry=[]
+      const ids=cost?priceOrder(build,summary,initial,eligible,mode,focus,fill,cost):eligible
+      for(const id of ids){
+        if(meetsGoal(summary,focus,mode))carry.push(id)
+        else take(id)
+      }
     }
+    // A later upgrade can make an earlier one redundant. Drop the most
+    // expensive removable steps first. A step with a dependent upgrade in
+    // the same slot must stay. Recalculate to account for equipment sets.
+    if(cost&&meetsGoal(summary,focus,mode)){
+      const offers=[...chosen].map(([id,step])=>({id,step,price:cost(step)}))
+      const skipped=new Set<number>()
+      for(const {id,step} of offers.sort((a,b)=>(b.price??0)-(a.price??0))){
+        if(build.gear[step.slot]!==step.to)continue
+        const candidate=withPiece(build,step.slot,step.from)
+        const result=calculate(candidate)
+        if(!meetsGoal(result,focus,mode))continue
+        build=candidate
+        summary=result
+        skipped.add(id)
+      }
+      if(skipped.size){
+        // Rebuild each "After" total and the editable snapshots without the
+        // skipped actions. Later goals can still need those prerequisites.
+        const ids=[...chosen.keys()]
+        carry=[...ids.filter(id=>skipped.has(id)),...carry]
+        chosen.clear()
+        build=start
+        summary=previous
+        for(const id of ids)if(!skipped.has(id))take(id)
+      }
+    }
+    steps.push(...chosen.values())
   }
   return {steps,summary,build,reached:reached(),gap:upgradeGap(summary,goal,mode)}
 }
