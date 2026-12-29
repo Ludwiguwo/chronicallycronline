@@ -129,3 +129,24 @@ test('all 58 available class and style combinations match their public passives 
   assert.equal(verified.length,58)
   assert.deepEqual(verified.sort(),Object.keys(data).sort())
 })
+
+test('all 2,400 class and level combinations match the guest planner’s base stats and class artwork', async () => {
+  const { plannerClassOrder, preferredSpec } = await gear('character')
+  const { classes } = await import('../src/lib/classes.ts')
+  const data = JSON.parse(readFileSync(new URL('../docs/sources/gear-level-checks.json', import.meta.url)))
+  assert.equal(plannerClassOrder.length, 32)
+  assert.deepEqual(Object.keys(data).sort(), [...plannerClassOrder].sort())
+  const labels = [
+    'Health Points', 'MP/WP/SP', 'Weight Limit', 'Hidden AP', 'All Accuracy', 'Stamina',
+    'Melee Damage Reduction (PvP)', 'Magic Damage Reduction (PvP)', 'Evasion',
+  ]
+  for (const cls of plannerClassOrder) {
+    const base = { ...blankBuild('Build #1', 'levels'), cls, spec: preferredSpec(cls) }
+    const readings = Array.from({ length: 75 }, (_, i) => {
+      const b = { ...base, level: i + 1 }
+      const stats = new Map(railStats(b, calculate(b)).flatMap(group => group.rows.map(row => [row.name, row.value])))
+      return ['class_icon_' + classes[cls] + '.svg', ...labels.map(k => stats.get(k) ?? null)]
+    })
+    assert.equal(digest(readings), data[cls], cls + ' levels 1 to 75')
+  }
+})
