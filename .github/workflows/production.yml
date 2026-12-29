@@ -1,0 +1,106 @@
+name: Publish ChronicallyCronline
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: chronicallycronline-production
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    if: github.repository == 'Ludwiguwo/chronicallycronline' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    environment:
+      name: production
+      url: https://chronicallycronline.ludwigzeppin.workers.dev
+    env:
+      TZ: Europe/Vienna
+      WRANGLER_SEND_METRICS: 'false'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '24'
+          package-manager-cache: false
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - run: npm run build:client
+      - run: npm test
+      - run: node --test tests/worker/*.test.mjs
+      - name: Check Worker and release target
+        run: |
+          node --input-type=module <<'JS'
+          import assert from 'node:assert/strict'
+          import { readFileSync, writeFileSync } from 'node:fs'
+          const config = JSON.parse(readFileSync('wrangler.jsonc', 'utf8'))
+          assert.equal(config.name, 'chronicallycronline')
+          assert.equal(config.vars.PUBLIC_ORIGIN, 'https://chronicallycronline.ludwigzeppin.workers.dev')
+          assert.equal(config.assets.directory, './dist')
+          assert.equal(config.d1_databases[0].database_name, 'bdocrons-db')
+          assert.equal(config.durable_objects.bindings[0].class_name, 'CronlineService')
+          writeFileSync('dist/release.json', JSON.stringify({ commit: process.env.GITHUB_SHA }))
+          JS
+          ./node_modules/.bin/wrangler deploy --dry-run --config wrangler.jsonc
+      - name: Ignore commits superseded during checks
+        id: head
+        run: |
+          latest=$(git ls-remote --exit-code origin refs/heads/main | cut -f1)
+          if [ "$latest" = "$GITHUB_SHA" ]; then
+            echo "current=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "A newer commit is queued for publication." >> "$GITHUB_STEP_SUMMARY"
+          fi
+      - name: Publish the tested build
+        if: steps.head.outputs.current == 'true'
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          test -n "$CLOUDFLARE_API_TOKEN" && test -n "$CLOUDFLARE_ACCOUNT_ID" || exit 1
+          ./node_modules/.bin/wrangler deploy --config wrangler.jsonc --name chronicallycronline \
+            --message "ChronicallyCronline ${GITHUB_SHA:0:12}" --tag "${GITHUB_SHA:0:12}"
+      - name: Verify the live revision, assets and API
+        if: steps.head.outputs.current == 'true'
+        timeout-minutes: 6
+        run: |
+          node --input-type=module <<'JS'
+          import { readFileSync } from 'node:fs'
+          import { setTimeout as wait } from 'node:timers/promises'
+          import assert from 'node:assert/strict'
+          const origin = 'https://chronicallycronline.ludwigzeppin.workers.dev'
+          const html = readFileSync('dist/index.html', 'utf8')
+          const script = html.match(/src="(\/assets\/index-[^"]+\.js)"/)[1]
+          const bundle = readFileSync('dist' + script)
+          async function get(path) {
+            const response = await fetch(origin + path, { redirect: 'error', signal: AbortSignal.timeout(15000) })
+            if (!response.ok) throw new Error(path + ' returned HTTP ' + response.status)
+            return response
+          }
+          let passes = 0
+          const deadline = Date.now() + 260000
+          while (Date.now() < deadline) {
+            try {
+              const revision = await (await get('/release.json?check=' + process.env.GITHUB_SHA)).json()
+              assert.equal(revision.commit, process.env.GITHUB_SHA)
+              assert.ok((await (await get('/')).text()) === html, 'Homepage still updating')
+              assert.ok((await (await get('/character/default')).text()) === html, 'Deep link still updating')
+              assert.ok(bundle.equals(Buffer.from(await (await get(script)).arrayBuffer())), 'Script still updating')
+              assert.equal((await (await get('/api/health')).json()).ok, true)
+              if (++passes === 2) break
+            } catch (error) {
+              passes = 0
+              console.log('Checking propagation', error.message.slice(0, 120))
+            }
+            await wait(10000)
+          }
+          assert.equal(passes, 2, 'The public site did not converge on this release. Check Cloudflare deployments.')
+          console.log('Verified production commit', process.env.GITHUB_SHA)
+          JS
