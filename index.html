@@ -3,19 +3,17 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Chronically Cronline | Black Desert Online tools</title>
-    <meta name="description" content="Track Black Desert Online bosses, outfits and market prices. Plan gear, grind sessions, life skills and daily tasks." />
-    <link rel="icon" type="image/svg+xml" href="/icon.svg" />
-    <script>
-      try {
-        const saved = localStorage.getItem('cc.v1.theme');
-        if ((saved ? JSON.parse(saved) : localStorage.getItem('chronicallycronline:theme')) === 'light') {
-          document.documentElement.dataset.theme = 'light';
-        }
-      } catch {}
-    </script>
+    <meta name="theme-color" content="#101216" />
+    <meta
+      name="description"
+      content="An unofficial Black Desert Online companion with regional market prices, gear and grind planning, boss timers, coupons, guides and events."
+    />
+    <link rel="icon" type="image/svg+xml" href="/crest.svg" />
+    <link rel="apple-touch-icon" href="/icon-192.png" />
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <title>ChronicallyCronline · Black Desert Online Tools</title>
   </head>
-  <body class="antialiased">
+  <body>
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>

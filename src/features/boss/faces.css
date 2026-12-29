@@ -1,0 +1,21 @@
+.bo-face {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  position: relative;
+  overflow: hidden;
+  background: var(--surface-3);
+  color: var(--gold);
+  border: 1px solid #ffffff30;
+  box-shadow: 0 0 0 2px var(--surface);
+  border-radius: 50%;
+  vertical-align: middle;
+}
+.bo-face > img,
+.bo-face > span {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: grid;
+  place-items: center;
+}

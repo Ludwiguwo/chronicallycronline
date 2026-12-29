@@ -1,0 +1,197 @@
+/* Fixed proportions keep jewels aligned when the wheel appears beside a second build. */
+.gp-wheel {
+  container-type: inline-size;
+  position: relative;
+  isolation: isolate;
+  width: 100%;
+  max-width: 386px;
+  margin: 0 auto;
+  aspect-ratio: 386 / 399;
+  user-select: none;
+  --gp-face: #151718;
+  --gp-edge: #424547;
+  --gp-accent: #fa6365;
+}
+.gp-orbit, .gp-orbit::after, .gp-emblem {
+  position: absolute;
+  pointer-events: none;
+}
+.gp-orbit {
+  width: 86%;
+  aspect-ratio: 1;
+  left: 7%;
+  top: 6.1%;
+  border: 1px solid #373a3e;
+  border-radius: 50%;
+  z-index: -2;
+}
+.gp-orbit::after {
+  content: '';
+  inset: 9.5%;
+  background: #ffffff06;
+  border-radius: 50%;
+}
+.gp-emblem {
+  width: 57%;
+  height: 55.1%;
+  top: 18.4%;
+  left: 21.5%;
+  object-fit: contain;
+  opacity: .065;
+  z-index: -1;
+}
+.gp-wheel .ui-btn {
+  display: flex;
+  padding: 0;
+  height: auto;
+  min-height: 0;
+  min-width: 0;
+  gap: 0;
+  border: none;
+  background: transparent;
+  touch-action: manipulation;
+  overflow: visible;
+}
+.gp-wheel .ui-btn:disabled {
+  opacity: 1;
+}
+.gp-wheel .ui-btn.gp-ornament {
+  opacity: .46;
+  filter: grayscale(1);
+}
+.gp-wheel .gp-slot, .gp-wheel .gp-stone {
+  aspect-ratio: 1;
+  border-radius: 4px;
+  position: absolute;
+  transition: filter .12s, outline-color .12s;
+}
+.gp-slot:not(:disabled):hover .gp-art, .gp-blessings .ui-btn:hover, .gp-stone:hover {
+  filter: brightness(1.38);
+}
+.gp-slot[aria-pressed=true] {
+  outline: 2px solid var(--gp-accent);
+  outline-offset: 2px;
+  z-index: 3;
+}
+.gp-wheel .gp-slot:focus-visible { outline: 2px solid #a3d8ff; outline-offset: 2px; }
+.gp-wheel .gp-stone { z-index: 4; background: #111317; border: 1px solid #45474d; }
+.gp-wheel .gp-stone img, .gp-blessings img, .gp-crystal img, .gp-art > img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+.gp-blessings {
+  position: absolute;
+  width: 8.29%;
+  top: -1%;
+  left: 45.85%;
+  display: grid;
+  gap: 4px;
+  z-index: 2;
+}
+.gp-wheel .gp-blessings .ui-btn {
+  width: 100%;
+  aspect-ratio: 1;
+  border: 1px solid #3b3d42;
+  background: #202226;
+  border-radius: 6px;
+}
+.gp-blessings [aria-pressed=false] img { filter: grayscale(1); opacity: .44; }
+.gp-blessings [aria-pressed=true] { border-color: #b79956; }
+.gp-art {
+  position: relative;
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 100%;
+  aspect-ratio: 1;
+  border: 1px solid var(--grade, #6d7480);
+  border-radius: 4px;
+  background: linear-gradient(135deg, color-mix(in srgb, var(--grade, #888) 24%, #151718), #151718 80%);
+  color: #fff;
+  text-shadow: 0 1px 3px #000, 1px -1px 2px #000, -1px -1px 2px #000;
+  line-height: 1;
+}
+[data-grade="0"] { --grade: #c3c4c6; }
+[data-grade="1"] { --grade: #e6eaef; }
+[data-grade="2"] { --grade: #6acf77; }
+[data-grade="3"] { --grade: #67b4ff; }
+[data-grade="4"] { --grade: #f5ca40; }
+[data-grade="5"] { --grade: #ff625e; }
+[data-grade="6"] { --grade: #9f7aea; }
+.gp-art.gp-unfilled {
+  border: 1px dashed var(--gp-edge, #43454a);
+  background: var(--gp-face, #151718);
+}
+.gp-art img.gp-empty-art { opacity: .51; }
+.gp-art > b {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  font: 800 18px/1 var(--font);
+  -webkit-text-stroke: 2.5px #090a0d;
+  paint-order: stroke fill;
+}
+.gp-wheel .gp-art > b { font-size: 4.8cqw; }
+.gp-art > small {
+  position: absolute;
+  right: -2px;
+  bottom: -2px;
+  padding: 2px 3px;
+  border-radius: 2px;
+  background: #151618ec;
+  color: #8ddfff;
+  font-size: 10px;
+  font-weight: 720;
+}
+.gp-cup {
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 6px;
+  height: 6px;
+  transform: rotate(45deg);
+  background: #8be2ff;
+}
+.gp-reforges {
+  position: absolute;
+  top: 7%;
+  left: 7%;
+  display: flex;
+  gap: .38cqw;
+}
+.gp-reforges i {height:1.13cqw;width:1.13cqw;border-radius:50%;background:#f56565;box-shadow:0 0 1px #000}
+.gp-wheel .gp-mini {
+  width: 44%;
+  position: absolute;
+  top: 53.8%;
+  left: 28%;
+  display: flex;
+  flex-direction: column;
+  gap: 1cqw;
+  align-items: center;
+  z-index: 2;
+}
+.gp-wheel .gp-mini.ui-btn:hover { background: none; }
+.gp-mini > span {
+  width: 41%;
+  display: grid;
+  grid-template-columns: repeat(5,1fr);
+  gap: .45cqw;
+}
+.gp-mini > span:nth-child(2) { width: 47.5%; grid-template-columns: repeat(6,1fr); gap: .35cqw; }
+.gp-crystal {
+  display: block;
+  aspect-ratio: 1;
+  background: #24272b;
+  border-radius: 2px;
+  border: 1px solid #4b4d51;
+}
+.gp-crystal.gp-locked { opacity: .42; }
+.gp-crystal.gp-filled { background: #101113; border: none; }
+.gp-mini:not(:disabled):is(:hover,:focus-visible) .gp-crystal { border-color: #abaeb3; }
+.gp-mini small { font-size: 3.1cqw; line-height: 1.15; font-weight: 500; text-overflow: ellipsis; overflow: hidden; max-width: 96%; }
+.gp-mini .gp-none { color: #f07876; }

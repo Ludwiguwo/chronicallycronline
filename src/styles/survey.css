@@ -1,0 +1,106 @@
+.cc-survey {
+  display: grid;
+  grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.3fr);
+  gap: clamp(24px, 6vw, 80px);
+  padding: 24px 28px;
+  margin-top: 22px;
+  align-items: start;
+}
+.cc-poll-intro > .row {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--gold);
+  gap: 8px;
+}
+.cc-poll-intro h2 {
+  margin: 8px 0;
+  font-size: 22px;
+  line-height: 1.35;
+  letter-spacing: -0.5px;
+}
+.cc-poll-intro p + p {
+  margin-top: 12px;
+  max-width: 49ch;
+}
+.cc-poll-options > .row {
+  justify-content: flex-end;
+  margin-top: 14px;
+}
+.cc-poll-options ul {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+.cc-poll-options li {
+  display: grid;
+  grid-template-columns: 150px 1fr auto;
+  align-items: center;
+  gap: 14px;
+  font-size: 13px;
+  line-height: 31px;
+}
+.cc-poll-options li > span {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.cc-poll-options li svg {
+  color: var(--gold);
+}
+.cc-poll-options li small {
+  font-size: 12px;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  min-width: 76px;
+  color: var(--muted);
+}
+.cc-result-track {
+  height: 6px;
+  border-radius: 4px;
+  overflow: hidden;
+  background: var(--surface-3);
+}
+.cc-result-track > div {
+  height: 100%;
+  border-radius: 4px;
+  background: var(--gold);
+}
+.cc-poll-radio {
+  display: grid;
+}
+.cc-poll-radio label {
+  cursor: pointer;
+  min-height: 31px;
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  font-size: 14px;
+}
+.cc-poll-radio button {
+  display: grid;
+  place-items: center;
+  width: 17px;
+  height: 17px;
+  border-radius: 50%;
+  border: 1px solid var(--muted);
+  background: var(--bg);
+}
+.cc-poll-radio button[data-state='checked'] {
+  border-color: var(--gold);
+}
+.cc-poll-radio button > span {
+  border-radius: 50%;
+  width: 9px;
+  height: 9px;
+  background: var(--gold);
+}
+@media (max-width: 860px) {
+  .cc-survey {
+    grid-template-columns: 1fr;
+  }
+  .cc-poll-options li {
+    grid-template-columns: minmax(0, 1fr) 1fr auto;
+    line-height: 1.5;
+    margin: 10px 0;
+  }
+}

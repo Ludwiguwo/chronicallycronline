@@ -1,0 +1,2 @@
+# Preserve the supplied class illustrations byte for byte.
+public/gear/classes/*.svg -text whitespace=cr-at-eol

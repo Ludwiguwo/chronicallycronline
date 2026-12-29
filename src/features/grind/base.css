@@ -1,0 +1,466 @@
+.gr-tool {
+  min-width: 0;
+  max-width: 100%;
+  font-variant-numeric: tabular-nums;
+}
+.gr-tool .ui-page-title {
+  margin-bottom: 14px;
+}
+.gr-tool :is(.stack, .row, .gr-between, .gr-toolbar) > * {
+  max-width: 100%;
+  min-width: 0;
+}
+.gr-nav {
+  position: relative;
+  display: flex;
+  align-items: stretch;
+  gap: 6px;
+  max-width: 100%;
+  overflow-x: auto;
+  border-bottom: 1px solid var(--border);
+  margin-bottom: 22px;
+  scrollbar-width: thin;
+}
+.gr-nav a {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  white-space: nowrap;
+  min-height: 48px;
+  color: var(--muted);
+  padding: 10px 13px 12px;
+  border-bottom: 2px solid transparent;
+  font-size: 13px;
+  font-weight: 590;
+  transition:
+    color 0.15s ease,
+    border-color 0.15s ease;
+}
+.gr-nav a:first-child {
+  padding-left: 6px;
+}
+.gr-nav a:hover,
+.gr-nav a:focus-visible {
+  color: var(--text);
+  outline-offset: -3px;
+}
+.gr-nav a[aria-current] {
+  color: var(--gold);
+  border-color: var(--gold);
+}
+.gr-between,
+.gr-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  min-width: 0;
+}
+.gr-toolbar .ui-tab-list,
+.gr-tool .gr-between > .ui-tabs .ui-tab-list {
+  border: 0;
+  gap: 3px;
+  min-width: 0;
+  padding: 3px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 9px;
+}
+.gr-toolbar .ui-tab,
+.gr-tool .gr-between > .ui-tabs .ui-tab {
+  border: 0;
+  font-size: 12px;
+  border-radius: 6px;
+  padding: 8px 12px;
+  min-height: 31px;
+}
+.gr-toolbar .ui-tab[data-state='active'],
+.gr-tool .gr-between > .ui-tabs .ui-tab[data-state='active'] {
+  background: var(--surface-3);
+  color: var(--text);
+}
+.gr-toolbar .row > .ui-select {
+  max-width: min(100%, 255px);
+}
+.gr-padded {
+  padding: 22px;
+}
+.gr-panel-head {
+  padding: 17px 20px;
+}
+.gr-tool .panel h2,
+.gr-dialog h3 {
+  font-size: 17px;
+}
+.gr-tool .panel h3,
+.gr-dialog h3 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 16px;
+}
+.gr-tool .panel h3 > svg,
+.gr-dialog h3 > svg {
+  color: var(--gold);
+}
+.gr-count {
+  color: var(--muted);
+  font: 500 13px var(--font);
+  letter-spacing: 0;
+  margin-left: 4px;
+}
+.gr-caption,
+.gr-dialog .gr-caption {
+  font-size: 12.5px;
+  line-height: 1.55;
+  color: var(--muted);
+}
+.gr-gold,
+.gr-reference,
+.gr-tool .ui-btn.gr-favorite[aria-pressed='true'] {
+  color: var(--gold);
+}
+.gr-loss {
+  color: var(--red);
+}
+.gr-green {
+  color: var(--green);
+}
+.gr-reference {
+  display: inline-flex;
+  gap: 4px;
+  align-items: center;
+  font-size: 12px;
+  font-weight: 550;
+}
+.gr-reference:hover {
+  text-decoration: underline;
+}
+.gr-warning {
+  background: #f2bb6410;
+  border: 1px solid #f2bb642e;
+  border-radius: 8px;
+  padding: 12px 14px;
+  font-size: 13px;
+  line-height: 1.55;
+  color: #f5d399;
+  overflow-wrap: anywhere;
+}
+.gr-fields {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 13px;
+  align-items: end;
+}
+.gr-fields > * {
+  min-width: 0;
+}
+.gr-fields.gr-three {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.gr-fields.gr-two,
+.gr-stat-grid.gr-two {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.gr-fields .ui-input[type='datetime-local'],
+.gr-fields .ui-input[type='date'] {
+  min-width: 0;
+  max-width: 100%;
+  width: 100%;
+}
+.gr-tool .ui-input[type='number'],
+.gr-dialog .ui-input[type='number'] {
+  appearance: textfield;
+  -moz-appearance: textfield;
+}
+:is(.gr-tool, .gr-dialog) .ui-input::-webkit-outer-spin-button,
+:is(.gr-tool, .gr-dialog) .ui-input::-webkit-inner-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+.gr-tool .gr-table :is(td, th):not(:first-child),
+.gr-dialog .gr-table :is(td, th):not(:first-child) {
+  text-align: right;
+  white-space: nowrap;
+}
+.gr-table small,
+.gr-tier-member small {
+  display: block;
+  color: var(--muted);
+  margin-top: 3px;
+  font-size: 11.5px;
+  font-weight: 450;
+}
+.gr-table td:first-child {
+  min-width: 160px;
+  max-width: 320px;
+  overflow-wrap: anywhere;
+}
+.gr-table tr > td:first-child .row {
+  flex-wrap: nowrap;
+}
+.gr-table td:has(.gr-identity) {
+  text-align: left;
+}
+.gr-identity,
+.gr-row-tools {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.gr-identity {
+  text-align: left;
+}
+a.gr-identity:hover {
+  color: var(--gold);
+}
+.gr-row-tools {
+  justify-content: flex-end;
+  gap: 3px;
+}
+.gr-portrait {
+  flex: none;
+  display: inline-grid;
+  place-items: center;
+  object-fit: cover;
+  object-position: center 20%;
+  border-radius: 50%;
+  box-shadow: 0 0 0 1px #ffffff18;
+  background: var(--surface-3);
+}
+.gr-no-class {
+  color: var(--muted);
+  background: var(--surface-2);
+}
+.ui-btn.gr-text-button {
+  text-align: left;
+  color: var(--text);
+  min-height: 24px;
+  padding: 0 0 2px;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  line-height: 1.4;
+  border-radius: 3px;
+  justify-content: flex-start;
+  font-weight: 640;
+}
+.ui-btn.gr-text-button:not(:disabled):hover {
+  background: none;
+  color: var(--gold);
+}
+.gr-rank {
+  display: inline-block;
+  min-width: 22px;
+  font-size: 12px;
+  color: var(--muted);
+  font-weight: 550;
+}
+.gr-meter {
+  position: relative;
+  height: 5px;
+  overflow: hidden;
+  border-radius: 6px;
+  background: #ffffff11;
+  transform: translateZ(0);
+}
+.gr-meter > div {
+  width: 100%;
+  height: 100%;
+  background: var(--gold);
+  border-radius: inherit;
+  transition: transform 0.35s ease;
+}
+.gr-table code,
+.gr-dialog code {
+  color: var(--text);
+  font-size: 12px;
+}
+.gr-stat-grid,
+.gr-performance {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px 14px;
+  margin: 0;
+  padding: 0;
+}
+.gr-stat-grid div,
+.gr-performance div {
+  min-width: 0;
+}
+.gr-stat-grid dt,
+.gr-performance dt {
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.4;
+}
+.gr-stat-grid dd,
+.gr-performance dd {
+  margin: 3px 0 0;
+  font-weight: 640;
+  overflow-wrap: anywhere;
+  font-size: 14px;
+}
+.gr-search {
+  position: relative;
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  flex: 1;
+  max-width: 390px;
+}
+.gr-search > .ui-input {
+  padding-left: 38px;
+  width: 100%;
+}
+.gr-search > svg {
+  position: absolute;
+  left: 13px;
+  color: var(--muted);
+  pointer-events: none;
+}
+.gr-chart-box {
+  height: 234px;
+  min-width: 0;
+  width: 100%;
+}
+.gr-chart-box .recharts-wrapper {
+  min-width: 0;
+}
+.gr-chart-box .recharts-tooltip-wrapper {
+  outline: none;
+  z-index: 5;
+}
+.gr-options,
+.gr-context-menu {
+  z-index: 245;
+  max-width: calc(100vw - 24px);
+  max-height: var(--radix-popper-available-height);
+  overflow: auto;
+  background: var(--surface-2);
+  border: 1px solid #ffffff14;
+  border-radius: 10px;
+  box-shadow: 0 12px 38px #05070c88;
+}
+.gr-context-menu {
+  padding: 5px;
+  min-width: 180px;
+}
+.gr-context-menu [role='menuitem'] {
+  display: flex;
+  gap: 9px;
+  align-items: center;
+  padding: 9px 11px;
+  font-size: 13px;
+  line-height: 1.45;
+  border-radius: 6px;
+  outline: none;
+  cursor: pointer;
+}
+.gr-context-menu [data-highlighted] {
+  background: #ffffff0e;
+}
+.gr-context-menu [role='separator'] {
+  height: 1px;
+  margin: 4px;
+  background: var(--border);
+}
+.gr-options.gr-filters {
+  display: grid;
+  gap: 15px;
+  width: 375px;
+  padding: 17px;
+  max-height: min(640px, var(--radix-popover-content-available-height));
+  overscroll-behavior: contain;
+}
+.gr-options.gr-filters .gr-fields {
+  align-items: stretch;
+}
+.gr-options.gr-filters .ui-input {
+  min-width: 0;
+}
+@media (max-width: 760px) {
+  .gr-tool .ui-page-title {
+    margin-bottom: 10px;
+  }
+  .gr-nav {
+    gap: 2px;
+    margin-bottom: 16px;
+  }
+  .gr-nav a {
+    padding: 10px 11px;
+    min-height: 46px;
+    font-size: 12.5px;
+  }
+  .gr-tool .ui-btn-sm {
+    min-height: 35px;
+  }
+  .gr-toolbar {
+    align-items: stretch;
+    gap: 10px;
+  }
+  .gr-toolbar .row {
+    gap: 8px;
+  }
+  .gr-toolbar .ui-tabs {
+    width: 100%;
+  }
+  .gr-toolbar .ui-tab-list,
+  .gr-tool .gr-between > .ui-tabs .ui-tab-list {
+    min-width: 100%;
+  }
+  .gr-toolbar .ui-tab,
+  .gr-tool .gr-between > .ui-tabs .ui-tab {
+    flex: 1;
+    min-height: 34px;
+    padding: 7px 10px;
+  }
+  .gr-padded,
+  .gr-panel-head {
+    padding: 16px;
+  }
+  .gr-stat-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .gr-fields:not(.gr-two):not(.gr-three) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .gr-chart-box {
+    height: 207px;
+  }
+  .gr-search {
+    flex: 1 1 270px;
+    max-width: none;
+  }
+  .gr-toolbar .row > .ui-select {
+    max-width: 100%;
+  }
+}
+@media (max-width: 470px) {
+  .gr-tool .ui-page-title > .row {
+    gap: 7px;
+  }
+  .gr-tool .ui-page-title > .row > .ui-btn {
+    font-size: 12.5px;
+    padding: 9px 11px;
+  }
+  .gr-toolbar .row > .ui-select {
+    flex: 1 1 120px;
+  }
+  .gr-fields.gr-three {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .gr-fields.gr-three > .ui-field:nth-child(3) {
+    grid-column: span 2;
+  }
+  .gr-options.gr-filters .gr-fields {
+    grid-template-columns: 1fr;
+  }
+  .gr-fields {
+    gap: 12px 10px;
+  }
+  .gr-performance {
+    gap: 11px;
+  }
+}

@@ -1,0 +1,230 @@
+/* Family gear and mount planners */
+.gear-utility-row {
+  display: grid;
+  min-width: 0;
+  gap: 11px;
+  padding-top: 15px;
+  border-top: 1px solid var(--border);
+}
+.gear-utility-item {
+  display: grid;
+  grid-template-columns: 42px minmax(0, 1fr);
+  align-items: end;
+  gap: 12px;
+}
+.gear-utility-select {
+  display: grid;
+  gap: 7px;
+  min-width: 0;
+}
+.gear-utility-select .gear-between {
+  gap: 5px;
+}
+.gear-utility-empty {
+  height: 42px;
+  display: grid;
+  place-items: center;
+  color: var(--muted);
+  background: var(--bg);
+  border: 1px dashed var(--border);
+  border-radius: 8px;
+}
+.gear-utility-pickers {
+  display: grid;
+  min-width: 0;
+  grid-template-columns: minmax(0, 1fr) 91px;
+  gap: 8px;
+}
+.gear-utility-pickers .ui-select {
+  padding-inline: 10px;
+  gap: 4px;
+}
+.gear-utility-pickers .ui-select:first-child {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.gear-utility-totals {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  font-variant-numeric: tabular-nums;
+  background: var(--bg);
+  border-radius: 9px;
+  padding: 13px 3px;
+}
+.gear-utility-totals > div {
+  display: grid;
+  align-content: space-between;
+  gap: 4px;
+  padding-inline: 16px;
+}
+.gear-utility-totals small {
+  color: var(--muted);
+}
+.gear-utility-totals strong {
+  font-size: 21px;
+  color: var(--gold);
+}
+.gear-utility-totals > div + div {
+  border-left: 1px solid var(--border);
+}
+.gear-knot-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(224px, 100%), 1fr));
+  gap: 15px 20px;
+}
+.gear-knot-list > .gear-tight {
+  font-size: 13px;
+  gap: 4px;
+  border-top: 1px solid var(--border);
+  padding-top: 12px;
+}
+.gear-knot-list > .gear-tight > :not(.ui-toggle) {
+  padding-left: 26px;
+}
+.gear-knot-list > .gear-tight > small {
+  font-size: 12px;
+  line-height: 1.55;
+}
+.gear-vehicle-editor > .ui-btn {
+  align-self: flex-start;
+  max-width: 100%;
+  white-space: normal;
+  text-align: left;
+  padding-left: 4px;
+  line-height: 1.5;
+}
+.gear-vehicle-editor > .ui-btn[data-state='open'] svg {
+  transform: rotate(180deg);
+}
+.gear-vehicle-editor > .gear-tight {
+  padding: 12px;
+  border-radius: 8px;
+  background: var(--bg);
+}
+.gear-vehicle-editor .gear-pair {
+  align-items: end;
+}
+.gear-vehicle-effect {
+  font-size: 13px;
+  line-height: 1.6;
+  color: var(--muted);
+}
+.gear-utility-row > .gear-vehicle-effect {
+  padding-left: 54px;
+}
+.gear-utility-row > .gear-vehicle-editor {
+  margin-top: -7px;
+  padding-left: 50px;
+}
+.gear-utility-row > .gear-tool-manual {
+  padding-left: 54px;
+}
+/* Targets, caps and upgrade efficiency */
+.gear-zone-filters {
+  display: grid;
+  grid-template-columns: minmax(0, 1.3fr) repeat(2, minmax(0, 1fr));
+  gap: 9px;
+}
+.gear-zone-table .ui-btn-icon {
+  width: 29px;
+  height: 31px;
+  color: var(--muted);
+}
+.gear-zone-table .ui-btn-icon[aria-pressed='true'] {
+  color: var(--gold);
+}
+.gear-zone-table th:first-child {
+  text-align: center;
+}
+.gear-node-table {
+  min-width: 568px;
+}
+.gear-node-table :is(td, th),
+.gear-price-ranking :is(td, th) {
+  padding: 10px 8px;
+  white-space: nowrap;
+}
+.gear-node-table :is(td, th):not(:first-child),
+.gear-price-ranking :is(td, th):not(:first-child) {
+  text-align: right;
+}
+.gear-node-table :is(th, td):first-child {
+  min-width: 126px;
+  max-width: 175px;
+  white-space: normal;
+  line-height: 1.45;
+}
+.gear-node-table .ui-input {
+  padding: 7px;
+  width: 82px;
+  min-height: 34px;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.gear-node-table .ui-input::placeholder {
+  color: var(--muted);
+}
+.gear-node-table small,
+.gear-price-ranking small {
+  display: block;
+  margin-top: 3px;
+  color: var(--muted);
+}
+.gear-price-ranking {
+  max-height: clamp(380px, 72vh, 850px);
+  overscroll-behavior: contain;
+}
+.gear-price-ranking th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  box-shadow: 0 1px var(--border);
+}
+.gear-price-ranking td:first-child {
+  white-space: normal;
+  min-width: 182px;
+  max-width: 345px;
+}
+.gear-price-ranking .ui-btn {
+  max-width: 100%;
+  text-align: left;
+  white-space: normal;
+  color: var(--text);
+  padding: 3px 0;
+  min-height: 24px;
+}
+.gear-price-ranking .ui-btn[aria-pressed='true'] {
+  color: var(--gold);
+}
+@media (max-width: 1100px) {
+  .gear-zone-filters {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .gear-zone-filters > .gear-search {
+    grid-column: 1/-1;
+  }
+}
+@media (max-width: 520px) {
+  .gear-utility-item {
+    gap: 9px;
+  }
+  .gear-utility-row > :is(.gear-vehicle-editor, .gear-vehicle-effect, .gear-tool-manual) {
+    padding-left: 0;
+  }
+  .gear-utility-pickers {
+    grid-template-columns: minmax(0, 1fr) 76px;
+    gap: 6px;
+  }
+  .gear-utility-totals > div {
+    padding-inline: 11px;
+  }
+  .gear-utility-select .gear-between > small {
+    font-size: 11px;
+  }
+  .gear-node-layout .gear-fields {
+    grid-template-columns: 1fr;
+  }
+  .gear-price-ranking :is(td, th) {
+    padding: 10px 6px;
+  }
+}

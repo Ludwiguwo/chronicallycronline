@@ -1,0 +1,471 @@
+.ui-modal.gr-dialog {
+  overscroll-behavior: contain;
+}
+.ui-modal.gr-dialog > .ui-modal-head > h2 {
+  overflow-wrap: anywhere;
+  min-width: 0;
+}
+.ui-modal.gr-editor {
+  width: min(1120px, calc(100% - 44px));
+  max-height: calc(100dvh - 42px);
+  padding: 0;
+}
+.gr-editor > .ui-modal-head {
+  position: sticky;
+  top: 0;
+  z-index: 4;
+  background: #1a1e25;
+  padding: 21px 24px;
+  border-bottom: 1px solid var(--border);
+  margin: 0;
+}
+.gr-editor .ui-modal-head h2 {
+  font-size: 20px;
+}
+.ui-modal.gr-detail {
+  width: min(660px, calc(100% - 34px));
+}
+.gr-detail .gr-stat-grid {
+  padding: 16px;
+  background: #14181e;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+}
+.gr-detail :is(b, p, h3) {
+  overflow-wrap: anywhere;
+}
+.gr-session-form {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 238px;
+  align-items: start;
+  gap: 24px;
+  padding: 24px;
+}
+.gr-form-main {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  gap: 16px;
+}
+.gr-form-main .gr-general-fields {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+.gr-general-fields > .gr-wide-field {
+  grid-column: span 2;
+}
+.gr-general-fields:has(> .ui-field:nth-child(2)) > .gr-wide-field:nth-child(3) {
+  grid-column: span 2;
+}
+.gr-general-fields > .gr-wide-field:nth-child(2) {
+  grid-column: span 3;
+}
+.gr-general-fields > .gr-wide-field:has(input) {
+  grid-column: span 2;
+}
+.gr-class-select {
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+}
+.gr-class-select > .gr-portrait {
+  margin-bottom: 3px;
+}
+.gr-class-select > .ui-field {
+  flex: 1;
+}
+.gr-subsection,
+.gr-rows {
+  display: grid;
+  gap: 13px;
+  border-top: 1px solid var(--border);
+  padding-top: 17px;
+  min-width: 0;
+}
+.gr-rows {
+  grid-template-columns: minmax(0, 1fr);
+}
+.gr-quick-items {
+  gap: 6px;
+  max-width: 100%;
+}
+.gr-quick-items > .ui-btn {
+  font-size: 12px;
+  line-height: 1.35;
+  white-space: normal;
+  min-height: 33px;
+  padding: 5px 9px;
+  min-width: 0;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+.gr-loot-row {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(145px, 1.8fr) minmax(94px, 0.8fr) minmax(70px, 0.7fr) minmax(96px, 1fr) minmax(
+      86px,
+      0.9fr
+    );
+  gap: 8px;
+  align-items: end;
+  min-width: 0;
+  border-top: 1px solid var(--border);
+  padding-top: 10px;
+}
+.gr-loot-row > * {
+  min-width: 0;
+}
+.gr-item-name,
+.gr-row-total {
+  display: flex;
+  gap: 7px;
+  min-width: 0;
+  align-items: center;
+}
+.gr-item-name .ui-input {
+  width: 100%;
+}
+.gr-loot-row .ui-input,
+.gr-loot-row .ui-select {
+  padding: 9px 8px;
+  gap: 5px;
+}
+.gr-loot-row .ui-field > span:first-child {
+  font-size: 11.5px;
+}
+.gr-row-total {
+  justify-content: flex-end;
+  font-size: 12px;
+  font-weight: 600;
+  gap: 2px;
+  white-space: nowrap;
+  min-height: 39px;
+}
+.gr-loot-row > .ui-field:last-child {
+  grid-column: 1/3;
+  max-width: 215px;
+}
+.gr-loot-row > .gr-row-pass {
+  grid-column: 1/-1;
+  color: var(--muted);
+  font-size: 12px;
+  min-height: 20px;
+}
+.gr-row-pass .ui-checkbox {
+  height: 16px;
+  width: 16px;
+}
+.gr-details {
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  overflow: hidden;
+}
+.gr-details .gr-toggle {
+  width: 100%;
+  display: flex;
+  gap: 10px;
+  justify-content: space-between;
+  align-items: center;
+  text-align: left;
+  min-height: 46px;
+  color: var(--text);
+  padding: 10px 12px;
+}
+.gr-toggle > span {
+  margin-left: auto;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 450;
+}
+.gr-details .gr-toggle[data-state='open'] > svg {
+  transform: rotate(180deg);
+}
+.gr-details-body {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 13px;
+}
+.gr-details-body > .row {
+  gap: 20px;
+  align-items: center;
+}
+.gr-details-body > .row > .ui-field {
+  max-width: 128px;
+}
+.gr-receipt {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 17px 15px;
+  background: #14171c;
+  position: sticky;
+  top: 88px;
+  min-width: 0;
+}
+.gr-receipt dl {
+  display: grid;
+  gap: 13px;
+  margin: 0;
+  padding: 0;
+}
+.gr-receipt dl > div {
+  display: flex;
+  gap: 12px;
+  align-items: baseline;
+  justify-content: space-between;
+  font-size: 12.5px;
+}
+.gr-receipt dl dt {
+  color: var(--muted);
+  flex-shrink: 0;
+}
+.gr-receipt dl dd {
+  margin: 0;
+  text-align: right;
+  font-size: 13px;
+  font-weight: 590;
+  overflow-wrap: anywhere;
+}
+.gr-receipt .gr-receipt-net {
+  padding-top: 16px;
+  border-top: 1px solid var(--border);
+}
+.gr-receipt .gr-receipt-net dd {
+  font-size: 15px;
+}
+.gr-edit-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.ui-btn.gr-picker-button {
+  max-width: 100%;
+  width: 100%;
+  color: var(--text);
+  min-height: 39px;
+  background: #12151a;
+  padding: 9px 12px;
+  border-color: #353b44;
+  font-weight: 450;
+}
+.ui-btn.gr-picker-button > svg {
+  color: var(--muted);
+}
+.ui-btn.gr-picker-button > span {
+  text-align: left;
+  white-space: nowrap;
+  flex: 1;
+  text-overflow: ellipsis;
+  overflow: hidden;
+}
+.gr-options {
+  width: max(280px, var(--radix-popover-trigger-width));
+  max-height: min(432px, var(--radix-popover-content-available-height));
+  overflow: hidden;
+}
+.gr-options.gr-filters {
+  overflow: auto;
+}
+.gr-options.gr-loot-search {
+  width: 388px;
+}
+.gr-options [cmdk-root] {
+  display: flex;
+  flex-direction: column;
+  max-height: min(430px, var(--radix-popover-content-available-height));
+  overflow: hidden;
+}
+.gr-command-input {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 0 12px;
+  background: var(--surface-2);
+  border-bottom: 1px solid var(--border);
+}
+.gr-command-input svg {
+  color: var(--muted);
+}
+.gr-command-input [cmdk-input] {
+  border: 0;
+  border-radius: 0;
+  flex: 1;
+  width: 100%;
+  height: 44px;
+  background: transparent;
+  outline: none;
+  padding: 0;
+  font-size: 13px;
+  color: var(--text);
+}
+.gr-command-input:focus-within {
+  box-shadow: inset 0 -1px 0 var(--gold);
+}
+.gr-options [cmdk-list] {
+  padding: 5px;
+  max-height: 365px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scroll-padding-block: 5px;
+  min-height: 0;
+}
+.gr-options [cmdk-item] {
+  display: flex;
+  gap: 10px;
+  justify-content: flex-start;
+  align-items: center;
+  cursor: pointer;
+  min-height: 38px;
+  border-radius: 6px;
+  outline: none;
+  padding: 8px 10px;
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+.gr-options [cmdk-item] small {
+  margin-left: auto;
+  text-align: right;
+  color: var(--muted);
+  white-space: nowrap;
+}
+.gr-options [cmdk-item] svg {
+  color: var(--gold);
+}
+.gr-options [cmdk-item][data-selected='true'] {
+  background: #ffffff0d;
+  color: var(--gold);
+}
+.gr-options [cmdk-empty],
+.gr-static {
+  padding: 10px 12px;
+  color: var(--muted);
+  font-size: 13px;
+}
+@media (max-width: 1020px) {
+  .gr-session-form {
+    grid-template-columns: 1fr;
+    gap: 17px;
+    padding: 18px;
+    min-width: 0;
+  }
+  .gr-receipt {
+    position: static;
+    gap: 14px;
+  }
+  .gr-receipt dl {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 15px;
+  }
+  .gr-receipt dl > div {
+    display: block;
+  }
+  .gr-receipt dl dd {
+    text-align: left;
+    margin-top: 3px;
+  }
+  .gr-receipt .gr-receipt-net {
+    padding-top: 0;
+    border: 0;
+  }
+  .gr-edit-actions {
+    flex-direction: row;
+  }
+  .gr-edit-actions > .ui-btn-primary {
+    flex: 1;
+  }
+  .gr-editor > .ui-modal-head {
+    padding: 17px 20px;
+  }
+}
+@media (max-width: 760px) {
+  .ui-modal.gr-editor {
+    max-width: calc(100% - 16px);
+    width: calc(100% - 16px);
+    max-height: calc(100dvh - 16px);
+  }
+  .gr-form-main .gr-general-fields {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .gr-general-fields > .gr-wide-field:nth-child(2),
+  .gr-general-fields > .gr-wide-field:has(input) {
+    grid-column: span 2;
+  }
+  .gr-general-fields:has(.gr-wide-field:nth-child(2)) > .ui-field:first-child {
+    grid-column: span 2;
+  }
+  .gr-loot-row {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 10px;
+  }
+  .gr-item-name {
+    grid-column: span 2;
+  }
+  .gr-dialog .gr-loot-row .ui-select {
+    min-width: 0;
+    max-width: 100%;
+  }
+  .gr-item-name .ui-input {
+    font-size: 13px;
+  }
+  .gr-receipt dl {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .gr-receipt h3 {
+    font-size: 15px;
+  }
+  .gr-details-body > .row {
+    gap: 12px;
+  }
+  .gr-class-select .gr-portrait {
+    display: none;
+  }
+}
+@media (max-width: 500px) {
+  .ui-modal.gr-dialog:not(.gr-editor) {
+    padding: 17px;
+  }
+  .gr-session-form {
+    padding: 15px;
+  }
+  .gr-dialog .ui-field > .ui-select {
+    gap: 6px;
+  }
+  .gr-dialog .gr-loot-row {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .gr-item-name {
+    grid-column: 1/-1;
+  }
+  .gr-loot-row > .ui-select {
+    grid-column: 1;
+    grid-row: 3;
+  }
+  .gr-details .gr-toggle {
+    gap: 6px;
+    white-space: normal;
+    line-height: 1.4;
+  }
+  .gr-details .gr-toggle span {
+    text-align: right;
+  }
+  .gr-rows > .gr-between {
+    align-items: flex-start;
+  }
+  .gr-subsection .gr-between {
+    gap: 5px;
+  }
+  .gr-edit-actions {
+    align-items: stretch;
+  }
+  .gr-edit-actions .ui-btn {
+    white-space: normal;
+  }
+}
+.gr-session-form textarea.ui-input {
+  min-height: 84px;
+  resize: vertical;
+  line-height: 1.55;
+  padding-block: 9px;
+}

@@ -1,0 +1,150 @@
+import { blankBuild, uniqueId, type Build } from './build'
+import { blankAddon } from './addons'
+import { crystalPresets } from './crystals'
+import { skillGroups } from './loadoutArtwork'
+import { mergePreset } from './presets'
+import { publicDocumentFor, readDocument } from './validation'
+
+export type LoadoutKind = 'crystals' | 'consumables' | 'addons'
+export const loadoutLimit = 20
+export const loadoutNames = { crystals: 'Crystal', consumables: 'Consumable', addons: 'Skill add-on' }
+export type LoadoutEntry = { id: string; build: Build }
+export type LoadoutShelf = { entries: LoadoutEntry[]; links: Record<string, string> }
+export const currentId = 'current'
+export const noneId = 'none'
+export const newId = 'new'
+
+export function blankLoadout(b: Build, kind: LoadoutKind): Build {
+  if (kind === 'crystals') return { ...b, crystals: b.crystals.map(() => 0) }
+  if (kind === 'consumables') return { ...b, session: { ...b.session, ids: [] } }
+  return { ...b, addons: b.addons.map(() => blankAddon()) }
+}
+export function filledLoadout(b: Build, kind: LoadoutKind) {
+  if (kind === 'crystals') return b.crystals.some(Boolean)
+  if (kind === 'consumables') return b.session.ids.length > 0
+  return b.addons.some((row) => row.skill.trim() || row.effects.some(Boolean) || row.note)
+}
+export function exampleLoadout(b: Build, kind: LoadoutKind): Build {
+  const example = blankBuild('Example Preset', 'example')
+  example.cls = b.cls
+  example.spec = b.spec
+  example.level = b.level
+  if (kind === 'crystals') {
+    example.crystals.splice(0, 12, ...crystalPresets[0].ids)
+    example.unlocks = { ...b.unlocks }
+  }
+  if (kind === 'consumables') example.session.ids = [-16, 9692, 795, -23]
+  if (kind === 'addons') {
+    const skills = skillGroups(b.cls, b.spec)
+    const options = skills.flatMap((g) => g.skills)
+    const names =
+      b.cls === 'Warrior' && b.spec === 'Awakening'
+        ? ['Solar Flare I', 'Flow: Reckless Blow', 'Grave Digging I', 'Flow: Armor Break']
+        : options.slice(0, 4).map((s) => s[0])
+    const effects: [string, string][] = [
+      ['speed', 'shred'],
+      ['shred', 'dr'],
+      ['shred', 'dr'],
+      ['shred', 'targetSpeed'],
+    ]
+    names.forEach((name, i) => {
+      const skill = options.find((s) => s[0] === name)
+      if (skill) example.addons[i] = { skill: name, tier: skill[1], effects: effects[i], note: '' }
+    })
+    example.addonsOn = true
+  }
+  return example
+}
+
+// The equipped build remains the source of truth for calculations and undo.
+// Preset links are advisory. A stale link must never overwrite a later edit.
+export function sameLoadout(a: Build, b: Build, kind: LoadoutKind) {
+  if (kind === 'crystals') return a.crystals.every((n, i) => n === b.crystals[i])
+  if (kind === 'consumables')
+    return (
+      a.session.minutes === b.session.minutes &&
+      a.session.ids.length === b.session.ids.length &&
+      a.session.ids.every((id, i) => id === b.session.ids[i] && a.session.durations[id] === b.session.durations[id])
+    )
+  return (
+    a.cls === b.cls &&
+    a.spec === b.spec &&
+    a.addons.every((r, i) => {
+      const other = b.addons[i]
+      return (
+        r.skill === other.skill &&
+        r.tier === other.tier &&
+        r.note === other.note &&
+        r.effects[0] === other.effects[0] &&
+        r.effects[1] === other.effects[1]
+      )
+    })
+  )
+}
+
+export function loadoutPatch(b: Build, src: Build, kind: LoadoutKind, editing = false): Partial<Build> | null {
+  if (kind === 'crystals') return { crystals: src.crystals, ...(editing ? { unlocks: src.unlocks } : {}) }
+  if (kind === 'addons')
+    return b.cls === src.cls && b.spec === src.spec ? { addons: src.addons, addonsOn: src.addonsOn } : null
+  const { session, buffsOn } = mergePreset(b, src, kind).build
+  return { session, buffsOn }
+}
+export function draftLoadout(b: Build, src: Build, kind: LoadoutKind, editing = false): Build {
+  const patch = loadoutPatch(b, src, kind, editing)
+  if (!patch) return { ...src, level: b.level }
+  return { ...b, ...patch, name: src.name }
+}
+
+export function activeLoadout(shelf: LoadoutShelf, b: Build, kind: LoadoutKind): LoadoutEntry | undefined {
+  const linked = shelf.entries.find((e) => e.id === shelf.links[b.id])
+  if (linked && sameLoadout(b, linked.build, kind)) return linked
+  if (!filledLoadout(b, kind)) return
+  return shelf.entries.find((e) => sameLoadout(b, e.build, kind)) ?? { id: currentId, build: b }
+}
+export function saveShelf(shelf: LoadoutShelf, kind: LoadoutKind) {
+  // Avoid duplicating a complete build, inventory, notes or unit price history
+  // for every preset. Use the same validated format as file import/export.
+  return {
+    entries: shelf.entries.map(({ id, build }) => ({ id, doc: publicDocumentFor(build, kind) })),
+    links: shelf.links,
+  }
+}
+export function readShelf(value: unknown, kind: LoadoutKind, b: Build): LoadoutShelf {
+  if (value === undefined || value === null)
+    return { entries: [{ id: 'example', build: exampleLoadout(b, kind) }], links: {} }
+  const parsed: LoadoutShelf = { entries: [], links: {} }
+  if (!value || typeof value !== 'object' || !('entries' in value) || !Array.isArray(value.entries)) return parsed
+  const valid = (id: unknown): id is string =>
+    typeof id === 'string' && /^[a-zA-Z0-9_-]{1,80}$/.test(id) && !Object.hasOwn(Object.prototype, id)
+  for (const entry of value.entries.slice(0, loadoutLimit)) {
+    if (
+      !entry ||
+      !valid(entry.id) ||
+      [noneId, currentId, newId].includes(entry.id) ||
+      parsed.entries.some((e) => e.id === entry.id)
+    )
+      continue
+    const saved = readDocument(entry.doc)
+    if (saved?.part === kind) parsed.entries.push({ id: entry.id, build: saved.build })
+  }
+  if ('links' in value && value.links && typeof value.links === 'object') {
+    for (const [buildId, link] of Object.entries(value.links)) {
+      if (valid(buildId) && valid(link) && parsed.entries.some((e) => e.id === link)) parsed.links[buildId] = link
+    }
+  }
+  return parsed
+}
+
+export function upsertLoadout(shelf: LoadoutShelf, id: string, build: Build): LoadoutShelf | null {
+  const index = shelf.entries.findIndex((e) => e.id === id)
+  if (index < 0 && shelf.entries.length >= loadoutLimit) return null
+  const entry = { id: index < 0 ? uniqueId() : id, build }
+  return { ...shelf, entries: index < 0 ? [...shelf.entries, entry] : shelf.entries.toSpliced(index, 1, entry) }
+}
+
+export function removeLoadout(shelf: LoadoutShelf, id: string): LoadoutShelf {
+  return {
+    entries: shelf.entries.filter((e) => e.id !== id),
+    links: Object.fromEntries(Object.entries(shelf.links).filter(([, link]) => link !== id)),
+  }
+}

@@ -1,0 +1,329 @@
+.gr-first-run,
+.gr-analysis {
+  display: grid;
+  grid-template-columns: minmax(0, 1.65fr) minmax(330px, 1fr);
+  gap: 16px;
+}
+.gr-first-art {
+  display: flex;
+  align-items: center;
+  background-size: cover;
+  background-position: center 42%;
+  min-height: 295px;
+  padding: clamp(22px, 3vw, 42px);
+}
+.gr-first-art > div {
+  max-width: 370px;
+}
+.gr-tool .panel.gr-first-art h2,
+.gr-tool .panel.gr-league-empty h2 {
+  font-size: clamp(23px, 2.4vw, 32px);
+  line-height: 1.16;
+  letter-spacing: -0.03em;
+}
+.gr-first-art p,
+.gr-league-empty p {
+  font-size: 14px;
+  line-height: 1.65;
+  color: #d4dae2;
+  margin: 13px 0 22px;
+  text-wrap: pretty;
+  text-shadow: 0 1px 5px #000;
+}
+.gr-first-art .ui-btn-secondary,
+.gr-league-empty .ui-btn-secondary {
+  background: #242932f5;
+}
+.gr-quick-log {
+  display: flex;
+  flex-direction: column;
+  padding: 17px;
+  gap: 4px;
+}
+.gr-quick-log > .gr-between {
+  margin: 0 0 5px 8px;
+}
+.gr-quick-log > .ui-btn {
+  justify-content: flex-start;
+  align-items: center;
+  min-height: 60px;
+  height: auto;
+  flex: 1;
+  gap: 13px;
+  border-radius: 8px;
+  padding: 9px 10px;
+  color: var(--text);
+  white-space: normal;
+  line-height: 1.5;
+  text-align: left;
+}
+.gr-quick-log > .ui-btn > span:not(.ui-item) {
+  flex: 1;
+  overflow-wrap: anywhere;
+}
+.gr-quick-log > .ui-btn > svg {
+  color: var(--muted);
+}
+.gr-quick-log > .ui-btn small {
+  display: block;
+  color: var(--muted);
+  font-weight: 430;
+  margin-top: 3px;
+}
+.gr-quick-log > .ui-btn + .ui-btn {
+  border-top: 1px solid var(--border);
+}
+.gr-figures {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  padding: 20px 0;
+}
+.gr-figures > div {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 1px clamp(16px, 2vw, 28px);
+  min-width: 0;
+  border-left: 1px solid var(--border);
+}
+.gr-figures > div:first-child {
+  border-left: 0;
+}
+.gr-figures > div > span {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  font-weight: 520;
+  font-size: 12px;
+  color: var(--muted);
+}
+.gr-figures strong {
+  font-family: var(--heading);
+  font-size: clamp(21px, 2vw, 27px);
+  line-height: 1.3;
+  font-weight: 720;
+  letter-spacing: -0.02em;
+  overflow-wrap: anywhere;
+}
+.gr-chart,
+.gr-breakdown {
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 15px;
+}
+.gr-chart .gr-caption {
+  gap: 9px 22px;
+}
+.gr-chart .gr-chart-box {
+  margin-left: -7px;
+}
+.gr-top-list {
+  display: grid;
+  gap: 17px;
+  margin-top: 4px;
+}
+.gr-top-list > div {
+  display: grid;
+  gap: 8px;
+}
+.gr-top-list .gr-between {
+  flex-wrap: nowrap;
+  font-size: 13px;
+}
+.gr-top-list .gr-between > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  overflow-wrap: anywhere;
+}
+.gr-top-list .gr-between b {
+  font-weight: 610;
+  flex: none;
+}
+.gr-performance {
+  margin-top: auto;
+  padding-top: 16px;
+  border-top: 1px solid var(--border);
+}
+.gr-performance dd {
+  font-size: 15px;
+}
+.gr-history .gr-table td:first-child {
+  min-width: 205px;
+}
+.gr-history .gr-table td:nth-child(2) {
+  white-space: normal;
+  min-width: 148px;
+  max-width: 240px;
+  overflow-wrap: anywhere;
+}
+.gr-history .gr-table th:nth-child(2) {
+  text-align: left;
+}
+.gr-pagination {
+  padding: 13px 18px;
+  border-top: 1px solid var(--border);
+}
+.gr-notes {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font-size: 13.5px;
+  padding: 12px 14px;
+  border: 1px solid var(--border);
+  background: var(--surface-2);
+  border-radius: 9px;
+}
+@media (max-width: 940px) {
+  .gr-analysis,
+  .gr-first-run {
+    grid-template-columns: 1fr;
+  }
+  .gr-first-art {
+    min-height: 240px;
+  }
+  .gr-analysis .gr-top-list {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 22px;
+  }
+}
+@media (max-width: 760px) {
+  .gr-chart,
+  .gr-breakdown {
+    padding: 16px;
+  }
+  .gr-figures {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    padding: 0 16px;
+  }
+  .gr-figures > div {
+    padding: 16px 0;
+    gap: 6px;
+    border: 0;
+  }
+  .gr-figures > div:nth-child(2n) {
+    padding-left: 12px;
+  }
+  .gr-figures > div:nth-child(n + 3) {
+    border-top: 1px solid var(--border);
+  }
+  .gr-first-art {
+    min-height: 260px;
+    background-position: 55% center;
+  }
+  .gr-first-art > div {
+    max-width: 345px;
+  }
+  .gr-first-art p {
+    font-size: 13.5px;
+  }
+  .gr-history .gr-table,
+  .gr-history .gr-table tbody {
+    display: block;
+    width: 100%;
+  }
+  .gr-history .gr-table thead {
+    position: absolute;
+    clip-path: inset(100%);
+    height: 1px;
+    width: 1px;
+    overflow: hidden;
+  }
+  .gr-history .gr-table tbody tr {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto;
+    grid-template-areas: 'spot spot controls' 'class class time' 'net rate rate';
+    gap: 12px 8px;
+    padding: 16px;
+    border-top: 1px solid var(--border);
+    align-items: center;
+  }
+  .gr-history .gr-table tbody tr > td {
+    display: block;
+    border: 0;
+    padding: 0;
+    min-width: 0;
+    max-width: none;
+    text-align: left;
+    overflow-wrap: anywhere;
+  }
+  .gr-history .gr-table tbody tr > td:nth-child(1) {
+    grid-area: spot;
+  }
+  .gr-history .gr-table tbody tr > td:nth-child(2) {
+    grid-area: class;
+  }
+  .gr-history .gr-table tbody tr > td:nth-child(3) {
+    grid-area: time;
+    text-align: right;
+  }
+  .gr-history .gr-table tbody tr > td:nth-child(4),
+  .gr-history .gr-table tbody tr > td:nth-child(5) {
+    display: none;
+  }
+  .gr-history .gr-table tbody tr > td:nth-child(6) {
+    grid-area: net;
+  }
+  .gr-history .gr-table tbody tr > td:nth-child(7) {
+    grid-area: rate;
+    text-align: right;
+  }
+  .gr-history .gr-table tbody tr > td:nth-child(8) {
+    grid-area: controls;
+  }
+  .gr-history .gr-table td:nth-child(6)::before,
+  .gr-history .gr-table td:nth-child(7)::before {
+    display: block;
+    color: var(--muted);
+    font-size: 11px;
+    margin-bottom: 1px;
+  }
+  .gr-history .gr-table td:nth-child(6)::before {
+    content: 'Net silver';
+  }
+  .gr-history .gr-table td:nth-child(7)::before {
+    content: 'Silver / hr';
+  }
+  .gr-history .gr-row-tools {
+    gap: 0;
+  }
+}
+@media (max-width: 520px) {
+  .gr-first-art {
+    background-position: 62% 40%;
+    padding: 20px;
+    min-height: 247px;
+    isolation: isolate;
+    position: relative;
+    overflow: hidden;
+  }
+  .gr-first-art::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: #11141a47;
+    z-index: -1;
+  }
+  .gr-first-art .row {
+    gap: 6px;
+  }
+  .gr-first-art .ui-btn {
+    padding: 10px;
+    font-size: 12px;
+    gap: 6px;
+  }
+  .gr-analysis .gr-top-list {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 16px;
+  }
+  .gr-chart .gr-caption {
+    font-size: 11.5px;
+    gap: 6px 13px;
+  }
+  .gr-quick-log {
+    padding: 12px;
+  }
+  .gr-quick-log > .gr-between {
+    margin-left: 4px;
+  }
+}

@@ -1,0 +1,529 @@
+import { createContext, useContext, useEffect, useMemo, useReducer, useRef, useState, type ReactNode } from 'react'
+import { Collapsible } from 'radix-ui'
+import { useLocation } from 'react-router-dom'
+import { CopyPlus, Gem, Plus, RotateCcw, SlidersHorizontal, Swords, UserRoundPen } from 'lucide-react'
+import { toast } from 'sonner'
+import { Button, Input, ItemIcon, Modal, Select } from '@/components/ui'
+import { api } from '@/lib/api'
+import { classNames } from '@/lib/classes'
+import { calculate, maxBuilds, uniqueId, withArtifact, withClass, withPiece, type Build } from './build'
+import { specLabel, specOptions } from './character'
+import { slots, slotNames, type Slot } from './equipment'
+import { GearWheel, extraNames, type ExtraSlot, type WheelSlot } from './GearWheel'
+import { BuildList, BuildScore } from './BuildList'
+import { LifeWheel, LifeEditor } from './LifeBuilder'
+import { lifeSlots, type LifeSlot } from './lifeBuilderItems'
+import { emptyLifeGear } from './lifeGear'
+import { EquipmentEditor } from './EquipmentEditor'
+import { buffById } from './consumables'
+import { BuffIcon, SkillIcon } from './LoadoutIcons'
+import { CrystalEditor } from './CrystalPage'
+import { ConsumableEditor } from './ConsumablesPage'
+import { AddonEditor } from './AddonsPage'
+import { ArtifactPanel } from './ArtifactsPage'
+import { classEmblemUrl } from './itemArtwork'
+import { readDocument, shareKind } from './validation'
+import { shareKey } from './comparisonRows'
+import {
+  sharedSource as shared,
+  newComparison,
+  changeComparison,
+  comparisonDraft,
+  comparisonSource,
+} from './comparisonSession'
+import { Hint, Numeric, Planner, Tip, options, usePlanner, type PlannerContext } from './shared'
+
+function useComparisonState() {
+  const { b, library, changeSaved } = usePlanner()
+  const comparing = useLocation().pathname.includes('/compare/')
+  const [session, dispatch] = useReducer(changeComparison, undefined, newComparison)
+  const source = useMemo(() => comparisonSource(session, b, library), [session, b, library])
+  const { id, second, toggle } = source
+  // Fix the right selection when entering Compare, not on every left-side pick.
+  useEffect(()=>{
+    if (comparing && session.chosen !== id) dispatch({ type:'select',id })
+  },[comparing, session.chosen, id])
+  function change(patch: Partial<Build>, message?: string) {
+    const checked = comparisonDraft(second, patch)
+    if (!checked) {
+      toast.error('The comparison could not be updated. Check the selected equipment and levels.')
+      return false
+    }
+    if(source.linked) return changeSaved?.(id,checked,message) ?? false
+    dispatch({ type: 'edit', id, build: checked })
+    if (message) toast.success('Comparison · ' + message)
+    return true
+  }
+  return {
+    ...source,
+    change,
+    setChosen: (chosen: string) => dispatch({ type: 'select', id:chosen, library:{...library,active:id} }),
+    toggleLink: () => dispatch(toggle),
+    loadShare: (build: Build) => dispatch({ type: 'share', build, library:{...library,active:id} }),
+    reset: () => dispatch({ type: 'reset', id }),
+  }
+}
+const Comparison = createContext<ReturnType<typeof useComparisonState> | null>(null)
+export function ComparisonProvider({ children }: { children: ReactNode }) {
+  const state = useComparisonState()
+  return <Comparison.Provider value={state}>{children}</Comparison.Provider>
+}
+export function useComparison() {
+  const state = useContext(Comparison)
+  if (!state) throw new Error('Comparison screens require a ComparisonProvider')
+  return state
+}
+
+function CharacterDialog({
+  build,
+  change,
+  close,
+  comparison = false,
+  linked = false,
+}: {
+  build: Build
+  change: PlannerContext['change']
+  close: () => void
+  comparison?: boolean
+  linked?: boolean
+}) {
+  const [cls, setCls] = useState(build.cls)
+  const [spec, setSpec] = useState(build.spec)
+  const [level, setLevel] = useState(build.level)
+  return (
+    <Modal
+      open
+      className="ga-modal"
+      onOpenChange={(v) => !v && close()}
+      title={comparison ? 'Change comparison character' : 'Edit active character'}
+      description={
+        comparison && !linked ? 'Only the comparison on the right will change.' : 'Changes are saved to ' + build.name + '.'
+      }
+    >
+      <div className="gear-tight">
+        <Select
+          label={comparison ? 'Comparison class' : 'Class'}
+          options={options(classNames)}
+          value={cls}
+          onChange={setCls}
+        />
+        <div className="gear-fields">
+          <Select
+            label={comparison ? 'Comparison specialization' : 'Specialization'}
+            options={specOptions(cls)}
+            value={spec}
+            onChange={(v) => setSpec(v as Build['spec'])}
+          />
+          <Numeric
+            label={comparison ? 'Comparison level' : 'Character level'}
+            value={level}
+            onChange={setLevel}
+            min={1}
+            max={75}
+          />
+        </div>
+        {cls !== build.cls && (
+          <Hint>Changing class clears class passives, incompatible weapons and skill add-ons.</Hint>
+        )}
+        <Button
+          variant="primary"
+          onClick={() => {
+            if (change({ ...withClass(build, cls), spec, level })) close()
+          }}
+        >
+          {comparison ? 'Update comparison' : 'Save character'}
+        </Button>
+      </div>
+    </Modal>
+  )
+}
+
+function SharedDialog({ close }: { close: () => void }) {
+  const { loadShare, linked, toggleLink } = useComparison()
+  const [value, setValue] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState('')
+  const controller = useRef<AbortController | null>(null)
+  useEffect(() => () => controller.current?.abort(), [])
+  const key = shareKey(value)
+  async function load() {
+    if (!key || busy) return
+    setBusy(true)
+    setError('')
+    const task = new AbortController()
+    controller.current = task
+    try {
+      const result = await api<{ kind: string; data: unknown }>('/api/share/' + encodeURIComponent(key), {
+        signal: AbortSignal.any([task.signal, AbortSignal.timeout(15000)]),
+      })
+      const doc = result.kind === shareKind ? readDocument(result.data) : null
+      if (task.signal.aborted) return
+      if (!doc || doc.part !== 'build')
+        return setError('Choose a complete gear build. Single presets cannot be compared here.')
+      loadShare(doc.build)
+      close()
+    } catch {
+      if (!task.signal.aborted) setError('Could not open this share. Check the key and try again.')
+    } finally {
+      if (!task.signal.aborted) setBusy(false)
+    }
+  }
+  return (
+    <Modal
+      open
+      className="ga-modal"
+      onOpenChange={(v) => !v && close()}
+      title="Compare a shared build"
+      description="Use a ChronicallyCronline build link or share key. Your saved builds will stay unchanged."
+    >
+      <div className="gear-tight">
+        <Input
+          label="Build link or share key"
+          value={value}
+          onChange={(e) => {
+            setValue(e.target.value)
+            setError('')
+          }}
+          disabled={busy}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter') void load()
+          }}
+        />
+        {error ? (
+          <span className="gear-negative" role="alert">
+            {error}
+          </span>
+        ) : value && !key ? (
+          <span className="muted">Enter a link containing a share key or paste the key by itself.</span>
+        ) : null}
+        <Button variant="primary" loading={busy} disabled={!key} onClick={load}>
+          Compare build
+        </Button>
+        {!linked && <Button onClick={()=>{toggleLink();close()}}>Revert to original</Button>}
+      </div>
+    </Modal>
+  )
+}
+
+type EditPanel =
+  | { type: 'piece'; slot: Slot | ExtraSlot }
+  | {type:'life';slot:LifeSlot;socket?:number}
+  | { type: 'artifact'; slot: 0 | 1; socket?: 0 | 1 | 2 | 3 }
+  | { type: 'consumables' | 'crystals' | 'addons' }
+function LoadoutEditor({ editor, close }: { editor: EditPanel; close: () => void }) {
+  const { b } = usePlanner()
+  const slot = editor.type === 'piece' ? editor.slot : undefined
+  const name = editor.type==='life'? lifeSlots[editor.slot]:slot
+    ? (slotNames[slot as Slot] ?? extraNames[slot as ExtraSlot])
+    : editor.type === 'artifact'
+      ? 'Artifacts & lightstones'
+      : editor.type === 'consumables'
+        ? 'Consumables'
+        : editor.type === 'addons'
+          ? 'Skill add-ons'
+          : 'Crystals'
+  return (
+    <Modal
+      open
+      title={name}
+      onOpenChange={(v) => !v && close()}
+      description={b.name + ' · ' + b.cls + ' · ' + specLabel(b.cls, b.spec)}
+      className={'ga-modal ga-editor gear-root ' + (slot || editor.type === 'life'|| editor.type === 'artifact' ? 'ga-piece-editor' : '')}
+    >
+      {editor.type==='life'?<LifeEditor slot={editor.slot} socket={editor.socket}/>:editor.type === 'piece' ? (
+        <EquipmentEditor slot={editor.slot} close={close} />
+      ) : editor.type === 'artifact' ? (
+        <ArtifactPanel slot={editor.slot} socket={editor.socket} />
+      ) : (
+        <div className="gl-editor-scroll ga-loadout-dialog">
+          {editor.type === 'crystals' ? (
+            <CrystalEditor />
+          ) : editor.type === 'addons' ? (
+            <AddonEditor />
+          ) : (
+            <ConsumableEditor />
+          )}
+        </div>
+      )}
+    </Modal>
+  )
+}
+export function removeSlot(b: Build, slot: WheelSlot): Partial<Build> {
+  if (slot === 'artifact1' || slot === 'artifact2')
+    return { artifacts: withArtifact(b, slot === 'artifact1' ? 0 : 1, '').artifacts }
+  if (slots.includes(slot as Slot)) return { gear: withPiece(b, slot as Slot, undefined).gear }
+  const extras = { ...b.extras }
+  delete extras[slot]
+  return { extras }
+}
+
+export function AnalysisLoadout({
+  heading,
+  children,
+  label = 'Active loadout',
+  hideBuffs = false,
+  compact = false,
+  linked = true,
+  comparison = false,
+}: {
+  heading?: ReactNode
+  children?: ReactNode
+  label?: string
+  hideBuffs?: boolean
+  compact?: boolean
+  linked?: boolean
+  comparison?: boolean
+}) {
+  const context = usePlanner()
+  const { b, change } = context
+  const [editor, setEditor] = useState<EditPanel>()
+  const [character, editCharacter] = useState(false)
+  const life=b.kind==='life'
+  const ids = b.session.ids
+  const inactive = !b.buffsOn || hideBuffs
+  function toggleBlessing(key: 'moon' | 'sun') {
+    const current = b.blessings ?? { moon: false, sun: false }
+    change({ blessings: { ...current, [key]: !current[key] } })
+  }
+  return (
+    <>
+      <section className={"ga-loadout panel" + (compact?" ga-compact":"")} aria-label={label}>
+        {heading}
+        {!comparison && !compact && (
+          <div className="ga-loadout-title ga-active-title">
+            <img src={classEmblemUrl(b.cls)} alt="" />
+            <b title={b.name}>{b.name}</b>
+            <small>
+              Lv. {b.level} · {b.cls} · {specLabel(b.cls, b.spec)}
+            </small>
+            <Button
+              size="icon"
+              variant="ghost"
+              aria-label="Edit active character"
+              title="Edit active character"
+              onClick={() => editCharacter(true)}
+            >
+              <UserRoundPen size={16} />
+            </Button>
+          </div>
+        )}
+        {character && <CharacterDialog comparison={comparison} linked={linked} build={b} change={change} close={() => editCharacter(false)} />}
+        <div className="ga-use-row">
+        {compact&&<Tip text={b.name+' · Lv. '+b.level+' '+b.cls+' · '+specLabel(b.cls,b.spec)}>
+        <Button size="icon" variant="ghost" aria-label={comparison?'Edit comparison character':'Edit active character'} onClick={()=>editCharacter(true)}>
+          <img width={19} height={19} src={classEmblemUrl(b.cls)} alt={b.cls}/>
+        </Button></Tip>}
+        <Button
+          className="ga-consumables"
+          variant="ghost"
+          aria-label={'Edit consumables · ' + label}
+          onClick={() => setEditor({ type: 'consumables' })}
+        >
+          {ids.length ? (
+            <>
+              <span className={'ga-consumable-icons' + (inactive ? ' gear-inactive' : '')}>
+                {ids.map((id) => {
+                  const item = buffById.get(id)
+                  return item ? <BuffIcon item={item} key={id} size={24} /> : null
+                })}
+              </span>
+              {inactive && <small>Inactive</small>}
+            </>
+          ) : (
+            <span>No Consumables</span>
+          )}
+          <Plus size={14} />
+        </Button>
+        {compact&&life&&<Tip text="Crystals"><Button size="icon" variant="ghost" aria-label={'Edit crystals · '+label} onClick={()=>setEditor({type:'crystals'})}><Gem size={16}/></Button></Tip>}
+        {compact&&!life&&<Tip text="Skill add-ons"><Button variant="ghost" size="icon" aria-label={'Edit skill add-ons · ' + label} onClick={()=>setEditor({type:'addons'})}>
+          <Swords size={16}/>
+        </Button></Tip>}
+        </div>
+        {life ? <LifeWheel compact selected={editor?.type==='life'?editor.slot:undefined}
+          open={(slot,socket)=>setEditor({type:'life',slot,socket})}
+          choose={skill=>change({lifeGear:{...(b.lifeGear??emptyLifeGear),skill}})}/>
+        :<>
+        <GearWheel
+          build={b}
+          selected={
+            editor?.type === 'piece'
+              ? editor.slot
+              : editor?.type === 'artifact'
+                ? editor.slot
+                  ? 'artifact2'
+                  : 'artifact1'
+                : undefined
+          }
+          onSlot={(slot) => setEditor({ type: 'piece', slot })}
+          onExtra={(slot) => setEditor({ type: 'piece', slot })}
+          onArtifact={(slot) => setEditor({ type: 'artifact', slot: slot ? 1 : 0 })}
+          onStone={(socket) => setEditor({ type: 'artifact', slot: socket > 1 ? 1 : 0, socket })}
+          onCrystals={() => setEditor({ type: 'crystals' })}
+          onBlessing={toggleBlessing}
+          onUnequip={(slot) => change(removeSlot(b, slot))}
+        />
+        {hideBuffs ? (
+          <Planner.Provider value={{ ...context, summary: calculate({ ...b, buffsOn: false }) }}>
+            <BuildScore />
+          </Planner.Provider>
+        ) : (
+          <BuildScore />
+        )}
+        </>}
+        {!compact && <Button
+          size="sm"
+          variant="ghost"
+          className="ga-addon"
+          aria-label={'Edit skill add-ons · ' + label}
+          onClick={() => setEditor({ type: 'addons' })}
+        >
+          {b.addons.some((x) => x.skill) ? (
+            <>
+              <span className={'ga-consumable-icons' + (b.addonsOn ? '' : ' gear-inactive')}>
+                {b.addons.map((a, i) => (a.skill ? <SkillIcon cls={b.cls} skill={a.skill} key={i} size={22} /> : null))}
+              </span>
+              {!b.addonsOn && <small>Inactive</small>}
+            </>
+          ) : (
+            <>
+              <Swords size={14} />
+              Skill add-ons
+            </>
+          )}
+        </Button>}
+        {children}
+        {editor && <LoadoutEditor editor={editor} close={() => setEditor(undefined)} />}
+      </section>
+      {!comparison && <BuildList />}
+    </>
+  )
+}
+
+export function ComparisonWorkspace({
+  children,
+  title,
+  hideBuffs = false,
+  duel = false,
+  controls,
+}: {
+  children: ReactNode
+  title: string
+  hideBuffs?: boolean
+  duel?: boolean
+  controls?: ReactNode
+}) {
+  const outer = usePlanner()
+  const { library, insert } = outer
+  const { second, id, setChosen, choices, linked, edited, change, toggleLink, reset, library:rightLibrary } = useComparison()
+  const [sharing, open] = useState(false)
+  const right: PlannerContext = { ...outer, library:rightLibrary, b: second, summary: calculate(second), change,
+    pick:setChosen, updateOthers:undefined,changeSaved:undefined }
+  const full = library.builds.length >= maxBuilds
+  function save() {
+    const name = edited || !id.startsWith('@') || linked ? second.name.slice(0, 68) + ' · Copy' : second.name
+    insert({ ...second, id: uniqueId(), name })
+  }
+  return (
+    <div className="ga-analysis ga-comparison">
+      <Collapsible.Root>
+        <header className="ga-page-heading">
+          <h2>{title}</h2>
+          <div className="ga-toolbar">
+            <Collapsible.Trigger asChild>
+              <Button size="icon" variant="ghost" aria-label="Comparison options" title="Comparison options">
+                <SlidersHorizontal size={17} />
+              </Button>
+            </Collapsible.Trigger>
+            <Tip text={linked
+                  ? 'Both columns edit saved builds. Unlink to experiment on the right without saving.'
+                  : 'Only the left column saves changes. Relink to return to the saved builds and discard right-side edits.'}>
+              <Button className="ga-link-button" size="sm" onClick={toggleLink} aria-pressed={linked}>
+                {linked ? 'Linked' : 'Unlinked'}
+              </Button>
+            </Tip>
+            <Button size="sm" onClick={() => open(true)} title="Compare a shared build">
+              Change character
+            </Button>
+          </div>
+        </header>
+        <Collapsible.Content className="ga-settings panel" forceMount>
+          <div className="ga-choices">
+            <Select value={id} aria-label="Compare with build" onChange={setChosen} options={choices} />
+            <Button size="sm" disabled={full} title={full ? 'Build library is full' : undefined} onClick={save}>
+              <CopyPlus size={14} />
+              {!edited && id.startsWith('@') && id !== shared ? 'Save example' : 'Save as copy'}
+            </Button>
+            <Button size="icon" aria-label="Revert comparison" title="Revert comparison" disabled={!edited} onClick={reset}>
+              <RotateCcw size={15} />
+            </Button>
+            <small>{linked?'Both columns save changes. Unlink to try a change on the right.':'The right column is a copy. Relinking discards its changes.'}</small>
+          </div>
+          {controls}
+        </Collapsible.Content>
+      </Collapsible.Root>
+      <div className="ga-compare">
+        <aside className="ga-left">
+          <AnalysisLoadout key={outer.b.id} compact label={duel ? 'Attacker' : 'Active loadout'} hideBuffs={hideBuffs}/>
+        </aside>
+        <section className={'ga-middle' + (controls?' ga-result':' panel')}>{children}</section>
+        <aside className="ga-right">
+          <Planner.Provider value={right}>
+            <AnalysisLoadout key={id} compact comparison linked={linked} label={duel ? 'Defender' : 'Comparison loadout'} hideBuffs={hideBuffs}/>
+            <BuildList selectedId={id} onPick={setChosen} />
+          </Planner.Provider>
+        </aside>
+      </div>
+      {sharing && <SharedDialog close={() => open(false)} />}
+    </div>
+  )
+}
+export function AnalysisIcon({
+  item,
+  size = 28,
+}: {
+  item: { id?: number; art?: string; name: string }
+  size?: number
+}) {
+  if (item.id) return <ItemIcon id={item.id} name={item.name} size={size} />
+  return item.art ? <img className="ga-bound-art" src={item.art} width={size} height={size} alt={item.name} /> : null
+}
+export function formatValue(n: number, suffix = '') {
+  return n.toLocaleString('en-US', { maximumFractionDigits: 2 }) + suffix
+}
+export function PairedStat({
+  label,
+  left,
+  right,
+  suffix = '',
+  lower = false,
+  delta = left-right,
+}: {
+  label: ReactNode
+  left: number
+  right: number
+  suffix?: string
+  lower?: boolean
+  delta?:number
+}) {
+  const value = (n: number, change: number) => {
+    const difference = Number(change.toFixed(2))
+    return (
+      <span>
+        <b>{formatValue(n, suffix)}</b>
+        {difference !== 0 && (
+          <small className={(lower ? difference < 0 : difference > 0) ? 'gear-positive' : 'gear-negative'}>
+            {difference > 0 ? '+' : ''}
+            {formatValue(difference, suffix)}
+          </small>
+        )}
+      </span>
+    )
+  }
+  return (
+    <div className="ga-pair ga-numbers">
+      {value(left, delta)}
+      <span>{label}</span>
+      {value(right, -delta)}
+    </div>
+  )
+}

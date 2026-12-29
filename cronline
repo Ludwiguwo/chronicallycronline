@@ -1,0 +1,23 @@
+#!/usr/bin/env sh
+set -eu
+cd "$(dirname "$0")"
+
+if ! command -v node >/dev/null 2>&1 || ! command -v npm >/dev/null 2>&1; then
+  PATH="$PWD/.runtime/bin:$PATH"
+  export PATH
+fi
+if ! command -v node >/dev/null 2>&1 || ! command -v npm >/dev/null 2>&1; then
+  echo 'Install Node.js 22.18 or newer with npm, then run ./cronline again.' >&2
+  exit 1
+fi
+
+if [ "$#" -eq 0 ]; then
+  set -- dev
+fi
+if [ "$1" = install ]; then
+  exec npm ci
+fi
+if [ ! -e node_modules/.bin/vite ]; then
+  npm ci
+fi
+exec npm run "$@"

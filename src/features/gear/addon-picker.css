@@ -1,0 +1,142 @@
+.gear-addon-row .gear-pair.gear-skill-name {
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: stretch;
+}
+.gear-skill-actions {
+  display: flex;
+  align-items: stretch;
+  gap: 8px;
+  min-width: 0;
+}
+.gear-skill-actions .ui-btn {
+  min-height: 39px;
+}
+.gear-addon-row .gear-fields {
+  align-items: start;
+}
+.gear-skill-effect {
+  display: grid;
+  min-width: 0;
+  gap: 4px;
+}
+.gear-skill-effect small {
+  padding-left: 3px;
+  font-size: 11.5px;
+}
+.gear-skill-evidence {
+  display: flex;
+  align-items: center;
+  gap: 5px 12px;
+  flex-wrap: wrap;
+  font-size: 12px;
+}
+.gear-skill-evidence .ui-btn {
+  font-size: 12px;
+  min-height: 28px;
+  padding: 4px 8px;
+  color: var(--gold);
+}
+.gear-skill-time {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--text);
+  min-width: 0;
+}
+.gear-skill-time svg {
+  flex: none;
+  color: var(--muted);
+}
+.gear-skill-picker.ui-modal {
+  width: min(590px, calc(100% - 32px));
+}
+.gear-skill-picker .gear-skill-filters {
+  margin: 12px 0;
+}
+.gear-skill-filters .ui-tab {
+  font-size: 13px;
+  padding: 8px;
+}
+.gear-skill-picker [cmdk-list] {
+  height: clamp(150px, 43dvh, 405px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  padding-right: 3px;
+}
+.gear-skill-picker [cmdk-item] {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  cursor: pointer;
+  min-height: 55px;
+  padding: 9px 11px;
+  border-radius: 8px;
+  overflow-wrap: anywhere;
+}
+.gear-skill-picker [cmdk-item] > span {
+  display: grid;
+  gap: 2px;
+  flex: 1;
+  min-width: 0;
+}
+.gear-skill-picker [cmdk-item] b {
+  font-weight: 560;
+  font-size: 13.5px;
+}
+.gear-skill-picker [cmdk-item] small {
+  font-size: 12px;
+  color: var(--muted);
+}
+.gear-skill-picker [cmdk-item] > svg {
+  color: var(--gold);
+  flex: none;
+}
+.gear-skill-picker [cmdk-item][data-selected='true'] {
+  background: var(--surface-3);
+}
+.gear-skill-picker [cmdk-item]:not([data-selected='true']) > svg[aria-hidden='true'] {
+  visibility: hidden;
+}
+.gear-skill-picker [cmdk-item][data-disabled='true'] {
+  opacity: 0.68;
+  cursor: not-allowed;
+}
+.gear-skill-picker [cmdk-item] .gear-skill-result-timing {
+  max-width: 45%;
+  text-align: right;
+  color: var(--gold);
+}
+.gear-skill-picker .gear-skill-empty {
+  display: grid;
+  gap: 6px;
+  text-align: center;
+  padding: 45px 20px;
+  font-size: 13px;
+}
+.gear-skill-picker footer {
+  padding-top: 12px;
+  border-top: 1px solid var(--border);
+  margin-top: 12px;
+}
+@media (min-width: 761px) and (max-width: 1150px), (max-width: 560px) {
+  .gear-addon-row .gear-pair.gear-skill-name {
+    grid-template-columns: 1fr;
+  }
+  .gear-skill-actions > * {
+    flex: 1;
+  }
+}
+@media (max-width: 480px) {
+  .gear-skill-picker [cmdk-item] {
+    gap: 5px;
+    padding: 9px 6px;
+  }
+  .gear-skill-picker [cmdk-item] .gear-skill-result-timing {
+    max-width: 36%;
+    font-size: 11.5px;
+  }
+  .gear-skill-picker [cmdk-item] > svg[aria-hidden='true'] {
+    display: none;
+  }
+}

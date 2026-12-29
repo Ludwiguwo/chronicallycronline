@@ -1,0 +1,351 @@
+.gr-tool .ui-page-title > div {
+  min-width: 0;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+.gr-field-note {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  gap: 4px;
+  overflow-wrap: anywhere;
+}
+.gr-field-note > .gr-text-button,
+.gr-field-note > .gr-channel {
+  align-self: flex-start;
+  max-width: 100%;
+}
+.gr-field-note > .gr-caption,
+.gr-field-note > p,
+.gr-definition p,
+.gr-definition .gr-drop {
+  overflow-wrap: anywhere;
+}
+.gr-field-note > .gr-channel {
+  font-size: 11.5px;
+}
+.gr-field-note > small {
+  margin-top: 0;
+}
+.gr-season {
+  display: grid;
+  grid-template-columns: minmax(0, 1.42fr) minmax(325px, 1fr);
+  align-items: stretch;
+}
+.gr-season-main,
+.gr-personal {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  padding: 20px 22px;
+  justify-content: center;
+  min-width: 0;
+}
+.gr-season-main {
+  gap: 24px;
+  justify-content: space-between;
+}
+.gr-season .gr-board-totals {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+.gr-board-totals dd {
+  font: 700 clamp(17px, 1.6vw, 22px)/1.35 var(--heading);
+  letter-spacing: -0.02em;
+}
+.gr-personal {
+  border-left: 1px solid var(--border);
+  background: linear-gradient(110deg, #f2bb6406, transparent);
+  font-size: 13px;
+}
+.gr-rival {
+  border-top: 1px solid var(--border);
+  padding-top: 12px;
+}
+.gr-rival > .gr-field-note {
+  flex: 1 1 152px;
+  gap: 1px;
+}
+.gr-score-table .gr-mine td {
+  background: #f2bb6408;
+}
+.gr-score-table tr > td:first-child {
+  min-width: 215px;
+}
+.gr-score-table tbody td {
+  padding-top: 10px;
+  padding-bottom: 10px;
+}
+.gr-score-table .gr-mine .gr-text-button,
+.gr-card-actions .ui-btn[aria-pressed='true'] {
+  color: var(--gold);
+}
+.gr-leader > .gr-field-note {
+  gap: 2px;
+}
+.gr-leader .gr-text-button {
+  font: 700 15px/1.3 var(--heading);
+}
+.gr-leader[data-rank='1'] .gr-podium-rank {
+  background: var(--gold-soft);
+  color: var(--gold);
+}
+.gr-leader[data-rank='2'] .gr-podium-rank {
+  color: #d6e0f0;
+  background: #d6e0f012;
+}
+.gr-leader[data-rank='3'] .gr-podium-rank {
+  color: #d79a76;
+  background: #d79a7614;
+}
+.gr-divisions {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(100px, 1fr));
+  gap: 7px;
+  margin: 6px 0;
+}
+.gr-divisions > div {
+  background: var(--surface-2);
+  border-radius: 8px;
+  padding: 10px 12px;
+}
+.gr-divisions dt {
+  font-size: 13px;
+  color: var(--gold);
+  font-weight: 620;
+}
+.gr-divisions dd {
+  font-size: 12px;
+  color: var(--muted);
+  margin: 2px 0 0;
+}
+.ui-modal.gr-player {
+  width: min(720px, calc(100% - 32px));
+}
+.gr-player :is(.gr-table, .gr-stat-grid) {
+  margin-top: 10px;
+}
+.gr-player .gr-table {
+  background: var(--surface);
+  font-size: 12.5px;
+}
+.gr-player .gr-table td {
+  padding-top: 10px;
+  padding-bottom: 10px;
+}
+.gr-compare {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+  background: #f2bb6409;
+  border: 1px solid #f2bb6425;
+  border-radius: 8px;
+  padding: 14px;
+  overflow-wrap: anywhere;
+}
+.gr-compare h3 {
+  color: var(--gold);
+}
+.gr-discover-filters {
+  display: grid;
+  grid-template-columns: minmax(228px, 2fr) minmax(150px, 1fr) minmax(170px, 1fr) minmax(145px, 0.8fr);
+  gap: 10px;
+  padding: 15px;
+}
+.gr-discover-filters > .gr-search {
+  max-width: none;
+}
+.gr-discover-empty {
+  background:
+    linear-gradient(90deg, #12161cf5 15%, #12161caa 53%, #12161c25),
+    url('/images/art/adventure.webp') center 48% / cover;
+  padding: clamp(23px, 4vw, 48px);
+}
+.gr-discover-empty > div {
+  max-width: 440px;
+}
+.gr-discover-empty .gr-field-note > svg {
+  margin-bottom: 13px;
+  color: var(--gold);
+}
+.gr-tool .gr-discover-empty h2 {
+  font-size: clamp(23px, 2.4vw, 31px);
+  letter-spacing: -0.03em;
+}
+.gr-discover-empty p {
+  color: #d8dfe8;
+  margin: 10px 0 20px;
+  line-height: 1.6;
+  text-shadow: 0 1px 5px #000;
+}
+.gr-community-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(345px, 100%), 1fr));
+  gap: 14px;
+}
+.gr-community-spot {
+  display: flex;
+  flex-direction: column;
+  padding: 18px 19px 13px;
+  gap: 14px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.gr-card-heading {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 14px;
+}
+.gr-card-heading > svg {
+  color: var(--muted);
+  margin-top: 3px;
+}
+.gr-card-heading .gr-text-button {
+  font: inherit;
+  line-height: 1.4;
+  padding-bottom: 0;
+}
+.gr-card-heading .gr-text-button svg {
+  color: var(--gold);
+}
+.gr-card-text {
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  font-size: 13px;
+  line-height: 1.55;
+  color: #d2d7df;
+}
+.gr-card-facts {
+  gap: 6px 15px;
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--muted);
+}
+.gr-card-facts:empty {
+  display: none;
+}
+.gr-card-facts > span:last-child {
+  color: var(--text);
+}
+.gr-card-drops {
+  gap: 8px 13px;
+}
+.gr-card-drops > .gr-drop {
+  color: #d3d9e3;
+  font-size: 12px;
+}
+.gr-card-actions {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  flex-wrap: wrap;
+  border-top: 1px solid var(--border);
+  margin-top: auto;
+  padding-top: 12px;
+}
+.gr-card-actions > .ui-btn-icon:last-child {
+  margin-left: auto;
+}
+.gr-saved-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--green);
+}
+.gr-definition .row > * {
+  min-width: 0;
+  max-width: 100%;
+}
+.gr-new-drop {
+  display: grid;
+  gap: 9px;
+  grid-template-columns: minmax(0, 1fr) auto;
+}
+.gr-timer-spot {
+  width: min(100%, 435px);
+}
+.gr-timer-spot .ui-select {
+  width: 100%;
+}
+@media (max-width: 930px) {
+  .gr-discover-filters {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .gr-discover-filters > .gr-search {
+    grid-column: 1/-1;
+  }
+  .gr-season .gr-board-totals {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .gr-toolbar > .ui-select {
+    max-width: 100%;
+  }
+}
+@media (max-width: 760px) {
+  .gr-season {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .gr-season-main,
+  .gr-personal {
+    padding: 16px;
+  }
+  .gr-season-main {
+    gap: 14px;
+  }
+  .gr-personal {
+    border-top: 1px solid var(--border);
+    border-left: 0;
+  }
+  .gr-rival {
+    padding-top: 10px;
+  }
+  .gr-discover-filters {
+    padding: 12px;
+  }
+  .gr-discover-filters > .ui-select {
+    padding: 9px;
+    gap: 5px;
+  }
+  .gr-community-spot {
+    padding: 16px 15px 11px;
+  }
+  .gr-community-grid {
+    grid-template-columns: repeat(auto-fill, minmax(min(310px, 100%), 1fr));
+  }
+}
+@media (max-width: 540px) {
+  .gr-discover-filters {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .gr-discover-filters > .ui-select:last-child {
+    grid-column: 1/-1;
+  }
+  .gr-discover-empty {
+    background-position: 60% 48%;
+    background-image: linear-gradient(90deg, #101318ee 15%, #101318ad), url('/images/art/adventure.webp');
+  }
+  .gr-card-actions {
+    gap: 4px;
+  }
+  .gr-card-actions .ui-btn-sm {
+    padding: 7px 8px;
+    font-size: 12px;
+  }
+  .gr-definition .gr-fields.gr-two {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .gr-definition .gr-new-drop {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .gr-new-drop > .ui-btn {
+    min-height: 34px;
+  }
+  .gr-leader {
+    gap: 10px;
+  }
+  .gr-leader > strong {
+    font-size: 14px;
+  }
+}

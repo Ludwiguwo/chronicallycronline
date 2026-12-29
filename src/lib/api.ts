@@ -1,44 +1,29 @@
-import type {
-  OutfitDetailResponse,
-  OutfitsResponse,
-  RegionCode,
-  RegionSyncStatus,
-} from '@shared/types';
-
-export async function fetchOutfits(
-  region: RegionCode,
-  signal?: AbortSignal,
-): Promise<OutfitsResponse> {
-  const res = await fetch(`/api/outfits?region=${encodeURIComponent(region)}`, { signal });
-  if (!res.ok) {
-    throw new Error(`API error (${res.status}) while loading outfits`);
+export class ApiError extends Error {
+  constructor(
+    public status: number,
+    message: string,
+    public details: unknown = null,
+  ) {
+    super(message)
   }
-  return res.json() as Promise<OutfitsResponse>;
 }
 
-export async function fetchOutfitDetail(
-  region: RegionCode,
-  itemId: number,
-  refresh = false,
-  signal?: AbortSignal,
-): Promise<OutfitDetailResponse> {
-  const qs = new URLSearchParams({ region });
-  if (refresh) qs.set('refresh', '1');
-  const res = await fetch(`/api/outfits/${itemId}?${qs.toString()}`, { signal });
-  if (!res.ok) {
-    throw new Error(`API error (${res.status}) while loading outfit detail`);
+export async function api<T>(path: string, init: RequestInit = {}): Promise<T> {
+  const response = await fetch(path, {
+    ...init,
+    headers: { ...(init.body ? { 'content-type': 'application/json' } : {}), ...init.headers },
+    signal: init.signal ?? AbortSignal.timeout(15000),
+  })
+  if (!response.ok) {
+    const error = await response.json().catch(() => ({}))
+    throw new ApiError(response.status, error.message || error.error || `Request failed (${response.status})`, error)
   }
-  return res.json() as Promise<OutfitDetailResponse>;
+  return response.status === 204 ? (undefined as T) : response.json()
 }
-
-export async function triggerSync(
-  region: RegionCode,
-): Promise<{ status: RegionSyncStatus }> {
-  const res = await fetch(`/api/sync?region=${encodeURIComponent(region)}`, {
-    method: 'POST',
-  });
-  if (!res.ok) {
-    throw new Error(`Sync request failed (${res.status})`);
-  }
-  return res.json() as Promise<{ status: RegionSyncStatus }>;
+export function json<T>(path: string, body: unknown, method = 'POST') {
+  return api<T>(path, { method, body: JSON.stringify(body) })
+}
+export function errorMessage(err: unknown) {
+  if (err instanceof ApiError) return err.message
+  return 'Could not connect. Check your connection and try again.'
 }

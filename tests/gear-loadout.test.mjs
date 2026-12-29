@@ -1,0 +1,381 @@
+import { test } from 'node:test'
+import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
+import 'tsx/esm'
+
+const gear = (name) => import('../src/features/gear/' + name + '.ts')
+const { classNames } = await import('../src/lib/classes.ts')
+const { blankBuild, socketedStones, withArtifact } = await gear('build')
+const { readDocument, publicDocumentFor } = await gear('validation')
+const { addonSkills } = await gear('loadoutSkills')
+const { buffIconUrl, skillForName, skillGroups, skillIconUrl, skillKey } = await gear('loadoutArtwork')
+const { buffs, buffById, buffConflicts, buffLabel, selectBuff, foodPresets, shopping, doseTimes } =
+  await gear('consumables')
+const {
+  crystals,
+  crystalIconId,
+  crystalArtwork,
+  crystalGroupCount,
+  crystalSetCount,
+  crystalError,
+  crystalEffects,
+  crystalBonuses,
+  activeCrystals,
+} = await gear('crystals')
+const { artifacts, artifactByKey, artifactArtwork, artifactSortValue, stones, stoneTier, stoneEffects, findSet } =
+  await gear('lightstones')
+const { combinations } = await gear('combinations')
+const { statKeys } = await gear('stats')
+const { effectDuration, addonEffects } = await gear('addons')
+const { loadoutImageRows } = await gear('loadoutImage')
+const {
+  currentId,
+  activeLoadout,
+  exampleLoadout,
+  blankLoadout,
+  filledLoadout,
+  draftLoadout,
+  loadoutLimit,
+  loadoutPatch,
+  sameLoadout,
+  saveShelf,
+  readShelf,
+  upsertLoadout,
+  removeLoadout,
+} = await gear('loadoutPresets')
+const blank = () => blankBuild('My build', 'current-build')
+const read = (path) => readFileSync(new URL('../' + path, import.meta.url))
+const market = new Map(JSON.parse(read('src/data/market-directory.json')).rows)
+const checkedArt = new Set()
+function checkImage(src) {
+  assert.match(src, /^\/gear\/(skills|items|buffs)\/[a-zA-Z0-9_-]+\.webp$/)
+  if (checkedArt.has(src)) return
+  const bytes = read('public' + src)
+  assert.equal(bytes.toString('ascii', 0, 4), 'RIFF', src)
+  assert.equal(bytes.toString('ascii', 8, 12), 'WEBP', src)
+  assert.equal(bytes.readUInt32LE(4) + 8, bytes.length, src)
+  checkedArt.add(src)
+}
+
+test('every loadout catalog item has attributable art, a unique ID and valid market spelling', async () => {
+  const { gearItemUrl } = await gear('itemArtwork')
+  for (const list of [artifacts, stones, crystals, buffs]) {
+    const ids = new Set()
+    for (const entry of list) {
+      const id = entry.id ?? entry.icon
+      assert.ok(Number.isInteger(id) && id !== 0, entry.name)
+      assert.ok(!ids.has(id), 'Duplicate ' + entry.name)
+      ids.add(id)
+      if (entry.id > 0) assert.equal(market.get(id), entry.name)
+      for (const [key, n] of Object.entries(entry.stats)) {
+        assert.ok(statKeys.includes(key), key)
+        assert.ok(Number.isFinite(n), entry.name)
+      }
+      if (list === buffs) checkImage(buffIconUrl(id))
+      else if (list === crystals) {
+        if (id < 0) {
+          assert.match(crystalArtwork[id], /^\d+_\d+$/)
+          assert.equal(crystalIconId(id), 90_000_000 + Math.abs(id))
+        }
+        checkImage(gearItemUrl(crystalIconId(id)))
+      } else {
+        if (entry.icon) assert.match(artifactArtwork[id], /^img\/new_icon\/.+\.webp$/)
+        checkImage(gearItemUrl(id))
+      }
+    }
+  }
+  assert.equal(artifacts.filter((a) => a.life).length, 24)
+  assert.equal(artifacts.filter((a) => !a.life).length, 25)
+  assert.equal(artifactByKey.get('sethra-exp').stats.lifeExp, 3)
+  assert.equal(artifactByKey.get('sethra-Hunting-exp').stats.huntingExp, 5)
+  assert.equal(buffIconUrl(-998), undefined)
+  assert.equal(buffs.length, 905)
+  assert.equal(buffs.filter((b) => b.id > 0).length, 722)
+  assert.equal(new Set(buffs.filter((b) => b.id < 0).map((b) => buffIconUrl(b.id))).size, 149)
+  assert.ok(buffs.every((b) => Object.keys(b.stats).length || b.detail))
+})
+
+test('same-name buffs retain separate effects and public tooltip-only effects are still discoverable', () => {
+  assert.equal(new Set(buffs.map(buffLabel)).size, buffs.length)
+  for (const [a, b] of [
+    [-13, -169],
+    [-37, -168],
+    [-48, -170],
+  ]) {
+    const first = buffById.get(a),
+      second = buffById.get(b)
+    assert.equal(first.name, second.name)
+    assert.equal(buffIconUrl(a), buffIconUrl(b))
+    assert.notDeepEqual(first.stats, second.stats)
+    assert.deepEqual(selectBuff([a], b), [a,b])
+    assert.notEqual(buffLabel(first), buffLabel(second))
+  }
+  assert.equal(buffById.get(-169).stats.combatExp, 50)
+  assert.equal(buffById.get(-168).stats.cookTime, -1)
+  assert.equal(buffById.get(-170).stats.combatExp, undefined)
+  assert.equal(buffById.get(3025).stats.fall, -20)
+  assert.equal(buffById.get(820825).stats.jump, 50)
+  assert.equal(buffById.get(9311).stats.climateResist, 10)
+  assert.match(buffById.get(9366).detail, /Frostbite/)
+  assert.match(buffById.get(761).detail, /concealment/)
+  assert.match(buffById.get(667).detail, /15 HP/)
+  assert.match(buffById.get(666).detail, /10 HP/)
+  assert.equal(buffById.get(6394).name, 'Chowder')
+  assert.equal(buffById.get(6394).minutes, 5)
+})
+
+test('artifact sorting covers class and life skill specific values without stacking them', () => {
+  assert.equal(artifactSortValue(artifactByKey.get('marsh-meleeAccuracy'), 'accuracy'), 8)
+  assert.equal(artifactSortValue(artifactByKey.get('lesha-rangedDr'), 'dr'), 6)
+  assert.equal(artifactSortValue(artifactByKey.get('lesha-magicEva'), 'eva'), 12)
+  assert.equal(artifactSortValue(artifactByKey.get('sethra-Processing'), 'mastery'), 10)
+  assert.equal(artifactSortValue(artifactByKey.get('sethra-Farming-exp'), 'lifeExp'), 5)
+  assert.equal(artifactSortValue({ stats: { meleeAp: 4, magicAp: 8 } }, 'ap'), 8)
+})
+
+test('all public skill choices resolve by class, rank and stance to their own tier and bundled icon', () => {
+  assert.deepEqual(Object.keys(addonSkills).sort(), [...classNames].sort())
+  for (const cls of classNames) {
+    for (const spec of ['Awakening', 'Succession']) {
+      const groups = skillGroups(cls, spec)
+      const choices = groups.flatMap((g) => g.skills)
+      assert.ok(choices.length >= 6, cls + ' ' + spec)
+      assert.equal(new Set(choices.map(([name]) => skillKey(name))).size, choices.length, cls + ' ' + spec)
+      for (const [name, tier, basename] of choices) {
+        assert.ok([1, 2, 3].includes(tier), name)
+        assert.deepEqual(skillForName(cls, name), [name, tier, basename], cls + ' ' + name)
+        const src = skillIconUrl(cls, name)
+        assert.equal(src, '/gear/skills/' + basename + '.webp')
+        checkImage(src)
+      }
+    }
+  }
+  assert.equal(skillIconUrl('Warrior', ' SOLAR FLARE IV '), '/gear/skills/phm_skill_1733.webp')
+  assert.equal(skillIconUrl('Warrior', '../../some-file'), undefined)
+  assert.deepEqual(skillGroups('__proto__', 'Awakening'), [])
+  assert.equal(skillForName('Drakania', 'Dragonblood: Savage Decree')[1], 2)
+  assert.equal(skillForName('Drakania', 'Hexeblood: Savage Decree')[1], 1)
+  assert.deepEqual(
+    skillGroups('Agent', 'Awakening').map((group) => group.style),
+    ['Main'],
+  )
+  assert.deepEqual(
+    [1, 2, 3].map((t) => effectDuration('bleeding', t)),
+    [9, 15, 27],
+  )
+  assert.deepEqual(
+    [1, 2, 3].map((t) => effectDuration('enemyEva', t)),
+    [7, 10, 12],
+  )
+})
+
+test('skill rank spelling cannot activate a second pair of effects, and custom scripts stay distinct', () => {
+  const b = blank()
+  b.addons[0] = { skill: 'Solar Flare I', tier: 2, effects: ['speed', 'dr'], note: '' }
+  b.addons[1] = { skill: '  SÓLAR  FLARE IV ', tier: 2, effects: ['critical', 'move'], note: '' }
+  b.addons[2] = { skill: '斬撃', tier: 2, effects: ['back', ''], note: '' }
+  b.addons[3] = { skill: '돌진', tier: 1, effects: ['air', ''], note: '' }
+  assert.deepEqual(addonEffects(b.addons, 65).unique, ['speed', 'dr', 'back', 'air'])
+  assert.equal(skillKey('     '), '')
+  assert.notEqual(skillKey('斬撃'), skillKey('돌진'))
+})
+
+test('examples and empty presets round-trip as the advertised part on every class', () => {
+  for (const kind of ['addons', 'consumables', 'crystals']) {
+    for (const cls of classNames)
+      for (const spec of ['Succession', 'Awakening']) {
+        const b = { ...blank(), cls, spec }
+        const shelf = readShelf(null, kind, b)
+        const first = shelf.entries[0]
+        assert.equal(first.build.name, 'Example Preset')
+        assert.equal(activeLoadout(shelf, b, kind), undefined)
+        assert.ok(filledLoadout(first.build, kind), cls + ' ' + spec + ' ' + kind)
+        if (kind === 'addons') {
+          assert.equal(first.build.addons.filter((row) => row.skill).length, 4)
+          assert.ok(addonEffects(first.build.addons, b.level).unique.length)
+        }
+        const saved = saveShelf(shelf, kind)
+        const restored = readShelf(JSON.parse(JSON.stringify(saved)), kind, b)
+        assert.equal(restored.entries.length, 1)
+        assert.ok(sameLoadout(first.build, restored.entries[0].build, kind))
+        const equipped = { ...b, ...loadoutPatch(b, first.build, kind) }
+        assert.equal(activeLoadout(restored, equipped, kind).id, first.id)
+        assert.ok(!filledLoadout(blankLoadout(equipped, kind), kind))
+      }
+  }
+})
+
+test('the preset shelf validates entries, caps the library, keeps manual edits, and removes stale links', () => {
+  const b = blank()
+  const kind = 'crystals'
+  let shelf = readShelf(null, kind, b)
+  const example = shelf.entries[0]
+  shelf.links[b.id] = example.id
+  b.crystals[0] = 15736
+  assert.equal(activeLoadout(shelf, b, kind).id, currentId)
+  for (let i = 1; i < loadoutLimit; i++) shelf = upsertLoadout(shelf, 'new', { ...b, name: 'Preset ' + i })
+  assert.equal(shelf.entries.length, loadoutLimit)
+  assert.equal(upsertLoadout(shelf, 'new', b), null)
+  assert.equal(upsertLoadout(shelf, example.id, b).entries.length, loadoutLimit)
+  const saved = JSON.parse(JSON.stringify(saveShelf(shelf, kind)))
+  saved.entries[1].doc.payload.crystals[0] = 700000
+  saved.entries[2].id = '__proto__'
+  saved.entries[3].id = example.id
+  saved.entries[4].doc = publicDocumentFor(b, 'addons')
+  saved.entries[5].id = 'new'
+  saved.links.bad = 'missing'
+  assert.equal(readShelf(saved, kind, b).entries.length, loadoutLimit - 5)
+  assert.deepEqual(readShelf(saved, kind, b).links, { [b.id]: example.id })
+  assert.deepEqual(removeLoadout(shelf, example.id).links, {})
+  assert.deepEqual(readShelf({ entries: [] }, kind, b).entries, [])
+})
+
+test('drafts isolate gear, unlocks, exact session quantities and private fields', () => {
+  const b = blank()
+  b.notes = 'Private gear notes'
+  b.character = 'My adventurer'
+  b.session = { minutes: 45, ids: [9692], prices: { 795: 123456 }, inventory: { 795: 17 }, durations: { 9692: 11 } }
+  const src = exampleLoadout(b, 'consumables')
+  src.session.prices[795] = 999999
+  src.session.inventory[795] = 99
+  src.session.durations[795] = 15
+  const draft = draftLoadout(b, src, 'consumables')
+  assert.deepEqual(draft.session.prices, b.session.prices)
+  assert.deepEqual(draft.session.inventory, b.session.inventory)
+  assert.deepEqual(draft.session.durations, { 795: 15 })
+  assert.equal(b.session.minutes, 45)
+  const saved = JSON.stringify(saveShelf({ entries: [{ id: 'one', build: draft }], links: {} }, 'consumables'))
+  assert.doesNotMatch(saved, /Private gear notes|My adventurer|123456|999999/)
+  assert.match(saved, /"inventory":\{\}/)
+  assert.match(saved, /"prices":\{\}/)
+  const other = exampleLoadout(b, 'crystals')
+  other.unlocks.outfit = true
+  assert.equal(loadoutPatch(b, other, 'crystals').unlocks, undefined)
+  assert.equal(loadoutPatch(b, other, 'crystals', true).unlocks.outfit, true)
+  const restored = readShelf(saveShelf({entries:[{id:'one',build:other}],links:{}},'crystals'),'crystals',b)
+  assert.equal(draftLoadout(b, restored.entries[0].build, 'crystals', true).unlocks.outfit, true)
+  assert.equal(draftLoadout(b, restored.entries[0].build, 'crystals').unlocks.outfit, false)
+  assert.equal(b.unlocks.outfit, false)
+  const mismatch = { ...b, cls: 'Lahn' }
+  assert.equal(loadoutPatch(b, mismatch, 'addons'), null)
+  assert.equal(loadoutPatch(b, { ...b, spec: 'Succession' }, 'addons'), null)
+  assert.deepEqual(Object.keys(loadoutPatch(b, b, 'addons')).sort(), ['addons', 'addonsOn'])
+  const rotation = exampleLoadout(b, 'addons')
+  rotation.addons[0].note = 'Private rotation'
+  const image = loadoutImageRows(rotation, 'addons')
+  assert.doesNotMatch(JSON.stringify(image), /Private rotation/)
+  assert.ok(image.every((row) => row.src.startsWith('/gear/skills/')))
+})
+
+test('hidden defensive effects are included once in raw DR and evasion totals', () => {
+  let found = 0
+  for (const entry of [...crystals, ...artifacts, ...stones, ...buffs, ...combinations]) {
+    const s = entry.stats
+    if (s.hiddenDr !== undefined) {
+      assert.equal(s.dr, s.hiddenDr, entry.name)
+      found++
+    }
+    if (s.hiddenEva !== undefined) {
+      assert.equal(s.eva, s.hiddenEva, entry.name)
+      found++
+    }
+  }
+  assert.ok(found > 0)
+  assert.equal(crystals.find((c) => c.id === 15741).stats.dr, -2)
+  assert.equal(buffById.get(1399).stats.dr, 13)
+  assert.equal(buffById.get(1399).stats.eva, 13)
+})
+
+test('cross-group blessings replace only conflicting buffs and preserve quotes and exact refresh intervals', () => {
+  for (const preset of foodPresets) assert.deepEqual(preset.ids.reduce(selectBuff, []), preset.ids, preset.name)
+  const before = [-5, -6, -7, 9692, 795]
+  assert.deepEqual(selectBuff(before, -23), [9692, 795, -23])
+  assert.deepEqual(selectBuff([9692, -23], -6), [9692, -6])
+  assert.ok(!buffConflicts(buffById.get(-6), buffById.get(-5)))
+  const conflict = blank()
+  conflict.session.ids = [-5, -23]
+  assert.equal(readDocument(publicDocumentFor(conflict, 'consumables')), null)
+  conflict.session.ids = [-5, -6, -7]
+  assert.ok(readDocument(publicDocumentFor(conflict, 'consumables')))
+  assert.deepEqual(selectBuff(before, 795), [-5, -6, -7, 9692])
+  assert.equal(buffById.get(795).minutes, 20)
+  const plan = { ...blank().session, minutes: 61, ids: [795, 9692], inventory: { 795: 1 } }
+  const original = shopping(plan, { 795: 100 })
+  assert.deepEqual(
+    [original.rows[0].count, original.rows[0].need, original.buy, original.hourly, original.missing],
+    [4, 3, 300, 300, 1],
+  )
+  const custom = shopping({ ...plan, durations: { 795: 15 }, prices: { 9692: 0 } }, { 795: 100 })
+  assert.deepEqual(
+    [custom.rows[0].count, custom.rows[0].need, custom.buy, custom.hourly, custom.missing],
+    [5, 4, 400, 400, 0],
+  )
+  assert.equal(buffById.get(732).minutes, 1 / 3)
+  assert.equal(shopping({ ...plan, minutes: 60, ids: [732] }, { 732: 50 }).rows[0].count, 180)
+  assert.deepEqual(doseTimes(1, buffById.get(732).minutes), [0, 1 / 3, 2 / 3])
+  const imagePlan = blank()
+  imagePlan.session.ids = [732]
+  assert.match(loadoutImageRows(imagePlan, 'consumables')[0].detail, /20s$/)
+  imagePlan.session.durations[732] = 3
+  assert.match(loadoutImageRows(imagePlan, 'consumables')[0].detail, /3m$/)
+  for (const item of buffs) {
+    const b = blank()
+    b.session.ids = [item.id]
+    assert.ok(readDocument(publicDocumentFor(b, 'consumables')), item.name)
+    assert.ok(item.minutes >= 0 && Number.isFinite(item.minutes), item.name)
+  }
+})
+
+test('special crystal sockets, locked bonuses, group limits and all lightstone recipe tiers remain valid', () => {
+  const b = blank()
+  b.crystals[0] = 15741
+  b.crystals[1] = 15254
+  b.crystals[16] = -1
+  b.crystals[17] = -4
+  assert.equal(crystalGroupCount(b.crystals, 'Special attack'), 2)
+  assert.equal(crystalSetCount(b.crystals, 'Special attack'), 2)
+  assert.equal(crystalError(b.crystals, 0, 15741), '')
+  assert.match(crystalError(b.crystals, 2, 15741), /limited/)
+  assert.match(crystalError(b.crystals, 16, 15741), /different socket/)
+  assert.match(crystalError(b.crystals, 17, -1), /different socket/)
+  assert.equal(activeCrystals(b.crystals, b.gear, b.unlocks).filter(Boolean).length, 2)
+  assert.ok(readDocument(publicDocumentFor(b, 'crystals')))
+  const kabua = withArtifact(b, 1, 'kabua')
+  kabua.stones = [758003, 758003, 758003, 766101]
+  assert.deepEqual(socketedStones(kabua), [0, 0, 758003, 766101])
+  assert.equal(findSet(socketedStones(kabua)), undefined)
+  const both = withArtifact(kabua, 0, 'kabua-h')
+  assert.equal(findSet(socketedStones(both)).name, 'The Wild')
+  assert.deepEqual(kabua.artifacts, ['', 'kabua'])
+  for (const c of combinations) {
+    const amplified = c.ids.map((id) => stoneTier(id, true))
+    assert.equal(findSet(amplified), c)
+    assert.ok(Object.keys(stoneEffects(amplified)).length, c.name)
+  }
+})
+
+test('all crystal grades import into the intended sockets and mixed sets earn each threshold once', () => {
+  const counts = {}
+  for (const crystal of crystals) {
+    const type = ['Dawn', 'Ancient Spirit'].includes(crystal.group) ? crystal.group : 'Standard'
+    counts[type] = (counts[type] ?? 0) + 1
+    const b = blank()
+    const slot = type === 'Dawn' ? 17 : type === 'Ancient Spirit' ? 16 : 0
+    b.crystals[slot] = crystal.id
+    const saved = readDocument(publicDocumentFor(b, 'crystals'))
+    assert.equal(saved?.build.crystals[slot], crystal.id, crystal.name)
+  }
+  assert.deepEqual(counts, { Standard: 159, 'Ancient Spirit': 3, Dawn: 23 })
+  assert.deepEqual(crystalEffects([-44, -45, -46]), { lifeExp: 27 })
+  assert.deepEqual(crystalEffects([15270]), { hp: 150, ap: -60, hiddenDr: 27, dr: 27 })
+  assert.deepEqual(crystalEffects([15256]), { back: 1, monster: 7 })
+  assert.deepEqual(crystalEffects([15808]), { attackLevel: 2, castLevel: 1, accuracy: 12 })
+  assert.equal(crystalEffects([15736]).ap, undefined)
+  assert.deepEqual(crystalEffects([15663, 15666, 15252, 15252]), { ap: 16, accuracy: 8, combatExp: 12, stamina: 280 })
+  assert.deepEqual(
+    crystalBonuses([15663, 15666, 15252, 15252, 15252]).map((s) => s.count),
+    [2, 4],
+  )
+  assert.match(crystalError([15253, 15253, 15253, 15253], 4, 15253), /limited/)
+  assert.equal(crystalError([15253, 15253, 15253, 15253], 4, 15667), '')
+})

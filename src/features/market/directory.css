@@ -1,0 +1,66 @@
+.mk-directory {
+  overflow: hidden;
+}
+.mk-directory-head,
+.mk-directory > p {
+  padding: 18px 22px;
+}
+.mk-directory-head h2 {
+  margin-bottom: 5px;
+}
+.mk-directory-tools,
+.mk-directory-nav {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  flex-wrap: wrap;
+  padding: 6px 22px 10px;
+}
+.mk-directory-tools .mk-search {
+  flex: 1;
+  min-width: 220px;
+}
+.mk-directory-tools .ui-select {
+  width: auto;
+  min-width: 135px;
+}
+.mk-directory-nav {
+  border-bottom: 1px solid var(--border);
+}
+.mk-directory-list {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+.mk-directory-list li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 110px 142px 78px;
+  align-items: center;
+  column-gap: 28px;
+  min-height: 64px;
+  border-bottom: 1px solid var(--border);
+  padding: 9px 22px;
+}
+.mk-directory-list li:hover {
+  background: #ffffff04;
+}
+.mk-directory-list .mk-item {
+  width: fit-content;
+  overflow-wrap: anywhere;
+  max-width: 100%;
+}
+.mk-directory-list .ui-btn-ghost {
+  color: var(--muted);
+}
+@container market (max-width:710px) {
+  .mk-directory-list li {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 10px;
+  }
+  .mk-directory-list li > .ui-btn {
+    justify-self: start;
+  }
+  .mk-directory-list li > .ui-btn-ghost {
+    justify-self: end;
+  }
+}

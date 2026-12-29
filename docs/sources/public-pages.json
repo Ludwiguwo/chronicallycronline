@@ -1,0 +1,452 @@
+[
+  {
+    "label": "Home",
+    "area": "Site and resources",
+    "source": "https://garmoth.com/",
+    "capturedUTC": "2026-12-28"
+  },
+  {
+    "label": "Tool directory",
+    "area": "Site and resources",
+    "source": "https://garmoth.com/tools",
+    "capturedUTC": "2026-12-28"
+  },
+  {
+    "label": "Guide library",
+    "area": "Site and resources",
+    "source": "https://garmoth.com/guides",
+    "capturedUTC": "2026-12-28"
+  },
+  {
+    "label": "Coupon codes",
+    "area": "Site and resources",
+    "source": "https://garmoth.com/coupons",
+    "capturedUTC": "2026-12-28"
+  },
+  {
+    "label": "Event calendar",
+    "area": "Site and resources",
+    "source": "https://garmoth.com/events",
+    "capturedUTC": "2026-12-28"
+  },
+  {
+    "label": "News",
+    "area": "Site and resources",
+    "source": "https://garmoth.com/news",
+    "capturedUTC": "2026-12-28"
+  },
+  {
+    "label": "Video library",
+    "area": "Site and resources",
+    "source": "https://garmoth.com/videos",
+    "capturedUTC": "2026-12-28"
+  },
+  {
+    "label": "Settings · signed-out redirect",
+    "area": "Site and resources",
+    "source": "https://garmoth.com/settings",
+    "capturedUTC": "2026-12-28"
+  },
+  {
+    "label": "Windows companion overview",
+    "area": "Site and resources",
+    "source": "https://garmoth.com/app",
+    "capturedUTC": "2026-12-28"
+  },
+  {
+    "label": "Release history",
+    "area": "Site and resources",
+    "source": "https://garmoth.com/changelog",
+    "capturedUTC": "2026-12-28"
+  },
+  {
+    "label": "Coupon guide and discussion",
+    "area": "Site and resources",
+    "source": "https://garmoth.com/guides/post/garmoth-coupon-guide",
+    "capturedUTC": "2026-12-28"
+  },
+  {
+    "label": "Mobile home reference",
+    "area": "Site and resources",
+    "source": "https://garmoth.com/",
+    "capturedUTC": "2026-12-28"
+  },
+  {
+    "label": "Language menu",
+    "area": "Site and resources",
+    "source": "https://garmoth.com/",
+    "capturedUTC": "2026-12-29"
+  },
+  {
+    "label": "Privacy and data disclosures",
+    "area": "Site and resources",
+    "source": "https://garmoth.com/privacy",
+    "capturedUTC": "2026-12-29"
+  },
+  {
+    "label": "Terms of service",
+    "area": "Site and resources",
+    "source": "https://garmoth.com/terms-of-service",
+    "capturedUTC": "2026-12-29"
+  },
+  {
+    "label": "Website release notes",
+    "area": "Site and resources",
+    "source": "https://garmoth.com/changelog",
+    "capturedUTC": "2026-12-29"
+  },
+  {
+    "label": "Desktop app release notes",
+    "area": "Site and resources",
+    "source": "https://garmoth.com/changelog",
+    "capturedUTC": "2026-12-29"
+  },
+  {
+    "label": "Discord bot data disclosures",
+    "area": "Site and resources",
+    "source": "https://garmoth.com/discord-bot-privacy",
+    "capturedUTC": "2026-12-29"
+  },
+  {
+    "label": "Discord bot permissions",
+    "area": "Site and resources",
+    "source": "https://garmoth.com/discord-bot-terms",
+    "capturedUTC": "2026-12-29"
+  },
+  {
+    "label": "Regional market",
+    "area": "Central Market",
+    "source": "https://garmoth.com/market",
+    "capturedUTC": "2026-12-28"
+  },
+  {
+    "label": "Item prices and order book",
+    "area": "Central Market",
+    "source": "https://garmoth.com/market/item/16001/0",
+    "capturedUTC": "2026-12-28"
+  },
+  {
+    "label": "Favorites",
+    "area": "Central Market",
+    "source": "https://garmoth.com/market/favorites",
+    "capturedUTC": "2026-12-28"
+  },
+  {
+    "label": "Registration queue",
+    "area": "Central Market",
+    "source": "https://garmoth.com/market/in-registration-queue",
+    "capturedUTC": "2026-12-28"
+  },
+  {
+    "label": "Recently added items",
+    "area": "Central Market",
+    "source": "https://garmoth.com/market/most-recent-items",
+    "capturedUTC": "2026-12-28"
+  },
+  {
+    "label": "Alerts · sign-in gate",
+    "area": "Central Market",
+    "source": "https://garmoth.com/market/alerts",
+    "capturedUTC": "2026-12-28"
+  },
+  {
+    "label": "Pearl item activity",
+    "area": "Central Market",
+    "source": "https://garmoth.com/pearl-items",
+    "capturedUTC": "2026-12-28"
+  },
+  {
+    "label": "Imperial delivery",
+    "area": "Central Market",
+    "source": "https://garmoth.com/imperial-crates",
+    "capturedUTC": "2026-12-28"
+  },
+  {
+    "label": "Exchanges",
+    "area": "Central Market",
+    "source": "https://garmoth.com/exchanges",
+    "capturedUTC": "2026-12-28"
+  },
+  {
+    "label": "Journal summary",
+    "area": "Grind Tracker",
+    "source": "https://garmoth.com/grind-tracker/user/summary",
+    "capturedUTC": "2026-12-28"
+  },
+  {
+    "label": "Life skills",
+    "area": "Grind Tracker",
+    "source": "https://garmoth.com/grind-tracker/user/life/summary",
+    "capturedUTC": "2026-12-28"
+  },
+  {
+    "label": "Individual spot",
+    "area": "Grind Tracker",
+    "source": "https://garmoth.com/grind-tracker/user/spot/208",
+    "capturedUTC": "2026-12-28"
+  },
+  {
+    "label": "Zone comparison",
+    "area": "Grind Tracker",
+    "source": "https://garmoth.com/grind-tracker/best-grind-spots",
+    "capturedUTC": "2026-12-28"
+  },
+  {
+    "label": "Combat EXP",
+    "area": "Grind Tracker",
+    "source": "https://garmoth.com/grind-tracker/combat-exp",
+    "capturedUTC": "2026-12-28"
+  },
+  {
+    "label": "Grind League",
+    "area": "Grind Tracker",
+    "source": "https://garmoth.com/grind-tracker/league",
+    "capturedUTC": "2026-12-28"
+  },
+  {
+    "label": "Leaderboard",
+    "area": "Grind Tracker",
+    "source": "https://garmoth.com/grind-tracker/leaderboard",
+    "capturedUTC": "2026-12-28"
+  },
+  {
+    "label": "Grinding tier lists",
+    "area": "Grind Tracker",
+    "source": "https://garmoth.com/grind-tracker/tier-list",
+    "capturedUTC": "2026-12-28"
+  },
+  {
+    "label": "Class popularity",
+    "area": "Grind Tracker",
+    "source": "https://garmoth.com/grind-tracker/class-popularity",
+    "capturedUTC": "2026-12-28"
+  },
+  {
+    "label": "Grind timer",
+    "area": "Grind Tracker",
+    "source": "https://garmoth.com/grind-timer",
+    "capturedUTC": "2026-12-28"
+  },
+  {
+    "label": "Character equipment",
+    "area": "Gear Planner",
+    "source": "https://garmoth.com/character/default",
+    "capturedUTC": "2026-12-28"
+  },
+  {
+    "label": "Character details",
+    "area": "Gear Planner",
+    "source": "https://garmoth.com/character/default/character-info",
+    "capturedUTC": "2026-12-28"
+  },
+  {
+    "label": "Skill passives",
+    "area": "Gear Planner",
+    "source": "https://garmoth.com/character/default/skill-passives",
+    "capturedUTC": "2026-12-28"
+  },
+  {
+    "label": "Treasures",
+    "area": "Gear Planner",
+    "source": "https://garmoth.com/character/default/treasures",
+    "capturedUTC": "2026-12-28"
+  },
+  {
+    "label": "Upgrade path",
+    "area": "Gear Planner",
+    "source": "https://garmoth.com/character/default/upgrade-path",
+    "capturedUTC": "2026-12-28"
+  },
+  {
+    "label": "Optimizer · subscriber gate",
+    "area": "Gear Planner",
+    "source": "https://garmoth.com/character/default/gear-optimizer",
+    "capturedUTC": "2026-12-28"
+  },
+  {
+    "label": "PvE damage",
+    "area": "Gear Planner",
+    "source": "https://garmoth.com/character/default/compare/pve-damage",
+    "capturedUTC": "2026-12-28"
+  },
+  {
+    "label": "PvP damage",
+    "area": "Gear Planner",
+    "source": "https://garmoth.com/character/default/compare/pvp-damage",
+    "capturedUTC": "2026-12-28"
+  },
+  {
+    "label": "Zone AP thresholds",
+    "area": "Gear Planner",
+    "source": "https://garmoth.com/character/default/pve/caps",
+    "capturedUTC": "2026-12-28"
+  },
+  {
+    "label": "Artifact sets",
+    "area": "Gear Planner",
+    "source": "https://garmoth.com/artifacts/combat/lightstone/sets",
+    "capturedUTC": "2026-12-28"
+  },
+  {
+    "label": "Crystal planner",
+    "area": "Gear Planner",
+    "source": "https://garmoth.com/crystal-planner/user",
+    "capturedUTC": "2026-12-28"
+  },
+  {
+    "label": "Consumable planner",
+    "area": "Gear Planner",
+    "source": "https://garmoth.com/consumable-planner/user",
+    "capturedUTC": "2026-12-28"
+  },
+  {
+    "label": "Skill add-ons",
+    "area": "Gear Planner",
+    "source": "https://garmoth.com/skill-addon-planner/user",
+    "capturedUTC": "2026-12-28"
+  },
+  {
+    "label": "Enhancement simulator",
+    "area": "Enhancing",
+    "source": "https://garmoth.com/enhancing-simulator",
+    "capturedUTC": "2026-12-28"
+  },
+  {
+    "label": "Failstack optimizer",
+    "area": "Enhancing",
+    "source": "https://garmoth.com/enhancing-simulator/failstack-optimizer",
+    "capturedUTC": "2026-12-28"
+  },
+  {
+    "label": "Dark Hunger",
+    "area": "Enhancing",
+    "source": "https://garmoth.com/enhancing-simulator/dark-hunger",
+    "capturedUTC": "2026-12-28"
+  },
+  {
+    "label": "Caphras costs",
+    "area": "Enhancing",
+    "source": "https://garmoth.com/caphras-calculator",
+    "capturedUTC": "2026-12-28"
+  },
+  {
+    "label": "Cron Stone cost",
+    "area": "Enhancing",
+    "source": "https://garmoth.com/cron-stones-cost",
+    "capturedUTC": "2026-12-28"
+  },
+  {
+    "label": "AP and DP brackets",
+    "area": "Enhancing",
+    "source": "https://garmoth.com/brackets",
+    "capturedUTC": "2026-12-28"
+  },
+  {
+    "label": "Gathering mastery",
+    "area": "Enhancing",
+    "source": "https://garmoth.com/mastery-brackets/gathering",
+    "capturedUTC": "2026-12-28"
+  },
+  {
+    "label": "Next spawns",
+    "area": "Bosses and dailies",
+    "source": "https://garmoth.com/boss-timer",
+    "capturedUTC": "2026-12-28"
+  },
+  {
+    "label": "Weekly timetable",
+    "area": "Bosses and dailies",
+    "source": "https://garmoth.com/boss-timer",
+    "capturedUTC": "2026-12-28"
+  },
+  {
+    "label": "Alert preferences",
+    "area": "Bosses and dailies",
+    "source": "https://garmoth.com/boss-timer",
+    "capturedUTC": "2026-12-28"
+  },
+  {
+    "label": "Custom timer",
+    "area": "Bosses and dailies",
+    "source": "https://garmoth.com/boss-timer",
+    "capturedUTC": "2026-12-28"
+  },
+  {
+    "label": "Greater bosses",
+    "area": "Bosses and dailies",
+    "source": "https://garmoth.com/greater-world-bosses",
+    "capturedUTC": "2026-12-28"
+  },
+  {
+    "label": "Golden Pig Cave",
+    "area": "Bosses and dailies",
+    "source": "https://garmoth.com/golden-pig-cave-tracker",
+    "capturedUTC": "2026-12-28"
+  },
+  {
+    "label": "Server buffs",
+    "area": "Bosses and dailies",
+    "source": "https://garmoth.com/server-buffs",
+    "capturedUTC": "2026-12-28"
+  },
+  {
+    "label": "Daily checklist",
+    "area": "Bosses and dailies",
+    "source": "https://garmoth.com/checklist",
+    "capturedUTC": "2026-12-28"
+  },
+  {
+    "label": "Class tier lists",
+    "area": "Classes and appearance",
+    "source": "https://garmoth.com/tier-list",
+    "capturedUTC": "2026-12-28"
+  },
+  {
+    "label": "Published ranking",
+    "area": "Classes and appearance",
+    "source": "https://garmoth.com/tier-list/netherax-bugcat-endgame-pve",
+    "capturedUTC": "2026-12-28"
+  },
+  {
+    "label": "Tier list editor",
+    "area": "Classes and appearance",
+    "source": "https://garmoth.com/tier-list/create",
+    "capturedUTC": "2026-12-28"
+  },
+  {
+    "label": "Beauty Album",
+    "area": "Classes and appearance",
+    "source": "https://garmoth.com/beauty-album/most-popular",
+    "capturedUTC": "2026-12-28"
+  },
+  {
+    "label": "Preset details",
+    "area": "Classes and appearance",
+    "source": "https://garmoth.com/beauty-album/preset/1130420",
+    "capturedUTC": "2026-12-28"
+  },
+  {
+    "label": "Dressing Room",
+    "area": "Classes and appearance",
+    "source": "https://garmoth.com/dressing-room",
+    "capturedUTC": "2026-12-28"
+  },
+  {
+    "label": "Outfit editor",
+    "area": "Classes and appearance",
+    "source": "https://garmoth.com/dressing-room/create?class=sorceress",
+    "capturedUTC": "2026-12-28"
+  },
+  {
+    "label": "Class patch history",
+    "area": "Classes and appearance",
+    "source": "https://garmoth.com/patch-notes",
+    "capturedUTC": "2026-12-28"
+  },
+  {
+    "label": "Zone patch history",
+    "area": "Classes and appearance",
+    "source": "https://garmoth.com/patch-notes/spots",
+    "capturedUTC": "2026-12-28"
+  }
+]

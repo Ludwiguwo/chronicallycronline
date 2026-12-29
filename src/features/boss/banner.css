@@ -1,0 +1,124 @@
+.bo-banner {
+  min-width: 0;
+  margin-top: 18px;
+  padding: 18px;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  font-size: 13px;
+}
+.bo-banner h3 {
+  font-size: 15px;
+}
+.bo-banner h3 svg,
+.bo-banner-match svg {
+  color: var(--gold);
+}
+.bo-banner h3 + small,
+.bo-banner-inbox > .bo-between + small {
+  margin-top: 5px;
+}
+.bo-banner-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.42fr) minmax(310px, 1fr);
+  align-items: start;
+  gap: 22px;
+  margin-top: 18px;
+}
+.bo-banner-source.stack,
+.bo-banner-source .stack {
+  gap: 12px;
+}
+.bo-banner-source .bo-segment {
+  align-self: start;
+}
+.bo-banner-source .ui-input {
+  min-height: 84px;
+  resize: vertical;
+}
+.bo-banner-crop {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+  min-height: 72px;
+  padding: 12px;
+  border: 1px dashed var(--border);
+  border-radius: 8px;
+  background: #080a0d;
+}
+.bo-banner-crop .ReactCrop {
+  max-height: min(41vh, 350px);
+  --rc-focus-color: var(--gold);
+}
+.bo-banner-crop .ReactCrop__crop-selection {
+  outline: 1px solid var(--gold);
+}
+.bo-banner-inbox {
+  min-width: 0;
+  padding: 16px;
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  background: var(--surface);
+}
+.bo-banner-inbox > .bo-between + small {
+  margin-bottom: 13px;
+}
+.bo-banner-wait {
+  color: var(--muted);
+  justify-content: center;
+  min-height: 68px;
+  border-top: 1px solid var(--border);
+}
+.bo-banner-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 0;
+  border-top: 1px solid var(--border);
+}
+.bo-banner-item:last-child {
+  padding-bottom: 0;
+}
+.bo-banner-item .ui-btn-icon {
+  width: 32px;
+  height: 32px;
+}
+.bo-banner-match {
+  font-size: 13px;
+  color: var(--gold);
+  font-weight: 570;
+}
+@media (max-width: 900px) {
+  .bo-banner-layout {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 16px;
+  }
+}
+@media (max-width: 540px) {
+  .bo-banner {
+    padding: 12px;
+  }
+  .bo-banner-inbox {
+    padding: 12px;
+  }
+  .bo-banner-source .bo-segment {
+    width: 100%;
+  }
+  .bo-banner-source .ui-tab {
+    padding: 7px;
+    flex: 1;
+  }
+  .bo-banner .ui-btn {
+    font-size: 12px;
+    padding-inline: 9px;
+  }
+  .bo-banner-item {
+    gap: 4px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .bo-banner-crop .ReactCrop__crop-selection {
+    animation: none;
+  }
+}

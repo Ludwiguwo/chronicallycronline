@@ -1,0 +1,561 @@
+import { useState } from 'react'
+import { Link } from 'react-router-dom'
+import { Collapsible } from 'radix-ui'
+import clsx from 'clsx'
+import { Archive, ChevronDown, ChevronRight, LockKeyhole, Trash2 } from 'lucide-react'
+import { toast } from 'sonner'
+import { Button, Check, Empty, Modal, Select, Switch } from '@/components/ui'
+import { silver } from '@/lib/format'
+import {
+  activeCrystals,
+  crystalBonuses,
+  crystalById,
+  crystalError,
+  crystalGroupCount,
+  crystalPresets,
+  crystalRarity,
+  crystalSlotLabel,
+  crystalType,
+  crystals,
+  fitsCrystal,
+  lockReason,
+  type Crystal,
+} from './crystals'
+import { describe, matches } from './stats'
+import { bill, subtotal } from './pricing'
+import { usePrices } from './usePrices'
+import { Hint, PriceNote, SearchBox, Source, Tip, TitleRow, route, usePlanner } from './shared'
+import { partPaths } from './build'
+import { CrystalIcon } from './LoadoutIcons'
+import { LoadoutPanel, LoadoutStats, LoadoutTotals } from './LoadoutPanel'
+
+const labels = ['None', 'Heart of Karanda · 1', 'Garmoth’s Heart · 2']
+const priceIds = crystals
+  .filter((c) => c.id > 0)
+  .map((c) => c.id)
+  .sort((a, b) => a - b)
+  .join(',')
+const positions = [
+  [12, 1, 1],
+  [0, 3, 1],
+  [13, 5, 1],
+  [1, 2, 2],
+  [2, 3, 2],
+  [3, 4, 2],
+  [4, 1, 3],
+  [5, 2, 3],
+  [16, 3, 3],
+  [6, 4, 3],
+  [7, 5, 3],
+  [8, 2, 4],
+  [9, 3, 4],
+  [10, 4, 4],
+  [14, 1, 5],
+  [11, 3, 5],
+  [15, 5, 5],
+]
+const groupOrder = [
+  'Special attack',
+  'Spirit',
+  "Ah'krad",
+  'Decimation',
+  'Destruction',
+  'Resistance I',
+  'Resistance',
+  'Primordial',
+  'Ultimate Macalod',
+  'Edania',
+  'Bitterness',
+  'Olucas',
+  'Ultimate Hoom',
+  'HP',
+  'RBF I',
+  'Defense',
+  'RBF II',
+  'Accuracy',
+  'Evasion',
+]
+const groupLabel: Record<string, string> = {
+  'Special attack': 'Increased Extra Damage',
+  'Resistance I': 'Increase Resistance I',
+  Resistance: 'Increase Resistance II',
+  HP: 'Max HP',
+  Defense: 'Damage Reduction',
+  Evasion: 'Increase Evasion',
+  'Dark red valor': 'Red Fang Valor',
+}
+const detail = (c: Crystal) => [describe(c.stats), c.detail].filter(Boolean).join(' · ') || 'Set bonus only'
+
+function useCrystals(standalone = false) {
+  const { b, change } = usePlanner()
+  const [selected, setSelected] = useState(0)
+  const [query, search] = useState('')
+  const [group, filter] = useState('')
+  const [sort, setSort] = useState('')
+  const [advance, setAdvance] = useState(standalone)
+  const [hideFull, setHideFull] = useState(!standalone)
+  const [showLocked, setShowLocked] = useState(true)
+  const [animation, setAnimation] = useState(true)
+  const [confirm, setConfirm] = useState(false)
+  const prices = usePrices({ basic: priceIds, variants: '' })
+  const active = activeCrystals(b.crystals, b.gear, b.unlocks)
+  const blocked = b.crystals.filter((id, i) => id && !active[i]).length
+  const reason = (i: number) => lockReason(i, b.gear, b.unlocks)
+  const type = crystalType(selected)
+  const pick = (i: number) => {
+    if (crystalType(i) !== type) {
+      search('')
+      filter('')
+    }
+    setSelected(i)
+  }
+  const edit = (id: number, index = selected) => {
+    const error = crystalError(b.crystals, index, id)
+    if (error) {
+      toast.error(error)
+      return
+    }
+    const next = b.crystals.toSpliced(index, 1, id)
+    if (change({ crystals: next }) && advance && id) {
+      const indices = next
+        .map((_, i) => (i + index + 1) % next.length)
+        .filter((i) => !next[i] && crystalType(i) === type)
+      const available = indices.find((i) => !reason(i)) ?? (reason(index) ? indices[0] : undefined)
+      if (available !== undefined) pick(available)
+    }
+  }
+  const preset = (n: number) => {
+    const next = [...crystalPresets[n].ids, ...Array<number>(5).fill(0), ...b.crystals.slice(17)]
+    change({ crystals: next }, crystalPresets[n].name + ' crystals loaded')
+    pick(0)
+  }
+  return {
+    selected,
+    pick,
+    edit,
+    preset,
+    query,
+    search,
+    group,
+    filter,
+    sort,
+    setSort,
+    advance,
+    setAdvance,
+    hideFull,
+    setHideFull,
+    showLocked,
+    setShowLocked,
+    animation,
+    setAnimation,
+    confirm,
+    setConfirm,
+    prices,
+    active,
+    blocked,
+    reason,
+    type,
+    current: crystalById.get(b.crystals[selected]),
+  }
+}
+type Plan = ReturnType<typeof useCrystals>
+
+function SocketBoard({ plan, mini = false, open }: { plan: Plan; mini?: boolean; open?: () => void }) {
+  const { b } = usePlanner()
+  const { selected, pick, edit, reason, showLocked, animation, setAnimation } = plan
+  function socket(i: number, x?: number, y?: number) {
+    const c = crystalById.get(b.crystals[i]),
+      locked = reason(i)
+    if (!showLocked && locked && !c && selected !== i) return null
+    const name = crystalSlotLabel(i)
+    const label = [name, c?.name ?? 'Empty', locked].filter(Boolean).join(' · ')
+    const tip = [name, c?.name, c && detail(c), locked, c && 'Right-click or press Delete to remove']
+      .filter(Boolean)
+      .join(' · ')
+    return (
+      <Tip key={i} text={tip}>
+        <Button
+          variant="ghost"
+          className={clsx('gl-socket', i >= 12 && i <= 16 && 'is-special', locked && 'is-locked', c && 'has-crystal')}
+          style={{ gridColumn: x ?? (i >= 17 ? i - 16 : undefined), gridRow: y }}
+          aria-label={label}
+          aria-pressed={i === selected && !open}
+          aria-haspopup={open ? 'dialog' : undefined}
+          onClick={() => {
+            pick(i)
+            open?.()
+          }}
+          onContextMenu={(e) => {
+            if (c) {
+              e.preventDefault()
+              edit(0, i)
+            }
+          }}
+          onKeyDown={(e) => {
+            if (c && (e.key === 'Delete' || e.key === 'Backspace')) {
+              e.preventDefault()
+              edit(0, i)
+            }
+          }}
+        >
+          {c ? (
+            <CrystalIcon item={c} size={mini ? 28 : 40} />
+          ) : (
+            <img src="/gear/skills/blackspirit.png" className="gl-placeholder" alt="" />
+          )}
+          {locked && <LockKeyhole className="gl-lock" size={11} />}
+        </Button>
+      </Tip>
+    )
+  }
+  return (
+    <div className={clsx('gl-board', mini && 'gl-mini-board')}>
+      <section className="gl-box">
+        <div className="gl-bar">
+          <span>Crystal slots</span>
+          <span className="gl-counter">{b.crystals.slice(0, 17).filter(Boolean).length} / 17</span>
+          {!mini && <Switch label="Animation" checked={animation} onChange={setAnimation} />}
+        </div>
+        <div className="gl-diagram">
+          {!mini && (
+            <svg viewBox="0 0 400 400" aria-hidden="true">
+              <rect x="2" y="2" width="396" height="396" />
+              <path d="M200 2 398 200 200 398 2 200Z" />
+              <circle cx="200" cy="200" r="198" />
+              <circle cx="200" cy="200" r="140" />
+              <circle cx="200" cy="200" r="100" />
+              <g className={animation ? 'gl-orbit' : undefined}>
+                <rect x="100" y="100" width="200" height="200" />
+                <rect x="130" y="130" width="140" height="140" transform="rotate(45 200 200)" />
+                <rect x="150" y="150" width="100" height="100" transform="rotate(22.5 200 200)" />
+                <circle cx="200" cy="200" r="70" />
+              </g>
+            </svg>
+          )}
+          {positions.map(([i, x, y]) => socket(i, x, y))}
+        </div>
+      </section>
+      <section className="gl-box">
+        <div className="gl-bar">
+          <span>Kharazad</span>
+          <span className="gl-counter">{b.crystals.slice(17).filter(Boolean).length} / 6</span>
+        </div>
+        <div className="gl-dawn">{Array.from({ length: 6 }, (_, n) => socket(17 + n))}</div>
+      </section>
+    </div>
+  )
+}
+
+function CrystalControls({ plan }: { plan: Plan }) {
+  const { b, change } = usePlanner()
+  const { unlocks } = b
+  const update = (patch: Partial<typeof unlocks>) => change({ unlocks: { ...unlocks, ...patch } })
+  return (
+    <>
+      <div className="gl-between">
+        <Select
+          aria-label="Apply crystal preset"
+          placeholder="Load example…"
+          value=""
+          onChange={(v) => plan.preset(+v)}
+          options={crystalPresets.map((c, i) => ({ value: String(i), label: c.name }))}
+        />
+        <Button variant="ghost" size="sm" onClick={() => plan.setConfirm(true)} disabled={!b.crystals.some(Boolean)}>
+          Clear all
+        </Button>
+      </div>
+      <Collapsible.Root className="gl-unlocks" defaultOpen={!!plan.blocked}>
+        <Collapsible.Trigger asChild>
+          <Button variant="ghost" className="gl-between">
+            Socket unlocks{' '}
+            <span>
+              {plan.active.filter(Boolean).length} active {plan.blocked > 0 && ' · ' + plan.blocked + ' inactive'}
+            </span>
+            <ChevronDown size={15} />
+          </Button>
+        </Collapsible.Trigger>
+        <Collapsible.Content className="gl-unlock-body">
+          <div className="gear-fields">
+            <Select
+              label="Battle Fortune"
+              value={String(unlocks.quest)}
+              onChange={(v) => update({ quest: +v })}
+              options={['None', '1 unlocked', '2 unlocked'].map((label, i) => ({ label, value: String(i) }))}
+            />
+            <Select
+              label="Weapon reform"
+              value={String(unlocks.heart)}
+              onChange={(v) => update({ heart: +v as 0 | 1 | 2 })}
+              options={labels.map((label, i) => ({ label, value: String(i) }))}
+            />
+          </div>
+          <div className="gl-between">
+            <Check checked={unlocks.outfit} onChange={(outfit) => update({ outfit })} label="Socketed outfit" />
+            <Switch checked={plan.showLocked} onChange={plan.setShowLocked} label="Show locked" />
+          </div>
+          <small className="muted">
+            <Source id={10989}>Olvia Academy</Source> awards two Vials of Battle Fortune, formerly Kkebiwater. Heart
+            sockets need an awakening weapon. The center slot takes an Ancient Spirit crystal. Dawn slots need matching{' '}
+            <Link className="gear-source" to={partPaths.build} target="_blank" rel="noopener noreferrer">
+              Kharazad accessories
+            </Link>
+            .
+          </small>
+        </Collapsible.Content>
+      </Collapsible.Root>
+      {plan.blocked > 0 && <Hint>{plan.blocked} locked crystals are planned but inactive. Pricing includes them.</Hint>}
+      <Modal
+        open={plan.confirm}
+        onOpenChange={plan.setConfirm}
+        title="Clear this crystal preset?"
+        description="All standard, outfit and Dawn slots will be emptied. Your unlocks stay the same."
+      >
+        <div className="gear-actions">
+          <Button onClick={() => plan.setConfirm(false)}>Cancel</Button>
+          <Button
+            variant="danger"
+            onClick={() => {
+              change({ crystals: b.crystals.map(() => 0) })
+              plan.setConfirm(false)
+            }}
+          >
+            Clear all
+          </Button>
+        </div>
+      </Modal>
+    </>
+  )
+}
+
+function CrystalCatalog({ plan, compact = false }: { plan: Plan; compact?: boolean }) {
+  const { b } = usePlanner()
+  const { selected, edit, current, prices, group, query, search, sort, filter, setSort, hideFull, setHideFull } = plan
+  const valid = crystals.filter((c) => fitsCrystal(selected, c))
+  const groups = [...new Set(valid.map((c) => c.group))].sort((a, b) => {
+    const x = groupOrder.indexOf(a),
+      y = groupOrder.indexOf(b)
+    return (x < 0 ? 100 : x) - (y < 0 ? 100 : y) || a.localeCompare(b)
+  })
+  const shown = valid.filter(
+    (c) =>
+      (!group || c.group === group) &&
+      matches(query, c.name, c.group, groupLabel[c.group], detail(c)) &&
+      (!hideFull || !crystalError(b.crystals, selected, c.id)),
+  )
+  if (sort === 'price')
+    shown.sort((a, b) => (prices.book.prices[a.id] ?? Infinity) - (prices.book.prices[b.id] ?? Infinity))
+  if (sort === 'ap')
+    shown.sort((a, b) => (b.stats.ap ?? 0) + (b.stats.monster ?? 0) - (a.stats.ap ?? 0) - (a.stats.monster ?? 0))
+  if (sort === 'name') shown.sort((a, b) => a.name.localeCompare(b.name))
+  const sections = sort ? [''] : groups
+  const locked = plan.reason(selected)
+  const choice = (c: Crystal) => {
+    const error = crystalError(b.crystals, selected, c.id)
+    const price = prices.book.prices[c.id]
+    return (
+      <Button
+        key={c.id}
+        variant="ghost"
+        disabled={!!error}
+        aria-pressed={c.id === current?.id}
+        aria-label={c.name}
+        className={'gl-cr-choice gl-rarity-' + crystalRarity(c.id)}
+        onClick={() => edit(c.id)}
+        title={[c.name, detail(c), error].filter(Boolean).join(' · ')}
+      >
+        <CrystalIcon item={c} size={34} />
+        <span className="gl-choice-title">
+          <strong>{c.name}</strong>
+          <small>{detail(c)}</small>
+        </span>
+        <span className={clsx('gl-quote', error && 'gear-negative')}>
+          {error ? 'Group full' : price !== undefined ? silver(price, true) : '—'}
+        </span>
+      </Button>
+    )
+  }
+  return (
+    <div className={clsx('gl-cr-catalog', compact && 'is-compact')}>
+      <SearchBox placeholder="Find by name, group or effect" label="Search crystals" value={query} onChange={search} />
+      <div className="gl-cols">
+        <Select
+          aria-label="Crystal group"
+          value={group}
+          onChange={filter}
+          options={[
+            { value: '', label: 'All groups' },
+            ...groups.map((v) => ({ value: v, label: groupLabel[v] ?? v })),
+          ]}
+        />
+        <Select
+          aria-label="Sort crystals"
+          value={sort}
+          onChange={setSort}
+          options={[
+            { value: '', label: 'Default order' },
+            { value: 'name', label: 'Name' },
+            { value: 'price', label: 'Silver' },
+            { value: 'ap', label: 'Monster AP' },
+          ]}
+        />
+      </div>
+      {locked && <small className="gl-warning">{locked}. You can still plan a future crystal here.</small>}
+      <div className="gl-cr-results" key={plan.type + group + query + sort}>
+        {sections.map((g) => {
+          const items = shown.filter((c) => !g || c.group === g)
+          if (!items.length) return null
+          return (
+            <section className="gl-box" key={g}>
+              {g && (
+                <div className="gl-bar">
+                  <span>{groupLabel[g] ?? g}</span>
+                  <span className="gl-counter">
+                    {crystalGroupCount(b.crystals, g)} / {items[0].max >= 17 ? '∞' : items[0].max}
+                  </span>
+                </div>
+              )}
+              {items.map(choice)}
+            </section>
+          )
+        })}
+        {!shown.length && (
+          <Empty title="No compatible crystals" description="Try a different group or socket.">
+            <Button
+              size="sm"
+              onClick={() => {
+                search('')
+                filter('')
+                setHideFull(false)
+              }}
+            >
+              Reset filters
+            </Button>
+          </Empty>
+        )}
+      </div>
+      <div className="gl-between gl-cr-actions">
+        <div className="gl-toggles">
+          <Switch label="Hide unavailable crystals" checked={hideFull} onChange={setHideFull} />
+          <Switch label="Advance to next empty slot" checked={plan.advance} onChange={plan.setAdvance} />
+        </div>
+        <Button size="sm" variant="ghost" className="gear-negative" disabled={!current} onClick={() => edit(0)}>
+          <Trash2 size={15} />
+          Remove
+        </Button>
+      </div>
+    </div>
+  )
+}
+
+function Cost({ plan }: { plan: Plan }) {
+  const { b } = usePlanner()
+  const total = subtotal(bill(b, plan.prices.book).filter((r) => r.part === 'Crystals'))
+  return (
+    <div className="gl-box gl-price-box">
+      <div className="gl-between gl-caption">
+        <span>Silver cost</span>
+        <span>
+          {total.count - total.missing} / {total.count} priced
+        </span>
+      </div>
+      <strong>
+        {!total.count ? '0' : total.count > total.missing ? silver(total.value, true) : '—'}{' '}
+        {total.missing > 0 && total.count > total.missing ? '*' : ''}
+      </strong>
+      <PriceNote prices={plan.prices} />
+    </div>
+  )
+}
+function Bonuses({ plan }: { plan: Plan }) {
+  return (
+    <>
+      {crystalBonuses(plan.active).map((s) => (
+        <small className="gear-highlight" key={s.count + s.group}>
+          {s.group} ×{s.count} · {describe(s.stats)}
+        </small>
+      ))}
+    </>
+  )
+}
+function Current({ plan }: { plan: Plan }) {
+  return (
+    <div className="gl-selected-slot" aria-live="polite">
+      <span className="gl-caption">
+        {crystalSlotLabel(plan.selected)} · {plan.type}
+      </span>
+      <strong>{plan.current?.name ?? 'None'}</strong>
+      {plan.current && <small>{detail(plan.current)}</small>}
+    </div>
+  )
+}
+export function CrystalEditor() {
+  const plan = useCrystals()
+  const [picker, show] = useState(false)
+  return (
+    <div className="gl-split">
+      <div className="gl-stack">
+        <SocketBoard plan={plan} open={() => show(true)} />
+        <CrystalControls plan={plan} />
+      </div>
+      <LoadoutStats kind="crystals">
+        <Cost plan={plan} />
+        <Bonuses plan={plan} />
+      </LoadoutStats>
+      <Modal open={picker} onOpenChange={show} title="Crystal slots" className="gl-cr-picker">
+        <div className="gl-cr-pick-grid">
+          <aside>
+            <SocketBoard plan={plan} mini />
+            <Current plan={plan} />
+          </aside>
+          <CrystalCatalog plan={plan} compact />
+        </div>
+      </Modal>
+    </div>
+  )
+}
+export function CrystalPanel() {
+  return <LoadoutPanel kind="crystals" editor={CrystalEditor} />
+}
+
+export default function CrystalPage() {
+  const { open, library } = usePlanner()
+  const plan = useCrystals(true)
+  return (
+    <div className="gear-layout gear-layout-crystals">
+      <aside className="stack">
+        <section className="panel gear-block">
+          <TitleRow right={<LoadoutPanel kind="crystals" editor={CrystalEditor} toolbar />}>Crystal slots</TitleRow>
+          <SocketBoard plan={plan} />
+          <CrystalControls plan={plan} />
+          <Button size="sm" disabled={library.builds.length < 2} onClick={() => open('apply')}>
+            <Archive size={15} />
+            Load saved
+          </Button>
+        </section>
+        <section className="panel gear-block">
+          <TitleRow right={<small className="muted">{plan.active.filter(Boolean).length} crystals</small>}>
+            Active effects
+          </TitleRow>
+          <Bonuses plan={plan} />
+          <LoadoutTotals kind="crystals" />
+          <Cost plan={plan} />
+          <Button asChild size="sm">
+            <Link to={route('compare/stats')}>
+              Compare presets
+              <ChevronRight size={15} />
+            </Link>
+          </Button>
+        </section>
+      </aside>
+      <section className="panel gear-block">
+        <Current plan={plan} />
+        <CrystalCatalog plan={plan} />
+        <small className="muted">
+          Selected tooltip effects. Group limits apply across the entire preset.{' '}
+          <Source id={319}>Publisher’s crystal guide</Source> · <Source id={8972}>HAN Dawn</Source> ·{' '}
+          <Source id={10451}>Wandering Origin</Source>
+        </small>
+      </section>
+    </div>
+  )
+}

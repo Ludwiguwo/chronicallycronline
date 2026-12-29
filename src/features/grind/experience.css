@@ -1,0 +1,397 @@
+.gr-tool .gr-exp-controls.stack {
+  gap: 13px;
+}
+.gr-exp-controls .ui-tab {
+  min-height: 36px;
+  padding: 8px 13px 10px;
+}
+.gr-exp-controls .gr-exp-sample {
+  gap: 10px;
+}
+.gr-exp-controls .gr-between > .gr-caption {
+  flex: 1 1 200px;
+}
+.gr-exp-controls .ui-input:invalid:not(:focus):not(:placeholder-shown),
+.gr-exp-spots .ui-input:invalid:not(:focus):not(:placeholder-shown),
+.gr-exp-levels .ui-input:invalid:not(:focus):not(:placeholder-shown) {
+  border-color: var(--red);
+}
+.gr-exp-picker,
+.gr-exp-pool {
+  display: flex;
+  align-items: end;
+  gap: 12px;
+}
+.gr-exp-picker > .ui-field,
+.gr-exp-pool > div {
+  flex: 1;
+  min-width: 0;
+}
+.gr-exp-picker > .ui-btn {
+  margin-bottom: 3px;
+}
+.gr-exp-picker > .ui-field > .ui-btn {
+  max-width: 100%;
+  width: 100%;
+}
+.gr-exp-pool {
+  align-items: center;
+  padding: 11px 14px;
+  background: #ffffff04;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+}
+.gr-exp-pool > .ui-select {
+  max-width: 45%;
+}
+.gr-exp-plan {
+  overflow-wrap: anywhere;
+  font-size: 13px;
+  color: var(--gold);
+}
+.gr-projection.gr-exp-results {
+  gap: 13px;
+  background: linear-gradient(145deg, #f2bb6406, transparent 58%), var(--surface);
+}
+.gr-exp-results .gr-eta {
+  min-height: 94px;
+  gap: 5px;
+}
+.gr-projection.gr-exp-results .gr-stat-grid {
+  gap: 13px 18px;
+  padding-top: 15px;
+}
+.gr-projection.gr-exp-results .gr-stat-grid dd {
+  font-size: 15px;
+}
+.gr-projection.gr-exp-results .gr-stat-grid div:first-child dd {
+  color: var(--gold);
+}
+.gr-exp-results > .gr-caption {
+  margin-top: auto;
+}
+.gr-exp-results .gr-exp-target {
+  padding-top: 12px;
+  border-top: 1px solid var(--border);
+}
+.gr-exp-target .gr-caption {
+  flex: 1 1 144px;
+}
+.gr-exp-spots .gr-exp-filter > .gr-search {
+  max-width: none;
+  flex-basis: 190px;
+}
+.gr-exp-spots .gr-exp-filter > .ui-select {
+  max-width: 208px;
+  gap: 9px;
+}
+.gr-exp-context,
+.gr-exp-more {
+  display: flex;
+  align-items: center;
+  gap: 6px 16px;
+  flex-wrap: wrap;
+}
+.gr-exp-context {
+  justify-content: space-between;
+  padding: 0 20px 14px;
+}
+.gr-exp-spots .gr-exp-hint {
+  margin: 0 20px 14px;
+  padding: 8px 12px;
+  background: #ffffff04;
+  border-left: 2px solid var(--border);
+}
+.gr-exp-more {
+  justify-content: center;
+  border-top: 1px solid var(--border);
+  padding: 14px;
+}
+.gr-exp-notes {
+  padding: 15px 20px;
+  border-top: 1px solid var(--border);
+}
+.gr-exp-comparison .gr-exp-row + tbody {
+  border-top: 1px solid var(--border);
+}
+.gr-exp-comparison .gr-exp-row[data-state='open'] {
+  background: #ffffff03;
+}
+.gr-exp-comparison .gr-exp-row > tr:first-child > td {
+  padding-top: 10px;
+  padding-bottom: 10px;
+}
+.gr-exp-comparison .gr-exp-row > tr:first-child > td:first-child {
+  min-width: 195px;
+  max-width: 260px;
+}
+.gr-exp-name.ui-btn {
+  gap: 9px;
+  min-height: 36px;
+  max-width: 100%;
+}
+.gr-exp-name > svg {
+  flex: none;
+  color: var(--muted);
+  transition: transform 0.15s ease;
+}
+.gr-exp-name[aria-expanded='true'] > svg {
+  transform: rotate(90deg);
+  color: var(--gold);
+}
+.gr-exp-name[aria-expanded='true'] {
+  color: var(--gold);
+}
+.gr-exp-comparison .gr-exp-row > tr:first-child > td > .ui-input {
+  width: 86px;
+  text-align: right;
+  font-size: 13px;
+  padding: 6px 9px;
+  min-height: 33px;
+}
+.gr-exp-row > tr:first-child > td > .ui-input::placeholder {
+  color: #b4bdcb;
+}
+.gr-exp-row > tr:first-child > td > .ui-input:not(:placeholder-shown) {
+  color: var(--gold);
+}
+.gr-exp-row > tr:nth-child(2) > td {
+  padding: 0;
+  max-width: none;
+  background: #11141a6b;
+}
+.gr-exp-row .gr-exp-details {
+  white-space: normal;
+  text-align: left;
+  padding: 17px 22px 20px;
+  border-left: 2px solid var(--gold);
+  font-size: 13px;
+}
+.gr-exp-row > tr > td:first-child .gr-exp-details .row {
+  flex-wrap: wrap;
+}
+.gr-exp-details .stack {
+  gap: 10px;
+}
+.gr-exp-setup {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
+  align-items: start;
+  gap: 24px;
+}
+.gr-exp-setup .ui-select {
+  max-width: 100%;
+}
+.gr-exp-monsters td:first-child {
+  min-width: 170px;
+  max-width: 290px;
+  white-space: normal;
+}
+.gr-exp-monsters td {
+  padding-block: 8px;
+}
+.gr-exp-monsters .ui-btn[aria-pressed='true'] {
+  color: var(--gold);
+}
+.gr-exp-history,
+.gr-exp-run {
+  border-top: 1px solid var(--border);
+}
+.gr-exp-history > .gr-between {
+  padding: 14px 0;
+}
+.gr-exp-history .gr-exp-run {
+  display: grid;
+  grid-template-columns: 1.45fr 1fr 1fr 1fr auto;
+  align-items: center;
+  gap: 16px;
+  padding: 10px 0;
+}
+.gr-exp-history .gr-exp-run > div {
+  overflow-wrap: anywhere;
+}
+.gr-exp-history .gr-exp-run:last-child {
+  padding-bottom: 0;
+}
+.gr-exp-comparison .gr-loss {
+  color: var(--red);
+}
+.ui-modal.gr-exp-reference {
+  width: min(740px, calc(100% - 34px));
+}
+.ui-modal.gr-exp-levels {
+  width: min(925px, calc(100% - 34px));
+}
+.gr-exp-reference .gr-table td:first-child,
+.gr-exp-levels .gr-table td:first-child {
+  min-width: 90px;
+}
+.gr-exp-selected,
+.gr-exp-selected:hover {
+  background: #f2bb640b;
+}
+.gr-exp-selected > td:first-child {
+  color: var(--gold);
+}
+.gr-exp-level-table {
+  max-height: calc(100dvh - 360px);
+  min-height: 180px;
+  scroll-padding-top: 42px;
+}
+.gr-exp-level-table th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+}
+.gr-exp-level-table .data-table :is(td, th) {
+  padding: 9px 10px;
+}
+.gr-exp-level-table .ui-input {
+  width: 145px;
+  text-align: right;
+  min-height: 35px;
+  padding: 6px 9px;
+}
+.gr-exp-level-table td:nth-child(3) > .ui-input {
+  width: 125px;
+}
+@media (max-width: 1050px) {
+  .gr-exp-controls .gr-exp-sample {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .gr-exp-spots .gr-exp-filter > .ui-select {
+    flex: 1 0 135px;
+    max-width: none;
+  }
+  .gr-exp-spots .gr-exp-filter > .ui-select:first-of-type {
+    flex-basis: 195px;
+  }
+  .gr-exp-comparison :is(td, th) {
+    padding-inline: 10px;
+  }
+}
+@media (max-width: 720px) {
+  .gr-tool .gr-exp-controls.stack {
+    gap: 12px;
+  }
+  .gr-exp-picker,
+  .gr-exp-pool {
+    align-items: start;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .gr-exp-picker > .ui-field {
+    flex-basis: 100%;
+  }
+  .gr-exp-pool > div {
+    flex-basis: 100%;
+  }
+  .gr-exp-pool > .ui-select {
+    max-width: 100%;
+    width: 100%;
+  }
+  .gr-exp-picker > .ui-btn {
+    margin-bottom: 0;
+    padding: 4px 0;
+  }
+  .gr-exp-spots .gr-exp-filter > .gr-search {
+    flex-basis: 100%;
+  }
+  .gr-exp-spots .gr-exp-filter > .ui-select {
+    flex: 1 1 124px;
+  }
+  .gr-exp-spots .gr-exp-filter > .ui-select:first-of-type {
+    flex-basis: 100%;
+  }
+  .gr-exp-spots .gr-exp-filter > .ui-input {
+    flex: 1 1 110px;
+    max-width: none;
+  }
+  .gr-exp-context,
+  .gr-exp-notes {
+    padding-inline: 15px;
+  }
+  .gr-exp-comparison,
+  .gr-exp-comparison .gr-exp-row {
+    display: block;
+  }
+  .gr-exp-comparison thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  .gr-exp-comparison .gr-exp-row > tr:first-child {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: start;
+    gap: 12px;
+    padding: 16px;
+  }
+  .gr-tool .gr-exp-comparison .gr-exp-row > tr:first-child > td {
+    display: block;
+    padding: 0;
+    min-width: 0;
+    max-width: none;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    text-align: left;
+    border: none;
+  }
+  .gr-exp-comparison .gr-exp-row > tr:first-child > td:is(:first-child, :last-child) {
+    grid-column: 1/-1;
+  }
+  .gr-exp-row > tr:first-child > td:last-child > .ui-btn {
+    width: 100%;
+    min-height: 36px;
+    border: 1px solid var(--border);
+  }
+  .gr-exp-row > tr:first-child > td::before {
+    display: block;
+    color: var(--muted);
+    font-size: 11.5px;
+    margin-bottom: 4px;
+  }
+  .gr-exp-row > tr:first-child > td:nth-child(2)::before {
+    content: 'AP / DP';
+  }
+  .gr-exp-row > tr:first-child > td:nth-child(3)::before {
+    content: 'Kills / hr';
+  }
+  .gr-exp-row > tr:first-child > td:nth-child(4)::before {
+    content: 'EXP / kill';
+  }
+  .gr-exp-row > tr:first-child > td:nth-child(5)::before {
+    content: 'EXP bonus cap';
+  }
+  .gr-exp-row > tr:first-child > td:nth-child(6)::before {
+    content: 'Progress / hr';
+  }
+  .gr-exp-row > tr:first-child > td:nth-child(7)::before {
+    content: 'Time left';
+  }
+  .gr-exp-row > tr:nth-child(2):not([hidden]),
+  .gr-exp-row > tr:nth-child(2) > td {
+    display: block;
+    width: 100%;
+    min-width: 0;
+    max-width: none;
+  }
+  .gr-exp-row .gr-exp-details {
+    padding: 16px;
+  }
+  .gr-exp-setup {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 14px;
+  }
+  .gr-exp-history .gr-exp-run {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+  .gr-exp-levels .ui-tab {
+    font-size: 12px;
+    padding-inline: 9px;
+  }
+}

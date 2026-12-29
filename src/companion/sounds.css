@@ -1,0 +1,127 @@
+.cr-sounds {
+  width: min(650px, calc(100vw - 32px));
+}
+.cr-sound-between,
+.cr-sound-volume,
+.cr-sound-select {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.cr-sound-between {
+  flex-wrap: wrap;
+}
+.cr-sounds .cc-note {
+  margin-top: 7px;
+  line-height: 1.55;
+}
+.cr-sound-edit .cc-note {
+  margin: -7px 0 0;
+}
+.cr-sound-volume > span:last-child {
+  min-width: 36px;
+  font-variant-numeric: tabular-nums;
+  font-size: 12px;
+  text-align: right;
+}
+.cr-sound-volume > [data-orientation] {
+  display: flex;
+  align-items: center;
+  width: 120px;
+  height: 20px;
+  position: relative;
+  touch-action: none;
+  user-select: none;
+  cursor: pointer;
+}
+.cr-sound-volume > [data-orientation] > [data-orientation] {
+  background: var(--surface-3);
+  height: 5px;
+  border-radius: 4px;
+  position: relative;
+  flex-grow: 1;
+}
+.cr-sound-volume > [data-orientation] > [data-orientation] > [data-orientation] {
+  position: absolute;
+  background: var(--gold);
+  height: 100%;
+  border-radius: 4px;
+}
+.cr-sound-volume [role='slider'] {
+  display: block;
+  background: var(--gold);
+  border-radius: 50%;
+  width: 14px;
+  height: 14px;
+  min-width: 0;
+}
+.cr-sound-rule {
+  display: grid;
+  grid-template-columns: 32px minmax(0, 1fr) auto;
+  gap: 12px;
+  align-items: center;
+  border-bottom: 1px solid var(--border);
+  padding: 13px 0;
+}
+.cr-sound-rule > .row {
+  gap: 4px;
+}
+.cr-sound-rule > svg {
+  color: var(--gold);
+}
+.cr-sound-rule strong {
+  display: block;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-size: 14px;
+}
+.cr-sound-rule small,
+.cr-sound-between small {
+  color: var(--muted);
+  font-size: 12px;
+}
+.cr-sound-pair {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 15px;
+  align-items: end;
+}
+.cr-sound-pair .ui-field {
+  min-width: 0;
+}
+.cr-sound-select .ui-field {
+  flex: 1;
+}
+.cr-sound-select {
+  align-items: end;
+  gap: 8px;
+  min-width: 0;
+}
+.cr-sound-picks > .row {
+  margin-top: 8px;
+  gap: 7px;
+}
+.cr-sound-picks .ui-btn {
+  max-width: 100%;
+}
+.cr-sound-picks .ui-btn span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.cr-sound-footer {
+  padding-top: 18px;
+}
+@media (max-width: 600px) {
+  .cr-sound-pair {
+    grid-template-columns: 1fr;
+  }
+  .cr-sound-rule {
+    grid-template-columns: 36px 1fr;
+  }
+  .cr-sound-rule > .row {
+    grid-column: 2;
+  }
+}

@@ -1,0 +1,78 @@
+# Gear analysis
+
+Open the [gear planner](gear.md) and choose an analysis page in the sidebar. The paths below start at `/character/default/`.
+
+## Compare two builds
+
+The left wheel edits the active save. The right wheel starts **Linked** and follows the left until you edit an item on the right or unlink it. Choose a different save, a blank build, an example or a shared build for the right side. **Compare a shared build** accepts a ChronicallyCronline share key or a link with `?share=`. The planner requests the key from the app’s share service and validates a complete build before displaying it.
+
+The [comparison workspace](../src/features/gear/ComparisonWorkspace.tsx) keeps a separate temporary draft for each comparison source. Switching among the four comparison pages preserves these drafts. **Revert comparison** reloads the selected source. **Save as copy** creates a saved build and switches to it. Save any comparison you want to keep before switching the active build, refreshing the page or leaving the planner. The right wheel can change a character, equipment, artifacts, lightstones, crystals, consumables, blessings and skill add-ons independently.
+
+- **Compare Stats** at `compare/stats` groups totals and individual bonuses. **Sources** compares the detailed Stats panel for both builds. Expand any row to trace each value to its equipment, buffs, skills and character effects. Search by an item name to see which totals it affects. Mixed life and combat comparisons show shared groups there. **Equipment** lists slot and effect changes. Type a stat or item name, select **Differences only**, or exclude enabled buffs. The toggle affects this comparison only. **Compare an example** fills the right side from a template when the left side is blank.
+- **Compare Silver** at `compare/silver` shows market links, prices by slot, known subtotals by category, stone counts and separate hourly consumable costs by group. Only enabled consumables contribute. A duration override changes the hourly rate. Price changes use the right cost minus the left. Hover a quote to see its source and full value. Equipment uses the exact market stage, with a saved item override taking precedence. A deliberate zero counts as priced. An empty slot contributes zero. A missing quote on equipped gear leaves the full difference unknown.
+- **Compare PvE Damage** at `compare/pve-damage` compares both builds against the same zone. Set the DR debuff from the selector or use build add-ons. A positive additional debuff lowers target DR. Each side has its own critical chance, back attack share and additional AP. From two blank level 60 Warriors, choose **Try +1,000 vs +1,050 AP**. The example changes only additional AP. **Reset damage inputs** restores the starting rates and debuffs without changing the saved target or either build. With 100% critical, 0% back and the default −20 DR add-on, the Dehkia Aakman row shows a 27.9% gain on the right.
+- **Compare PvP Damage** at `compare/pvp-damage` treats the left build as the attacker and the right as the defender. Change the skill, hit count, PvP coefficient, special attack, defensive stats and Super Armor to test a scenario. Edited combat inputs override the corresponding build stats until **Reset to build stats**. The result is estimated HP for the selected skill.
+
+Both damage pages retain **Attack index** for comparing two attacking builds against one target. Switching tabs keeps the current damage inputs. The index subtracts flat DR after the AP limit, then multiplies by expected hit, critical, back attack, class and reduction factors. Bonuses already included in the active [build calculation](../src/features/gear/build.ts) enter once. This index also drives the optimizer’s attack objective. It has no DPS units.
+
+## Monster zone AP caps
+
+At `pve/caps`, switch the weapon column or enter additional AP without modifying the gear. Star favorite areas, search by name or region, select a readiness category and sort by cap, initial AP, sheet recommendation, gap or name. **Meet recommendations** requires a published AP and DP recommendation, sufficient sheet stats and the listed level when known. Readiness colors use the separate total AP bands. A build at or below the initial threshold is low, a build above it is doable, and a build at or above the softcap has achieved that cap.
+
+Select a zone to load its species, cap and overflow percentage. Change the cap to zero for an uncapped custom target. **Compare with this target** opens the PvE calculator. Direct links such as `pve/caps?zone=Event%20Horizon` preview a different target until you save or edit it. Changing a favorite during the preview leaves the saved target in place. **Exit preview** restores the previous scenario. PvE and PvP assumptions use separate `gear.target.pve` and `gear.target.pvp` records outside shared builds.
+
+[Community AP bands](../src/features/gear/comparisonZones.ts) cover 105 zones and boss encounters. The [merged area list](../src/features/gear/combat.ts) retains 18 additional guide entries without a community band. Where both sources have a cap, the [grind tracker](../src/features/grind/catalog.ts) supplies the publisher’s cap and dated source. The UI distinguishes the publisher’s sheet recommendations, reported total caps and community estimates. An absent band leaves the damage change blank. The three regional Dark Energy Floodlands entries share the tracker’s general sheet recommendation.
+
+## Upgrade path and brackets
+
+- At `upgrade-path` choose Awakening, Succession or Both. Pick one of nine goals from Jordine at 350 AP and 427 DP through Aal at 420 AP and 505 DP, select a published zone recommendation or enter custom targets. Both uses the lower displayed AP for progress. Fractional weapon AP remains visible in each row.
+- A blank wheel starts with a **preview** of the public Hyperboost example. Only empty eligible slots are filled. Shai receives a compatible Sol suggestion. Reward eligibility and free acquisition are never assumed. Disable starter gear to search current equipment alone. Equipment family changes require **Allow equipment replacements**. The planner skips customized pieces during automatic replacements. If a gap remains, the route links to unrecorded family rewards. The estimate excludes past event pages and leaves journal selections unchanged.
+- The [route](../src/features/gear/comparisonUpgrade.ts) searches higher catalog stages for the chosen weapon and DP. It first minimizes the remaining shortfall and then the number of enhancement levels. Ties favor spreading upgrades across slots. Independent changes appear in descending order of base success chance where available. For Both, it plans the weaker weapon first and uses the resulting shared stats for the second pass. This approach can miss globally cheaper combinations.
+- **One attempt** uses the [simulator’s materials](../src/features/gear/materialCosts.ts) for the corresponding stage. Cron protection is optional. Unsupported steps use the outright purchase quote when available. **Purchase price** shows the full stage price for every row. Quotes exclude failures, repairs after failure, resale, taxes and failstack value. A dash means no complete price. **Apply through** includes earlier rows. **Save projected build** creates a new save. Enhancing an item clears its manual price and Caphras level.
+- At `brackets` compare your current and goal AP, percentage DR or flat DR. **Show current bracket** jumps to your row. Select a range to use its lower endpoint as your goal. The AP table totals the upper endpoint plus its AP bonus. Monster-only AP stays separate. Moving from 260 to 270 AP adds 10 sheet AP and 54 bonus AP. The [published guide](https://www.naeu.playblackdesert.com/en-US/Wiki?wikiNo=456) stops at 450 AP. The public comparison’s 451–500 extension is marked with asterisks and applies only to this worksheet.
+
+## Gear optimizer
+
+At `gear-optimizer` choose a monster zone or PvP defender and an objective. **Complete preset** can start on a blank build with unlocked crystals and enabled consumable groups. Equip artifacts for lightstone sets and compatible weapons for reforges. Select the categories to search or keep occupied slots. Review every proposed change, estimate additions after reusing matching stones, and export a preset, apply it or save a separate copy. A changed build, target or setting invalidates the search.
+
+**Keep sheet AP, total AP and DP** protects all three starting values in either search. Total AP includes the active weapon’s sheet AP, bracket and All AP bonuses before species adjustments and monster caps. For example, a JIN Dawn Crystal of Damage Reduction trades 60 All AP for 27 hidden DR and 150 HP. Its sheet AP and DP stay unchanged, but the guard rejects the loss of total AP.
+
+The [preset search](../src/features/gear/optimizeLoadout.ts) evaluates up to two passes of legal swaps and selected set combinations. Separate life artifacts, dormant Flora stones, locked sockets and conflicting occupied buff groups are protected. **Individual changes** evaluates [one edit at a time](../src/features/gear/optimizer.ts), including equipment at a chosen stage, enhancement, Caphras, cups and artifacts. Neither search ranks by silver, stock or ownership. The [public optimizer](https://garmoth.com/character/default/gear-optimizer) requires a subscription. These searches are local implementations whose results have no verified equivalence to that service.
+
+## Calculation evidence and limits
+
+The signed-out public [upgrade path](https://garmoth.com/character/default/upgrade-path), [brackets](https://garmoth.com/character/default/brackets), [stats](https://garmoth.com/character/default/compare/stats), [silver](https://garmoth.com/character/default/compare/silver), [AP caps](https://garmoth.com/character/default/pve/caps), [PvE](https://garmoth.com/character/default/compare/pve-damage) and [PvP](https://garmoth.com/character/default/compare/pvp-damage) pages informed these controls and examples. Public display readings were checked on 29 December 2026. The damage estimates describe those observations. Actual game results can vary with class, skill, target mechanics, buff uptime and other unobserved values.
+
+### PvE observations
+
+The blank Warrior had 53 total monster AP. The [zone fixtures](../tests/gear-analysis-zones.test.mjs) cover 105 rows at each of four settings, including the low-AP warnings. Each set uses 100% critical, 0% back attacks and the −20 DR add-on.
+
+| Extra AP left | Extra AP right | Additional DR debuff |
+| ------------: | -------------: | -------------------: |
+|         1,000 |          1,050 |                    0 |
+|         2,400 |          2,450 |                    0 |
+|           200 |            300 |                  −20 |
+|           400 |            700 |                  +20 |
+
+For a zone with a public band, the comparison adjusts species AP by −2 and applies the overflow rate above the cap. It subtracts the initial threshold and any additional target DR, then adds the chosen debuff. The lower bound is the integer part of 2% of the initial threshold. The expected damage factors apply to that result. Percentage change is `100 × (right / left − 1)`. The calculator shows a low-AP warning below the initial threshold and leaves an undefined percentage blank. This adjustment is specific to the paired PvE calculator.
+
+### PvP observations
+
+The [Warrior fixtures](../tests/gear-analysis.test.mjs) cover a blank build with 421 accuracy, 307 evasion, 37 DR and 1,372 HP. The default 10,500% skill with three hits, a 30% PvP coefficient and Down Attack produces 95.5% hit rate and an estimated 76.25 HP. A base Sovereign Longsword gave 212.5 PvP AP and 71 PvP AAP. With 800 accuracy against 400 evasion and no combat modifier, the displayed estimates were 603.47, 544.35, 89.59 and 38.59 HP at 37, 50, 150 and 175 DR respectively.
+
+The [duel model](../src/features/gear/combat.ts) uses `67 + (accuracy − evasion) / 4` plus rate bonuses, clamped to 10–100%. The expected hit factor is `1 − (1 − hit / 100)²`. Succession and Awakening use a 30% contribution from the other displayed weapon. Absolute uses main-hand AP. After a two-point adjustment, net AP has a floor of 5% of attack. The observed change between 50 and 150 DR gives a scale of approximately 0.048123 before skill and combat multipliers. The planner also uses [published class groups](https://www.naeu.playblackdesert.com/en-US/Wiki?wikiNo=225), typed defenses and optional Super Armor. Other classes and skill combinations remain estimates.
+
+### Artwork
+
+Black Desert artwork belongs to Pearl Abyss. The [zone directory](../public/gear/zones/) contains 92 distinct WebP drop icons and five species emblems. Public drop image URLs used `https://assets.garmoth.com/img/new_icon/03_etc/04_dropitem/{stem}.webp` with the numeric stem padded to eight digits. The local filenames preserve the original `_d` and `_2` variants. The species emblems used `https://assets.garmoth.com/icons/mob-types/{species}.png`. The ten C8/C9/C10 encounters had no public drop image and use their species emblem. Equipment uses the shared class and variant artwork mapping independently of market price IDs.
+
+## Focused checks
+
+Run these commands from the repository root.
+
+```sh
+export PATH="$PWD/.runtime/bin:$PATH"
+node --test tests/gear-analysis*.test.mjs tests/gear-optimizer.test.mjs tests/gear-upgrades.test.mjs
+```
+
+The [route checks](../tests/gear-analysis-render.test.mjs) use React’s server renderer with the real planner and a memory router. They cover direct zone previews, comparison controls, default values, gear illustrations and regional price overrides. The [zone checks](../tests/gear-analysis-zones.test.mjs) validate every local zone asset and all 420 sampled PvE results. The [model checks](../tests/gear-analysis.test.mjs) validate class-specific artwork and loadouts for all 32 classes on the first dual-weapon route and in equipment suggestions for a blank build.

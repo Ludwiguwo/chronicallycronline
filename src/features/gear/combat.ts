@@ -1,0 +1,454 @@
+import { advantage, combatProfile, type Spec } from './character'
+import { type Build, type Summary, calculate } from './build'
+import { matches, type Stat } from './stats'
+import { bandByName, comparisonBands, type ZoneBand } from './comparisonZones'
+
+import { magicDrAdjustment } from './railBase'
+import { weaponTotals } from './railCaps'
+import { spots, source } from '@/features/grind/catalog'
+
+export interface Zone {
+  name: string
+  region: string
+  ap: number
+  dp?: number
+  previousDp?: number
+  total?: [number, number]
+  level?: number
+  guide: number
+  cap?: number
+  carry?: number
+  capRef?: number
+  capDate?: string
+  adjusted?: boolean
+}
+// Use the same zone and cap snapshots as the grind tracker. The July 2025
+// patch (8883) specifies 5% overflow. Treat it as a scenario assumption for
+// later zones whose release notes give the cap but no overflow percentage.
+export const zones: Zone[] = spots.flatMap((z) => {
+  if (z.ap === null) return []
+  return [
+    {
+      name: z.name,
+      region: z.region,
+      ap: z.ap,
+      dp: z.dp ?? undefined,
+      previousDp: z.previousDp,
+      total: z.evidence?.total,
+      guide: z.source,
+      adjusted: z.adjusted,
+      level: z.level,
+      cap: z.cap,
+      carry: z.cap ? 5 : undefined,
+      capRef: z.capRef,
+      capDate: z.capRef ? source(z.capRef).date : undefined,
+    },
+  ]
+})
+export const speciesNames = {
+  normal: 'Neutral',
+  human: 'Human',
+  kama: 'Kamasylvian',
+  demi: 'Demihuman',
+  edania: 'Edanian',
+}
+export type Species = keyof typeof speciesNames
+export interface Target {
+  pvp: boolean
+  zone: string
+  favorites?: string[]
+  species: Species
+  cap: number
+  carry: number
+  dr: number
+  hit: number
+  critical: number
+  back: number
+  defender: string
+  spec: Spec
+  protected: boolean
+  reduction: number
+  otherWeapon: number
+}
+export function defaultTarget(pvp = false): Target {
+  return {
+    pvp,
+    zone: pvp ? '' : 'Honglim Base',
+    species: 'normal',
+    cap: pvp ? 0 : 1080,
+    carry: pvp ? 100 : 5,
+    dr: 0,
+    hit: 100,
+    critical: 0,
+    back: 0,
+    defender: 'Warrior',
+    spec: 'Awakening',
+    protected: false,
+    reduction: 0,
+    otherWeapon: 0,
+  }
+}
+export const asZone = (t: Target, z?: Zone): Target => ({
+  ...t,
+  zone: z?.name ?? '',
+  cap: z?.cap ?? 0,
+  carry: z?.carry ?? 100,
+  species: (z && bandByName.get(z.name)?.species) ?? (z?.region.endsWith('Edania') ? 'edania' : 'normal'),
+})
+export function cappedAp(attack: number, cap: number, carry: number) {
+  return cap > 0 && attack > cap ? cap + ((attack - cap) * Math.min(100, Math.max(0, carry))) / 100 : attack
+}
+export function zoneGaps(s: Summary, level: number, z: Zone, attack = s.pve) {
+  return {
+    level: Math.max(0, (z.level ?? 0) - level),
+    ap: Math.max(0, z.ap - s.sheet),
+    dp: Math.max(0, (z.dp ?? 0) - s.dp),
+    gap: z.cap === undefined ? undefined : z.cap - attack,
+  }
+}
+export type ZoneFilter = {
+  query?: string
+  region?: string
+  order?: 'ap' | 'cap' | 'name'
+  ready?: boolean
+  known?: boolean
+  onlyFavorites?: boolean
+}
+export function filterZones(s: Summary, level: number, favorites: string[], filter: ZoneFilter, list: Zone[] = zones) {
+  const starred = new Set(favorites)
+  return list
+    .filter((z) => {
+      if (filter.region && z.region !== filter.region) return false
+      if (filter.known && z.cap === undefined) return false
+      if (filter.onlyFavorites && !starred.has(z.name)) return false
+      if (filter.ready) {
+        const gap = zoneGaps(s, level, z)
+        if (gap.ap || gap.dp || gap.level || !z.dp) return false
+      }
+      return matches(filter.query ?? '', z.name, z.region)
+    })
+    .sort((a, b) => {
+      const pinned = Number(starred.has(b.name)) - Number(starred.has(a.name))
+      const value = (z: Zone) => (filter.order === 'cap' ? (z.cap ?? Infinity) : filter.order === 'name' ? 0 : z.ap)
+      return pinned || value(a) - value(b) || a.name.localeCompare(b.name, 'en')
+    })
+}
+export function zoneProjection(b: Build, t: Target, z: Zone, s = calculate(b)) {
+  const target = asZone(t, z)
+  if (t.zone === z.name) target.species = t.species
+  const { raw, effective } = project(b, target, s)
+  return { ...zoneGaps(s, b.level, z, raw), raw, effective }
+}
+const clampRate = (n: number) => Math.min(100, Math.max(0, n))
+/**
+ * Sensitivity model only. Baseline hit, crit and back attack chances are
+ * inputs. No claims are made about the game engine's hidden damage formula.
+ */
+export function project(b: Build, t: Target, s = calculate(b), extraAP = 0) {
+  const { stats } = s
+  const species = t.pvp || t.species === 'normal' ? 0 : stats[t.species as Stat]
+  // Sensitivity analysis for skills which use a contribution from the other
+  // weapon. Brackets still use the displayed stat of the active specialization.
+  const other = b.spec === 'Awakening' ? s.ap : s.aap
+  const blend = ((other - s.sheet) * clampRate(t.otherWeapon ?? 0)) / 100
+  const raw = Math.max(0, (t.pvp ? s.pvp : s.pve) + blend + species + stats.species + extraAP)
+  const effective = t.pvp ? raw : cappedAp(raw, t.cap, t.carry)
+  const attacker = combatProfile(b.cls, b.spec)
+  const defender = combatProfile(t.defender, t.spec)
+  const classBonus = t.pvp ? advantage(attacker.role, defender.role) : 0
+  const armor = t.pvp && t.protected ? (defender.armor ?? 0) : 0
+  const reduction = clampRate(t.reduction)
+  const dr = Math.max(0, t.dr + stats.targetDr)
+  const crit = clampRate(t.critical + stats.crit)
+  const hit = clampRate(t.hit + stats.accuracyRate - stats.targetEva)
+  const back = clampRate(t.back)
+  const critFactor = 1 + (crit / 100) * (1 + (stats.critDmg + stats.special) / 100)
+  const backFactor = 1 + (back / 100) * ((t.pvp ? 0.2 : 0.5) + (stats.back + stats.special) / 100)
+  const factor =
+    (hit / 100) * critFactor * backFactor * (1 + classBonus / 100) * (1 - armor / 100) * (1 - reduction / 100)
+  const index = Math.max(0, effective - dr) * Math.max(0, factor)
+  return {
+    raw,
+    effective,
+    wasted: raw - effective,
+    dr,
+    crit,
+    hit,
+    back,
+    attacker,
+    defender,
+    classBonus,
+    armor,
+    factor,
+    index,
+    blend,
+  }
+}
+
+// Preserve published sheet recommendations separately from community AP
+// bands. A missing sheet recommendation must never count as a zero-AP area.
+export type Area = {
+  name: string
+  label: string
+  region: string
+  zone?: Zone
+  band?: ZoneBand
+  species: Species
+  cap?: number
+  carry?: number
+}
+const guides = new Map(zones.map((z) => [z.name, z]))
+function area(name: string, band?: ZoneBand): Area {
+  const zone =
+    guides.get(name) ?? (name.endsWith('Dark Energy Floodlands') ? guides.get('Dark Energy Floodlands') : undefined)
+  return {
+    name,
+    label: band?.label ?? name,
+    region: band?.region ?? zone!.region,
+    zone,
+    band,
+    species: band?.species ?? (zone?.region.endsWith('Edania') ? 'edania' : 'normal'),
+    cap: zone?.cap ?? band?.cap,
+    carry: zone?.carry ?? band?.carry,
+  }
+}
+export const areas = [
+  ...comparisonBands.map((band) => area(band.name, band)),
+  ...zones.filter((z) => !bandByName.has(z.name)).map((z) => area(z.name)),
+]
+export const areaByName = new Map(areas.map((z) => [z.name, z]))
+const regionOrder = [...new Set(areas.map((z) => z.region))]
+const areaOrder = new Map(areas.map((a, i) => [a.name, i]))
+export function areaTarget(t: Target, a?: Area): Target {
+  return { ...t, zone: a?.name ?? '', species: a?.species ?? 'normal', cap: a?.cap ?? 0, carry: a?.carry ?? 100 }
+}
+// Keep the generic simulation neutral for callers that supply their own
+// scenario. The zone UI starts with the actual species on its selected row.
+export function initialTarget(pvp = false) {
+  const t = defaultTarget(pvp)
+  return pvp ? t : areaTarget(t, areaByName.get(t.zone))
+}
+export const speciesOrder = ['normal', 'human', 'kama', 'demi', 'edania'] as const
+export function speciesPower(b: Build, t: Target, s = calculate(b), extraAP = 0) {
+  const base = project(b, { ...t, pvp: false, species: 'normal' }, s, extraAP)
+  const power = (species: Species) =>
+    Math.max(0, s.pve + base.blend + s.stats.species + extraAP + (species === 'normal' ? 0 : s.stats[species]))
+  return {
+    monster: Math.max(0, s.pve + base.blend + extraAP),
+    human: power('human'),
+    kama: power('kama'),
+    normal: power('normal'),
+    demi: power('demi'),
+    edania: power('edania'),
+  }
+}
+
+export const readinessLabels = { achieved: 'Achieved', doable: 'Doable', low: 'AP too low', unknown: 'Unknown' }
+export type Readiness = keyof typeof readinessLabels
+export function bandStatus(ap: number, a: Area): Readiness {
+  if (a.cap === undefined) return 'unknown'
+  if (ap >= a.cap) return 'achieved'
+  return a.band ? (ap > a.band.initial ? 'doable' : 'low') : 'unknown'
+}
+// The public damage comparison has a two-point adjustment and a floor
+// equal to the integer part of 2% of the initial threshold. Keep these out
+// of the published AP caps and the generic attack index. See the sampled
+// zone results in tests/gear-analysis-zones.test.mjs.
+export function bandDamage(ap: number, band: ZoneBand, shred: number, dr = 0) {
+  const beforeDefense = cappedAp(Math.max(0, ap - 2), band.cap, band.carry)
+  return Math.max(Math.floor(band.initial * 0.02), beforeDefense - band.initial - dr + shred)
+}
+export type AttackAdjustments = { critical: number; back: number; extraAP: number }
+export function areaProjection(
+  b: Build,
+  target: Target,
+  a: Area,
+  s = calculate(b),
+  side: AttackAdjustments = { critical: target.critical, back: target.back, extraAP: 0 },
+  debuff?: number,
+  extraDebuff = 0,
+) {
+  const t = areaTarget(target, a)
+  if (a.name === target.zone) t.species = target.species
+  const p = project(b, { ...t, critical: side.critical, back: side.back }, s, side.extraAP)
+  const gap = a.cap === undefined ? undefined : a.cap - p.raw
+  const status = bandStatus(p.raw, a)
+  const shred = (debuff ?? -s.stats.targetDr) + extraDebuff
+  const dr = Math.max(0, target.dr - shred)
+  const beforeModifiers = a.band ? bandDamage(p.raw, a.band, shred, target.dr) : Math.max(0, p.effective - dr)
+  const tooLow = !!a.band && p.raw < a.band.initial
+  const index = beforeModifiers * Math.max(0, p.factor)
+  return { ...p, dr, index, gap, status, tooLow, species: t.species }
+}
+
+export type DuelSkill = 'Succession' | 'Awakening' | 'Absolute'
+export type Modifier = 'none' | 'back' | 'down' | 'air'
+export type DuelSettings = {
+  skill: DuelSkill
+  modifier: Modifier
+  skillPercent: number
+  hits: number
+  pvpPercent: number
+  protected: boolean
+  accuracy?: number
+  evasion?: number
+  crit?: number
+  critDamage?: number
+  extraDamage?: number
+  health?: number
+  dr?: number
+  reduction?: number
+}
+export const defaultDuel: DuelSettings = {
+  skill: 'Succession',
+  modifier: 'down',
+  skillPercent: 10500,
+  hits: 3,
+  pvpPercent: 30,
+  protected: false,
+}
+export function duelHit(accuracy: number, evasion: number, bonus = 0) {
+  return Math.max(10, Math.min(100, 67 + (accuracy - evasion) / 4 + bonus))
+}
+// The scale and intercept below are an empirical estimate from the public
+// Warrior calculator with no combat modifier at 100% hit rate. Changing DR
+// 50 → 150 changed the 10,500% × 3, 30% damage result 544.35 → 89.59.
+// Documented samples and limitations are in docs/gear-analysis.md.
+const duelScale = Number(((544.35 - 89.59) / (100 * 105 * 3 * 0.3)).toFixed(6))
+const duelOffset = 2
+export function duel(attacking: Build, defending: Build, settings: DuelSettings = defaultDuel) {
+  const main = calculate({ ...attacking, spec: 'Succession' })
+  const awake = calculate({ ...attacking, spec: 'Awakening' })
+  const a = settings.skill === 'Awakening' ? awake : main
+  const d = calculate(defending)
+  const attacker = combatProfile(attacking.cls, attacking.spec)
+  const defender = combatProfile(defending.cls, defending.spec)
+  const armor = settings.protected ? (defender.armor ?? 0) : 0
+  const classBonus = advantage(attacker.role, defender.role)
+  const melee = attacker.type === 'Melee',
+    magic = attacker.type === 'Magic'
+  // calculate() has already included the damage-type AP and accuracy.
+  // Weapon AP ranges can leave half a point under the displayed sheet.
+  const pvpAP = weaponTotals(main, false).cappedPvp
+  const pvpAAP = weaponTotals(awake, true).cappedPvp
+  const typeEvasion = melee ? d.stats.meleeEva : magic ? d.stats.magicEva : d.stats.rangedEva
+  const typeDR = melee ? d.stats.meleeDr : magic ? d.stats.magicDr + magicDrAdjustment(defending.cls) : d.stats.rangedDr
+  const accuracy = settings.accuracy ?? a.stats.accuracy + d.stats.targetAccuracyFlat
+  const evasion = settings.evasion ?? d.stats.eva + typeEvasion + a.stats.targetEvaFlat
+  const hit = duelHit(
+    accuracy,
+    evasion,
+    a.stats.accuracyRate - a.stats.targetEva - d.stats.evaRate + d.stats.targetAccuracy,
+  )
+  const crit = clampRate(settings.crit ?? a.stats.crit)
+  const critDamage = settings.critDamage ?? a.stats.critDmg + a.stats.special
+  const mod = settings.modifier
+  const extraDamage = mod === 'none' ? 0 : (settings.extraDamage ?? a.stats[mod] + a.stats.special)
+  const modifier = (mod === 'none' ? 1 : mod === 'air' ? 1.7 : 1.2) + extraDamage / 100
+  const health = Math.max(0, settings.health ?? d.stats.hp)
+  const dr = Math.max(0, settings.dr ?? d.dr + typeDR)
+  const reduction = clampRate(settings.reduction ?? d.dpRate)
+  const split = settings.skill === 'Absolute' ? 0 : 0.3
+  const blend = split ? ((settings.skill === 'Awakening' ? main : awake).sheet - a.sheet) * split : 0
+  const attack = Math.max(
+    0,
+    (settings.skill === 'Awakening' ? pvpAAP : pvpAP) + a.stats.species + d.stats.targetPvp + blend - duelOffset,
+  )
+  const net = Math.max(attack * 0.05, attack - Math.max(0, dr + a.stats.targetDr))
+  const expectedHit = 1 - (1 - hit / 100) ** 2
+  const factor =
+    (1 + classBonus / 100) *
+    (1 - armor / 100) *
+    (1 - reduction / 100) *
+    expectedHit *
+    (1 + (crit / 100) * (1 + critDamage / 100)) *
+    modifier
+  const damage = Math.max(
+    0,
+    ((((net * duelScale * settings.skillPercent) / 100) * settings.hits * settings.pvpPercent) / 100) * factor,
+  )
+  return {
+    main,
+    awake,
+    pvpAP,
+    pvpAAP,
+    attacker,
+    defender,
+    accuracy,
+    evasion,
+    hit,
+    crit,
+    critDamage,
+    extraDamage,
+    health,
+    dr,
+    reduction,
+    armor,
+    classBonus,
+    blend,
+    attack,
+    damage,
+    portion: health > 0 ? (100 * damage) / health : undefined,
+  }
+}
+
+export type AreaFilters = Omit<ZoneFilter, 'order'> & {
+  order?: 'region' | 'ap' | 'cap' | 'name' | 'initial' | 'gap'
+  descending?: boolean
+  status?: Readiness | ''
+}
+export function capRows(b: Build, t: Target, s = calculate(b), extraAP = 0, filter: AreaFilters = {}) {
+  const starred = new Set(t.favorites)
+  const power = speciesPower(b, t, s, extraAP)
+  const rows = areas
+    .map((a) => {
+      const species = a.name === t.zone ? t.species : a.species
+      const raw = power[species]
+      return {
+        area: a,
+        species,
+        raw,
+        starred: starred.has(a.name),
+        group: starred.has(a.name) ? 'Favorites' : a.region,
+        gaps: a.zone ? zoneGaps(s, b.level, a.zone, raw) : undefined,
+        gap: a.cap !== undefined ? a.cap - raw : undefined,
+        effective: a.cap !== undefined ? cappedAp(raw, a.cap, a.carry ?? 100) : undefined,
+        status: bandStatus(raw, a),
+      }
+    })
+    .filter(({ area: a, status, gaps, starred, species }) => {
+      if (filter.region && filter.region !== a.region) return false
+      if (filter.onlyFavorites && !starred) return false
+      if (filter.known && a.cap === undefined) return false
+      if (filter.ready && (!gaps || !a.zone?.dp || gaps.ap || gaps.level || gaps.dp)) return false
+      if (filter.status && status !== filter.status) return false
+      return matches(filter.query ?? '', a.name, a.label, a.region, a.zone?.region, speciesNames[species])
+    })
+  const value = ({ area, gap }: (typeof rows)[number]) =>
+    filter.order === 'ap'
+      ? area.zone?.ap
+      : filter.order === 'cap'
+        ? area.cap
+        : filter.order === 'initial'
+          ? area.band?.initial
+          : filter.order === 'gap'
+            ? gap
+            : 0
+  return rows.sort((a, b) => {
+    const pin = Number(b.starred) - Number(a.starred)
+    if (pin) return pin
+    const direction = filter.descending ? -1 : 1
+    if (!filter.order || filter.order === 'region') {
+      const region = regionOrder.indexOf(a.area.region) - regionOrder.indexOf(b.area.region)
+      return direction * (region || areaOrder.get(a.area.name)! - areaOrder.get(b.area.name)!)
+    }
+    const x = value(a),
+      y = value(b)
+    if ((x === undefined) !== (y === undefined)) return x === undefined ? 1 : -1
+    return direction * ((x ?? 0) - (y ?? 0) || a.area.name.localeCompare(b.area.name, 'en'))
+  })
+}
+
+export function relativeDamage(left: number, right: number) {
+  return left > 0 ? (right / left - 1) * 100 : undefined
+}
