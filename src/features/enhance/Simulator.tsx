@@ -11,7 +11,6 @@ import {
   Flame,
   RotateCcw,
   Shield,
-  Sparkles,
   Trash2,
   Undo2,
 } from 'lucide-react'
@@ -27,7 +26,7 @@ import { InventoryPanel } from './InventoryPanel'
 import { CostPanel, OddsPanel } from './Forecast'
 import { GearIcon } from './items'
 import { usePrices } from './market'
-import { materials } from './prices'
+import { materialIcon, materials } from './prices'
 import { describeUpgrade, snapshot, trialFor } from './planning'
 import { AddToPlan, PlanTransfer } from './PlanTransfer'
 import { RunLog } from './RunLog'
@@ -431,7 +430,7 @@ export function Simulator() {
           <div className={'enh-stage' + (guaranteed || safe ? ' enh-anvil-ready' : '')}>
             <div className="enh-stage-side">
               <div className="enh-stage-icon">
-                {materialInfo.item ? <ItemIcon id={materialInfo.item} size={48} /> : <Sparkles size={30} aria-hidden />}
+                <ItemIcon id={materialIcon(materialInfo)} size={48} />
               </div>
               <span>×{step.count}</span>
             </div>

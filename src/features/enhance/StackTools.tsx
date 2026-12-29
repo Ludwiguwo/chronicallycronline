@@ -20,7 +20,7 @@ import {
   type StackAccess,
   type StackObjective,
 } from './stack'
-import { materials } from './prices'
+import { materialIcon, materials } from './prices'
 import { PriceInput, PriceStatus, usePrices } from './market'
 import { Figure, guide, Metric, More, Notes, NumberField, patch, Source } from './shared'
 import { Workbench } from './Workbench'
@@ -297,7 +297,7 @@ export function StackOptimizer() {
                     </th>
                     <td>
                       <span className="enh-item-name">
-                        {materials[move.item].item && <ItemIcon id={materials[move.item].item!} size={26} />}
+                        <ItemIcon id={materialIcon(materials[move.item])} size={26} />
                         {materials[move.item].name} × {move.count}
                       </span>
                     </td>
@@ -380,7 +380,7 @@ export function OriginPlanner() {
               <Flame size={18} />
               Origin selection
             </h2>
-            {origin.item > 0 && <ItemIcon id={origin.item} size={34} />}
+            <ItemIcon id={materialIcon(materials[origin.id])} size={34} />
           </div>
           <Select
             label="Origin"

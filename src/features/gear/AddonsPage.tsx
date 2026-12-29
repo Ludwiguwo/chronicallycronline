@@ -1,4 +1,4 @@
-import { specLabel, specOptions, type Spec } from './character'
+import { specLabel, characterOptions, preferredSpec, plannerClassOrder, type Spec } from './character'
 import { useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { slug } from '@/features/looks/patchData'
@@ -33,7 +33,7 @@ import {
 } from 'lucide-react'
 import { Collapsible } from 'radix-ui'
 import { Button, Input, Modal, Select, Switch } from '@/components/ui'
-import { classImage, classNames } from '@/lib/classes'
+import { classImage } from '@/lib/classes'
 import {
   addonEffects,
   addonTemplates,
@@ -500,14 +500,14 @@ export function AddonEditor() {
         <Select
           aria-label="Class"
           value={b.cls}
-          onChange={(cls) => request(cls, b.spec)}
-          options={options(classNames)}
+          onChange={(cls) => request(cls, preferredSpec(cls,b.spec))}
+          options={options(plannerClassOrder)}
         />
         <Select
           aria-label="Specialization"
           value={b.spec}
           onChange={(spec) => request(b.cls, spec as Spec)}
-          options={specOptions(b.cls)}
+          options={characterOptions(b.cls,b.spec)}
         />
         <small className="muted">Lv. {b.level}</small>
       </div>

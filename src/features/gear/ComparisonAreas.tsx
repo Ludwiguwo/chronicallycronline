@@ -1,7 +1,7 @@
 import { Fragment, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { Collapsible } from 'radix-ui'
-import { ArrowDownNarrowWide, ArrowRight, ArrowUpWideNarrow, ChevronDown, Star } from 'lucide-react'
+import { ArrowDownNarrowWide, ArrowRight, ArrowUpWideNarrow, ChevronDown, SlidersHorizontal, Star } from 'lucide-react'
 import { Button, Empty, Select, Switch, Tabs } from '@/components/ui'
 import { calculate } from './build'
 import { specOptions } from './character'
@@ -18,23 +18,16 @@ import {
   zoneGaps,
   type Area,
   type AreaFilters,
+  type Readiness,
   type Species,
   type Target,
 } from './combat'
 import { bandSource } from './comparisonZones'
 import { AnalysisLoadout, formatValue } from './ComparisonWorkspace'
-import { ChangeNumber, Help, Meter, Numeric, SearchBox, Source, choices, options, route, usePlanner } from './shared'
+import { Help, Meter, Numeric, SearchBox, Source, choices, options, route, usePlanner } from './shared'
 
 export type TargetProps = { t: Target; update: (patch: Partial<Target>) => void }
-export const powerLabels = {
-  monster: 'Total Monster AP',
-  human: 'Human',
-  kama: 'Kamasylvian',
-  normal: 'Neutral',
-  demi: 'Demihuman',
-  edania: 'Edanian',
-}
-export const powerKeys = Object.keys(powerLabels) as Array<keyof typeof powerLabels>
+const powerKeys = ['monster', 'human', 'kama', 'normal', 'demi', 'edania'] as const
 export function SpeciesIcon({ species }: { species: Species }) {
   return (
     <img
@@ -60,7 +53,7 @@ export function Favorite({ area: z, t, update }: { area: Area } & TargetProps) {
       variant="ghost"
       size="icon"
       className="ga-star"
-      aria-label={'Favorite ' + z.name}
+      aria-label={'Favorite ' + z.label}
       aria-pressed={starred}
       onClick={() => update({ favorites: starred ? favorites.filter((n) => n !== z.name) : [...favorites, z.name] })}
     >
@@ -257,223 +250,252 @@ export function Assumptions({ t, update, open = false }: { open?: boolean } & Ta
 
 const regionChoices = [{ value: '', label: 'All regions' }, ...options([...new Set(areas.map((z) => z.region))].sort())]
 const orders = {
-  region: 'By region',
-  cap: 'Monster AP cap',
+  region: 'Region',
+  cap: 'Softcap',
+  gap: 'AP left',
+  name: 'Name',
   initial: 'Initial AP',
   ap: 'Recommended AP',
-  gap: 'AP to cap',
-  name: 'Zone name',
 }
+const capStatuses: Readiness[] = ['achieved', 'doable', 'low']
+const regionName = (region: string) => (region === 'Morning Light' ? 'Land of the Morning light' : region)
+export const capLabels = {
+  monster: 'Monster AP',
+  human: 'Human AP',
+  kama: 'Kamasylvian AP',
+  normal: 'Normal AP',
+  demi: 'Demihuman AP',
+  edania: 'Edania AP',
+}
+
 export function ZoneCaps({ t, update, preview }: { preview: boolean } & TargetProps) {
   const { b } = usePlanner()
   const [selection, setWeapon] = useState<typeof b.spec>()
   const weapon = selection ?? b.spec
   const [extra, setExtra] = useState(0)
-  const [filter, setFilter] = useState<AreaFilters>({ order: 'region' })
+  const [filter, setFilter] = useState<AreaFilters>({ order: 'region', bandsOnly: !preview })
   const query = filter.query ?? (preview ? t.zone : '')
   const edit = (patch: AreaFilters) => setFilter((old) => ({ ...old, ...patch }))
   const active = { ...b, spec: weapon }
   const s = calculate(active)
   const power = speciesPower(active, t, s, extra)
-  const rows = capRows(active, t, s, extra, { ...filter, query })
-  const favorites = t.favorites ?? []
+  const allStatuses = filter.bandsOnly ? capStatuses : [...capStatuses, 'unknown' as const]
+  const statuses = filter.statuses ?? allStatuses
+  const isFiltered = statuses.length > 0 && statuses.length < allStatuses.length
+  const rows = capRows(active, t, s, extra, { ...filter, query, statuses: isFiltered ? statuses : undefined })
   const compare = route('compare/pve-damage') + (preview ? '?zone=' + encodeURIComponent(t.zone) : '')
+  const [showDetails, show] = useState(preview)
   const group = (row: (typeof rows)[number]) =>
-    row.starred ? 'Favorites' : filter.order === 'region' ? row.area.region : 'Monster zones'
+    row.starred ? 'Favorites' : filter.order === 'region' && !isFiltered ? regionName(row.area.region) : ''
+  const reset = () => setFilter({ order: 'region', bandsOnly: true, query: '' })
   return (
     <div className="ga-analysis">
-      <div className="ga-planner">
-        <aside className="ga-stack">
-          <AnalysisLoadout
-            heading={
-              <>
-                <Tabs
-                  aria-label="AP weapon"
-                  value={weapon}
-                  onChange={(v) => setWeapon(v as typeof b.spec)}
-                  options={specOptions(b.cls)}
-                />
-                <div className="ga-ap-input">
-                  <Numeric label="Additional AP" value={extra} min={-20000} max={20000} onChange={setExtra} />
-                </div>
-                {!Object.values(b.gear).some(Boolean) && (
-                  <small className="muted">
-                    You can enter extra AP to test zone limits without changing your build.
-                  </small>
-                )}
-              </>
-            }
-          />
-          <section className="panel ga-panel">
-            <MonsterTarget t={t} update={update} compare={compare} spec={weapon} extraAP={extra} />
-            <Assumptions t={t} update={update} />
-          </section>
+      <div className="ga-planner ga-zones">
+        <aside className="ga-stack ga-zones-side">
+          <div className="ga-zone-weapon">
+            <Tabs
+              aria-label="AP weapon"
+              value={weapon}
+              onChange={(v) => setWeapon(v as typeof b.spec)}
+              options={specOptions(b.cls)}
+            />
+            <div className="ga-ap-input">
+              <Numeric label="Additional AP" value={extra} min={-999} max={999} onChange={setExtra} />
+              <span aria-hidden>AP</span>
+            </div>
+          </div>
+          <AnalysisLoadout compact />
         </aside>
-        <section className="ga-stack">
-          <div className="ga-power panel">
+        <section className="ga-stack ga-caps-list" aria-label="Monster zones">
+          <div className="ga-power">
             {powerKeys.map((k) => (
               <div key={k}>
                 <b>{formatValue(power[k])}</b>
-                <span>
-                  {k !== 'monster' && <SpeciesIcon species={k} />}
-                  {powerLabels[k]}
-                </span>
+                <span>{capLabels[k]}</span>
               </div>
             ))}
           </div>
-          <div className="panel ga-panel">
-            <div className="gear-between">
-              <div className="ga-controls-row">
-                <h2>Monster zones</h2>
-                <Help
-                  label="About AP bands"
-                  text="The first band contributes 2% of AP. The next band contributes 100%. AP above the softcap uses the displayed overflow rate. A dash means no threshold was published."
-                />
-              </div>
-              <small className="muted">
-                {rows.length} of {areas.length} zones · {s.sheet} active AP · {s.dp} DP
-              </small>
-            </div>
+          <Collapsible.Root open={showDetails} onOpenChange={show}>
             <div className="ga-zone-filters">
-              <SearchBox placeholder="Find zone or region" value={query} onChange={(query) => edit({ query })} />
-              <Select
-                aria-label="Region"
-                value={filter.region ?? ''}
-                onChange={(region) => edit({ region })}
-                options={regionChoices}
-              />
+              <SearchBox placeholder="Search for spot" value={query} onChange={(query) => edit({ query })} />
               <Select
                 aria-label="Sort zones"
                 value={filter.order ?? 'region'}
-                onChange={(v) => edit({ order: v as AreaFilters['order'] })}
+                onChange={(v) => edit({ order: v as AreaFilters['order'], descending: v === 'cap' })}
                 options={choices(orders)}
               />
               <Button
                 size="icon"
+                title="Sort"
                 aria-label={filter.descending ? 'Sort ascending' : 'Sort descending'}
                 onClick={() => edit({ descending: !filter.descending })}
               >
-                {filter.descending ? <ArrowUpWideNarrow size={16} /> : <ArrowDownNarrowWide size={16} />}
+                {filter.descending ? <ArrowUpWideNarrow size={17} /> : <ArrowDownNarrowWide size={17} />}
               </Button>
-            </div>
-            <div className="ga-controls-row">
-              <Switch
-                label={'Favorites (' + favorites.length + ')'}
-                checked={!!filter.onlyFavorites}
-                onChange={(onlyFavorites) => edit({ onlyFavorites })}
-              />
-              <Switch label="Known caps" checked={!!filter.known} onChange={(known) => edit({ known })} />
-              <Switch label="Meet recommendations" checked={!!filter.ready} onChange={(ready) => edit({ ready })} />
-            </div>
-            <div className="ga-status-legend">
-              {Object.entries(readinessLabels).map(([key, label]) => (
+              <div className="ga-status-legend">
+                {allStatuses.map((key) => (
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    key={key}
+                    data-readiness={key}
+                    aria-pressed={statuses.includes(key)}
+                    onClick={() =>
+                      edit({
+                        statuses: statuses.includes(key) ? statuses.filter((s) => s !== key) : [...statuses, key],
+                      })
+                    }
+                  >
+                    <i />
+                    {readinessLabels[key]}
+                  </Button>
+                ))}
+              </div>
+              <Collapsible.Trigger asChild>
                 <Button
-                  variant="ghost"
-                  size="sm"
-                  key={key}
-                  data-readiness={key}
-                  aria-pressed={filter.status === key}
-                  onClick={() => edit({ status: filter.status === key ? '' : (key as AreaFilters['status']) })}
+                  size="icon"
+                  aria-label="Zone filters and target details"
+                  title="Zone filters and target details"
                 >
-                  <i />
-                  {label}
+                  <SlidersHorizontal size={16} />
                 </Button>
-              ))}
+              </Collapsible.Trigger>
             </div>
-            <div className="table-scroll ga-zone-scroll">
-              <table className="ga-zone-table">
-                <thead>
-                  <tr>
-                    <th>Zone</th>
-                    <th>Initial · 2%</th>
-                    <th>100%</th>
-                    <th>Your AP</th>
-                    <th>AP softcap</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {rows.map(({ area: z, gap, raw, status, effective, species }, i) => {
-                    const heading = group(rows[i])
-                    return (
-                      <Fragment key={z.name}>
-                        {(!i || group(rows[i - 1]) !== heading) && (
-                          <tr className="ga-region">
-                            <th colSpan={5} scope="rowgroup">
-                              {heading}
-                            </th>
-                          </tr>
-                        )}
-                        <tr className={z.name === t.zone ? 'ga-selected' : ''} data-readiness={status}>
-                          <td>
-                            <div className="ga-zone-line">
-                              <Favorite area={z} t={t} update={update} />
-                              <Button
-                                variant="ghost"
-                                size="sm"
-                                aria-pressed={z.name === t.zone}
-                                onClick={() => update(areaTarget(t, z))}
-                                title={z.label}
-                              >
-                                <AreaArt area={z} />
-                                <span>
-                                  {z.name}
-                                  {z.zone && (
-                                    <small>
-                                      {z.zone.level ? 'Lv. ' + z.zone.level + ' · ' : ''}
-                                      {z.zone.ap} AP{z.zone.dp ? ' / ' + z.zone.dp + ' DP' : ''}
-                                    </small>
-                                  )}
-                                </span>
-                              </Button>
-                              <SpeciesIcon species={species} />
-                            </div>
-                          </td>
-                          <td>{z.band ? '1–' + z.band.initial : '—'}</td>
-                          <td>
-                            {z.band ? z.band.initial + 1 + '–' + z.band.cap : '—'}
-                            {z.carry !== undefined && <small>{z.carry}% excess</small>}
-                          </td>
-                          <td>
-                            <span className="ga-readiness" title={readinessLabels[status]}>
-                              {formatValue(raw)}
-                            </span>
-                            {effective !== undefined && <small>{formatValue(effective)} eff.</small>}
-                          </td>
-                          <td>
-                            {z.cap && gap !== undefined ? (
-                              <div className="ga-cap-value">
-                                <span>
-                                  <b>{z.cap}</b> <ChangeNumber value={-gap} />
-                                </span>
-                                <Meter label={'AP progress · ' + z.name} max={z.cap} value={raw} />
-                              </div>
-                            ) : (
-                              '—'
-                            )}
-                          </td>
+            <Collapsible.Content className="ga-zone-details panel ga-panel" forceMount>
+              <div className="gear-between">
+                <div className="ga-controls-row">
+                  <h2>Monster zones</h2>
+                  <Help
+                    label="About AP bands"
+                    text="The first band contributes 2% of AP. The next band contributes 100%. AP above the softcap uses the displayed overflow rate. A dash means no threshold was published."
+                  />
+                </div>
+                <small className="muted">
+                  {rows.length} zones · {s.sheet} active AP · {s.dp} DP
+                </small>
+              </div>
+              {!Object.values(b.gear).some(Boolean) && (
+                <small className="muted">You can enter extra AP to test zone limits without changing your build.</small>
+              )}
+              <div className="ga-controls-row">
+                <Select
+                  aria-label="Region"
+                  value={filter.region ?? ''}
+                  onChange={(region) => edit({ region })}
+                  options={regionChoices}
+                />
+                <Switch
+                  label={'Favorites (' + (t.favorites?.length ?? 0) + ')'}
+                  checked={!!filter.onlyFavorites}
+                  onChange={(onlyFavorites) => edit({ onlyFavorites })}
+                />
+                <Switch
+                  label="Include guide-only zones"
+                  checked={!filter.bandsOnly}
+                  onChange={(include) => edit({ bandsOnly: !include, statuses: undefined })}
+                />
+                <Switch label="Known caps" checked={!!filter.known} onChange={(known) => edit({ known })} />
+                <Switch label="Meet recommendations" checked={!!filter.ready} onChange={(ready) => edit({ ready })} />
+                <Button size="sm" onClick={reset}>
+                  Clear filters
+                </Button>
+              </div>
+              <MonsterTarget t={t} update={update} compare={compare} spec={weapon} extraAP={extra} />
+              <Assumptions t={t} update={update} />
+              <small className="muted">
+                Thresholds from{' '}
+                <a className="gear-source" href={bandSource} target="_blank" rel="noopener noreferrer">
+                  Garmoth AP caps
+                </a>
+                . Sheet recommendations use <Source id={10989}>December AP changes</Source> and{' '}
+                <Source id={11022}>map levels</Source>. The readiness filter checks both AP and DP.
+              </small>
+            </Collapsible.Content>
+          </Collapsible.Root>
+          <div className="table-scroll ga-zone-scroll">
+            <table className="ga-zone-table">
+              <thead>
+                <tr>
+                  <th aria-label="Zone"></th>
+                  <th>Initial 2%</th>
+                  <th>100%</th>
+                  <th>AP</th>
+                  <th aria-label="AP softcap">Softcap</th>
+                </tr>
+              </thead>
+              <tbody>
+                {rows.map(({ area: z, gap, raw, status, effective, species, starred }, i) => {
+                  const heading = group(rows[i])
+                  const showRegion = !heading || starred
+                  return (
+                    <Fragment key={z.name}>
+                      {heading && (!i || group(rows[i - 1]) !== heading) && (
+                        <tr className="ga-region">
+                          <th colSpan={5} scope="rowgroup">
+                            {heading}
+                          </th>
                         </tr>
-                      </Fragment>
-                    )
-                  })}
-                </tbody>
-              </table>
-            </div>
+                      )}
+                      <tr className={showDetails && z.name === t.zone ? 'ga-selected' : ''} data-readiness={status}>
+                        <td>
+                          <div className="ga-zone-line">
+                            <Favorite area={z} t={t} update={update} />
+                            <Button
+                              variant="ghost"
+                              size="sm"
+                              aria-pressed={showDetails && z.name === t.zone}
+                              onClick={() => {
+                                update(areaTarget(t, z))
+                                show(true)
+                              }}
+                              title={z.label}
+                            >
+                              <AreaArt area={z} />
+                              <SpeciesIcon species={species} />
+                              <span>
+                                {z.label}
+                                {showRegion && <small>{regionName(z.region)}</small>}
+                              </span>
+                            </Button>
+                          </div>
+                        </td>
+                        <td>{z.band ? '1 - ' + z.band.initial : '—'}</td>
+                        <td>
+                          {z.band ? z.band.initial + 1 + ' - ' + z.band.cap : '—'}
+                          {z.carry !== undefined && <span className="muted"> ({z.carry}%)</span>}
+                        </td>
+                        <td title={effective !== undefined ? formatValue(effective) + ' effective AP' : undefined}>
+                          {formatValue(raw)} AP
+                        </td>
+                        <td>
+                          {z.cap && gap !== undefined ? (
+                            <div className="ga-cap-value">
+                              <span>
+                                <b>&gt;{z.cap}</b>{' '}
+                                <span>
+                                  ({gap < 0 ? '+' : ''}
+                                  {formatValue(-gap || 0)})
+                                </span>
+                              </span>
+                              <Meter label={'AP progress · ' + z.name} max={z.cap} value={raw} />
+                            </div>
+                          ) : (
+                            '—'
+                          )}
+                        </td>
+                      </tr>
+                    </Fragment>
+                  )
+                })}
+              </tbody>
+            </table>
             {!rows.length && (
               <Empty title="No zones meet those filters">
-                <Button size="sm" onClick={() => setFilter({ order: 'region', query: '' })}>
+                <Button size="sm" onClick={reset}>
                   Clear filters
                 </Button>
               </Empty>
             )}
-            <small className="muted">
-              Thresholds from{' '}
-              <a className="gear-source" href={bandSource} target="_blank" rel="noopener noreferrer">
-                Garmoth AP caps
-              </a>
-              . Sheet recommendations use <Source id={10989}>December AP changes</Source> and{' '}
-              <Source id={11022}>map levels</Source>. The readiness filter requires both AP and DP. Check Monster Zone
-              Info for recent changes.
-            </small>
           </div>
         </section>
       </div>

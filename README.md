@@ -2,7 +2,7 @@
 
 # ChronicallyCronline
 
-[Open the live site](https://chronicallycronline.ludwigzeppin.workers.dev) · [Cloudflare deployment](docs/cloudflare.md)
+[Open the live site](https://chronicallycronline.ludwigzeppin.workers.dev) · [Automatic publishing](docs/cloudflare.md#automatic-publishing) · [Deployment status](https://github.com/Ludwiguwo/chronicallycronline/actions/workflows/production.yml)
 
 A desktop-first Black Desert Online companion built with React, TypeScript, Node.js and SQLite. A new browser starts on **PC Europe**. The header offers ten PC regions. Press **Ctrl K** or **⌘ K** to find a tool, guide or market listing.
 

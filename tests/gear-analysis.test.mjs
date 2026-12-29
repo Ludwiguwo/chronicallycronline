@@ -548,7 +548,12 @@ test('AP, DP and flat DR bracket previews report full inclusive bands, milestone
   assert.equal(bracketPreview('AP', 450, 451).monster, undefined)
   assert.equal(bracketPreview('DP', 400, 401).bonus, 1)
   assert.equal(bracketPreview('DR', 399, 400).bonus, 3)
-  assert.equal(bracketPreview('DR', 531, 531).gap, undefined)
+  assert.equal(bracketPreview('DR', 531, 536).gap, 5)
+  assert.equal(bracketPreview('DR', 300, 320).bonus, 18)
+  assert.equal(bracketPreview('DR', 696, 700).gap, undefined)
+  assert.equal(bracketTable('DR').at(-1).to, 700)
+  assert.equal(bracketTable('DR').at(-1).bonus, 134)
+  assert.equal(bracketTable('DP').at(-1).to, 999)
   for (const mode of ['AP', 'DP', 'DR']) {
     const rows = bracketTable(mode)
     assert.equal(rows[0].from, 0)
@@ -672,4 +677,25 @@ test('comparison and image values reconcile exchanges, cups and sparse sockets w
   assert.ok(partial.left.total.missing>0)
   assert.equal(partial.rows.find(r=>r.key==='helmet').delta,undefined)
   assert.match(screenshotSilver(b,book),/Known subtotal/)
+})
+
+test('PvP guest defaults, per-hit floor, weapon mix and modifier samples reproduce the public calculator',async()=>{
+  const {guestDuel}=await gear('combat')
+  const base=fresh()
+  const a=withPiece(base,'main',{key:'sov-main',level:3})
+  const amount=(patch={})=>duel(a,base,{...guestDuel,...patch}).damage.toFixed(2)
+  assert.equal(duel(base,base,guestDuel).damage.toFixed(2),'164.26')
+  assert.equal(amount(),'864.71')
+  assert.equal(amount({skill:'Succession'}),'1640.25')
+  assert.equal(amount({skill:'Absolute'}),'2129.51')
+  assert.equal(amount({modifier:'back',extraDamage:10}),'936.77')
+  assert.equal(amount({modifier:'air'}),'1225.00')
+  assert.equal(amount({modifier:'none'}),'720.59')
+  assert.equal(amount({skillPercent:99999,hits:99,pvpPercent:100}),'905876.86')
+  for(const [accuracy,expected] of [
+    [800,['1298.82','864.71','125.54','78.61','66.88','64.94','64.94']],
+    [400,['1157.38','770.54','111.87','74.10','66.24','64.94','64.94']],
+    [0,['246.78','164.29','71.00','66.31','65.13','64.94','64.94']]]){
+    assert.deepEqual([0,37,100,104,105,106,199].map(dr=>amount({accuracy,dr})),expected)
+  }
 })

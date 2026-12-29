@@ -1,7 +1,7 @@
 import { Activity, useState } from 'react'
-import { Link } from 'react-router-dom'
-import { RotateCcw } from 'lucide-react'
-import { Button, Check, Empty, Select, Switch, Tabs } from '@/components/ui'
+import { Link, useSearchParams } from 'react-router-dom'
+import { ArrowDown, ArrowUp, RotateCcw } from 'lucide-react'
+import { Button, Check, Empty, Input, Select, Switch, Tabs } from '@/components/ui'
 import { classNames } from '@/lib/classes'
 import { calculate } from './build'
 import { combatProfile, specLabel, specOptions } from './character'
@@ -10,6 +10,7 @@ import {
   areaTarget,
   capRows,
   defaultDuel,
+  guestDuel,
   defaultTarget,
   duel,
   project,
@@ -26,8 +27,7 @@ import {
   Favorite,
   MonsterTarget,
   SpeciesIcon,
-  powerKeys,
-  powerLabels,
+  capLabels,
   type TargetProps,
 } from './ComparisonAreas'
 import { ComparisonWorkspace, formatValue, PairedStat, useComparison } from './ComparisonWorkspace'
@@ -163,17 +163,47 @@ function AttackIndex({ t, update, food, setFood }: TargetProps & { food: boolean
 
 const modNames: Record<Modifier, string> = {
   none: 'None',
-  down: 'Additional Down Attack Damage',
   back: 'Additional Back Attack Damage',
+  down: 'Additional Down Attack Damage',
   air: 'Additional Air Attack Damage',
 }
+const exampleModifiers: Partial<Record<Modifier, number>> = { back: 10 }
 function Duel() {
   const { b } = usePlanner()
   const { second } = useComparison()
-  const [values, setValues] = useState<DuelSettings>(defaultDuel)
+  const [values, setValues] = useState<DuelSettings>(guestDuel)
+  const [bonuses, setBonuses] = useState(exampleModifiers)
   const edit = (patch: Partial<DuelSettings>) => setValues((prev) => ({ ...prev, ...patch }))
-  const result = duel(b, second, values)
+  const result = duel(b, second, { ...values, extraDamage: bonuses[values.modifier] })
+  const base = duel(b, second, { ...defaultDuel, skill: values.skill, modifier: values.modifier })
   const type = result.attacker.type ?? 'All'
+  type Editable = 'accuracy' | 'evasion' | 'crit' | 'critDamage' | 'health' | 'dr' | 'extraDamage'
+  const field = (key: Editable, label: string, max: number, min = 0) => {
+    const value = key === 'extraDamage' ? bonuses[values.modifier] : values[key]
+    const percent = ['critDamage', 'crit', 'extraDamage'].includes(key)
+    const fallback = formatValue(base[key], percent ? '%' : '')
+    const change = (n?: number) => {
+      if (key === 'extraDamage') setBonuses((v) => ({ ...v, [values.modifier]: n }))
+      else edit({ [key]: n })
+    }
+    return (
+      <Input
+        label={label}
+        type="number"
+        step={0.01}
+        min={min}
+        max={max}
+        value={value ?? ''}
+        placeholder={fallback}
+        title={'Clear to use ' + fallback + ' from equipment'}
+        onChange={(e) => {
+          if (e.currentTarget.value === '') change()
+          else if (Number.isFinite(e.currentTarget.valueAsNumber))
+            change(Math.max(min, Math.min(max, e.currentTarget.valueAsNumber)))
+        }}
+      />
+    )
+  }
   return (
     <div className="ga-duel ga-stack">
       <div className="ga-versus">
@@ -181,7 +211,7 @@ function Duel() {
           <div key={i}>
             <small>{i ? 'Defender' : 'Attacker'}</small>
             <span>
-              <b>{build.cls}</b> {specLabel(build.cls, build.spec)}
+              <b>{build.cls}</b> {specLabel(build.cls, build.spec).replace('Awakening', 'Awak')}
             </span>
             <span>{(i ? result.defender : result.attacker).role ?? 'Unlisted role'}</span>
           </div>
@@ -194,40 +224,21 @@ function Duel() {
           ['PvP AP', result.pvpAP],
           ['PvP AAP', result.pvpAAP],
         ].map(([label, n]) => (
-          <div key={label}>
-            <small>{label}</small>
-            <b>{formatValue(Number(n))}</b>
-          </div>
+          <Input key={label} label={String(label)} disabled value={formatValue(Number(n))} />
         ))}
       </div>
       <div className="ga-duel-block">
         <div className="gear-fields">
-          <Numeric
-            label="All Accuracy"
-            max={20000}
-            value={result.accuracy}
-            onChange={(accuracy) => edit({ accuracy })}
-          />
-          <Numeric
-            label={type + ' Evasion'}
-            max={20000}
-            value={result.evasion}
-            onChange={(evasion) => edit({ evasion })}
-          />
+          {field('accuracy', 'All Accuracy', 20000)}
+          {field('evasion', type + ' Evasion', 20000)}
         </div>
         <output className="ga-output">Hit Rate · {formatValue(result.hit, '%')}</output>
       </div>
       <div className="ga-duel-block">
-        <div className="gear-fields">
-          <Numeric
-            label="Critical Hit Damage %"
-            min={-100}
-            max={1000}
-            value={result.critDamage}
-            onChange={(critDamage) => edit({ critDamage })}
-          />
-          <Numeric label="Health Points" max={1000000} value={result.health} onChange={(health) => edit({ health })} />
-          <Numeric label="Critical Hit Chance %" max={100} value={result.crit} onChange={(crit) => edit({ crit })} />
+        <div className="gear-fields ga-duel-fields">
+          {field('critDamage', 'Critical Hit Damage %', 1000, -100)}
+          {field('health', 'Health Points', 1000000)}
+          {field('crit', 'Critical Hit Chance %', 100)}
           <Numeric
             label="Damage Reduction Rate %"
             max={100}
@@ -238,23 +249,10 @@ function Duel() {
             label="Combat Modifier"
             options={choices(modNames)}
             value={values.modifier}
-            onChange={(v) => edit({ modifier: v as Modifier, extraDamage: undefined })}
+            onChange={(v) => edit({ modifier: v as Modifier })}
           />
-          <Numeric
-            label={type + ' Damage Reduction (PvP)'}
-            value={result.dr}
-            max={20000}
-            onChange={(dr) => edit({ dr })}
-          />
-          {values.modifier !== 'none' && (
-            <Numeric
-              label={modNames[values.modifier] + ' %'}
-              min={-100}
-              max={1000}
-              value={result.extraDamage}
-              onChange={(extraDamage) => edit({ extraDamage })}
-            />
-          )}
+          {field('dr', type + ' Damage Reduction (PvP)', 20000)}
+          {values.modifier !== 'none' && field('extraDamage', modNames[values.modifier] + ' %', 1000, -100)}
           <Switch
             label={'Super Armor' + (result.defender.armor ? ' · ' + result.defender.armor + '%' : '')}
             checked={values.protected}
@@ -264,20 +262,22 @@ function Duel() {
         </div>
       </div>
       <div className="ga-duel-block">
-        <div className="gear-fields">
+        <div className="ga-duel-skill">
           <Select
             label="Skill Used"
-            options={options(['Succession', 'Awakening', 'Absolute'])}
+            options={options(['Awakening', 'Succession', 'Absolute'])}
             value={values.skill}
             onChange={(v) => edit({ skill: v as DuelSettings['skill'] })}
           />
-          <Numeric
-            label="Skill Modifier %"
-            max={1000000}
-            value={values.skillPercent}
-            onChange={(skillPercent) => edit({ skillPercent })}
-          />
-          <Numeric label="Multiplier" min={1} max={1000} value={values.hits} onChange={(hits) => edit({ hits })} />
+          <div>
+            <Numeric
+              label="Skill Modifier %"
+              max={1000000}
+              value={values.skillPercent}
+              onChange={(skillPercent) => edit({ skillPercent })}
+            />
+            <Numeric label="Multiplier" min={1} max={1000} value={values.hits} onChange={(hits) => edit({ hits })} />
+          </div>
           <Numeric
             label="Skill PvP Modifier %"
             max={100}
@@ -289,7 +289,7 @@ function Duel() {
       </div>
       <div className="ga-duel-result">
         <output className="ga-output" aria-live="polite">
-          Total Damage · {formatValue(result.damage)} HP
+          Total Damage · {result.damage.toFixed(2)} Health Points
         </output>
         {result.portion !== undefined && (
           <>
@@ -301,35 +301,113 @@ function Duel() {
           Estimated skill damage · Class advantage {result.classBonus}% · Super Armor {result.armor}%
         </small>
       </div>
-      <Button size="sm" onClick={() => setValues(defaultDuel)}>
-        <RotateCcw size={14} />
-        Reset to build stats
-      </Button>
+      <div className="ga-duel-reset">
+        <Button
+          size="sm"
+          onClick={() => {
+            setValues({ ...defaultDuel, skill: b.spec })
+            setBonuses({})
+          }}
+        >
+          <RotateCcw size={14} /> Reset to build stats
+        </Button>
+        <Button
+          size="sm"
+          onClick={() => {
+            setValues(guestDuel)
+            setBonuses(exampleModifiers)
+          }}
+        >
+          Restore example
+        </Button>
+      </div>
       <Hint>
-        Calibrated from public Warrior examples. Edited values override the loadouts until reset. The estimate uses the
-        selected weapon, a 30% off-weapon contribution for non-Absolute skills, and{' '}
-        <Source id={225}>class matchups</Source>. Actual hits can vary by skill and target.
+        Starts with example combat stats. Clear any override to use equipment values. Non-Absolute skills include 30%
+        from the other weapon. This estimate uses public Warrior examples and <Source id={225}>class matchups</Source>.
+        Actual hits can vary by skill and target.
       </Hint>
     </div>
   )
 }
 
 const tuning: AttackAdjustments = { critical: 100, back: 0, extraAP: 0 }
-function PveDamage({ t, update }: TargetProps) {
+function DamageStat({
+  label,
+  left,
+  right,
+  suffix = '',
+}: {
+  label: string
+  left: number
+  right: number
+  suffix?: string
+}) {
+  const delta = Number((right - left).toFixed(2))
+  const arrow = (diff: number) =>
+    diff > 0 ? (
+      <ArrowUp className="gear-positive" aria-hidden size={15} />
+    ) : diff < 0 ? (
+      <ArrowDown className="gear-negative" aria-hidden size={15} />
+    ) : null
+  return (
+    <div className="ga-pair">
+      <b>
+        {formatValue(left, suffix)}
+        {arrow(-delta)}
+      </b>
+      <span>
+        {label}
+        {delta !== 0 && (
+          <>
+            {' '}
+            <strong className={delta > 0 ? 'gear-positive' : 'gear-negative'}>
+              ({delta > 0 ? '+' : ''}
+              {formatValue(delta)})
+            </strong>
+          </>
+        )}
+      </span>
+      <b>
+        {arrow(delta)}
+        {formatValue(right, suffix)}
+      </b>
+    </div>
+  )
+}
+function PveDamage({
+  t,
+  update,
+  query,
+  only,
+  clear,
+  guide,
+  selected,
+  pin,
+}: TargetProps & {
+  selected: string
+  pin: (s: string) => void
+  query: string
+  only: boolean
+  clear: () => void
+  guide: boolean
+}) {
   const { b, summary: s } = usePlanner()
   const { second } = useComparison()
   const d = calculate(second)
+  const [params] = useSearchParams()
+  const pinned = selected || params.get('zone') || ''
   const [left, setLeft] = useState(tuning),
     [right, setRight] = useState(tuning)
   const [debuff, setDebuff] = useState('20'),
     [extra, setExtra] = useState(0)
-  const [query, search] = useState('')
-  const [only, setOnly] = useState(false)
   const a = speciesPower(b, t, s, left.extraAP),
     c = speciesPower(second, t, d, right.extraAP)
-  const rows = capRows(b, t, s, left.extraAP, { order: 'name', query, onlyFavorites: only }).sort(
-    (x, y) => Number(y.area.name === t.zone) - Number(x.area.name === t.zone),
-  )
+  const rows = capRows(b, t, s, left.extraAP, {
+    order: 'name',
+    query,
+    onlyFavorites: only,
+    bandsOnly: !guide && !params.has('zone'),
+  }).sort((x, y) => Number(y.area.name === pinned) - Number(x.area.name === pinned))
   const shred = debuff === 'build' ? undefined : Number(debuff)
   const adjustments: [keyof AttackAdjustments, string, string][] = [
     ['critical', 'Critical Hit Chance', '%'],
@@ -359,19 +437,19 @@ function PveDamage({ t, update }: TargetProps) {
         </div>
       )}
       <div className="ga-list ga-pve-stats">
-        {powerKeys.map((k) => (
-          <PairedStat
-            key={k}
-            label={k === 'monster' ? 'Monster AP' : powerLabels[k] + ' AP'}
-            left={a[k]}
-            right={c[k]}
-          />
+        {(['monster', 'human', 'kama', 'demi', 'normal', 'edania'] as const).map((k) => (
+          <DamageStat key={k} label={capLabels[k]} left={a[k]} right={c[k]} />
         ))}
-        <PairedStat label="All Special Attack Extra Damage" left={s.stats.special} right={d.stats.special} suffix="%" />
-        <PairedStat label="Critical Hit Damage" left={s.stats.critDmg} right={d.stats.critDmg} suffix="%" />
-        <PairedStat label="Additional Back Attack Damage" left={s.stats.back} right={d.stats.back} suffix="%" />
+        <DamageStat
+          label="All Special Attack Extra Damage"
+          left={s.stats.special}
+          right={d.stats.special}
+          suffix=" %"
+        />
+        <DamageStat label="Critical Hit Damage" left={s.stats.critDmg} right={d.stats.critDmg} suffix=" %" />
+        <DamageStat label="Additional Back Attack Damage" left={s.stats.back} right={d.stats.back} suffix=" %" />
       </div>
-      <div className="ga-duel-block">
+      <div className="ga-duel-block ga-pve-adjust">
         <div className="gear-fields">
           <Select
             label="DR Debuff add-on"
@@ -429,28 +507,11 @@ function PveDamage({ t, update }: TargetProps) {
           </Button>
         )}
       </div>
-      <div className="ga-stack">
-        <div className="gear-between">
-          <h3>Monster target</h3>
-          <Link className="gear-source" to={route('pve/caps') + (t.zone ? '?zone=' + encodeURIComponent(t.zone) : '')}>
-            AP caps
-          </Link>
-        </div>
-        <AreaPicker t={t} update={update} />
-        {!t.zone && (
-          <small className="muted">
-            Edit the custom target in Attack index. The rows below use each zone’s AP bands.
-          </small>
-        )}
-        <div className="ga-pve-filter">
-          <SearchBox placeholder="Find zone or region" value={query} onChange={search} />
-          <Switch label={'Favorites (' + (t.favorites?.length ?? 0) + ')'} checked={only} onChange={setOnly} />
-        </div>
-        <small className="muted">
-          Estimated damage change on the right, relative to the left. Positive DR debuffs lower target defense. Negative
-          values raise it.
-        </small>
-      </div>
+      {(query || only || guide) && (
+        <Button size="sm" onClick={clear}>
+          Clear zone filters · {rows.length} results
+        </Button>
+      )}
       <div className="ga-damage-list">
         {rows.map(({ area: z }) => {
           const x = areaProjection(b, t, z, s, left, shred, extra)
@@ -458,17 +519,26 @@ function PveDamage({ t, update }: TargetProps) {
           const delta = relativeDamage(x.index, y.index)
           const low = x.tooLow || y.tooLow
           return (
-            <div key={z.name} className={'ga-damage-zone' + (z.name === t.zone ? ' ga-selected' : '')}>
+            <div key={z.name} data-low={low} className={'ga-damage-zone' + (z.name === pinned ? ' ga-selected' : '')}>
               <Favorite area={z} t={t} update={update} />
-              <Button size="sm" variant="ghost" onClick={() => update(areaTarget(t, z))}>
+              <Button
+                size="sm"
+                variant="ghost"
+                onClick={() => {
+                  update(areaTarget(t, z))
+                  pin(pinned === z.name ? '' : z.name)
+                }}
+              >
                 <AreaArt area={z} />
                 <span>
                   <b>
                     <SpeciesIcon species={x.species} />
-                    {z.name}
+                    {z.label}
                   </b>
                   <small>
-                    Cap {z.cap ?? '—'} · AP {formatValue(x.raw)} vs {formatValue(y.raw)}
+                    Cap {z.cap ?? '—'}
+                    <br />
+                    AP {formatValue(x.raw)} vs {formatValue(y.raw)}
                   </small>
                 </span>
               </Button>
@@ -479,7 +549,9 @@ function PveDamage({ t, update }: TargetProps) {
                 ) : delta === undefined || !z.band ? (
                   <span>—</span>
                 ) : (
-                  <ChangeNumber value={delta} unit="%" />
+                  <span className={delta > 0 ? 'gear-positive' : delta < 0 ? 'gear-negative' : ''}>
+                    {delta.toFixed(1)}%
+                  </span>
                 )}
               </div>
             </div>
@@ -487,13 +559,7 @@ function PveDamage({ t, update }: TargetProps) {
         })}
         {!rows.length && (
           <Empty title="No zones meet those filters">
-            <Button
-              size="sm"
-              onClick={() => {
-                search('')
-                setOnly(false)
-              }}
-            >
+            <Button size="sm" onClick={clear}>
               Clear filters
             </Button>
           </Empty>
@@ -506,26 +572,86 @@ function PveDamage({ t, update }: TargetProps) {
 export function DamageComparison({ t, update }: TargetProps) {
   const [mode, setMode] = useState('damage')
   const [food, setFood] = useState(true)
+  const [query, search] = useState('')
+  const [only, setOnly] = useState(false)
+  const [guide, setGuide] = useState(false)
+  const [selected, setSelected] = useState('')
+  const clear = () => {
+    search('')
+    setOnly(false)
+    setGuide(false)
+  }
   return (
     <ComparisonWorkspace
       title={t.pvp ? 'PvP Damage Calculator' : 'Compare PvE Damage'}
       duel={t.pvp && mode === 'damage'}
       hideBuffs={mode === 'index' && !food}
+      controls={
+        <div className="ga-controls">
+          <Tabs
+            value={mode}
+            onChange={setMode}
+            aria-label="Damage model"
+            options={[
+              { value: 'damage', label: t.pvp ? 'PvP damage' : 'PvE damage' },
+              { value: 'index', label: 'Attack index' },
+            ]}
+          />
+          {!t.pvp && mode === 'damage' && (
+            <div className="ga-controls">
+              <div className="gear-between">
+                <h3>Monster target</h3>
+                <Link
+                  className="gear-source"
+                  to={route('pve/caps') + (t.zone ? '?zone=' + encodeURIComponent(t.zone) : '')}
+                >
+                  AP caps
+                </Link>
+              </div>
+              <AreaPicker
+                t={t}
+                update={(patch) => {
+                  update(patch)
+                  setSelected(patch.zone ?? '')
+                }}
+              />
+              {!t.zone && (
+                <small className="muted">
+                  Edit the custom target in Attack index. The rows below use each zone’s AP bands.
+                </small>
+              )}
+              <div className="ga-pve-filter">
+                <SearchBox placeholder="Find zone or region" value={query} onChange={search} />
+                <Switch label={'Favorites (' + (t.favorites?.length ?? 0) + ')'} checked={only} onChange={setOnly} />
+              </div>
+              <Switch label="Include guide-only zones" checked={guide} onChange={setGuide} />
+              <small className="muted">
+                Estimated damage change on the right, relative to the left. Positive DR debuffs lower target defense.
+                Negative values raise it.
+              </small>
+            </div>
+          )}
+        </div>
+      }
     >
-      <Tabs
-        value={mode}
-        onChange={setMode}
-        aria-label="Damage model"
-        options={[
-          { value: 'damage', label: t.pvp ? 'PvP damage' : 'PvE damage' },
-          { value: 'index', label: 'Attack index' },
-        ]}
-      />
       <Activity mode={mode === 'index' ? 'visible' : 'hidden'}>
         <AttackIndex t={t} update={update} food={food} setFood={setFood} />
       </Activity>
       <Activity mode={mode === 'damage' ? 'visible' : 'hidden'}>
-        {t.pvp ? <Duel /> : <PveDamage t={t} update={update} />}
+        {t.pvp ? (
+          <Duel />
+        ) : (
+          <PveDamage
+            t={t}
+            update={update}
+            query={query}
+            only={only}
+            guide={guide}
+            clear={clear}
+            selected={selected}
+            pin={setSelected}
+          />
+        )}
       </Activity>
     </ComparisonWorkspace>
   )

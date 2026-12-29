@@ -143,6 +143,7 @@ function CostLines({ item, loading }: { item: SilverItem; loading: boolean }) {
       )}
       {extras.map((line, i) => (
         <div key={i}>
+          {line.icon && <ItemIcon id={line.icon} name={line.detail} size={22} />}
           <span>
             {line.label}
             {line.detail && <small>{line.detail}</small>}

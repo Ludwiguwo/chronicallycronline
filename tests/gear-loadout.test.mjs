@@ -379,3 +379,45 @@ test('all crystal grades import into the intended sockets and mixed sets earn ea
   assert.match(crystalError([15253, 15253, 15253, 15253], 4, 15253), /limited/)
   assert.equal(crystalError([15253, 15253, 15253, 15253], 4, 15667), '')
 })
+
+test('regular dishes, distinct elixirs and mixtures follow the visible replacement hints in both directions',async()=>{
+  const {compatibleBuffs}=await gear('consumables')
+  const dishes=[9636,9635,9216,9301]
+  const elixirs=[699,697,717,703,704,670]
+  const stack=[...dishes,...elixirs]
+  assert.deepEqual(stack.reduce(selectBuff,[]),stack)
+  assert.deepEqual(selectBuff(stack,9692),[...elixirs,9692])
+  assert.deepEqual(selectBuff([9692],9216),[9216])
+  assert.deepEqual(selectBuff(stack,795),[...dishes,795])
+  assert.deepEqual(selectBuff([795],699),[699])
+  assert.deepEqual(selectBuff(stack,769),[...dishes,699,697,717,703,769])
+  assert.deepEqual(selectBuff([769,699],704),[699,704])
+  assert.deepEqual(selectBuff(stack,1157),[...dishes,699,697,704,670,1157])
+  assert.deepEqual(selectBuff([1157],717),[717])
+  assert.ok(compatibleBuffs(stack))
+  for(const ids of [[...stack,795],[...dishes,9692],[769,704],[717,1157],[703,1157],[705,704],[9635,9635]]){
+    assert.equal(compatibleBuffs(ids),false)
+    assert.equal(compatibleBuffs(ids.toReversed()),false)
+    const b=blank()
+    b.session.ids=ids
+    assert.equal(readDocument(publicDocumentFor(b,'consumables')),null)
+  }
+})
+
+test('instant effects require one purchase, custom timers repeat, and large lists fit the PNG export pixel budget',async()=>{
+  const {loadoutSize}=await gear('loadoutImage')
+  const {buffGroups}=await gear('consumables')
+  const session={...blank().session,minutes:120,ids:[9213]}
+  assert.equal(buffById.get(9213).minutes,0)
+  assert.deepEqual(doseTimes(session.minutes,0),[0])
+  const once=shopping(session,{9213:500})
+  assert.deepEqual([once.rows[0].count,once.buy,once.hourly],[1,500,0])
+  const repeating=shopping({...session,durations:{9213:5}},{9213:500})
+  assert.deepEqual([repeating.rows[0].count,repeating.buy,repeating.hourly],[24,12000,6000])
+  for(const count of [1,8,9,47,200,buffGroups.length]){
+    const {w,h,columns,scale}=loadoutSize(count)
+    assert.ok(w*scale<=8192&&h*scale<=8192)
+    assert.ok(Math.floor(w*scale)*Math.floor(h*scale)<=16_000_000)
+    assert.ok(Math.ceil(count/columns)*66+136<=h)
+  }
+})

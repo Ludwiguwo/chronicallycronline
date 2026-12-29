@@ -19,7 +19,13 @@
 
 .char-workspace {
   container: character / inline-size;
+  max-width:640px;
+  margin-inline:auto;
 }
+@media (min-width:768px){.char-workspace{max-width:768px}}
+@media (min-width:1024px){.char-workspace{max-width:1024px}}
+@media (min-width:1280px){.char-workspace{max-width:1280px}}
+@media (min-width:1536px){.char-workspace{max-width:1536px}}
 .gp-shell :is(.char-workspace, .char-journal) {
   --gold: var(--gp-active, #fb6365);
 }
@@ -844,7 +850,7 @@
 
 /* Treasure tracker. */
 .char-tracker {
-  padding: 0 clamp(0px, calc(10cqi - 100px), 26px) 20px;
+  padding: 0 clamp(0px, calc(10cqi - 100px), 12px) 20px;
 }
 .char-tracker-info {
   flex-wrap: wrap;
@@ -1189,7 +1195,7 @@
   flex: none;
 }
 
-@container character (max-width: 900px) {
+@container character (max-width: 729px) {
   .char-passives,
   .char-info {
     grid-template-columns: minmax(0, 1fr);

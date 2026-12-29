@@ -3,9 +3,8 @@ import { Command } from 'cmdk'
 import { Check, ChevronDown, Search } from 'lucide-react'
 import { Popover } from 'radix-ui'
 import { Button, Modal, Tabs } from '@/components/ui'
-import { classNames } from '@/lib/classes'
 import { incompatibleWeapons, withClass } from './build'
-import { guildRanks, specOptions } from './character'
+import { guildRanks, characterOptions,plannerClassOrder } from './character'
 import { classEmblemUrl } from './itemArtwork'
 import { usePlanner } from './shared'
 
@@ -16,7 +15,7 @@ export function SpecializationTabs() {
       className="char-spec"
       aria-label="Specialization"
       value={b.spec}
-      options={specOptions(b.cls)}
+      options={characterOptions(b.cls,b.spec)}
       onChange={(value) => change({ spec: value === 'Succession' ? value : 'Awakening' })}
     />
   )
@@ -63,7 +62,7 @@ export function CharacterClassPicker() {
               </div>
               <Command.List>
                 <Command.Empty>No matching classes</Command.Empty>
-                {classNames.map((name) => (
+                {plannerClassOrder.map((name) => (
                   <Command.Item key={name} value={name} onSelect={() => pick(name)}>
                     <img src={classEmblemUrl(name)} alt="" width={22} height={22} />
                     {name}

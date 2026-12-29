@@ -7,7 +7,7 @@ import { marketId, pieceByKey, type Gear, type Piece } from './equipment'
 import { lookupPiece, type QuoteBook } from './pricing'
 import { itemName } from './railSources'
 
-export type Cost = { label: string; value?: number; detail?: string; kind?: 'exchange' | 'upgrade' }
+export type Cost = { label: string; icon?:number; value?: number; detail?: string; kind?: 'exchange' | 'upgrade' }
 type Exchange = { base: Piece; count: number; start: number; viaKharazad?:boolean }
 type Path = Exchange & { steps: Step[] }
 
@@ -41,6 +41,9 @@ function exchanges(g: Gear, level: number): Exchange[] {
 // Published Edana stack examples and the gear planner use different values
 // at high grades. Keep these observed planning rates local to Silver.
 const edanaRates = [5.3,2.95,1.65,1.1,.595,.238,.19,.156,.0705,.04585]
+export function planningStep(g: Gear,level:number,step:Step){
+  return g.family==='Edana'?{...step,base:edanaRates[level]}:step
+}
 export function enhancementPaths(g: Gear | undefined, p: Piece, cls: string): Path[] {
   if (!g || p.price !== undefined || marketId(g, cls)) return []
   const gear = g.family === 'Sovereign' ? pieceByKey.get('sov-' + g.type) : g
@@ -58,7 +61,7 @@ export function enhancementPaths(g: Gear | undefined, p: Piece, cls: string): Pa
       const stage = enhancementStage(gear, { ...p, level })
       // An unprotected downgrade would need a separate recovery path.
       if (!stage || (stage.step.drop && !stage.step.cron)) return []
-      steps.push(g.family==='Edana'?{...stage.step,base:edanaRates[level]}:stage.step)
+      steps.push(planningStep(g,level,stage.step))
     }
     return [{ steps, ...path }]
   })
@@ -104,6 +107,7 @@ export function enhancementEstimator(book: QuoteBook) {
     // Dawn Black Stone. An explicit stone/ingredient price opts back in.
     const omit = (step.material==='edana' && book.manual?.piece===undefined && book.manual?.edana===undefined)
         || (step.material==='dawnStone' && book.manual?.dawnStone===undefined)
+        || (step.material==='chaotic' && ['chaotic','flawless','pure'].every(key=>book.manual?.[key]===undefined))
     const material = omit ? {value:0,missing:[]} : unit(step.material)
     const missing = [...material.missing, ...(step.durability ? memory.missing : [])]
     let value = Infinity
@@ -113,7 +117,9 @@ export function enhancementEstimator(book: QuoteBook) {
         stack,
         pity: 0,
         protected: !!step.cron,
-        failGain: step.failGain,
+        // Unprotected averages keep the starting stack constant in the
+        // planner. The hands-on simulator still follows actual fail gains.
+        failGain: step.cron ? step.failGain : 0,
         artisan: false,
         cronPrice: cron.value ?? 0,
         fragmentPrice: memory.value,
@@ -163,5 +169,5 @@ export function enhancementEstimator(book: QuoteBook) {
     for (const key of missing) lines.push({ label: materials[key]?.name ?? key })
     return lines
   }
-  return estimatePath
+  return Object.assign(estimatePath,{step:estimateStep})
 }

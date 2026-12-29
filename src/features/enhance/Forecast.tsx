@@ -1,10 +1,10 @@
 import { lazy, Suspense, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { ArrowUpRight, ChartNoAxesCombined, Coins, Gem } from 'lucide-react'
+import { ArrowUpRight, ChartNoAxesCombined, Coins } from 'lucide-react'
 import { Button, ItemIcon } from '@/components/ui'
 import { silver } from '@/lib/format'
 import { PriceStatus, type PriceBook } from './market'
-import { materials } from './prices'
+import { materialIcon, materials } from './prices'
 import { attemptForChance, forecast, repairQuote, type Trial } from './simulation'
 import { cumulativeText, Figure, Metric, More, NumberField, percent } from './shared'
 
@@ -45,7 +45,7 @@ export function CostPanel({
       <dl className="enh-list enh-costs">
         <div>
           <dt>
-            {mat.item ? <ItemIcon id={mat.item} size={29} /> : <Gem size={18} />} {mat.name} × {step.count}
+            <ItemIcon id={materialIcon(mat)} size={29} /> {mat.name} × {step.count}
           </dt>
           <dd>
             <Figure
@@ -56,7 +56,7 @@ export function CostPanel({
         </div>
         <div>
           <dt>
-            <ItemIcon id={16080} size={29} />
+            <ItemIcon id={materialIcon(materials.cron)} size={29} />
             Cron Stone × {silver(crons)}
           </dt>
           <dd>
@@ -72,7 +72,7 @@ export function CostPanel({
         {!guaranteed && step.durability > 0 && (
           <div>
             <dt>
-              {step.repairWithCopy ? <Gem size={18} /> : <ItemIcon id={44195} size={29} />}
+              <ItemIcon id={materialIcon(step.repairWithCopy ? materials.tuvalaCopy : materials.memory)} size={29} />
               {safe ? 'Included repair' : 'Repair on failure'} · {step.repairWithCopy ? 'Copies' : 'Fragments'} ×{' '}
               {repair.copies + repair.fragments}
             </dt>

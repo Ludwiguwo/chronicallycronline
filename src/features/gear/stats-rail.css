@@ -597,6 +597,9 @@
   padding: 4px 10px;
   color: #d7d7d9;
 }
+.gear-rail-quote > div > span {
+  flex: 1;
+}
 .gear-rail-quote small {
   display: block;
 }

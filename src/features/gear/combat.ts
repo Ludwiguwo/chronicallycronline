@@ -1,7 +1,7 @@
 import { advantage, combatProfile, type Spec } from './character'
 import { type Build, type Summary, calculate } from './build'
 import { matches, type Stat } from './stats'
-import { bandByName, comparisonBands, type ZoneBand } from './comparisonZones'
+import { bandByName, comparisonBands, softcapRank, type ZoneBand } from './comparisonZones'
 
 import { magicDrAdjustment } from './railBase'
 import { weaponTotals } from './railCaps'
@@ -247,8 +247,9 @@ export const readinessLabels = { achieved: 'Achieved', doable: 'Doable', low: 'A
 export type Readiness = keyof typeof readinessLabels
 export function bandStatus(ap: number, a: Area): Readiness {
   if (a.cap === undefined) return 'unknown'
-  if (ap >= a.cap) return 'achieved'
-  return a.band ? (ap > a.band.initial ? 'doable' : 'low') : 'unknown'
+  // Both endpoints are orange in the public AP cap view.
+  if (ap > a.cap) return 'achieved'
+  return a.band ? (ap >= a.band.initial ? 'doable' : 'low') : 'unknown'
 }
 // The public damage comparison has a two-point adjustment and a floor
 // equal to the integer part of 2% of the initial threshold. Keep these out
@@ -307,14 +308,21 @@ export const defaultDuel: DuelSettings = {
   pvpPercent: 30,
   protected: false,
 }
+// When the public calculator opens, several fields contain example values.
+// Clearing a field uses the corresponding equipped stat, even after switching builds.
+export const guestDuel:DuelSettings={
+  ...defaultDuel,
+  skill:'Awakening',
+  accuracy:800,evasion:400,critDamage:15,crit:100,health:4000,dr:37,
+}
 export function duelHit(accuracy: number, evasion: number, bonus = 0) {
   return Math.max(10, Math.min(100, 67 + (accuracy - evasion) / 4 + bonus))
 }
-// The scale and intercept below are an empirical estimate from the public
-// Warrior calculator with no combat modifier at 100% hit rate. Changing DR
-// 50 → 150 changed the 10,500% × 3, 30% damage result 544.35 → 89.59.
-// Documented samples and limitations are in docs/gear-analysis.md.
-const duelScale = Number(((544.35 - 89.59) / (100 * 105 * 3 * 0.3)).toFixed(6))
+// Warrior guest calculator, TRI Sovereign Longsword, Awakening skill,
+// 110.7 adjusted attack, 99,999% x 99 hits at full PvP, 15% crit damage,
+// 100% critical hits and a down attack. Use the high-multiplier example
+// to reduce rounding error in the displayed result.
+const duelScale = 1_360_659 / (110.7 * 999.99 * 99 * 2.15 * 1.2)
 const duelOffset = 2
 export function duel(attacking: Build, defending: Build, settings: DuelSettings = defaultDuel) {
   const main = calculate({ ...attacking, spec: 'Succession' })
@@ -354,18 +362,21 @@ export function duel(attacking: Build, defending: Build, settings: DuelSettings 
     0,
     (settings.skill === 'Awakening' ? pvpAAP : pvpAP) + a.stats.species + d.stats.targetPvp + blend - duelOffset,
   )
-  const net = Math.max(attack * 0.05, attack - Math.max(0, dr + a.stats.targetDr))
-  const expectedHit = 1 - (1 - hit / 100) ** 2
+  const floor = attack * 0.05
+  const net = Math.max(floor, attack - Math.max(0, dr + a.stats.targetDr))
+  // Evaded attacks are scaled by hit rate, with the same minimum damage
+  // as a landed attack. Below that floor, changing evasion has no effect.
+  const rate = hit/100
+  const expected = net*rate + Math.max(floor,net*rate)*(1-rate)
   const factor =
     (1 + classBonus / 100) *
     (1 - armor / 100) *
     (1 - reduction / 100) *
-    expectedHit *
     (1 + (crit / 100) * (1 + critDamage / 100)) *
     modifier
   const damage = Math.max(
     0,
-    ((((net * duelScale * settings.skillPercent) / 100) * settings.hits * settings.pvpPercent) / 100) * factor,
+    ((((expected * duelScale * settings.skillPercent) / 100) * settings.hits * settings.pvpPercent) / 100) * factor,
   )
   return {
     main,
@@ -396,6 +407,8 @@ export type AreaFilters = Omit<ZoneFilter, 'order'> & {
   order?: 'region' | 'ap' | 'cap' | 'name' | 'initial' | 'gap'
   descending?: boolean
   status?: Readiness | ''
+  statuses?: Readiness[]
+  bandsOnly?: boolean
 }
 export function capRows(b: Build, t: Target, s = calculate(b), extraAP = 0, filter: AreaFilters = {}) {
   const starred = new Set(t.favorites)
@@ -417,6 +430,8 @@ export function capRows(b: Build, t: Target, s = calculate(b), extraAP = 0, filt
       }
     })
     .filter(({ area: a, status, gaps, starred, species }) => {
+      if (filter.bandsOnly && !a.band) return false
+      if (filter.statuses?.length&&!filter.statuses.includes(status))return false
       if (filter.region && filter.region !== a.region) return false
       if (filter.onlyFavorites && !starred) return false
       if (filter.known && a.cap === undefined) return false
@@ -434,18 +449,33 @@ export function capRows(b: Build, t: Target, s = calculate(b), extraAP = 0, filt
           : filter.order === 'gap'
             ? gap
             : 0
+  const regions=[...regionOrder]
+  if(filter.descending){
+    // The alternate group order places Morning Light before Ulukita.
+    const m=regions.indexOf('Morning Light')
+    const u=regions.indexOf('Ulukita')
+    if(m>=0&&u>=0){regions[m]='Ulukita';regions[u]='Morning Light'}
+  }
   return rows.sort((a, b) => {
     const pin = Number(b.starred) - Number(a.starred)
     if (pin) return pin
     const direction = filter.descending ? -1 : 1
+    const rank=(z:Area)=>softcapRank.get(z.name)??areaOrder.get(z.name)!
+    const tie=rank(a.area)-rank(b.area)
     if (!filter.order || filter.order === 'region') {
-      const region = regionOrder.indexOf(a.area.region) - regionOrder.indexOf(b.area.region)
-      return direction * (region || areaOrder.get(a.area.name)! - areaOrder.get(b.area.name)!)
+      const region = regions.indexOf(a.area.region) - regions.indexOf(b.area.region)
+      if(region) return direction*region
+      if(a.area.band&&b.area.band)return direction*(a.area.band.cap-b.area.band.cap)||tie
+      return areaOrder.get(a.area.name)! - areaOrder.get(b.area.name)!
     }
-    const x = value(a),
-      y = value(b)
+    if(filter.order==='name')return direction*a.area.label.localeCompare(b.area.label,'en')
+    const x = value(a),y = value(b)
     if ((x === undefined) !== (y === undefined)) return x === undefined ? 1 : -1
-    return direction * ((x ?? 0) - (y ?? 0) || a.area.name.localeCompare(b.area.name, 'en'))
+    if(filter.order==='gap'&&x!==undefined&&y!==undefined){
+      // Still-reachable thresholds first, then completed zones by surplus.
+      return Number(x<0)-Number(y<0) || direction*(Math.abs(x)-Math.abs(y)) || tie
+    }
+    return direction*((x??0)-(y??0))||tie
   })
 }
 

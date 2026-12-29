@@ -1,4 +1,4 @@
-import { specOptions } from './character'
+import { characterOptions } from './character'
 import { useMemo, useState } from 'react'
 import { Link, useLocation, useSearchParams } from 'react-router-dom'
 import { Tooltip } from 'radix-ui'
@@ -203,7 +203,7 @@ function Topbar({ view, undo, redo }: { view: string; undo?: () => void; redo?: 
           <Select
             aria-label="Specialization"
             value={b.spec}
-            options={specOptions(b.cls)}
+            options={characterOptions(b.cls,b.spec)}
             onChange={(v) => change({ spec: v === 'Succession' ? 'Succession' : 'Awakening' })}
           />
           <label className="gear-level">

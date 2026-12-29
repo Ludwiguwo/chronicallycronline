@@ -64,6 +64,7 @@ const accessoryTypes = ['necklace', 'ear', 'ring', 'belt']
 export function enhancementStage(g: Gear | undefined, p: Piece) {
   if (!g) return
   let id = simulatorIds[g.key]
+  if (g.family === 'Sovereign') id = simulatorIds['sov-' + g.type]
   if (g.family === 'Boss' && g.id)
     id = simulationGear.find((item) => item.key === 'boss' && item.icon === g.id)?.id ?? ''
   if (g.family === 'Edana') id = 'edana-' + armorTypes.indexOf(g.type)

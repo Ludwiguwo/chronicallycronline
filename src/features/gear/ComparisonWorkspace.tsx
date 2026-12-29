@@ -5,9 +5,8 @@ import { CopyPlus, Gem, Plus, RotateCcw, SlidersHorizontal, Swords, UserRoundPen
 import { toast } from 'sonner'
 import { Button, Input, ItemIcon, Modal, Select } from '@/components/ui'
 import { api } from '@/lib/api'
-import { classNames } from '@/lib/classes'
 import { calculate, maxBuilds, uniqueId, withArtifact, withClass, withPiece, type Build } from './build'
-import { specLabel, specOptions } from './character'
+import { specLabel, characterOptions, preferredSpec,plannerClassOrder } from './character'
 import { slots, slotNames, type Slot } from './equipment'
 import { GearWheel, extraNames, type ExtraSlot, type WheelSlot } from './GearWheel'
 import { BuildList, BuildScore } from './BuildList'
@@ -103,14 +102,14 @@ function CharacterDialog({
       <div className="gear-tight">
         <Select
           label={comparison ? 'Comparison class' : 'Class'}
-          options={options(classNames)}
+          options={options(plannerClassOrder)}
           value={cls}
-          onChange={setCls}
+          onChange={next=>{setCls(next);setSpec(s=>preferredSpec(next,s))}}
         />
         <div className="gear-fields">
           <Select
             label={comparison ? 'Comparison specialization' : 'Specialization'}
-            options={specOptions(cls)}
+            options={characterOptions(cls,spec)}
             value={spec}
             onChange={(v) => setSpec(v as Build['spec'])}
           />
@@ -262,6 +261,7 @@ export function AnalysisLoadout({
   children,
   label = 'Active loadout',
   hideBuffs = false,
+  equipmentOnly = false,
   compact = false,
   linked = true,
   comparison = false,
@@ -270,6 +270,7 @@ export function AnalysisLoadout({
   children?: ReactNode
   label?: string
   hideBuffs?: boolean
+  equipmentOnly?:boolean
   compact?: boolean
   linked?: boolean
   comparison?: boolean
@@ -308,7 +309,7 @@ export function AnalysisLoadout({
           </div>
         )}
         {character && <CharacterDialog comparison={comparison} linked={linked} build={b} change={change} close={() => editCharacter(false)} />}
-        <div className="ga-use-row">
+        {!equipmentOnly && <div className="ga-use-row">
         {compact&&<Tip text={b.name+' · Lv. '+b.level+' '+b.cls+' · '+specLabel(b.cls,b.spec)}>
         <Button size="icon" variant="ghost" aria-label={comparison?'Edit comparison character':'Edit active character'} onClick={()=>editCharacter(true)}>
           <img width={19} height={19} src={classEmblemUrl(b.cls)} alt={b.cls}/>
@@ -338,7 +339,7 @@ export function AnalysisLoadout({
         {compact&&!life&&<Tip text="Skill add-ons"><Button variant="ghost" size="icon" aria-label={'Edit skill add-ons · ' + label} onClick={()=>setEditor({type:'addons'})}>
           <Swords size={16}/>
         </Button></Tip>}
-        </div>
+        </div>}
         {life ? <LifeWheel compact selected={editor?.type==='life'?editor.slot:undefined}
           open={(slot,socket)=>setEditor({type:'life',slot,socket})}
           choose={skill=>change({lifeGear:{...(b.lifeGear??emptyLifeGear),skill}})}/>

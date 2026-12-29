@@ -1,10 +1,10 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
-import { CircleDollarSign, RefreshCw, RotateCcw, Settings2 } from 'lucide-react'
+import { RefreshCw, RotateCcw, Settings2 } from 'lucide-react'
 import { Button, Input, ItemIcon, Modal } from '@/components/ui'
 import { api } from '@/lib/api'
 import { useRegion, useSaved } from '@/lib/state'
 import { silver } from '@/lib/format'
-import { includeIngredients, materials, MAX_PRICE, quote, type Prices } from './prices'
+import { includeIngredients, materialIcon, materials, MAX_PRICE, quote, type Prices } from './prices'
 
 type Response = { region?: string; prices: Prices; asOf: number; source: string }
 type MarketState = { key: string; response?: Response; failed?: boolean }
@@ -116,7 +116,7 @@ export function PriceInput({ book, id, compact = false }: { book: PriceBook; id:
   return (
     <div className={'enh-price-input' + (compact ? ' enh-price-inline' : '')}>
       <div className="enh-item-name">
-        {item.item ? <ItemIcon id={item.item} size={30} /> : <CircleDollarSign size={19} aria-hidden />}
+        <ItemIcon id={materialIcon(item)} size={30} />
         <div>
           <strong>{item.name}</strong>
           <small>

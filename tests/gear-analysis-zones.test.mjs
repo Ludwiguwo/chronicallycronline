@@ -36,9 +36,11 @@ test('each public AP band has unambiguous thresholds and maintains the grind tra
     assert.equal(t.cap, band.cap)
     assert.equal(t.carry, band.carry)
     assert.ok(scenarioSchema.safeParse(t).success)
-    assert.equal(bandStatus(band.initial, a), 'low')
+    assert.equal(bandStatus(band.initial - 1, a), 'low')
+    assert.equal(bandStatus(band.initial, a), 'doable')
     assert.equal(bandStatus(band.initial + 1, a), 'doable')
-    assert.equal(bandStatus(band.cap, a), 'achieved')
+    assert.equal(bandStatus(band.cap, a), 'doable')
+    assert.equal(bandStatus(band.cap + 1, a), 'achieved')
   }
   assert.equal(areaByName.get('[Elvia] Hexe Sanctuary').band.cap, 1130)
   assert.equal(areaByName.get('Event Horizon').zone.cap, undefined)
@@ -261,4 +263,26 @@ test('PvE critical and back multipliers, cap boundaries and DR overrides remain 
   assert.equal(relativeDamage(base.index, side(1053, 0).index), -50)
   assert.equal(relativeDamage(base.index, side(1053, 100, 100).index), 50)
   assert.equal(relativeDamage(base.index, side(1053, 50, 50).index), -6.25)
+})
+
+// Public guest ordering at 853 AP. The checks include cross-region ties.
+const guestOrders={"AP left+": "502cf55fab9ade49e56448cfe58007a233b59abf8249590c78ee78920b8de15b", "AP left-": "a8539904d524be15f581e48ce69222475549818df4c5168eb274812b86ff5d80", "Name+": "140474f2443c0e8d6342ee274d84c9a1422ce3fa8920650ffc81f9d297457544", "Name-": "abd59d5ffc9bfcae4dbd2752c07599ad17703c79264a718e28b6b4c852f5c776", "Region+": "cdad3e0286a21ef702601304b047d6734e610a131909b728de152ad0b312de83", "Region-": "2121e7d95cc23857dcb034b9c8644a406346704126874cfd524c7545554faa00", "Softcap+": "7bb05e7c2b118a95df76dff8c87982c83cd1a98ba1f0eecf7f9bfd70b956e148", "Softcap-": "4809b702223a4ac345ba8b4db840abaa3e871b61c17d32cf554a94807a8d4f45"}
+test('the 105 visible monster zones keep the comparison order in both directions and allow combined status filters',async()=>{
+  const {createHash}=await import('node:crypto')
+  const b=templateBuild('empty'),s=calculate(b),t=initialTarget()
+  const rows=(filter)=>capRows(b,t,s,800,{bandsOnly:true,...filter})
+  for(const [key,order] of Object.entries({Region:'region',Name:'name',Softcap:'cap','AP left':'gap'})){
+    for(const descending of [false,true]){
+      const names=rows({order,descending}).map(row=>row.area.label)
+      assert.equal(names.length,105)
+      const hash=createHash('sha256').update(JSON.stringify(names)).digest('hex')
+      assert.equal(hash,guestOrders[key+(descending?'-':'+')],key)
+    }
+  }
+  assert.equal(rows({statuses:[]}).length,105)
+  const doable=rows({statuses:['doable']})
+  const low=rows({statuses:['low']})
+  const both=rows({statuses:['low','doable']})
+  assert.equal(both.length,doable.length+low.length)
+  assert.ok(both.every(row=>row.status!=='achieved'))
 })

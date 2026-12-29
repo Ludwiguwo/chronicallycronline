@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom'
 import { Coins, Settings2 } from 'lucide-react'
 import { Button, Empty, Modal, Select, Switch, Tabs } from '@/components/ui'
 import { PriceInput, PriceStatus, usePrices as useSharedPrices } from '@/features/enhance/market'
-import { materials } from '@/features/enhance/prices'
+import { materialIcon, materials } from '@/features/enhance/prices'
 import { silver } from '@/lib/format'
 import { matches } from './stats'
 import { attemptMaterials, relevantMaterials, type MaterialStage } from './materialCosts'
@@ -30,7 +30,7 @@ export function MaterialPrices({ close }: { close: () => void }) {
   const [search, setSearch] = useState('')
   const saved = keys.filter((k) => book.get(k).source === 'Manual')
   const rows = (scope === 'used' ? relevant : scope === 'edited' ? saved : keys).filter((k) =>
-    matches(search, materials[k].name, k, materials[k].item?.toString()),
+    matches(search, materials[k].name, k, materialIcon(materials[k]).toString()),
   )
   return (
     <Modal

@@ -234,7 +234,7 @@ export function planUpgrade(original: Build, options: UpgradeOptions) {
   return { steps, summary, build, reached: reached(), gap: upgradeGap(summary, options, mode) }
 }
 
-export function routePriceRequests(b: Build, steps: UpgradeStep[], next: ReturnType<typeof upgradeRoute>['steps']) {
+export function routePriceRequests(b: Build, steps: UpgradeStep[], next: ReturnType<typeof upgradeRoute>['steps'],extra?:{basic:number[];variants:number[]}) {
   const keys = upgradeMaterials(b)
     .flatMap((r) => r.keys)
     .concat(steps.flatMap((s) => s.stage?.keys ?? []))
@@ -242,7 +242,7 @@ export function routePriceRequests(b: Build, steps: UpgradeStep[], next: ReturnT
     const { id } = lookupPiece(row.to, b.cls, emptyPrices)
     return id ? [id] : []
   })
-  return priceRequests([b], marketIds(keys).concat(ids), ids)
+  return priceRequests([b], marketIds(keys).concat(ids,extra?.basic??[]), ids.concat(extra?.variants??[]))
 }
 export function stepQuote(
   row: UpgradeStep,
@@ -271,9 +271,17 @@ const extendedAp: Bracket[] = [
   ...apBrackets,
   ...Array.from({ length: 25 }, (_, i): Bracket => [451 + i * 2, 299 + i * 2]),
 ]
+// The public comparison continues past the last documented flat DR bracket.
+// Keep those values local to this reference calculator, like extended AP.
+const extendedDr: Bracket[] = [
+  ...drBrackets,
+  ...Array.from({ length: 33 }, (_,i): Bracket => [536+i*5,102+i]),
+]
+export const comparisonLimits={AP:500,DP:999,DR:700}
+const comparisonBands={AP:extendedAp,DP:dpBrackets,DR:extendedDr}
 export function bracketTable(mode: BracketMode) {
-  const bands = mode === 'AP' ? extendedAp : mode === 'DP' ? dpBrackets : drBrackets
-  const limit = mode === 'AP' ? 500 : DP_LIMIT
+  const bands = comparisonBands[mode]
+  const limit = comparisonLimits[mode]
   return bands.map(([from, bonus], i) => {
     const to = (bands[i + 1]?.[0] ?? limit + 1) - 1
     return {
@@ -282,12 +290,12 @@ export function bracketTable(mode: BracketMode) {
       bonus,
       diff: bonus - (bands[i - 1]?.[1] ?? 0),
       total: mode === 'AP' ? to + bonus : undefined,
-      community: mode === 'AP' && from > AP_LIMIT,
+      community: mode === 'AP' ? from > AP_LIMIT : mode === 'DR' && from>DP_LIMIT,
     }
   })
 }
 export function bracketPreview(mode: BracketMode, current: number, goal: number) {
-  const bands = mode === 'AP' ? extendedAp : mode === 'DP' ? dpBrackets : drBrackets
+  const bands = comparisonBands[mode]
   const before = bracketAt(bands, current)
   const after = bracketAt(bands, goal)
   const next = nextBracket(bands, current)

@@ -7,6 +7,21 @@ const fixedStyle = new Map([
   ['Shai', 'Talent'],
   ...['Archer', 'Deadeye', 'Scholar', 'Wukong', 'Seraph'].map((n) => [n, 'Ascension'] as const),
 ])
+// Class Settings restricts the selected style on six classes. Analysis
+// tools still allow manual AP and AAP previews across both weapons.
+export const plannerClassOrder = ["Berserker","Ranger","Sorceress","Tamer","Valkyrie","Warrior","Witch","Wizard","Musa","Maehwa","Ninja","Kunoichi","Dark Knight","Striker","Mystic","Lahn","Archer","Shai","Guardian","Hashashin","Nova","Sage","Corsair","Drakania","Woosa","Maegu","Scholar","Dosa","Deadeye","Wukong","Seraph","Agent"]
+const styles:Partial<Record<string,Spec>>={
+  Archer:'Awakening',Scholar:'Awakening',Wukong:'Awakening',
+  Shai:'Succession',Deadeye:'Succession',Seraph:'Succession'
+}
+export function preferredSpec(cls:string,current:Spec):Spec{
+  return Object.hasOwn(styles,cls)?styles[cls]!:current
+}
+export function characterOptions(cls:string,selected:Spec) {
+  // Retain a legacy or imported choice until the user explicitly changes it.
+  if(Object.hasOwn(styles,cls)&&styles[cls]===selected)return [{label:selected,value:selected}]
+  return specOptions(cls)
+}
 export function specLabel(cls: string, spec: Spec) {
   const name = fixedStyle.get(cls)
   return name ? name + ' · ' + (spec === 'Awakening' ? 'AAP' : 'AP') : spec

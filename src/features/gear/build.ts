@@ -21,7 +21,7 @@ import { activeCrystals, crystalCount, crystalEffects, crystalPresets, type Unlo
 import { addonEffects, blankAddon, type Addon } from './addons'
 import { artifactByKey, stoneById, stoneEffects } from './lightstones'
 import { buffEffects, type SessionPlan } from './consumables'
-import { combatProfile, guildFame, guildRanks, fitnessBonuses, journalBonuses, passiveBonuses, levelBonus, type Spec } from './character'
+import { preferredSpec, combatProfile, guildFame, guildRanks, fitnessBonuses, journalBonuses, passiveBonuses, levelBonus, type Spec } from './character'
 import { classBonuses } from './railBase'
 
 export interface Build {
@@ -219,6 +219,7 @@ export function withClass(b: Build, cls: string) {
     ...b,
     cls,
     gear,
+    spec: cls===b.cls?b.spec:preferredSpec(cls,b.spec),
     ...(cls !== b.cls ? { addons: b.addons.map(() => blankAddon()), addonsOn: false, ...(b.passives ? {passives: guildRanks(b.passives) ?? {}} : {}) } : {}),
   }
 }

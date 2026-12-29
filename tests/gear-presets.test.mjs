@@ -158,3 +158,22 @@ test('hunting uses entered mastery and weapon damage, shared thresholds, life bo
   assert.equal(huntingOverview(b, calculate(b)).items, 375)
   assert.equal(huntingOverview(b, calculate(b)).next, undefined)
 })
+
+test('sparse reforge locations follow each preset through import, replace dense locations and reject a partial map',()=>{
+  const source=example()
+  source.gear.main.reforgeSlots=[0,2,4]
+  const target=templateBuild('sovereign','target')
+  target.gear.main={key:'sov-main',level:7,price:48,reforges:[2],reforgeSlots:[1]}
+  for(const part of ['reforms','loadout','build']){
+    const doc=jsonCopy(publicDocumentFor(source,part))
+    const incoming=readDocument(doc)
+    assert.deepEqual(incoming.build.gear.main.reforgeSlots,[0,2,4])
+    const result=mergePreset(target,incoming.build,part).build
+    assert.deepEqual(result.gear.main.reforges,source.gear.main.reforges)
+    assert.deepEqual(result.gear.main.reforgeSlots,[0,2,4])
+    assert.equal(result.gear.main.price,part==='build'?undefined:48)
+    const broken=JSON.parse(JSON.stringify(doc).replace('"reforgeSlots":[0,2,4]','"reforgeSlots":[0,4]'))
+    assert.equal(readDocument(broken),null)
+    assert.equal(mergePreset(target,example(),part).build.gear.main.reforgeSlots,undefined)
+  }
+})

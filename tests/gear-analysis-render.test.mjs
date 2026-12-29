@@ -61,8 +61,11 @@ test('all four comparison routes expose two wheels and comparison controls, incl
     'pvp-damage': [
       'Attacker',
       'Defender',
-      '95.5%',
-      '76.25 HP',
+      '100%',
+      '164.26',
+      'Health Points',
+      'placeholder="421"',
+      'placeholder="307"',
       'Skill Modifier %',
       'Skill PvP Modifier %',
       'Combat Modifier',
@@ -97,7 +100,7 @@ test('caps and PvE direct links leave saved favorites and the existing target in
     'Monster zone',
     'Favorites (1)',
     'aria-label="Favorite Honglim Base" aria-pressed="true"',
-    'Initial · 2%',
+    'Initial 2%',
     'AP softcap',
     'enter extra AP to test zone limits',
     'AP too low',
@@ -153,9 +156,9 @@ test('blank upgrades, brackets and optimizer each have useful actions with no pr
     'Your AP',
     'Goal',
     'Show current bracket',
-    'Bonus diff',
+    'Bonus Diff.',
     'Total Attack AP',
-    '499 – 500',
+    'Set goal to 499 AP',
   ])
   const optimizer = render('gear-optimizer')
   includes(optimizer, [
@@ -198,7 +201,12 @@ test('both enhancement panels link to +1 from base, and the upgrade table labels
   for (const view of ['brackets', 'upgrade-path']) {
     const page = render(view)
     includes(page, ['One enhancement attempt', '/enhancing-simulator?gear=tuvala-weapon-1&amp;target=-14'])
-    if (view === 'upgrade-path') includes(page, ['Base → +1', '+15 → PRI'])
+    if (view === 'upgrade-path') {
+      // The public bracket replaces Tuvala with a starter. A custom goal
+      // follows the equipped weapon through every intermediate + level.
+      includes(page, ['Hyperboost', 'Sovereign Greatsword', 'Tuvala Greatsword'])
+      includes(render('upgrade-path?ap=350&dp=427'), ['Base → +1', '+15 → PRI'])
+    }
   }
 })
 test('the sources view searches item names inside the totals and filters identical values', () => {

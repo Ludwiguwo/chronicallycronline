@@ -87,6 +87,33 @@ const reformMaterials: Record<string, number[]> = {
   'Exalted ': [8421, 8432],
 }
 const heraldCrystal = 821251
+const materialNames: Record<number,string> = {
+  9771: "Inverted Heart of Garmoth",
+  9787: "Heart of Karanda",
+  9793: "Heart of Kutum",
+  820974: "Cup of Destined Dawn",
+  820975: "Cup of Callous Sun",
+  820976: "Cup of Burgeoning Dusk",
+  820977: "Cup of Reticent Moonbeams",
+  8141: "Cup of Arid Moonlight",
+  8148: "Cup of a Lonely Cloud",
+  8149: "Cup of Dwindling Starlight",
+  8181: "Cup of Lone Tide",
+  8182: "Cup of Tragic Nightfall",
+  8417: "Cup of Earth's Sorrows",
+  8421: "Blessed Soul Fragment",
+  8432: "Exalted Soul Fragment",
+  821251: "Flawless Herald's Crystal",
+  45224: "Resplendent Alchemy Stone of Destruction",
+  45228: "Splendid Alchemy Stone of Destruction",
+  45232: "Shining Alchemy Stone of Destruction",
+  45256: "Resplendent Alchemy Stone of Protection",
+  45260: "Splendid Alchemy Stone of Protection",
+  45264: "Shining Alchemy Stone of Protection",
+}
+function reformLine(id:number,book:QuoteBook):Cost{
+  return {label:'Reform materials',detail:materialNames[id],icon:id,value:baseQuote(id,book).price}
+}
 function basePiece(p: Piece, cls: string) {
   const g = pieceByKey.get(p.key)
   if (g && p.price === undefined && !marketId(g, cls)) {
@@ -260,7 +287,7 @@ export function railSilver(b: Build, book: QuoteBook) {
               value: price,
             },
           ]
-    for (const id of ids) lines.push({ label: 'Reform materials', value: baseQuote(id, book).price })
+    for (const id of ids) lines.push(reformLine(id,book))
     const baseLines = lines.slice()
     const extras = billRows.filter((r) => r.part === 'Reforms' && r.key.startsWith(key + '-'))
     for (const row of extras) lines.push({ label: row.name, value: row.price })
@@ -299,7 +326,7 @@ export function railSilver(b: Build, book: QuoteBook) {
     const lines: Cost[] = []
     if (info?.base.id)
       lines.push({ label: info.reform ? 'Base item cost' : 'Market price', value: baseQuote(info.base.id, book).price })
-    if (info?.reform) lines.push({ label: 'Reform materials', value: baseQuote(heraldCrystal, book).price })
+    if (info?.reform) lines.push(reformLine(heraldCrystal,book))
     const baseLines = lines.slice()
     for (const stone of stones) lines.push({ label: 'Lightstones', detail: stone.name, value: stone.price })
     const item = info?.item

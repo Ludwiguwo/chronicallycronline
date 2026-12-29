@@ -134,3 +134,10 @@ export const comparisonBands = readings.map(([region, label, species, initial, c
 export type ZoneBand = (typeof comparisonBands)[number]
 export const bandByName = new Map(comparisonBands.map((band) => [band.name, band]))
 export const bandSource = 'https://garmoth.com/character/default/pve/caps'
+
+// Relative order of rows with equal thresholds in the public Softcap and
+// AP left views. It differs from the grouped region order.
+const softcapOrder = [
+  25,26,27,57,28,29,30,31,45,12,0,46,58,32,33,59,34,35,1,47,48,60,49,36,5,6,37,61,24,7,2,13,14,8,9,15,62,16,50,17,18,10,11,70,71,19,73,74,75,76,77,78,79,80,81,82,63,83,64,51,20,38,39,40,41,3,65,66,21,87,22,88,52,67,42,89,43,84,90,68,85,53,86,54,91,55,69,56,92,72,93,94,95,96,97,4,23,98,44,99,100,101,102,103,104,
+]
+export const softcapRank = new Map(softcapOrder.map((i,rank)=>[comparisonBands[i].name,rank]))

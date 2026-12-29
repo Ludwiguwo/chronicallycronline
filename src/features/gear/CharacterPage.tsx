@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom'
 import { ChevronDown, NotebookPen } from 'lucide-react'
 import { Collapsible } from 'radix-ui'
 import { Button, Input, Select, Switch } from '@/components/ui'
-import { specLabel, combatProfile, levelBonus, trades } from './character'
+import { combatProfile, levelBonus, trades } from './character'
 import { fitnessBonuses, lifeGrade, lifeGrades, masteryIcons, updateLifeRank } from './characterProgress'
 import { describe, type Stat } from './stats'
 import { Numeric, Source, route, usePlanner } from './shared'
@@ -173,7 +173,7 @@ function CharacterSettings() {
         />
         <section className="char-settings-group char-class">
           <h3>
-            Class &amp; Spec <span>({specLabel(b.cls, b.spec)})</span>
+            Class &amp; Spec <span>({b.spec})</span>
           </h3>
           <CharacterClassPicker />
           <SpecializationTabs />

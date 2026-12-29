@@ -197,3 +197,17 @@ test('preset purchase counts reuse matching stones across sockets and keep missi
     false,
   )
 })
+
+test('the recommendation budget leaves a large personal food and elixir selection intact',async()=>{
+  const {buffs,selectBuff,buffCategory}=await gear('consumables')
+  const b=starter()
+  const stack=buffs.filter(x=>['Meal','Elixir'].includes(buffCategory(x))&&x.group.includes(' · ')).map(x=>x.id).reduce(selectBuff,[])
+  assert.ok(stack.length>300)
+  b.session.ids=stack
+  assert.ok(readLibrary({active:b.id,builds:[b]}))
+  const {build}=search(b,{categories:['Consumables'],buffLimit:2})
+  assert.ok(stack.every(id=>build.session.ids.includes(id)))
+  assert.ok(build.session.ids.every(id=>buffCategory(buffById.get(id))!=='Draught'))
+  const preserved=readDocument(publicDocumentFor(build,'consumables'))
+  assert.deepEqual(preserved.build.session.ids,build.session.ids)
+})

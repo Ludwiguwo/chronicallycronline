@@ -1,5 +1,5 @@
 import { useState, type Dispatch, type SetStateAction } from 'react'
-import { ClipboardCopy, Download, Gem, PackageOpen, PencilLine } from 'lucide-react'
+import { ClipboardCopy, Download, PackageOpen, PencilLine } from 'lucide-react'
 import { Button, ItemIcon, Modal, Select } from '@/components/ui'
 import { copyText } from '@/lib/clipboard'
 import { download } from '@/lib/download'
@@ -7,7 +7,7 @@ import { useSaved } from '@/lib/state'
 import { silver } from '@/lib/format'
 import { PriceInput, PriceStatus, type PriceBook } from './market'
 import { planPricing, STOCK_LIMIT, type Plan, type shoppingList } from './planning'
-import { materials } from './prices'
+import { materialIcon, materials } from './prices'
 import { Figure, NumberField } from './shared'
 
 const choices = [
@@ -129,11 +129,7 @@ export function MaterialList({
                 <tr key={key}>
                   <th scope="row">
                     <div className="enh-item-name">
-                      {material.item || key === 'cron' ? (
-                        <ItemIcon id={material.item ?? 16080} size={29} />
-                      ) : (
-                        <Gem size={18} aria-hidden />
-                      )}
+                      <ItemIcon id={materialIcon(material)} size={29} />
                       <div>
                         <strong>{material.name}</strong>
                         {material.recipe && (
