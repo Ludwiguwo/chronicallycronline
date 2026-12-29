@@ -171,6 +171,7 @@ test('blank gear uses the real empty slot art and the original compact and expan
 
 test('inactive sockets, disabled buffs and local-only IDs never request unrelated item artwork', () => {
   const b = templateBuild('empty')
+  b.unlocks.quest = 0
   b.crystals[12] = 15677
   b.crystals[0] = -17
   b.stones[0] = 758003

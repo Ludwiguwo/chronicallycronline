@@ -119,7 +119,8 @@ test('duration groups distinguish historical timings from removed and per-hit ef
     ['back', [5, 7, 10]],
     ['dr', [10, 15, 25]],
     ['targetEva', [7, 10, 12]],
-    ['targetMove', [4, 7, 10]],
+    ['targetMove', [3, 4, 5]],
+    ['targetSpeed', [3, 4, 5]],
   ])
     assert.deepEqual(
       [1, 2, 3].map((tier) => effectDuration(effect, tier)),

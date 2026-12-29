@@ -1,5 +1,5 @@
 import type { Build } from './build'
-import { byEffect, effectDuration } from './addons'
+import { byEffect, effectDuration, effectTier } from './addons'
 import { crystalById, crystalIconId, crystalSlotLabel, lockReason } from './crystals'
 import { buffById, buffLabel, durationLabel } from './consumables'
 import { specLabel } from './character'
@@ -36,9 +36,9 @@ export function loadoutImageRows(b: Build, kind: LoadoutKind) {
     })
   return b.addons.flatMap((row, i) => {
     if (!row.skill.trim()) return []
-    const effects = row.effects.flatMap((k) => {
+    const effects = row.effects.flatMap((k,index) => {
       const effect = byEffect.get(k),
-        seconds = effectDuration(k, row.tier)
+        seconds = effectDuration(k, effectTier(row,index))
       return effect ? [describe(effect.stats) + (seconds ? ' · ' + seconds + 's' : '')] : []
     })
     return [

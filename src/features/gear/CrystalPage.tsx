@@ -11,7 +11,6 @@ import {
   crystalBonuses,
   crystalById,
   crystalError,
-  crystalGroupCount,
   crystalPresets,
   crystalRarity,
   crystalSlotLabel,
@@ -26,8 +25,9 @@ import { bill, subtotal } from './pricing'
 import { usePrices } from './usePrices'
 import { Hint, PriceNote, SearchBox, Source, Tip, TitleRow, route, usePlanner } from './shared'
 import { partPaths } from './build'
-import { CrystalIcon } from './LoadoutIcons'
-import { LoadoutPanel, LoadoutStats, LoadoutTotals } from './LoadoutPanel'
+import { CrystalIcon, Usage } from './LoadoutIcons'
+import { crystalList, crystalDescription, crystalHeading, crystalShare } from './crystalPicker'
+import { LoadoutPanel, LoadoutStats, LoadoutTotals, PresetCost } from './LoadoutPanel'
 
 const labels = ['None', 'Heart of Karanda · 1', 'Garmoth’s Heart · 2']
 const priceIds = crystals
@@ -36,9 +36,9 @@ const priceIds = crystals
   .sort((a, b) => a - b)
   .join(',')
 const positions = [
-  [12, 1, 1],
+  [14, 1, 1],
   [0, 3, 1],
-  [13, 5, 1],
+  [15, 5, 1],
   [1, 2, 2],
   [2, 3, 2],
   [3, 4, 2],
@@ -50,41 +50,11 @@ const positions = [
   [8, 2, 4],
   [9, 3, 4],
   [10, 4, 4],
-  [14, 1, 5],
+  [12, 1, 5],
   [11, 3, 5],
-  [15, 5, 5],
+  [13, 5, 5],
 ]
-const groupOrder = [
-  'Special attack',
-  'Spirit',
-  "Ah'krad",
-  'Decimation',
-  'Destruction',
-  'Resistance I',
-  'Resistance',
-  'Primordial',
-  'Ultimate Macalod',
-  'Edania',
-  'Bitterness',
-  'Olucas',
-  'Ultimate Hoom',
-  'HP',
-  'RBF I',
-  'Defense',
-  'RBF II',
-  'Accuracy',
-  'Evasion',
-]
-const groupLabel: Record<string, string> = {
-  'Special attack': 'Increased Extra Damage',
-  'Resistance I': 'Increase Resistance I',
-  Resistance: 'Increase Resistance II',
-  HP: 'Max HP',
-  Defense: 'Damage Reduction',
-  Evasion: 'Increase Evasion',
-  'Dark red valor': 'Red Fang Valor',
-}
-const detail = (c: Crystal) => [describe(c.stats), c.detail].filter(Boolean).join(' · ') || 'Set bonus only'
+const detail = (c: Crystal) => crystalDescription(c.id) || [describe(c.stats), c.detail].filter(Boolean).join(' · ') || 'Set bonus only'
 
 function useCrystals(standalone = false) {
   const { b, change } = usePlanner()
@@ -330,16 +300,12 @@ function CrystalControls({ plan }: { plan: Plan }) {
 function CrystalCatalog({ plan, compact = false }: { plan: Plan; compact?: boolean }) {
   const { b } = usePlanner()
   const { selected, edit, current, prices, group, query, search, sort, filter, setSort, hideFull, setHideFull } = plan
-  const valid = crystals.filter((c) => fitsCrystal(selected, c))
-  const groups = [...new Set(valid.map((c) => c.group))].sort((a, b) => {
-    const x = groupOrder.indexOf(a),
-      y = groupOrder.indexOf(b)
-    return (x < 0 ? 100 : x) - (y < 0 ? 100 : y) || a.localeCompare(b)
-  })
+  const valid = crystalList.filter((c) => fitsCrystal(selected, c))
+  const groups = [...new Set(valid.map(crystalHeading))]
   const shown = valid.filter(
     (c) =>
-      (!group || c.group === group) &&
-      matches(query, c.name, c.group, groupLabel[c.group], detail(c)) &&
+      (!group || crystalHeading(c) === group) &&
+      matches(query, c.name, c.group, crystalHeading(c), detail(c),describe(c.stats)) &&
       (!hideFull || !crystalError(b.crystals, selected, c.id)),
   )
   if (sort === 'price')
@@ -361,30 +327,32 @@ function CrystalCatalog({ plan, compact = false }: { plan: Plan; compact?: boole
         aria-label={c.name}
         className={'gl-cr-choice gl-rarity-' + crystalRarity(c.id)}
         onClick={() => edit(c.id)}
-        title={[c.name, detail(c), error].filter(Boolean).join(' · ')}
+        title={[c.name, detail(c), price!==undefined && silver(price,true)+' silver', error].filter(Boolean).join(' · ')}
       >
         <CrystalIcon item={c} size={34} />
         <span className="gl-choice-title">
           <strong>{c.name}</strong>
           <small>{detail(c)}</small>
         </span>
-        <span className={clsx('gl-quote', error && 'gear-negative')}>
+        {compact && !error && sort!=='price'?<Usage value={crystalShare(c.id)}/>:<span className={clsx('gl-quote', error && 'gear-negative')}>
           {error ? 'Group full' : price !== undefined ? silver(price, true) : '—'}
-        </span>
+        </span>}
       </Button>
     )
   }
   return (
     <div className={clsx('gl-cr-catalog', compact && 'is-compact')}>
       <SearchBox placeholder="Find by name, group or effect" label="Search crystals" value={query} onChange={search} />
-      <div className="gl-cols">
+      <Collapsible.Root className="gl-cr-filters" defaultOpen={!compact}>
+        <Collapsible.Trigger asChild><Button size="sm" variant="ghost" aria-label="Filter and sort crystals">{group||sort?'Filters active':'Filters'}<ChevronDown size={13}/></Button></Collapsible.Trigger>
+        <Collapsible.Content className="gl-cols">
         <Select
           aria-label="Crystal group"
           value={group}
           onChange={filter}
           options={[
             { value: '', label: 'All groups' },
-            ...groups.map((v) => ({ value: v, label: groupLabel[v] ?? v })),
+            ...groups.map((v) => ({ value: v, label: v })),
           ]}
         />
         <Select
@@ -398,19 +366,20 @@ function CrystalCatalog({ plan, compact = false }: { plan: Plan; compact?: boole
             { value: 'ap', label: 'Monster AP' },
           ]}
         />
-      </div>
+        </Collapsible.Content>
+      </Collapsible.Root>
       {locked && <small className="gl-warning">{locked}. You can still plan a future crystal here.</small>}
       <div className="gl-cr-results" key={plan.type + group + query + sort}>
         {sections.map((g) => {
-          const items = shown.filter((c) => !g || c.group === g)
+          const items = shown.filter((c) => !g || crystalHeading(c) === g)
           if (!items.length) return null
           return (
             <section className="gl-box" key={g}>
               {g && (
                 <div className="gl-bar">
-                  <span>{groupLabel[g] ?? g}</span>
+                  <span>{g}</span>
                   <span className="gl-counter">
-                    {crystalGroupCount(b.crystals, g)} / {items[0].max >= 17 ? '∞' : items[0].max}
+                    {b.crystals.filter(id=>{const c=crystalById.get(id);return c&&crystalHeading(c)===g}).length} / {items[0].max >= 17 ? '∞' : items[0].max}
                   </span>
                 </div>
               )}
@@ -449,21 +418,21 @@ function CrystalCatalog({ plan, compact = false }: { plan: Plan; compact?: boole
 
 function Cost({ plan }: { plan: Plan }) {
   const { b } = usePlanner()
-  const total = subtotal(bill(b, plan.prices.book).filter((r) => r.part === 'Crystals'))
+  const rows=bill(b, plan.prices.book).filter((r) => r.part === 'Crystals')
+  const total = subtotal(rows)
+  const value = (!total.count?'0':total.count>total.missing?silver(total.value,true):'—')+(total.missing>0&&total.count>total.missing?'*':'')
   return (
-    <div className="gl-box gl-price-box">
-      <div className="gl-between gl-caption">
-        <span>Silver cost</span>
-        <span>
-          {total.count - total.missing} / {total.count} priced
-        </span>
-      </div>
-      <strong>
-        {!total.count ? '0' : total.count > total.missing ? silver(total.value, true) : '—'}{' '}
-        {total.missing > 0 && total.count > total.missing ? '*' : ''}
-      </strong>
+    <PresetCost label="Silver cost" value={value} missing={total.missing} count={total.count}>
+      <div className="gl-cost-items">{rows.map(row=>{
+         const index=Number(row.key.slice(7)),crystal=crystalById.get(b.crystals[index])
+         return <div key={row.key}>
+           {crystal&&<CrystalIcon item={crystal} size={24}/>}
+           <span>{row.name}</span>
+           <b>{row.price===undefined?'—':silver(row.price,true)}</b>
+         </div>
+      })}</div>
       <PriceNote prices={plan.prices} />
-    </div>
+    </PresetCost>
   )
 }
 function Bonuses({ plan }: { plan: Plan }) {
@@ -479,9 +448,9 @@ function Bonuses({ plan }: { plan: Plan }) {
 }
 function Current({ plan }: { plan: Plan }) {
   return (
-    <div className="gl-selected-slot" aria-live="polite">
+    <div className={clsx("gl-selected-slot",plan.current&&"gl-rarity-"+crystalRarity(plan.current.id))} aria-live="polite">
       <span className="gl-caption">
-        {crystalSlotLabel(plan.selected)} · {plan.type}
+        Selected slot<span className="gl-sr-only"> · {crystalSlotLabel(plan.selected)} · {plan.type}</span>
       </span>
       <strong>{plan.current?.name ?? 'None'}</strong>
       {plan.current && <small>{detail(plan.current)}</small>}

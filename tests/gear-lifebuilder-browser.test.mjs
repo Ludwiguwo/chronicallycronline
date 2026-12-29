@@ -249,6 +249,13 @@ test('crystal and consumable presets are shared across skills, and wheel clicks 
   for(const [name,skill] of [['Crystals','Cooking'],['Consumables','Alchemy']]){
     await tab(page,name).click()
     await page.getByRole('radio',{name:'Example Preset'}).click()
+    if(name==='Crystals'){
+      await page.getByText('No Crystals',{exact:true}).first().waitFor()
+      await page.locator('.gl-current').getByRole('button',{name:'Edit',exact:true}).click()
+      await page.getByRole('combobox',{name:'Apply crystal preset'}).click()
+      await page.getByRole('option',{name:'Life mastery',exact:true}).click()
+      await page.getByRole('button',{name:'Save & equip',exact:true}).click()
+    }
     await choose(skill)
     assert.equal(await tab(page,name).getAttribute('aria-selected'),'true')
   }

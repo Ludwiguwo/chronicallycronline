@@ -1,6 +1,6 @@
-import { useMemo, useRef, useState, type ComponentType, type ReactNode } from 'react'
+import { createContext, useContext, useMemo, useRef, useState, type ComponentType, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
-import { RadioGroup } from 'radix-ui'
+import { RadioGroup, Collapsible } from 'radix-ui'
 import {
   DndContext,
   KeyboardSensor,
@@ -19,6 +19,7 @@ import {
 } from '@dnd-kit/sortable'
 import { CSS } from '@dnd-kit/utilities'
 import {
+  ChevronDown,
   Copy,
   Download,
   ExternalLink,
@@ -40,10 +41,13 @@ import { useSaved } from '@/lib/state'
 import { silver } from '@/lib/format'
 import { calculate, partPaths, type Build } from './build'
 import { publicDocumentFor, readDocument } from './validation'
-import { amount, describe, entries, matches, statNames, statKeys, type Stats } from './stats'
+import { describe, entries, matches, type Stats } from './stats'
+import {formatStat,presetStatGroups} from './railModel'
 import { activeCrystals, crystalById, crystalEffects } from './crystals'
 import { buffById, buffEffects, buffLabel, shopping, type PriceMap } from './consumables'
-import { addonEffects, byEffect } from './addons'
+import { addonEffects, effectTier } from './addons'
+import { effectText } from './addonEffects'
+import { classEmblemUrl } from './itemArtwork'
 import { specLabel } from './character'
 import { fileName, download } from './imageCard'
 import { usePrices } from './usePrices'
@@ -71,6 +75,7 @@ import {
 } from './loadoutPresets'
 import './loadouts/gear.css'
 
+const DraftPreset = createContext<string|undefined>(undefined)
 const glyphs = { crystals: Gem, consumables: FlaskConical, addons: Swords }
 const storageKey = (kind: LoadoutKind) => 'gear.loadouts.' + kind + '.v1'
 const fullMessage = 'You have 20 presets. Delete a preset to make room.'
@@ -152,10 +157,7 @@ function PresetDetails({
   } else {
     for (const [i, row] of b.addons.entries())
       if (row.skill.trim()) {
-        const details = row.effects
-          .map((k) => byEffect.get(k))
-          .filter(Boolean)
-          .map((e) => describe(e!.stats))
+        const details = row.effects.map((key,n) => effectText(key, effectTier(row,n))).filter(Boolean)
         items.push({
           key: String(i),
           icon: <SkillIcon cls={b.cls} skill={row.skill} size={size} />,
@@ -391,12 +393,13 @@ function SavedPresetRow({
       }}
     >
       <Button variant="ghost" aria-pressed={active} onClick={onSelect}>
-        <strong>{entry.build.name}</strong>
+        <span className="gl-saved-title"><strong>{entry.build.name}</strong>
         {kind === 'addons' && (
           <small>
-            {entry.build.cls} · {specLabel(entry.build.cls, entry.build.spec)}
+            {entry.build.cls} ({specLabel(entry.build.cls, entry.build.spec)})
           </small>
         )}
+        </span>
         {filledLoadout(entry.build, kind) ? (
           <PresetDetails b={entry.build} kind={kind} small quotes={quotes} />
         ) : (
@@ -404,6 +407,7 @@ function SavedPresetRow({
             No {kind === 'addons' ? 'Addons' : kind === 'crystals' ? 'Crystals' : 'Buffs'}
           </span>
         )}
+        {kind === 'addons' && <img className="gl-saved-emblem" alt="" src={classEmblemUrl(entry.build.cls)} width={25} height={25}/>}
       </Button>
       <Button
         variant="ghost"
@@ -477,6 +481,7 @@ function PresetManager({ kind, editor: Editor, initial, shelf, persist, equip, q
   )
   const isSaved = shelf.entries.some((e) => e.id === entry.id)
   const title = loadoutNames[kind] + ' presets'
+  const Glyph = glyphs[kind]
   const name = draft.name.trim()
   const validated = () => {
     if (!name) {
@@ -564,7 +569,7 @@ function PresetManager({ kind, editor: Editor, initial, shelf, persist, equip, q
       <div className="gl-manager-grid">
         <aside className="gl-library">
           <div className="gl-between gl-caption">
-            <span>{title}</span>
+            <span className="gl-row"><Glyph size={14}/>{title}</span>
             <span>
               {shelf.entries.length} / {loadoutLimit}
             </span>
@@ -620,13 +625,16 @@ function PresetManager({ kind, editor: Editor, initial, shelf, persist, equip, q
         </aside>
         <section className="gl-edit">
           <div className="gl-edit-tools">
+            <div className="gl-preset-name">
             <Input
               aria-label="Preset name"
               placeholder="Preset name"
               value={draft.name}
               onChange={(e) => edit({ name: e.target.value })}
-              maxLength={64}
+              maxLength={100}
             />
+            <small aria-hidden>{100-draft.name.length}</small>
+            </div>
             <div className="gl-row">
               <Button size="sm" title="Export public preset JSON" onClick={exportFile}>
                 <Download size={15} />
@@ -642,7 +650,7 @@ function PresetManager({ kind, editor: Editor, initial, shelf, persist, equip, q
                   variant="ghost"
                   size="icon"
                   aria-label="Duplicate preset"
-                  onClick={() => create({ ...draft, name: name.slice(0, 57) + ' · copy' })}
+                  onClick={() => create({ ...draft, name: name.slice(0, 93) + ' · copy' })}
                 >
                   <Copy size={16} />
                 </Button>
@@ -656,7 +664,7 @@ function PresetManager({ kind, editor: Editor, initial, shelf, persist, equip, q
           </div>
           <div className="gl-editor-scroll">
             <Planner.Provider value={{ ...planner, part: kind, b: draft, summary: calculate(draft), change: edit }}>
-              <Editor key={entry.id} />
+              <DraftPreset.Provider value={entry.id}><Editor key={entry.id} /></DraftPreset.Provider>
             </Planner.Provider>
           </div>
           <div className="gl-edit-footer">
@@ -755,56 +763,75 @@ export function LoadoutTotals({ kind }: { kind: LoadoutKind }) {
   )
 }
 
+export function PresetCost({ label, value, missing, count, children }: { label:string, value:string, missing:number, count:number, children:ReactNode }) {
+  return <Collapsible.Root className="gl-box gl-price-box gl-cost">
+    <Collapsible.Trigger asChild>
+      <Button variant="ghost" aria-label={label+' · '+value} className="gl-cost-toggle">
+        <span className="gl-caption">{label}</span>
+        <strong>{value}</strong><ChevronDown size={16}/>
+      </Button>
+    </Collapsible.Trigger>
+    <Collapsible.Content className="gl-cost-details">
+      <small className={missing?'gl-warning':'muted'}>{count-missing} / {count} priced{missing?' · Missing quotes excluded':''}</small>
+      {children}
+    </Collapsible.Content>
+  </Collapsible.Root>
+}
+
 export function LoadoutStats({ kind, children }: { kind: LoadoutKind; children?: ReactNode }) {
   const { b } = usePlanner()
   const [shelf] = useShelf(kind, b)
   const [query, search] = useState('')
   const [compare, setCompare] = useState('')
-  const other = shelf.entries.find((e) => e.id === compare)
+  const currentId=useContext(DraftPreset)
+  const candidates = shelf.entries.filter(e=>e.id!==currentId&&compatible(b,e.build,kind))
+  const other = candidates.find((e) => e.id === compare)
   const stats = loadoutStats(b, kind)
   const notes = detailRows(b, kind)
   const shown = notes.filter((r) => matches(query, r.name, r.detail))
   const prior = other && loadoutStats(draftLoadout(b, other.build, kind), kind)
-  const keys = statKeys.filter((k) => matches(query, statNames[k]) && (stats[k] || prior?.[k]))
+  const previous = prior ? presetStatGroups(prior) : []
+  const current = presetStatGroups(stats)
+  const sections=[...new Set([...current,...previous].map(group=>group.name))].flatMap(name=>{
+    const activeRows=current.find(g=>g.name===name)?.rows??[]
+    const priorRows=previous.find(g=>g.name===name)?.rows??[]
+    const rows=[...new Set([...activeRows,...priorRows].map(row=>row.name))].filter(label=>matches(query,name,label)).map(label=>{
+      const active=activeRows.find(r=>r.name===label),before=priorRows.find(r=>r.name===label)
+      const value=active?.value??0
+      return {label,value,unit:active?.unit??before?.unit??'',diff:Number((value-(before?.value??0)).toFixed(6))}
+    })
+    return rows.length?[{name,rows}]:[]
+  })
   return (
     <aside className="gl-effects">
       {children}
       <Select
-        value={compare}
+        value={other?.id??''}
+        disabled={!candidates.length}
         aria-label="Compare presets"
         onChange={setCompare}
         options={[
           { value: '', label: 'Compare Presets' },
-          ...shelf.entries
-            .filter((e) => compatible(b, e.build, kind))
-            .map((e) => ({ label: e.build.name, value: e.id })),
+          ...candidates.map((e) => ({ label: e.build.name, value: e.id })),
         ]}
       />
       <SearchBox placeholder="Search for Stats" value={query} onChange={search} />
       <div className="gl-stat-table">
-        <div className="gl-caption gl-between">
-          <span>{kind === 'crystals' ? 'Active effects' : 'Preset effects'}</span>
-          {other && <span>Difference</span>}
-        </div>
-        {keys.map((k) => {
-          const diff = (stats[k] ?? 0) - (prior?.[k] ?? 0)
-          return (
-            <div className="gl-stat" key={k}>
-              <span>{statNames[k]}</span>
-              <b>{amount(k, stats[k] ?? 0)}</b>
-              {other && (
-                <small
-                  title={'Compared with ' + other.build.name}
-                  className={diff > 0 ? 'gear-positive' : diff < 0 ? 'gear-negative' : 'muted'}
-                >
-                  {diff ? amount(k, diff) : '—'}
-                </small>
-              )}
+        {sections.map(({name,rows})=><section className="gl-stat-section" key={name}>
+          <div className="gl-caption gl-between"><span>{name}</span>{other&&<span>Difference</span>}</div>
+          {rows.map(({label,value,unit,diff})=>
+            <div className="gl-stat" key={label}>
+              <span>{label}</span>
+              <b>{formatStat(value,unit)}</b>
+              {other&&<small title={'Compared with '+other.build.name}
+                className={diff > 0 ? 'gear-positive' : diff < 0 ? 'gear-negative' : 'muted'}>
+                {diff ? (diff>0?'+':'')+formatStat(diff,unit) : '—'}
+              </small>}
             </div>
-          )
-        })}
+          )}
+        </section>)}
         <DetailRows rows={shown} />
-        {!keys.length && !shown.length && (
+        {!sections.length && !shown.length && (query||filledLoadout(b,kind)) && (
           <p className="gl-preview-empty">
             {entries(stats).length || notes.length ? 'No matching stats' : 'No active effects'}
           </p>

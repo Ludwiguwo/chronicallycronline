@@ -52,6 +52,11 @@ test('inline panels present a keyboard-selectable None state and a usable exampl
     assert.match(html, /Example Preset/)
     assert.match(html, /Manage presets/)
     assert.match(html, /Create New/)
+    if(kind==='crystals'){
+      assert.doesNotMatch(html,/\/gear\/items\//)
+      assert.match(html,/Edit Example Preset/)
+      continue
+    }
     assert.match(html, /\/gear\/(skills|items|buffs)\//)
     const active = render(panel, exampleLoadout(blank(), kind))
     assert.ok(!active.includes('No preset selected'))
@@ -73,7 +78,7 @@ test('direct editors show actual socket geometry, buff replacement cues and clas
   assert.match(buffs, /Simple Cron Meal/)
   assert.match(buffs, /Replaces Simple Cron Meal/)
   assert.match(buffs, /Remove Simple Cron Meal/)
-  assert.match(buffs, /Silver \/ hour/)
+  assert.match(buffs, /Hourly cost/)
   assert.match(buffs, /Catalog layout/)
   assert.match(buffs, /\/gear\/buffs\/skillandexp_up.webp/)
   const addons = render(AddonEditor, exampleLoadout(blank(), 'addons'))
@@ -169,8 +174,8 @@ test('fractional and extended consumables and actual skill timings are legible',
   assert.equal(durationLabel(5.5), '5m 30s')
   assert.equal(durationLabel(129600), '90d')
   assert.equal(elapsedLabel(61 + 1 / 3), '1h 01m 20s')
-  assert.match(effectText('bleeding', 1), /100 every 3s for 9s/)
-  assert.match(effectText('speed', 2), /10% for 12s/)
-  assert.match(effectText('recovery', 2), /35 on hit/)
+  assert.match(effectText('bleeding', 1), /100 bleeding damage per 3 sec for 9 sec/)
+  assert.match(effectText('speed', 2), /10% for 12 sec/)
+  assert.match(effectText('recovery', 2), /Instantly recover 35 HP per target/)
   assert.match(effectText('monster', 3), /legacy/)
 })

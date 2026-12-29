@@ -4,7 +4,7 @@ import { specialEffects } from './lifeBuilderItems'
 import { magicDrAdjustment } from './railBase'
 import { damageTypes, defenseKeys, weaponTotals } from './railCaps'
 import { railSources, type StatSource } from './railSources'
-import { statKeys, statNames, unit, type Stat } from './stats'
+import { statKeys, statNames, unit, type Stat, type Stats } from './stats'
 
 export type Contribution = Pick<StatSource, 'name' | 'icon' | 'image'> & { value: number; count: number }
 export type StatRow = { name: string; value: number; unit: string; parts: Contribution[] }
@@ -114,7 +114,19 @@ function contributions(sources: Details[], keys: RailKey[]) {
 }
 
 export function railStats(b: Build, summary: Summary, fractional=false,includeCombat=b.kind!=='life'): StatGroup[] {
-  const sources = breakdown(b, summary, fractional)
+  return statSections(breakdown(b,summary,fractional),includeCombat,b)
+}
+
+// The preset editor summarizes only the selected items. Share the Stats
+// labels, units and presentation order without adding class or bracket AP.
+export function presetStatGroups(stats:Stats):StatGroup[] {
+  const values = {...stats}
+  if(values.hiddenDr)values.dr=(values.dr??0)-values.hiddenDr
+  if(values.hiddenEva)values.eva=(values.eva??0)-values.hiddenEva
+  return statSections([{name:'Preset',stats:values}],true)
+}
+
+function statSections(sources: Details[],includeCombat:boolean,b?:Build):StatGroup[] {
   const groups: StatGroup[] = []
   const covered = new Set<RailKey>(['dp'])
   let rows: StatRow[] = []
@@ -135,6 +147,7 @@ export function railStats(b: Build, summary: Summary, fractional=false,includeCo
   function many(keys: Stat[]) {
     for (const key of keys) stat(key)
   }
+  if(b){
   const combat = combatProfile(b.cls, b.spec).type?.toLowerCase()
   const typed = combat === 'melee' || combat === 'ranged' || combat === 'magic' ? combat : undefined
   for (const awake of [false, true]) {
@@ -164,6 +177,7 @@ export function railStats(b: Build, summary: Summary, fractional=false,includeCo
       show(label + ' ' + tag, keys)
     }
   }
+  }
   section('Offense')
   many(['meleeAp', 'rangedAp', 'magicAp'])
   stat('ap', 'Hidden AP')
@@ -171,7 +185,7 @@ export function railStats(b: Build, summary: Summary, fractional=false,includeCo
   stat('accuracyRate', 'Accuracy Rate')
 
   section('Defense (Damage Reduction)')
-  for (const type of damageTypes)
+  if (b) for (const type of damageTypes)
     show(type + ' Damage Reduction (PvP)', [
       'dr',
       'hiddenDr',
@@ -180,7 +194,7 @@ export function railStats(b: Build, summary: Summary, fractional=false,includeCo
     ])
   stat('dr', 'Damage Reduction')
   many(['hiddenDr', 'monsterDr'])
-  for (const type of damageTypes)
+  if (b) for (const type of damageTypes)
     show(type + ' Monster Damage Reduction', [
       'dr',
       'hiddenDr',
@@ -189,9 +203,9 @@ export function railStats(b: Build, summary: Summary, fractional=false,includeCo
     ])
   stat('monsterReduction')
   section('Defense (Evasion)')
-  show('Evasion', ['eva', 'hiddenEva'])
+  show('Evasion', b?['eva', 'hiddenEva']:['eva'])
   stat('hiddenEva')
-  for (const type of damageTypes) show(type + ' Evasion', ['eva', 'hiddenEva', defenseKeys[type][1]])
+  if (b) for (const type of damageTypes) show(type + ' Evasion', ['eva', 'hiddenEva', defenseKeys[type][1]])
   stat('evaRate', 'Evasion Rate')
 
   section('Bonuses')
@@ -211,7 +225,7 @@ export function railStats(b: Build, summary: Summary, fractional=false,includeCo
   section('Resistance')
   stat('resist')
   for (const key of ['resistStun', 'resistGrapple', 'resistDown', 'resistFloat'] as const) {
-    stat(key, statNames[key], ['resist', 'classResistance'])
+    stat(key, statNames[key], b?['resist', 'classResistance']:[])
   }
   stat('ignoreResist', 'Ignore All Resistance')
   stat('ignoreStun')
@@ -283,13 +297,13 @@ export function railStats(b: Build, summary: Summary, fractional=false,includeCo
     'trainingMastery',
     'sailingMastery',
   ] as const) {
-    stat(key, statNames[key], ['mastery'])
-    if (key === 'gatheringMastery' || key === 'processingMastery') {
+    stat(key, statNames[key], b?['mastery']:[])
+    if (b && (key === 'gatheringMastery' || key === 'processingMastery')) {
       for (const tool of tools[key]) show(tool + ' Mastery', ['mastery', key, `effect:${tool} Mastery`])
     }
   }
-  show('Trading Mastery', ['mastery', 'effect:Trading Mastery'])
-  stat('farmingMastery', 'Farming Mastery', ['mastery'])
+  if(b)show('Trading Mastery', ['mastery', 'effect:Trading Mastery'])
+  stat('farmingMastery', 'Farming Mastery', b?['mastery']:[])
   stat('barterMastery')
   section('Life')
   many(['lifeExp', 'combatExp', 'skillExp'])

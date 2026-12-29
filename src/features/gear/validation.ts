@@ -134,6 +134,7 @@ const addonFields = {
         skill: clean.max(80),
         tier: bounded(3, 1),
         effects: z.tuple([effect, effect]).refine((e) => !e[0] || e[0] !== e[1]),
+        effectTiers: z.tuple([bounded(3,1),bounded(3,1)]).optional(),
         note: clean.max(150),
       }),
     )
@@ -254,9 +255,9 @@ const envelope = z.strictObject({
   format: z.literal('cronline-gear'),
   version: z.literal(1),
   part: z.enum(['build', 'artifacts', 'crystals', 'consumables', 'addons', 'loadout', 'reforms', ...utilityParts]),
-  name,
+  name: clean.min(1).max(100).refine(v=>!!v.trim()),
   payload: z.unknown(),
-})
+}).refine(doc=>['crystals','consumables','addons'].includes(doc.part) || doc.name.length<=75)
 export function readDocument(data: unknown): { part: PresetPart; build: Build } | null {
   const parsed = envelope.safeParse(data)
   if (!parsed.success) return null

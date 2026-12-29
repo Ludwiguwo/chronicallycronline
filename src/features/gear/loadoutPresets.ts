@@ -1,6 +1,5 @@
 import { blankBuild, uniqueId, type Build } from './build'
-import { blankAddon } from './addons'
-import { crystalPresets } from './crystals'
+import { blankAddon, effectTier } from './addons'
 import { skillGroups } from './loadoutArtwork'
 import { mergePreset } from './presets'
 import { publicDocumentFor, readDocument } from './validation'
@@ -30,15 +29,15 @@ export function exampleLoadout(b: Build, kind: LoadoutKind): Build {
   example.spec = b.spec
   example.level = b.level
   if (kind === 'crystals') {
-    example.crystals.splice(0, 12, ...crystalPresets[0].ids)
     example.unlocks = { ...b.unlocks }
   }
   if (kind === 'consumables') example.session.ids = [-16, 9692, 795, -23]
   if (kind === 'addons') {
     const skills = skillGroups(b.cls, b.spec)
     const options = skills.flatMap((g) => g.skills)
+    const warrior = b.cls === 'Warrior' && b.spec === 'Awakening'
     const names =
-      b.cls === 'Warrior' && b.spec === 'Awakening'
+      warrior
         ? ['Solar Flare I', 'Flow: Reckless Blow', 'Grave Digging I', 'Flow: Armor Break']
         : options.slice(0, 4).map((s) => s[0])
     const effects: [string, string][] = [
@@ -49,7 +48,11 @@ export function exampleLoadout(b: Build, kind: LoadoutKind): Build {
     ]
     names.forEach((name, i) => {
       const skill = options.find((s) => s[0] === name)
-      if (skill) example.addons[i] = { skill: name, tier: skill[1], effects: effects[i], note: '' }
+      if (!skill) return
+      const row: typeof example.addons[number] = { skill: name, tier: skill[1], effects: effects[i], note: '' }
+      const savedTier = [2,3,2,2][i]
+      if (warrior && savedTier !== skill[1]) row.effectTiers = [savedTier,savedTier]
+      example.addons[i] = row
     })
     example.addonsOn = true
   }
@@ -76,7 +79,9 @@ export function sameLoadout(a: Build, b: Build, kind: LoadoutKind) {
         r.tier === other.tier &&
         r.note === other.note &&
         r.effects[0] === other.effects[0] &&
-        r.effects[1] === other.effects[1]
+        r.effects[1] === other.effects[1] &&
+        effectTier(r,0) === effectTier(other,0) &&
+        effectTier(r,1) === effectTier(other,1)
       )
     })
   )

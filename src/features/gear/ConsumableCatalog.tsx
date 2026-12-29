@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { Check, ChevronDown, ChevronUp, LayoutGrid, List, X } from 'lucide-react'
+import { Collapsible } from 'radix-ui'
 import clsx from 'clsx'
 import { Button, Empty, Select, Switch, Tabs } from '@/components/ui'
 import { silver } from '@/lib/format'
@@ -20,7 +21,7 @@ import {
 import { describe, matches } from './stats'
 import { usePrices } from './usePrices'
 import { Numeric, PriceNote, SearchBox, Tip, usePlanner } from './shared'
-import { LoadoutPanel, LoadoutStats } from './LoadoutPanel'
+import { LoadoutPanel, LoadoutStats, PresetCost } from './LoadoutPanel'
 import { BuffIcon } from './LoadoutIcons'
 
 const buyIds = buffs
@@ -97,10 +98,10 @@ export function BuffCatalog({ quotes, compact = false }: { quotes: PriceMap; com
             <>
               <span className="gl-choice-title">
                 <strong>{buffLabel(item)}</strong>
-                {replace && <small>Replaces {replace}</small>}
+                {replace && <small className={compact?'gl-sr-only':undefined}>Replaces {replace}</small>}
                 {!compact && <small>{details.get(item.id)}</small>}
               </span>
-              <span className="gl-duration">{durationLabel(duration(item))}</span>
+              <span className="gl-duration">{compact?(duration(item)>=1?duration(item)+' min':Math.round(duration(item)*60)+' sec'):durationLabel(duration(item))}</span>
             </>
           )}
           {active && <Check size={16} aria-hidden />}
@@ -130,7 +131,7 @@ export function BuffCatalog({ quotes, compact = false }: { quotes: PriceMap; com
           value={sort}
           onChange={setSort}
           options={[
-            { value: '', label: 'Catalog order' },
+            { value: '', label: 'Popularity' },
             { value: 'name', label: 'Name' },
             { value: 'duration', label: 'Duration' },
             { value: 'cost', label: 'Cost / hr' },
@@ -156,7 +157,7 @@ export function BuffCatalog({ quotes, compact = false }: { quotes: PriceMap; com
             <section className="gl-box" key={section}>
               <div className="gl-bar">
                 <span>{section}</span>
-                <span className="gl-counter">{items.length}</span>
+                <span className="gl-counter">{items.filter(item=>plan.ids.includes(item.id)).length} / {items.length}</span>
               </div>
               <div className={grid ? 'gl-buff-grid' : 'gl-buff-list'}>
                 {(all ? items : items.slice(0, take)).map(choice)}
@@ -216,7 +217,7 @@ export function ConsumableEditor() {
         <section className="gl-box gl-active-buffs">
           <div className="gl-bar">
             <span>Selected</span>
-            <span className="gl-counter">{rows.length}</span>
+            <span className="gl-counter">{rows.length} {rows.length===1?'item':'items'}</span>
             <span className="gl-price">{cost(hourly)} / hr</span>
             <Button size="sm" variant="ghost" onClick={() => ids([])} disabled={!rows.length}>
               Clear all
@@ -230,7 +231,7 @@ export function ConsumableEditor() {
                   aria-label={'Remove ' + buffLabel(r.item)}
                   onClick={() => ids(selectBuff(plan.ids, r.item.id))}
                 >
-                  <BuffIcon item={r.item} size={38} />
+                  <BuffIcon item={r.item} size={44} />
                   <X size={14} />
                 </Button>
               </Tip>
@@ -241,22 +242,23 @@ export function ConsumableEditor() {
         <BuffCatalog quotes={prices.book.prices} compact />
       </div>
       <LoadoutStats kind="consumables">
-        <div className="gl-box gl-price-box">
-          <div className="gl-between gl-caption">
-            <span>Silver / hour</span>
-            <span>
-              {rows.length - missing} / {rows.length} priced
-            </span>
-          </div>
-          <strong>{cost(hourly)}</strong>
+        <PresetCost label="Hourly cost" value={cost(hourly)} missing={missing} count={rows.length}>
           <div className="gl-between">
             <span>Session cost</span>
             <b>{cost(total)}</b>
           </div>
-          {!!missing && <small className="gl-warning">Missing quotes are excluded.</small>}
+          <div className="gl-cost-items">
+            {rows.map(r=><div key={r.item.id}>
+              <BuffIcon item={r.item} size={24}/>
+              <span>{buffLabel(r.item)}</span><b>{r.hourly===undefined?'—':silver(r.hourly,true)+'/hr'}</b>
+            </div>)}
+          </div>
           <small className="muted">Totals include every selection. Check stacking limits in game.</small>
           <PriceNote prices={prices} />
-        </div>
+        </PresetCost>
+        <Collapsible.Root className="gl-session-options">
+          <Collapsible.Trigger asChild><Button size="sm" variant="ghost">{b.buffsOn?'Session settings':'Buffs disabled'}<ChevronDown size={14}/></Button></Collapsible.Trigger>
+          <Collapsible.Content>
         <Switch label="Apply buffs" checked={b.buffsOn} onChange={(buffsOn) => change({ buffsOn })} />
         <Numeric
           label="Session minutes"
@@ -272,6 +274,8 @@ export function ConsumableEditor() {
           options={foodPresets.map((o, i) => ({ label: o.name, value: String(i) }))}
           onChange={(v) => ids(foodPresets[+v].ids)}
         />
+          </Collapsible.Content>
+        </Collapsible.Root>
       </LoadoutStats>
     </div>
   )

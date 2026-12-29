@@ -5,6 +5,8 @@ export interface Addon {
   skill: string
   tier: number
   effects: [string, string]
+  // Existing presets can contain an effect saved at a different tier.
+  effectTiers?: [number, number]
   note: string
 }
 export function blankAddon(): Addon {
@@ -85,8 +87,8 @@ export function suggestedTier(skill: SkillChoice) {
   return skillTier(skill.seconds, !!skill.reusable)
 }
 
-// Historical timing groups from the November 2023 add-on rework. Exclude
-// the three removed effects instead of suggesting a current buff duration.
+// The three removed effects have no current duration. New selections follow
+// the three tier columns in the PC skill picker.
 export const legacyEffects = new Set(['monster', 'human', 'targetPvp'])
 const durationGroups: [readonly string[], readonly [number, number, number]][] = [
   [
@@ -107,12 +109,22 @@ const durationGroups: [readonly string[], readonly [number, number, number]][] =
   ],
   [
     ['targetMove', 'targetSpeed'],
-    [4, 7, 10],
+    [3, 4, 5],
   ],
 ]
 export function effectDuration(key: string, tier: number) {
   if (key === 'bleeding') return [9, 15, 27][tier - 1]
   return durationGroups.find(([keys]) => keys.includes(key))?.[1][tier - 1]
+}
+export function effectTier(row: Addon, index: number) {
+  return row.effectTiers?.[index] ?? row.tier
+}
+export function editAddon(row: Addon, patch: Partial<Addon>): Addon {
+  const {effectTiers, ...updated} = {...row, ...patch}
+  if (!effectTiers || updated.skill !== row.skill || updated.tier !== row.tier) return updated
+  const tierAt = (i: number) => updated.effects[i] && updated.effects[i] === row.effects[i] ? effectTiers[i] : updated.tier
+  const tiers: [number, number] = [tierAt(0),tierAt(1)]
+  return tiers.every(t=>t===updated.tier) ? updated : {...updated, effectTiers: tiers}
 }
 
 export const addonTemplates = {
@@ -142,5 +154,5 @@ export const addonTemplates = {
   ],
 }
 export function applyAddonTemplate(rows: Addon[], name: keyof typeof addonTemplates): Addon[] {
-  return rows.map((row, i) => ({ ...row, effects: [addonTemplates[name][i][0], addonTemplates[name][i][1]] }))
+  return rows.map((row, i) => editAddon(row, { effects: [addonTemplates[name][i][0], addonTemplates[name][i][1]], effectTiers: undefined }))
 }

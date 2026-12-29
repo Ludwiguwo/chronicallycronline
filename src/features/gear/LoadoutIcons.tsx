@@ -1,3 +1,4 @@
+import {Flame} from 'lucide-react'
 import clsx from 'clsx'
 import { ItemIcon } from '@/components/ui'
 import { classEmblemUrl } from './itemArtwork'
@@ -48,3 +49,12 @@ export function SkillIcon({ cls, skill, size = 36 }: { cls: string; skill: strin
     />
   )
 }
+
+export function Usage({ value }: { value?: number | null }) {
+  if(value == null)return null
+  return <span className={clsx('gl-usage',value<0&&'is-popular')} title="Usage in Garmoth’s public picker · December 2026">
+    {value < 0 && <Flame size={12} fill="currentColor" aria-label="Popular"/>}
+    {Math.abs(value)}%
+  </span>
+}
+

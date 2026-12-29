@@ -311,6 +311,7 @@ export function activeCrystals(items: number[], gear: Equipment, unlocks: Unlock
 // apply once per family. Ultimate pieces have their own socket limit but
 // contribute to the same family bonus as the basic and HAN grades.
 export const crystalSets: { group: string; count: number; stats: Stats }[] = [
+  { group: 'Corrupted', count: 2, stats: { critDmg: 2 } },
   { group: 'HAN Macalod', count: 2, stats: { ap: 5, stamina: 100, accuracy: 4 } },
   { group: 'HAN Macalod', count: 4, stats: { ap: 5, stamina: 100, accuracy: 4, combatExp: 5 } },
   { group: 'HAN Hoom', count: 2, stats: { dr: 5, hp: 150, eva: 4 } },
@@ -319,6 +320,7 @@ export const crystalSets: { group: string; count: number; stats: Stats }[] = [
   { group: 'HAN Gervish', count: 4, stats: { critLevel: 1, moveLevel: 1, weight: 75, combatExp: 5, skillExp: 3 } },
 ]
 export function crystalSetCount(ids: number[], group: string) {
+  if (group === 'Corrupted') return ids.filter(id=>id===15672 || id===15741).length
   const base = crystalGroupCount(ids, group)
   return group.startsWith('HAN ') ? base + crystalGroupCount(ids, group.replace('HAN ', 'Ultimate ')) : base
 }

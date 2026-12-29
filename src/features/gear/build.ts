@@ -126,6 +126,9 @@ export function templateBuild(template: Template, id = uniqueId(), name: string 
   const equip = (slot: Slot, key: string, level = 0) => {
     b.gear[slot] = { key, level }
   }
+  // The guest planner starts with Battle Fortune and the outfit socket active.
+  // Saved builds and imported presets keep their own unlock state.
+  b.unlocks = { quest: 2, heart: 0, outfit: true }
   if (template === 'empty') return b
   if (template === 'life' || template === 'hunting' || template === 'sniper') {
     equip('alchemy', 'khan-life')
@@ -190,7 +193,7 @@ export function templateBuild(template: Template, id = uniqueId(), name: string 
   b.unlocks = { heart: 2, quest: 2, outfit: false }
   return b
 }
-export const initialLibrary: Library = { active: 'first', builds: [blankBuild('Build #1', 'first')] }
+export const initialLibrary: Library = { active: 'first', builds: [templateBuild('empty','first','Build #1')] }
 export function incompatibleWeapons(b: Build, cls: string) {
   return (['main', 'awake', 'sub'] as const).filter((slot) => {
     const piece = b.gear[slot]

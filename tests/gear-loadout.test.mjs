@@ -189,7 +189,7 @@ test('examples and empty presets round-trip as the advertised part on every clas
         const first = shelf.entries[0]
         assert.equal(first.build.name, 'Example Preset')
         assert.equal(activeLoadout(shelf, b, kind), undefined)
-        assert.ok(filledLoadout(first.build, kind), cls + ' ' + spec + ' ' + kind)
+        assert.equal(filledLoadout(first.build, kind),kind!=='crystals',cls + ' ' + spec + ' ' + kind)
         if (kind === 'addons') {
           assert.equal(first.build.addons.filter((row) => row.skill).length, 4)
           assert.ok(addonEffects(first.build.addons, b.level).unique.length)
@@ -199,6 +199,10 @@ test('examples and empty presets round-trip as the advertised part on every clas
         assert.equal(restored.entries.length, 1)
         assert.ok(sameLoadout(first.build, restored.entries[0].build, kind))
         const equipped = { ...b, ...loadoutPatch(b, first.build, kind) }
+        if(kind==='crystals'){
+          assert.equal(activeLoadout(restored,equipped,kind),undefined)
+          restored.links[b.id]=first.id
+        }
         assert.equal(activeLoadout(restored, equipped, kind).id, first.id)
         assert.ok(!filledLoadout(blankLoadout(equipped, kind), kind))
       }

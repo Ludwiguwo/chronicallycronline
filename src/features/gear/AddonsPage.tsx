@@ -40,7 +40,9 @@ import {
   applyAddonTemplate,
   availableSkills,
   blankAddon,
+  editAddon,
   effectDuration,
+  effectTier,
   effects,
   legacyEffects,
   skillTier,
@@ -53,7 +55,7 @@ import { Hint, Numeric, Source, StatRows, TitleRow, options, usePlanner } from '
 import { LoadoutPanel } from './LoadoutPanel'
 import { SkillIcon } from './LoadoutIcons'
 import { skillKey } from './loadoutArtwork'
-import { AddonPicker, effectText } from './AddonPicker'
+import { AddonPicker, AddonEffect, effectText } from './AddonPicker'
 import { withClass } from './build'
 import { classEmblemUrl } from './itemArtwork'
 const rowIds = ['row-1', 'row-2', 'row-3', 'row-4', 'row-5', 'row-6']
@@ -77,7 +79,7 @@ function SkillRow({ index }: { index: number }) {
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({
     id: rowIds[index],
   })
-  const save = (patch: Partial<Addon>) => change({ addons: b.addons.toSpliced(index, 1, { ...current, ...patch }) })
+  const save = (patch: Partial<Addon>) => change({ addons: b.addons.toSpliced(index, 1, editAddon(current,patch)) })
   const selected = taken.map((name) => findSkill(b.cls, name))
   const skillSelect = hints.filter((skill) => !selected.includes(skill)).map((skill) => skill.name)
   return (
@@ -202,7 +204,7 @@ function SkillRow({ index }: { index: number }) {
               disabled: current.effects[1 - n] === e.key,
             })),
           ]
-          const duration = effectDuration(key, current.tier)
+          const duration = effectDuration(key, effectTier(current,n))
           return (
             <div className="gear-skill-effect" key={n}>
               <Select
@@ -218,7 +220,7 @@ function SkillRow({ index }: { index: number }) {
                   {legacyEffects.has(key)
                     ? 'Legacy effect'
                     : duration
-                      ? duration + 's · Tier ' + current.tier
+                      ? duration + 's · Tier ' + effectTier(current,n)
                       : key === 'bleeding'
                         ? 'Check duration'
                         : 'On hit'}
@@ -444,7 +446,7 @@ function CompactSkillRow({ index }: { index: number }) {
         }}
       >
         {row.skill ? (
-          <SkillIcon cls={b.cls} skill={row.skill} size={42} />
+          <SkillIcon cls={b.cls} skill={row.skill} size={40} />
         ) : (
           <span className="gl-empty-skill">
             <Plus size={20} />
@@ -452,15 +454,15 @@ function CompactSkillRow({ index }: { index: number }) {
         )}
         <span className="gl-rotation-name gl-choice-title">
           <strong>{row.skill || 'Skill Add-on Available'}</strong>
-          <small>
-            {row.skill ? 'Tier ' + row.tier + ' · ' : ''}
-            {locked && <LockKeyhole size={12} />} Lv. {50 + index * 2}
-          </small>
+          {(row.skill || locked) && <small>
+            {row.skill ? 'Tier ' + row.tier : ''}
+            {locked && <> <LockKeyhole size={12} /> Lv. {50 + index * 2}</>}
+          </small>}
           {duplicate && <small className="gear-negative">Repeated skill</small>}
         </span>
         <span className="gl-rotation-effects">
           {row.effects.map((key, i) => (
-            <span key={i}>{effectText(key, row.tier) || (!row.skill ? '' : 'Select effect ' + (i + 1))}</span>
+            <AddonEffect key={i} label={effectText(key, effectTier(row,i)) || (!row.skill ? '' : '–')} />
           ))}
           {row.note && <small>{row.note}</small>}
         </span>
@@ -511,10 +513,6 @@ export function AddonEditor() {
         />
         <small className="muted">Lv. {b.level}</small>
       </div>
-      <div className="gl-between">
-        <div className="gl-caption">Skill add-ons · {b.addons.filter((r) => r.skill.trim()).length} / 6</div>
-        <Switch label="Apply effects" checked={b.addonsOn} onChange={(addonsOn) => change({ addonsOn })} />
-      </div>
       <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={move}>
         <SortableContext items={rowIds} strategy={verticalListSortingStrategy}>
           <div className="gl-rotation">
@@ -524,7 +522,12 @@ export function AddonEditor() {
           </div>
         </SortableContext>
       </DndContext>
-      <div className="gl-between gl-rotation-footer">
+      <Collapsible.Root className="gl-rotation-settings">
+        <div className="gl-between">
+        <Collapsible.Trigger asChild><Button size="sm" variant="ghost"><SlidersHorizontal size={13}/>Rotation options</Button></Collapsible.Trigger>
+        <Switch label="Apply effects" checked={b.addonsOn} onChange={(addonsOn) => change({ addonsOn })} />
+        </div>
+        <Collapsible.Content className="gl-between gl-rotation-footer">
         <small className="muted">
           {active.unique.length} unique effects · {active.duplicates} repeated
         </small>
@@ -535,7 +538,8 @@ export function AddonEditor() {
           options={options(Object.keys(addonTemplates))}
           onChange={(v) => change({ addons: applyAddonTemplate(b.addons, v as keyof typeof addonTemplates) })}
         />
-      </div>
+      </Collapsible.Content>
+      </Collapsible.Root>
       {active.unique.some((k) => legacyEffects.has(k)) && (
         <Hint>This rotation includes legacy effects. Check availability with a Skill Instructor.</Hint>
       )}
