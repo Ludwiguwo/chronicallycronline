@@ -6,7 +6,7 @@ import { baseQuote, bill, lookupPiece, priceRequests, type BillRow, type QuoteBo
 import { railRequests, railSilver } from './railSilver'
 
 export type ValueRow = Omit<BillRow,'source'> & {
-  source?:Source|'Enhancement estimate'|'Reform estimate'
+  source?:Source|'Enhancement estimate'|'Reform estimate'|'EU reference · December 2026'
   partial?: number
   art?: number
   image?: string
@@ -74,7 +74,7 @@ export function valuationRows(b:Build,book:QuoteBook,estimates:boolean,extraLabe
     if(lines.every(r=>r.value!==undefined))row.price=value
     else if(lines.some(r=>r.value!==undefined))row.partial=value
     else continue
-    row.source=lines.some(r=>r.kind)?'Enhancement estimate':'Reform estimate'
+    row.source=lines.some(r=>r.reference)?'EU reference · December 2026':lines.some(r=>r.kind)?'Enhancement estimate':'Reform estimate'
   }
   return rows
 }

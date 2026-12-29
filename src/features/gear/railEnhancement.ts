@@ -7,7 +7,7 @@ import { marketId, pieceByKey, type Gear, type Piece } from './equipment'
 import { lookupPiece, type QuoteBook } from './pricing'
 import { itemName } from './railSources'
 
-export type Cost = { label: string; icon?:number; value?: number; detail?: string; kind?: 'exchange' | 'upgrade'; stacks?:number[]; listed?:number }
+export type Cost = { label: string; icon?:number; value?: number; detail?: string; kind?: 'exchange' | 'upgrade'; stacks?:number[]; listed?:number; reference?:boolean }
 type Exchange = { base: Piece; count: number; start: number; viaKharazad?:boolean }
 type Path = Exchange & { steps: Step[] }
 

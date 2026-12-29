@@ -12,6 +12,7 @@ export interface QuoteBook {
   prices: PriceMap
   variants: PriceMap
   variantSids?: PriceMap
+  region?: string
   // Region-scoped enhance.prices values stay outside the saved/shared build.
   manual?: SharedPrices
 }

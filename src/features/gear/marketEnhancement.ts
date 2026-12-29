@@ -1,6 +1,6 @@
 import { stackItems } from '@/features/enhance/stack'
 import { enhancementStage } from './enhancing'
-import { gearGrade, isWeapon, marketId, marketLevel, stages, type Gear, type Piece } from './equipment'
+import { equipmentName, gearGrade, isWeapon, marketId, marketLevel, stages, type Gear, type Piece } from './equipment'
 import type { LifeSource } from './lifeBuilderModel'
 import { lifeCatalog } from './lifeBuilderItems'
 import { marketIds } from './materialCosts'
@@ -11,7 +11,7 @@ import accessoryCrons from './catalog/accessoryCrons.json'
 // Indexed by market enhancement number, including +1…+15. A rate is for
 // the attempt TO that level, not the current item shown by the simulator.
 type OfferStep = PriceStep & { replaceOnFailure?: boolean }
-export type Ladder = { id: number; steps: OfferStep[]; plus: boolean }
+export type Ladder = { id?: number; reference?:readonly (number|undefined)[]; steps: OfferStep[]; plus: boolean }
 const accessoryTable = accessoryCrons as unknown as Record<number, [string,number[]]>
 const armorRates=[70,25.641,17.2414,11.7647,7.69231,6.25,5,4,2.85714,2]
 const greenArmor=[90,51.2821,34.4828,23.5294,15.3846,12.5,10,8,7.5,6]
@@ -21,7 +21,8 @@ const regularHigh=[11.7647,7.69231,6.25,2,.3]
 const blackstarHigh=[13.0769,10.625,3.4,.51,.2]
 const regularPity=[3,7,8,9,10,13,17,20,5,7,8,12,35]
 
-function gearSteps(limit:number,grade:number, weapon:boolean,blackstar=false,dandelion=false,tool?:string) {
+type Profile = {grade:number;weapon:boolean;blackstar?:boolean;dandelion?:boolean;tool?:string}
+function gearSteps(limit:number,{grade,weapon,blackstar,dandelion,tool}:Profile) {
   const first=weapon?8:6
   const green=grade===2&&!['fishingchair','huntingbag','ladle','flask'].includes(tool??'')
   const lower=weapon?(green?greenWeapon:weaponRates):(grade===2?greenArmor:armorRates)
@@ -37,16 +38,36 @@ function gearSteps(limit:number,grade:number, weapon:boolean,blackstar=false,dan
       base, fixed:base>=70, count:1, replaceOnFailure:true,
       pity:blackstar?([5,6,9,15][level-17]??0):(regularPity[level-8]??0),
       cron:crons[level-18]??0,
-      failGain:level>15?level-14:1,
+      failGain:1,
       durability:(blackstar?10:5)*(level>15?2:1),
       material:blackstar?(level>15?'flawless':'concentrated'):(level>15?'concentrated':'black'),
     }
   })
 }
 
+// These items have prices in the EU guest planner but no matching listing
+// in the EU market directory. Keep their reference values separate from
+// regional quote books. Never issue market requests for an artwork ID.
+const godrPrices:Partial<Record<Gear['type'],number[]>>={
+  main:[4.25e9,4.25e9,4.93e9,8.55e9,8.55e9,16.10e9],
+  awake:[4.25e9,4.25e9,4.91e9,8.00e9,10.50e9,18.00e9],
+  sub:[3.90e9,4.01e9,4.01e9,4.91e9,9.70e9,20.10e9],
+}
+function godrLadder(g:Gear,cls:string,level:number):Ladder|undefined{
+  const name=equipmentName(g,cls)
+  const reference=godrPrices[g.type]
+  if(!reference||!name.startsWith('Godr-Ayed ')||['Godr-Ayed Jade Pillar','Godr-Ayed Purgatum'].includes(name))return
+  const steps=[.9,.5,.375,.25,.15].slice(0,level).map((base,i):OfferStep=>({
+    base,cron:[0,0,620,980,1820][i],pity:0,failGain:1,durability:10,count:0,material:'',replaceOnFailure:i>0
+  }))
+  return {reference,steps,plus:false}
+}
+
 export function listedLadder(g:Gear|undefined,p:Piece,cls:string):Ladder|undefined {
-  if(!g||p.price!==undefined||!p.level)return
+  if(!g||p.price!==undefined)return
   const id=marketId(g,cls)
+  if(!id&&g.family==='Godr-Ayed')return godrLadder(g,cls,p.level)
+  if(!p.level)return
   if(!id)return
   const limit=marketLevel(g,p.level)
   const grade=gearGrade(g,cls)!
@@ -72,7 +93,7 @@ export function listedLadder(g:Gear|undefined,p:Piece,cls:string):Ladder|undefin
   if(Object.hasOwn(g.levels,-15)&&limit<=20&&grade>=2&&grade<=5&&
      (isWeapon(g.type)||['chest','shoes','helmet','gloves'].includes(g.type))&&
      !g.name.startsWith("Hughol's ")){
-    return {id,steps:gearSteps(limit,grade,isWeapon(g.type),g.family==='Blackstar',g.key==='dandelion'),plus:true}
+    return {id,steps:gearSteps(limit,{grade,weapon:isWeapon(g.type),blackstar:g.family==='Blackstar',dandelion:g.key==='dandelion'}),plus:true}
   }
 }
 
@@ -88,7 +109,23 @@ const lifeAccessories={
   Loggia:{rates:[70,40,30,20,10],gems:[1,2,3,4,5],crons:[0,1,5,20,65],pity:[]},
 }
 
-export function lifeLadder({id,level}:LifeSource):Ladder|undefined {
+const priorClothes:Record<string,(number|undefined)[]>={
+  "Silver Embroidered Gatherer's Clothes":[1.4e6,4.08e6,undefined,undefined,undefined,4.80e9],
+  "Silver Embroidered Fisher's Clothes":[1.4e6,4.1e6,15e6,undefined,undefined,4.80e9],
+  "Silver Embroidered Cook's Clothes":[1.3e6,3.9e6,14.3e6,undefined,undefined,4.56e9],
+  "Silver Embroidered Alchemist's Clothes":[1.4e6,4.2e6,15.3e6,undefined,undefined,4.89e9],
+  "Silver Embroidered Craftsman's Clothes":[1.4e6,4.2e6,15.3e6,undefined,undefined,4.89e9],
+  "Silver Embroidered Trainer's Clothes":[1.4e6,4.1e6,15e6,undefined,undefined,4.80e9],
+  "Silver Embroidered Sailor's Clothes":[1.4e6,4.2e6,15.2e6,undefined,undefined,4.89e9],
+}
+export function lifeLadder({id,level,name}:LifeSource):Ladder|undefined {
+  if(level===undefined)return
+  if(name.startsWith('Silver Embroidered ')&&(id&&level||!id&&priorClothes[name])){
+    return {id,reference:id?undefined:priorClothes[name],plus:false,steps:[30,10,7.5,2.5,.5].slice(0,level).map((base,i)=>({
+      base,softcapRate:[70,50,40,30,25][i],material:'',count:0,cron:0,pity:0,
+      failGain:1,durability:0,replaceOnFailure:true,
+    }))}
+  }
   if(!id||!level)return
   const item=lifeItems.get(id)
   if(!item||level>item.max)return
@@ -101,14 +138,8 @@ export function lifeLadder({id,level}:LifeSource):Ladder|undefined {
       cron:i?crons[i]:0,pity:pity[i]??0,failGain:0,durability:100,replaceOnFailure:i>0,
     }))}
   }
-  if(item.name.startsWith('Silver Embroidered ')){
-    return {id,plus:false,steps:[30,10,7.5,2.5,.5].slice(0,level).map((base,i)=>({
-      base,softcapRate:[70,50,40,30,25][i],material:'',count:0,cron:0,pity:0,
-      failGain:1,durability:0,replaceOnFailure:true,
-    }))}
-  }
   if(max!==20)return
-  if(slot!=='armor')return {id,plus:true,steps:gearSteps(level,grade,true,false,false,slot)}
+  if(slot!=='armor')return {id,plus:true,steps:gearSteps(level,{grade,weapon:true,tool:slot})}
   const manos=grade===5
   const rates=[100,100,100,100,100,90,80,70,60,50,
     ...(manos?[40,30,20,15,10,30,25,20,15,6]:[45,40,35,30,20,...(grade===3?[35,30,25,20,8]:[50,40,30,20,10])])]
@@ -123,10 +154,11 @@ export function ladderMaterials({steps,id}:Ladder){
   const keys=steps.flatMap(s=>s.material?[s.material]:[])
   if(steps.some(s=>s.base<100&&!s.fixed))keys.push(...stackItems)
   if(steps.some(s=>s.durability&&s.base<100))keys.push('memory')
-  return [id,...marketIds(keys)]
+  return id?[id,...marketIds(keys)]:marketIds(keys)
 }
 
-function listingPrice(id:number,level:number,book:QuoteBook){
+function listingPrice({id,reference}:Ladder,level:number,book:QuoteBook){
+  if(!id)return book.region==='EU'?reference?.[level]:undefined
   if(level===0)return baseQuote(id,book).price??book.variants[id+':0']
   const key=id+':'+level
   // A grouped listing such as +8…+10 buys the entry stage. The ordinary
@@ -141,8 +173,9 @@ function listingPrice(id:number,level:number,book:QuoteBook){
 // complete prefix and compare it with buying the next grade. Replacing a
 // more expensive prefix can only lower the cost of the remaining steps.
 export function listedEnhancement(ladder:Ladder,name:string,book:QuoteBook,estimate:ReturnType<typeof enhancementEstimator>):Cost[]|undefined {
-  const {id,steps,plus}=ladder
-  let start=0,base=listingPrice(id,0,book),total=base
+  const {steps,plus,reference}=ladder
+  if(reference&&book.region!=='EU')return
+  let start=0,base=listingPrice(ladder,0,book),total=base
   let results:Estimate[]=[]
   for(const [index,step] of steps.entries()){
     if(total!==undefined){
@@ -153,17 +186,18 @@ export function listedEnhancement(ladder:Ladder,name:string,book:QuoteBook,estim
         total+=next.value
       }
     }
-    const price=listingPrice(id,index+1,book)
+    const price=listingPrice(ladder,index+1,book)
     if(price!==undefined&&(total===undefined||price<=total)){
       total=base=price
       start=index+1
       results=[]
     }
   }
-  if(total===undefined||base===undefined||!results.length)return
+  if(total===undefined||base===undefined)return
+  if(!results.length)return reference?[{label:'EU reference price',detail:'Guest builder · December 2026',value:base,reference:true}]:undefined
   const mark=plus&&start<=15?(start?'+'+start:'Base'):stages[start-(plus?15:0)]
   return [
-    {kind:'exchange',label:'Base item cost',value:base,detail:mark+' '+name},
-    upgradeLine(results,listingPrice(id,steps.length,book))
+    {kind:'exchange',label:'Base item cost',value:base,detail:mark+' '+name+(reference?' · EU reference':''),reference:!!reference},
+    upgradeLine(results,listingPrice(ladder,steps.length,book))
   ]
 }

@@ -22,7 +22,7 @@ import { ladderMaterials, lifeLadder, listedEnhancement, listedLadder } from './
 import { baseQuote, bill, emptyPrices, lookupPiece, priceRequests, type QuoteBook } from './pricing'
 import { itemName } from './railSources'
 
-type Badge = 'MKT' | 'ENH' | 'RFM' | 'SET'
+type Badge = 'MKT' | 'ENH' | 'RFM' | 'SET' | 'REF'
 export type SilverItem = {
   key: string
   name: string
@@ -244,7 +244,7 @@ function lifeValuation(b: Build, book: QuoteBook) {
       image,
       name: entry.name,
       mark,
-      badge: enhanced?'ENH':entry.id ? 'MKT' : undefined,
+      badge: enhanced?.[0]?.reference?'REF':enhanced?'ENH':entry.id ? 'MKT' : undefined,
       lines,
       baseLines,
       ...amount(lines),
@@ -308,7 +308,7 @@ export function railSilver(b: Build, book: QuoteBook) {
     const badge =
       p.price !== undefined || source === 'Shared price'
         ? 'SET'
-        : ids.length || p.cup
+        : enhanced?.[0]?.reference?'REF': ids.length || p.cup
           ? 'RFM'
           : best
             ? 'ENH'

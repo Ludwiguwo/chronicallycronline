@@ -88,5 +88,319 @@
     {"key":"preonne-ring-6","slot":"ring1","cron":1,"memory":1,"listed":{"0":4880000000,"1":5150000000,"2":6650000000,"3":16800000000,"4":29400000000,"5":50000000000,"6":76500000000,"7":127000000000,"8":175000000000,"9":263000000000},"ranges":[],"readings":["M4.88B","M5.15B","E6.35B","E7.99B","E10.01B","E12.51B","E15.37B","E18.72B","E22.44B","E26.56B","E31.29B"]},
     {"key":"manos-ring-5","slot":"ring1","cron":1,"memory":1,"listed":{"0":147000000,"1":580000000,"2":1640000000,"3":4880000000,"4":16800000000},"ranges":[],"readings":["M147.0M","E372.0M","E771.7M","E1.42B","E2.96B","E8.62B"]},
     {"key":"geranoa-earring-3","slot":"earring1","cron":1,"memory":1,"listed":{"0":4320000,"1":13300000,"2":99000000,"3":259000000,"4":1720000000},"ranges":[],"readings":["M4.3M","M13.3M","E93.3M","M259.0M","E659.0M","E1.78B"]}
-  ]
+  ],
+  "reference": {
+    "godr": {
+      "4.25B 4.25B 4.93B 8.55B 8.55B 16.10B": [
+        "Godr-Ayed Longsword",
+        "Godr-Ayed Longbow",
+        "Godr-Ayed Amulet",
+        "Godr-Ayed Axe",
+        "Godr-Ayed Shortsword",
+        "Godr-Ayed Blade",
+        "Godr-Ayed Staff",
+        "Godr-Ayed Gauntlet",
+        "Godr-Ayed Crescent Pendulum",
+        "Godr-Ayed Crossbow",
+        "Godr-Ayed Kriegsmesser",
+        "Godr-Ayed Florang",
+        "Godr-Ayed Battle Axe",
+        "Godr-Ayed Shamshir",
+        "Godr-Ayed Morning Star",
+        "Godr-Ayed Kyve",
+        "Godr-Ayed Serenaca",
+        "Godr-Ayed Slayer",
+        "Godr-Ayed Swallowtail Fan",
+        "Godr-Ayed Foxspirit Charm",
+        "Godr-Ayed Hammers",
+        "Godr-Ayed Hwando",
+        "Godr-Ayed Revolvers",
+        "Godr-Ayed Power Pole",
+        "Godr-Ayed Sacramentum"
+      ],
+      "4.25B 4.25B 4.91B 8.00B 10.50B 18.00B": [
+        "Godr-Ayed Greatsword",
+        "Godr-Ayed Kamasylven Sword",
+        "Godr-Ayed Scythe",
+        "Godr-Ayed Iron Buster",
+        "Godr-Ayed Celestial Bo Staff",
+        "Godr-Ayed Crescent Blade",
+        "Godr-Ayed Kerispear",
+        "Godr-Ayed Lancia",
+        "Godr-Ayed Sah Chakram",
+        "Godr-Ayed Sura Katana",
+        "Godr-Ayed Godr Sphera",
+        "Godr-Ayed Aad Sphera",
+        "Godr-Ayed Gardbrace",
+        "Godr-Ayed Cestus",
+        "Godr-Ayed Crimson Glaives",
+        "Godr-Ayed Greatbow",
+        "Godr-Ayed Vediant",
+        "Godr-Ayed Jordun",
+        "Godr-Ayed Dual Glaives",
+        "Godr-Ayed Sting",
+        "Godr-Ayed Kibelius",
+        "Godr-Ayed Patraca",
+        "Godr-Ayed Trion",
+        "Godr-Ayed Soul Tome",
+        "Godr-Ayed Foxtail Fans",
+        "Godr-Ayed Sledgehammer",
+        "Godr-Ayed Enlightened Blade",
+        "Godr-Ayed Lil' Devil"
+      ],
+      "3.90B 4.01B 4.01B 4.91B 9.70B 20.10B": [
+        "Godr-Ayed Shield",
+        "Godr-Ayed Dagger",
+        "Godr-Ayed Talisman",
+        "Godr-Ayed Ornamental Knot",
+        "Godr-Ayed Trinket",
+        "Godr-Ayed Horn Bow",
+        "Godr-Ayed Kunai",
+        "Godr-Ayed Shuriken",
+        "Godr-Ayed Vambrace",
+        "Godr-Ayed Noble Sword",
+        "Godr-Ayed Ra'ghon",
+        "Godr-Ayed Vitclari",
+        "Godr-Ayed Haladie",
+        "Godr-Ayed Quoratum",
+        "Godr-Ayed Mareca",
+        "Godr-Ayed Shard",
+        "Godr-Ayed Do Stave",
+        "Godr-Ayed Binyeo Knife",
+        "Godr-Ayed Gravity Cores",
+        "Godr-Ayed Gombangdae",
+        "Godr-Ayed Shotgun",
+        "Godr-Ayed Gourd Bottle",
+        "Godr-Ayed Clavis"
+      ],
+      "0 0 0 0 0 0": [
+        "Godr-Ayed Jade Pillar",
+        "Godr-Ayed Purgatum"
+      ]
+    },
+    "clothes": {
+      "Silver Embroidered Gatherer's Clothes": [
+        "1.4M",
+        "4.1M",
+        "17.9M",
+        "70.4M",
+        "564.1M",
+        "4.80B"
+      ],
+      "Silver Embroidered Fisher's Clothes": [
+        "1.4M",
+        "4.1M",
+        "15.0M",
+        "60.8M",
+        "494.8M",
+        "4.80B"
+      ],
+      "Silver Embroidered Cook's Clothes": [
+        "1.3M",
+        "3.9M",
+        "14.3M",
+        "58.5M",
+        "477.8M",
+        "4.56B"
+      ],
+      "Silver Embroidered Alchemist's Clothes": [
+        "1.4M",
+        "4.2M",
+        "15.3M",
+        "61.8M",
+        "502.1M",
+        "4.89B"
+      ],
+      "Silver Embroidered Craftsman's Clothes": [
+        "1.4M",
+        "4.2M",
+        "15.3M",
+        "61.8M",
+        "502.1M",
+        "4.89B"
+      ],
+      "Silver Embroidered Trainer's Clothes": [
+        "1.4M",
+        "4.1M",
+        "15.0M",
+        "60.8M",
+        "494.8M",
+        "4.80B"
+      ],
+      "Silver Embroidered Sailor's Clothes": [
+        "1.4M",
+        "4.2M",
+        "15.2M",
+        "61.5M",
+        "499.7M",
+        "4.89B"
+      ]
+    },
+    "adjusted": {
+      "cheap-main_weapon": [
+        "4.25B",
+        "4.25B",
+        "4.93B",
+        "5.85B",
+        "7.10B",
+        "8.88B"
+      ],
+      "cheap-awakening_weapon": [
+        "4.25B",
+        "4.25B",
+        "4.91B",
+        "5.83B",
+        "7.08B",
+        "8.86B"
+      ],
+      "cheap-sub_weapon": [
+        "3.90B",
+        "4.01B",
+        "4.01B",
+        "4.91B",
+        "6.15B",
+        "7.94B"
+      ],
+      "free-main_weapon": [
+        "4.25B",
+        "4.25B",
+        "4.93B",
+        "4.93B",
+        "4.93B",
+        "4.93B"
+      ],
+      "free-awakening_weapon": [
+        "4.25B",
+        "4.25B",
+        "4.91B",
+        "4.91B",
+        "4.91B",
+        "4.91B"
+      ],
+      "free-sub_weapon": [
+        "3.90B",
+        "3.90B",
+        "4.01B",
+        "4.01B",
+        "4.01B",
+        "4.01B"
+      ],
+      "normal-main_weapon": [
+        "4.25B",
+        "4.25B",
+        "4.93B",
+        "8.55B",
+        "8.55B",
+        "16.10B"
+      ],
+      "normal-awakening_weapon": [
+        "4.25B",
+        "4.25B",
+        "4.91B",
+        "8.00B",
+        "10.50B",
+        "18.00B"
+      ],
+      "normal-sub_weapon": [
+        "3.90B",
+        "4.01B",
+        "4.01B",
+        "4.91B",
+        "9.70B",
+        "20.10B"
+      ]
+    },
+    "discount": {
+      "Griffon's Helmet": [
+        "184.0M",
+        "184.1M",
+        "184.3M",
+        "184.4M",
+        "184.5M",
+        "184.6M",
+        "269.8M",
+        "356.1M",
+        "505.9M",
+        "841.3M",
+        "449.0M",
+        "1.35B",
+        "3.24B",
+        "455.0M",
+        "468.0M",
+        "489.0M",
+        "570.0M",
+        "570.0M",
+        "585.0M",
+        "685.0M",
+        "1.58B"
+      ],
+      "Blackstar Longsword": [
+        "450.0M",
+        "456.9M",
+        "463.8M",
+        "470.7M",
+        "477.6M",
+        "484.5M",
+        "491.4M",
+        "498.3M",
+        "450.0M",
+        "626.7M",
+        "927.6M",
+        "450.0M",
+        "1.35B",
+        "455.0M",
+        "455.0M",
+        "460.0M",
+        "723.7M",
+        "1.31B",
+        "1.50B",
+        "1.90B",
+        "2.63B"
+      ],
+      "Blackstar Armor": [
+        "496.0M",
+        "502.9M",
+        "509.8M",
+        "516.7M",
+        "523.6M",
+        "530.5M",
+        "555.0M",
+        "711.6M",
+        "1.01B",
+        "1.64B",
+        "1.28B",
+        "2.80B",
+        "5.66B",
+        "1.45B",
+        "1.45B",
+        "1.75B",
+        "2.21B",
+        "2.21B",
+        "2.40B",
+        "2.80B",
+        "3.52B"
+      ],
+      "Apeiron Earring": [
+        "5.15B",
+        "34.59B",
+        "65.01B",
+        "97.84B",
+        "132.16B",
+        "169.44B",
+        "210.06B",
+        "254.49B",
+        "304.67B",
+        "360.83B",
+        "441.80B"
+      ],
+      "Ator's Shoes": [
+        "8.85B",
+        "9.26B",
+        "9.86B",
+        "10.65B",
+        "12.07B",
+        "63.72B"
+      ]
+    }
+  }
 }

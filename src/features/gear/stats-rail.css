@@ -583,6 +583,10 @@
   color: #b48af4;
   background: #a073f826;
 }
+.gear-rail-cost [data-source='REF'] {
+  color: #b7c7d7;
+  background: #99aec726;
+}
 .gear-rail-cost [data-source='SET'] {
   color: #edc568;
   background: #edc56826;

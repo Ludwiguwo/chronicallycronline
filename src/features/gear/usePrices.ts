@@ -59,7 +59,7 @@ export function usePrices({ basic, variants }: { basic: string; variants: string
   const ready = result?.key === key
   return {
     region,
-    book: { ...(ready ? result.book : emptyPrices), manual },
+    book: { ...(ready ? result.book : emptyPrices), manual, region },
     error: ready && result.error,
     loading: !ready && !!(basic || variants),
     source: ready ? result.source : '',

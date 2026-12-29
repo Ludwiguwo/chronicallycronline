@@ -174,7 +174,7 @@ function ScreenshotEditor() {
   const prices = usePrices(showSilver ? screenshotPriceRequests(b) : { basic: '', variants: '' })
   const waiting = showSilver && prices.loading
   const silver = useMemo(()=>showSilver && !waiting ? screenshotSilver(b, prices.book) : undefined,
-    [b,showSilver,waiting,prices.book.prices,prices.book.variants,prices.book.manual])
+    [b,showSilver,waiting,prices.book.prices,prices.book.variants,prices.book.variantSids,prices.book.manual,prices.book.region])
   const data = useMemo(() => screenshotData(b, summary, options, silver, selected), [b, summary, options, silver,selected])
   const { preview, failed, retry } = usePng(data)
   const copy = canCopy()

@@ -187,9 +187,10 @@ function crystalRows(b: Build) {
 }
 
 export function screenshotSilver(b: Build, book: QuoteBook) {
-  const { count, missing, value } = buildCosts(b, book, true).total
+  const { total:{ count, missing, value },rows } = buildCosts(b, book, true)
+  const reference=rows.some(row=>row.source==='EU reference · December 2026')
   if (missing && missing === count && !value) return 'Unpriced'
-  return (missing ? 'Known subtotal · ' : '') + value.toLocaleString('en-US')
+  return (missing ? 'Known subtotal · ' : reference?'EU estimate · ':'') + value.toLocaleString('en-US')
 }
 
 export function screenshotPriceRequests(b: Build) {

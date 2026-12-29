@@ -351,3 +351,41 @@ test('fixed class choices select the supported style and keep combat gear off a 
   await expect(page.locator('.ga-upgrades')).toHaveCount(0)
   expect(failures).toEqual([])
 })
+
+test('Silver prices a grouped weapon listing from its entry stage and explains a cheaper enhancement', async ({page})=>{
+  const failures=problems(page)
+  const metadata={asOf:1798502400000,source:'EU fixture'}
+  await page.route('**/api/market/prices?*',route=>route.fulfill({json:{...metadata,prices:{
+    16001:129000,16004:6900000,44195:2720000,8411:56000000,820934:38900000,65319:1080000000,
+    767102:540000000,767337:2160000000,767346:1620000000,715001:450000000,
+  }}}))
+  await page.route('**/api/market/variants?*',route=>route.fulfill({json:{...metadata,data:[
+    {id:715001,sid:0,minEnhance:0,maxEnhance:7,basePrice:450000000},
+    {id:715001,sid:8,minEnhance:8,maxEnhance:10,basePrice:450000000},
+    {id:715001,sid:11,minEnhance:11,maxEnhance:12,basePrice:450000000},
+    {id:715001,sid:15,minEnhance:15,maxEnhance:15,basePrice:460000000},
+    {id:715001,sid:16,minEnhance:16,maxEnhance:16,basePrice:1860000000},
+  ]}}))
+  await go(page,'/character/default')
+  await page.keyboard.press('Escape')
+  await slot(page,'main').click()
+  await option(page,'Blackstar Longsword').click()
+  await select(page,'+9').click()
+  await page.getByRole('tab',{name:'Silver',exact:true}).click()
+  const row=page.locator('.gear-rail-cost').filter({hasText:'Blackstar Longsword'})
+  await expect(row).toContainText('626.7 M')
+  await expect(row.locator('[data-source]')).toHaveText('ENH')
+  await row.hover()
+  const tip=page.locator('.gear-rail-quote')
+  await expect(tip).toContainText('+8 Blackstar Longsword')
+  await expect(tip).toContainText('Starting stacks40')
+  await select(page,'+11').click()
+  await expect(row.locator('[data-source]')).toHaveText('MKT')
+  await expect(row).toContainText('450.0 M')
+  await select(page,'PRI (I)').click()
+  await expect(row).toContainText('723.7 M')
+  await row.hover()
+  await expect(tip).toContainText('Buy at this grade1.86 B')
+  await expect(tip).toContainText('Flawless Magical Black Stone')
+  expect(failures).toEqual([])
+})

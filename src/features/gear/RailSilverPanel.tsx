@@ -6,7 +6,7 @@ import { compactSilver, railRequests, railSilver, type SilverItem, type SilverGr
 import { PriceNote, Tip, usePlanner } from './shared'
 import { usePrices } from './usePrices'
 
-const badges = { MKT: 'Market price', ENH: 'Avg. enhance cost', RFM: 'Reform materials', SET: 'Custom price' }
+const badges = { REF: 'EU reference price · December 2026', MKT: 'Market price', ENH: 'Avg. enhance cost', RFM: 'Reform materials', SET: 'Custom price' }
 const colors = [
   '#489cec',
   '#a17cec',
@@ -171,10 +171,10 @@ export default function RailSilver() {
   const { b, open } = usePlanner()
   const request = useMemo(() => railRequests(b), [b])
   const prices = usePrices(request)
-  const { prices: basic, variants, manual } = prices.book
+  const { prices: basic, variants, variantSids, manual, region } = prices.book
   const { total, groups, preset, empty, shares, missing } = useMemo(
-    () => railSilver(b, { prices: basic, variants, manual }),
-    [b, basic, variants, manual],
+    () => railSilver(b, { prices: basic, variants, variantSids, manual, region }),
+    [b, basic, variants, variantSids, manual, region],
   )
   if (empty)
     return (
@@ -211,6 +211,9 @@ export default function RailSilver() {
               </div>
             ))}
           </>
+        )}
+        {groups.some(group=>group.items.some(item=>item.badge==='REF')) && (
+          <p className="gear-rail-missing">REF uses EU builder prices from December 2026 for items absent from the market.</p>
         )}
         {!prices.loading && missing > 0 && (
           <p className="gear-rail-missing" role="status">

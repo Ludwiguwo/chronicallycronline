@@ -142,3 +142,87 @@ test('all starting stack prices agree with the exact stack planner even with par
     for(const [level,cost] of actual.entries())assert.equal(cost,stackPath(0,level,prices,true)?.cost??Infinity,'Stack '+level)
   }
 })
+
+test('all 78 distinct Godr-Ayed weapons keep historical quotes separate from actual listings and other regions',()=>{
+  let checked=0
+  const b=blank()
+  const eu={prices:data.prices,variants:{},region:'EU'}
+  for(const [values,names] of Object.entries(data.reference.godr)){
+    for(const name of names){
+      const item=equipment.find(g=>Object.values(g.models??{}).some(e=>e[0]===name))
+      b.cls=Object.entries(item.models).find(([,e])=>e[0]===name)[0]
+      assert.equal(marketId(item,b.cls),undefined)
+      for(const [level,expected] of values.split(' ').entries()){
+        b.gear={[item.type]:{key:item.key,level}}
+        const r=railSilver(b,eu)
+        const row=r.groups.flatMap(g=>g.items).find(i=>i.key===item.type)
+        assert.equal(compactSilver(r.total).replaceAll(' ',''),expected,name+' at '+level)
+        assert.equal(row.badge,expected==='0'?undefined:'REF')
+        assert.equal(railSilver(b,{...eu,region:'NA'}).total,0)
+        assert.equal(buildCosts(b,eu,false).total.value,0)
+        if(expected!=='0'){
+          assert.equal(buildCosts(b,eu,true).total.value,r.total)
+          assert.match(screenshotSilver(b,eu),/^EU estimate/)
+        }
+        checked++
+      }
+    }
+  }
+  assert.equal(checked,468)
+  b.cls='Warrior'
+  b.gear={main:{key:equipment.find(g=>g.name==='Godr-Ayed Longsword').key,level:5,price:0}}
+  assert.equal(railSilver(b,eu).total,0)
+  assert.equal(railSilver(b,eu).groups[0].items[0].badge,'SET')
+})
+
+test('the seven unlisted Silver Embroidered outfits retain their observed EU values without fabricating a market ID',()=>{
+  const b=blank(),eu={region:'EU',prices:data.prices,variants:{}}
+  b.kind='life'
+  let checked=0
+  for(const [name,readings] of Object.entries(data.reference.clothes)){
+    const item=[...lifeItemByKey.values()].find(i=>i.name===name)
+    assert.equal(item.id,undefined)
+    for(const [level,expected] of readings.entries()){
+      b.lifeGear=equipLife({...emptyLifeGear,skill:item.skill},item.skill,item.slot,item,level)
+      const r=railSilver(b,eu)
+      assert.equal(compactSilver(r.total).replaceAll(' ',''),expected,name)
+      assert.equal(r.groups[0].items[0].badge,'REF')
+      assert.equal(railSilver(b,{...eu,region:'KR'}).total,0)
+      assert.equal(buildCosts(b,eu,false).total.value,0)
+      assert.equal(buildCosts(b,eu,true).total.value,r.total)
+      checked++
+    }
+  }
+  assert.equal(checked,42)
+})
+
+test('discounted Crons advance protected attempts by one stack across all five weapon and armor grades',()=>{
+  const b=blank()
+  for (const [label,readings] of Object.entries(data.reference.adjusted)){
+    const [discount,part]=label.split('-')
+    const slot={main_weapon:'main',awakening_weapon:'awake',sub_weapon:'sub'}[part]
+    const item=equipment.find(g=>g.type===slot&&g.name.startsWith('Godr-Ayed ')&&g.models?.Warrior)
+    const manual={memory:discount==='free'?1:2720000,cron:discount==='normal'?3000000:1}
+    const eu={region:'EU',prices:{...data.prices,820934:38100000},variants:{},manual}
+    for(const [level,expected] of readings.entries()){
+      b.gear={[slot]:{key:item.key,level}}
+      assert.equal(compactSilver(railSilver(b,eu).total).replaceAll(' ',''),expected,label)
+    }
+  }
+  for(const [name,readings] of Object.entries(data.reference.discount)){
+    const g=equipment.find(g=>g.name===name&&g.id||g.name===name&&g.models?.Warrior?.[2])
+    const slot=g.type==='ear'?'ear1':g.type
+    const id=marketId(g,b.cls)
+    const sample=data.combat.find(row=>row.key===g.key)
+    const book=sample?pricesAt(id,{...sample,cron:1}):{
+      prices:{...data.prices,[id]:1750000000},variants:{[id+':16']:2210000000,[id+':17']:2210000000},manual:{cron:1},
+    }
+    const levels=levelChoices(g,b.cls)
+    for(const [index,expected] of readings.entries()){
+      const level=levels[index]
+      if(!sample&&level<1)continue
+      b.gear={[slot]:{key:g.key,level}}
+      assert.equal(compactSilver(railSilver(b,book).total).replaceAll(' ',''),expected,name+' at '+level)
+    }
+  }
+})

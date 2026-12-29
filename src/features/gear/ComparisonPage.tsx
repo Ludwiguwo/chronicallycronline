@@ -256,7 +256,7 @@ function Costs({ first, second, query, only, reset, estimates }: CompareRowsProp
 }
 export function CostRows({ first, second, query, only, reset, book, estimates=true }: CompareRowsProps & { book: QuoteBook; estimates?:boolean }) {
   const { left, right, rows, hourly: buffs } = useMemo(()=>compareCosts(first, second, book,estimates),
-    [first,second,book.prices,book.variants,book.manual,book.variantSids,estimates])
+    [first,second,book.prices,book.variants,book.manual,book.variantSids,book.region,estimates])
   const filtered = priceGroups.flatMap((group) =>
     rows.filter(
       (r) => r.group === group && matches(query, r.group, r.label, r.left?.name, r.right?.name) && (!only || r.changed),
