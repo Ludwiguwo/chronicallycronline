@@ -4,6 +4,13 @@ import artwork from './itemArtwork.json'
 // Art IDs and market IDs are separate. A reformed or bound piece can have
 // artwork even when it cannot be traded. Never guess a similar market item.
 const bundled = new Set<number>(artwork)
+export const builderTabIcons = {
+  Equipment: '/gear/menu/characters.webp',
+  Journals: '/gear/menu/journals.webp',
+  Crystals: '/gear/menu/crystal-planner.webp',
+  Consumables: '/gear/menu/consumable-planner.webp',
+  Addons: '/gear/menu/skill-addon-planner.webp',
+} as const
 export function gearItemUrl(id: number): string {
   return bundled.has(id) ? '/gear/items/' + id + '.webp' : '/api/icon/' + id
 }

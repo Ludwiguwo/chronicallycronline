@@ -6,7 +6,8 @@ import { Button, Empty, Modal, Select, Switch, Tabs } from '@/components/ui'
 import { silver } from '@/lib/format'
 import { add, describe, matches, type Stat, type Stats } from './stats'
 import { combinations } from './combinations'
-import { artifactByKey, artifacts, findSet, stoneById, stoneEffects, stoneTier, stones } from './lightstones'
+import { artifactByKey, artifacts, disruptId, stoneById, stoneEffects, stoneTier, stones, type Lightstone } from './lightstones'
+import { builderRecipes, builderSockets, builderStoneEffects, findBuilderSet } from './builderLightstones'
 import { socketedStones, withArtifact } from './build'
 import { bill, priceRequests, subtotal } from './pricing'
 import { usePrices } from './usePrices'
@@ -16,6 +17,13 @@ import { ArtifactIcon, FavoriteSet, StoneIcon, setStones, useFavoriteSets } from
 export { ArtifactPanel } from './ArtifactEditor'
 
 type Pick = { kind: 'artifact' | 'stone'; index: number }
+// Keep the guide's family order in the standalone catalog. Disrupt sits
+// between Veil and Mountain and has no corresponding market listing.
+const catalogOrder = (stone: Lightstone) => stone.id === disruptId ? 760005 : stone.base
+function stoneDescription(stone: Lightstone) {
+  if (stone.id === disruptId) return 'Special Attack Evasion Rate +1%'
+  return describe(stone.stats) || 'Combination catalyst'
+}
 function Picker({ picker, close }: { picker: Pick; close: () => void }) {
   const { b, change } = usePlanner()
   const [search, query] = useState('')
@@ -23,7 +31,7 @@ function Picker({ picker, close }: { picker: Pick; close: () => void }) {
   const [family, setFamily] = useState('')
   const index = picker.index
   const values = isStone
-    ? stones.filter((s) => (!family || family === s.family) && matches(search, s.name, describe(s.stats)))
+    ? builderSockets.filter((s) => (!family || family === s.family) && matches(search, s.name, stoneDescription(s)))
     : artifacts.filter(
         (a) => (!family || (family === 'Life') === !!a.life) && matches(search, a.name, describe(a.stats)),
       )
@@ -75,7 +83,7 @@ function Picker({ picker, close }: { picker: Pick; close: () => void }) {
                 {isArtifact ? <ArtifactIcon a={entry} /> : <StoneIcon id={entry.id} />}
                 <span className="gear-choice-copy">
                   <strong>{entry.name}</strong>
-                  <small>{describe(entry.stats) || 'Combination catalyst'}</small>
+                  <small>{isArtifact ? describe(entry.stats) : stoneDescription(entry)}</small>
                 </span>
                 <ChevronRight size={15} />
               </Button>
@@ -112,10 +120,11 @@ export default function ArtifactsPage() {
   const [sort, setSort] = useState('')
   const [amp, setAmp] = useState(false)
   const [sum, setSum] = useState(true)
+  const [guide, setGuide] = useState(false)
   const [favoritesOnly, setFavoritesOnly] = useState(false)
   const { favorites, toggle } = useFavoriteSets()
   const active = socketedStones(b)
-  const current = findSet(active)
+  const current = findBuilderSet(active)
   const values = add(summary.sources.Artifacts, summary.sources.Lightstones)
   const dormant = b.stones.filter((n, i) => n && !active[i]).length
   const prices = usePrices(priceRequests([{ ...b, gear: {}, crystals: [], session: { ...b.session, ids: [] } }]))
@@ -131,23 +140,23 @@ export default function ArtifactsPage() {
         (section === 'sets' ? 'lightstone/sets' : section === 'artifacts' ? 'artifact' : 'lightstone'),
     )
   }
-  const comboRows = combinations
+  const comboRows = (guide ? combinations : builderRecipes)
     .filter((c) => c.life === life && (!favoritesOnly || favorites.has(c.name)))
     .sort((a, b) => Number(favorites.has(b.name)) - Number(favorites.has(a.name)))
     .map((c) => {
       const ids = c.ids.map((id) => stoneTier(id, amp))
-      return { ...c, ids, stats: sum ? stoneEffects(ids) : c.stats }
+      return { ...c, ids, stats: sum ? (guide ? stoneEffects : builderStoneEffects)(ids) : c.stats }
     })
     .filter((c) => matches(search, c.name, describe(c.stats), ...c.ids.map((id) => stoneById[id].name)))
   const health = (s: Stats) => s[sort as Stat] ?? 0
   if (sort) comboRows.sort((x, y) => health(y.stats) - health(x.stats))
   const aRows = artifacts.filter((a) => !!a.life === life && matches(search, a.name, describe(a.stats), a.source))
-  const sRows = stones.filter(
+  const sRows = (guide ? stones : builderSockets).filter(
     (s) =>
       (s.family === 'Special' || (s.family === 'Flora') === life) &&
       (!stoneById[s.base + 200] || s.amplified === amp) &&
-      matches(search, s.name, describe(s.stats)),
-  )
+      matches(search, s.name, stoneDescription(s)),
+  ).sort((a,b) => catalogOrder(a) - catalogOrder(b))
   const count = mode === 'sets' ? comboRows.length : mode === 'artifacts' ? aRows.length : sRows.length
   const maxPage = Math.max(0, Math.ceil(count / 12) - 1)
   const index = Math.min(page, maxPage)
@@ -235,6 +244,7 @@ export default function ArtifactsPage() {
         <section className="panel gear-block">
           <h3 className="gear-highlight">{current?.name ?? 'No active set'}</h3>
           <StatRows stats={values} />
+          {active.includes(disruptId) && <small>Special Attack Evasion Rate +{active.filter(id=>id===disruptId).length}%</small>}
           <div className="gear-between">
             <small className="muted">
               Priced items · {cost.count - cost.missing}/{cost.count}
@@ -281,7 +291,7 @@ export default function ArtifactsPage() {
                 setPage(0)
               }}
               options={[
-                { value: '', label: 'Guide order' },
+                { value: '', label: guide ? 'Guide order' : 'Set order' },
                 ...(life
                   ? [
                       { value: 'lifeExp', label: 'Life EXP' },
@@ -319,9 +329,13 @@ export default function ArtifactsPage() {
             )}
             {mode === 'sets' && <Switch label="Include stone effects" checked={sum} onChange={setSum} />}
             {mode !== 'artifacts' && !life && <Switch label="Amplified" checked={amp} onChange={setAmp} />}
+            {mode !== 'artifacts' && <Switch label="Guide values" checked={guide} onChange={(v)=>{setGuide(v);setPage(0)}} />}
           </div>
           <small className="muted">{count} results</small>
         </div>
+        {mode !== 'artifacts' && guide && (
+          <Hint>The Adventurer’s Guide has different bonuses for some stones and sets. Applying them uses the gear builder’s values.</Hint>
+        )}
         {mode === 'sets' && (
           <div className="gear-recipe-list">
             {chunk(comboRows).map((c) => (
@@ -385,7 +399,7 @@ export default function ArtifactsPage() {
                 <StoneIcon id={s.id} />
                 <strong>{s.name}</strong>
               </div>
-              <div className="gear-recipe-effects">{describe(s.stats) || 'Combination catalyst'}</div>
+              <div className="gear-recipe-effects">{stoneDescription(s)}</div>
               <div className="gear-insert">
                 {b.stones.map((v, i) => (
                   <Button

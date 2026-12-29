@@ -68,6 +68,7 @@ export const statNames = {
   critLevel: 'Critical Hit level',
   lucky: 'Luck',
   jump: 'Jump Height',
+  jumpMeters: 'Jump Height (m)',
   fall: 'Fall Damage',
   hpRegen: 'HP Recovery',
   resourceRegen: 'MP/WP/SP Recovery',
@@ -183,7 +184,8 @@ const percent = new Set<Stat>([
 ])
 export function unit(key: Stat) {
   if (percent.has(key) || key.endsWith('Exp')) return '%'
-  if (key === 'vision') return 'm'
+  if (key === 'vision' || key === 'jumpMeters') return 'm'
+  if (key === 'jump') return ' Up'
   if (key === 'weight') return ' LT'
   if (key === 'underwater' || key === 'cookTime' || key === 'alchemyTime' || key === 'harvestTime') return 's'
   return ''

@@ -1,5 +1,5 @@
 import { calculate, type Build } from './build'
-import { railStats, type Contribution } from './railModel'
+import { railStats, statRowKey, type Contribution } from './railModel'
 import { statKeys, statNames } from './stats'
 
 const lowerValues = new Set<string>([
@@ -38,9 +38,9 @@ export function compareSources(left: Build, right: Build) {
   // signed differences before truncating a weapon's half-point.
   const groups = (b: Build) => {
     const summary=calculate(b)
-    const raw = new Map(railStats(b, summary, true,mixed||b.kind!=='life').flatMap(g=>g.rows.map(r=>[g.name+'/'+r.name,r.value] as const)))
+    const raw = new Map(railStats(b, summary, true,mixed||b.kind!=='life').flatMap(g=>g.rows.map(r=>[g.name+'/'+statRowKey(r),r.value] as const)))
     return new Map(railStats(b, summary,false,mixed||b.kind!=='life').map((group) => [group.name, new Map(group.rows.map((r) =>
-      [r.name, {...r,raw:raw.get(group.name+'/'+r.name)??r.value}]))]))
+      [statRowKey(r), {...r,raw:raw.get(group.name+'/'+statRowKey(r))??r.value}]))]))
   }
   const a = groups(left)
   const b = groups(right)
@@ -53,7 +53,7 @@ export function compareSources(left: Build, right: Build) {
       const r = second?.get(name)
       return {
         group,
-        name,
+        name: (l ?? r)!.name,
         lower: lowerValues.has(name),
         delta: Number(((l?.raw??0)-(r?.raw??0)).toFixed(6)),
         left: l?.value ?? 0,

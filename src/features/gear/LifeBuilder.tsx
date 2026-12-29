@@ -1,12 +1,13 @@
 import { useMemo, useState, type CSSProperties, type ReactNode } from 'react'
 import { Select as RadixSelect, Tabs, ToggleGroup, Tooltip } from 'radix-ui'
-import { Check as CheckIcon, ChevronDown, Copy, FlaskConical, Gem, ShieldHalf } from 'lucide-react'
+import { Check as CheckIcon, ChevronDown, Copy } from 'lucide-react'
 import clsx from 'clsx'
 import { toast } from 'sonner'
 import { Button, Check, Modal, Select } from '@/components/ui'
 import { useSaved } from '@/lib/state'
 import {useBuilderViewport} from './plannerViewport'
 import { BuildHeader } from './BuildHeader'
+import { BuilderTabs } from './BuilderTabs'
 import { CrystalPanel } from './CrystalPage'
 import { ConsumablePanel } from './ConsumablesPage'
 import { Effects, Section } from './EquipmentStats'
@@ -30,8 +31,8 @@ import './equipment-editor.css'
 import './wheel.css'
 import './lifeBuilder.css'
 
-const tabs = [['Equipment',ShieldHalf],['Crystals',Gem],['Consumables',FlaskConical]] as const
-type Panel = typeof tabs[number][0]
+const tabs = ['Equipment','Crystals','Consumables'] as const
+type Panel = typeof tabs[number]
 
 function LifeSkillSelect({value,choose}:{value:LifeSkill;choose:(skill:LifeSkill)=>void}){
   return <RadixSelect.Root value={value} onValueChange={v=>choose(v as LifeSkill)}>
@@ -294,7 +295,14 @@ export function LifeEditor({slot,socket}:{slot:LifeSlot;socket?:number}){
   const g=b.lifeGear??emptyLifeGear
   const piece=lifePiece(g,skill,slot), item=slotItem(piece)
   const current=choices.find(c=>c.key===piece?.key)
-  const save=(value?:LifeItem,level?:number)=>change({lifeGear:equipLife(g,skill,slot,value,level)})
+  const save=(value?:LifeItem,level?:number)=>{
+    const next=equipLife(g,skill,slot,value,level)
+    if(!value&&item&&isArtifactSlot(slot)){
+      const stones=lifeStones(g,skill).toSpliced(slot==='artifact1'?0:2,2,0,0)
+      return change({lifeGear:setLifeSockets(next,skill,stones)})
+    }
+    return change({lifeGear:next})
+  }
   const name=lifeSlots[slot]
   return <div className="gp-equipment gp-life-equipment" aria-label={name+' editor'}>
     <Section className="gp-pick-section" title="Item" right={<div className="gp-sort">
@@ -359,14 +367,7 @@ function LifeColumns({builds}:{builds:ReactNode}){
       {builds}
     </div>
     {(!view||view==='Edit')&&<Tabs.Root value={panel} onValueChange={v=>setPanel(v as Panel)} className="gp-center gp-life-center">
-      <Tabs.List className="gp-tabs" aria-label="Build editor">
-        {tabs.map(([name,Icon])=><Tip key={name} text={missing[name]?name+' · None selected':name}>
-          <Tabs.Trigger value={name} aria-label={name}>
-            <span className="gp-tab-icon"><Icon size={17}/>{missing[name]&&<i aria-hidden>!</i>}</span>
-            <span className="gp-tab-label">{name}</span>
-          </Tabs.Trigger>
-        </Tip>)}
-      </Tabs.List>
+      <BuilderTabs names={tabs} missing={missing}/>
       <Tabs.Content value="Equipment" className="gp-center-panel">
         <LifeEditor key={skill+'-'+selection.revision} slot={slot} socket={selection.socket}/>
       </Tabs.Content>

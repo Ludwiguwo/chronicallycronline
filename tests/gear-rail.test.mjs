@@ -7,7 +7,7 @@ const { classBonuses, magicDrAdjustment } = await import('../src/features/gear/r
 const { statKeys } = await import('../src/features/gear/stats.ts')
 const { railCaps } = await import('../src/features/gear/railCaps.ts')
 const { railMastery, railSkills, masteryTotal } = await import('../src/features/gear/railMastery.ts')
-const { railStats, favoriteOrder, filterStats, formatStat } = await import('../src/features/gear/railModel.ts')
+const { railStats, favoriteOrder, filterStats, formatStat, statRowKey } = await import('../src/features/gear/railModel.ts')
 const { equipmentFor } = await import('../src/features/gear/equipment.ts')
 const { arenaByKey, arenaIconId } = await import('../src/features/gear/solare.ts')
 
@@ -106,12 +106,15 @@ test('all supported stat keys have unique display rows and the requested effect 
   b.extra = Object.fromEntries(statKeys.map((key) => [key, 1]))
   const groups = railStats(b, calculate(b))
   const rows = groups.flatMap((group) => group.rows)
-  assert.equal(new Set(rows.map((row) => row.name)).size, rows.length)
+  assert.equal(new Set(rows.map(statRowKey)).size, rows.length)
+  const jumps = rows.filter(row => row.name === 'Jump Height')
+  assert.deepEqual(jumps.map(row => formatStat(row.value,row.unit)), ['1 Up','1m'])
+  assert.deepEqual(filterStats(groups,'jump',jumps.map(statRowKey).reverse()).pinned,jumps.toReversed())
   const value = (name) => {
     const row = rows.find((row) => row.name === name)
     return formatStat(row.value, row.unit)
   }
-  assert.equal(value('Underwater Breathing'), '1s')
+  assert.equal(value('Underwater Breathing'), '1 sec')
   assert.equal(value('Ignore Stun/Stiffness/Freezing Resistance'), '1%')
   assert.equal(value('Attack Speed Level'), '2')
   assert.equal(value('Casting Speed Level'), '2')

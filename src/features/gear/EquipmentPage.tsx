@@ -1,9 +1,10 @@
 import {useMemo,useState} from 'react'
 import {Tabs,ToggleGroup} from 'radix-ui'
 import {BuilderViewport,useBuilderViewport,useSingleColumn,type BuilderView} from './plannerViewport'
-import {BookOpen, FlaskConical, Gem, ShieldHalf, Swords, ChartNoAxesColumn, Pencil, Sword} from 'lucide-react'
+import {ChartNoAxesColumn, Pencil, Sword} from 'lucide-react'
 import {useSaved} from '@/lib/state'
-import {usePlanner,Tip} from './shared'
+import {usePlanner} from './shared'
+import {BuilderTabs} from './BuilderTabs'
 import {withPiece,withArtifact} from './build'
 import {isHunting,slots,type Slot} from './equipment'
 import {GearWheel,type WheelSlot,type ExtraSlot} from './GearWheel'
@@ -24,10 +25,8 @@ import './equipment-editor.css'
 export { EquipmentEditor } from './EquipmentEditor'
 export { PieceIcon,StatEditor } from './EquipmentAdjustments'
 
-const tabs=[
-  ['Equipment',ShieldHalf],['Journals',BookOpen],['Crystals',Gem],['Consumables',FlaskConical],['Addons',Swords]
-] as const
-type Panel=typeof tabs[number][0]
+const tabs=['Equipment','Journals','Crystals','Consumables','Addons'] as const
+type Panel=typeof tabs[number]
 
 function CombatBuilder(){
   const {b,change}=usePlanner()
@@ -72,14 +71,7 @@ function CombatBuilder(){
       <ChannelBlessings/>
     </div>
     {(!view||view==='Edit')&&<Tabs.Root value={active} onValueChange={v=>setActive(v as Panel)} className="gp-center">
-      <Tabs.List className="gp-tabs" aria-label="Build editor">
-        {tabs.map(([name,Icon])=><Tip text={missing[name]?name+' · None selected':name} key={name}>
-          <Tabs.Trigger value={name} aria-label={name}>
-            <span className="gp-tab-icon"><Icon size={17}/>{missing[name]&&<i aria-hidden>!</i>}</span>
-            <span className="gp-tab-label">{name}</span>
-          </Tabs.Trigger>
-        </Tip>)}
-      </Tabs.List>
+      <BuilderTabs names={tabs} missing={missing}/>
       <Tabs.Content value="Equipment" className="gp-center-panel" key={selection}>
         {selected==='artifact1'||selected==='artifact2'?<ArtifactPanel slot={selected==='artifact1'?0:1} socket={socket}/>:
           <EquipmentEditor slot={selected as Slot|ExtraSlot}/>}

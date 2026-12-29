@@ -501,7 +501,7 @@ export function AddonEditor() {
         <Select
           aria-label="Class"
           value={b.cls}
-          onChange={(cls) => request(cls, preferredSpec(cls,b.spec))}
+          onChange={(cls) => request(cls, cls===b.cls?b.spec:preferredSpec(cls))}
           options={options(plannerClassOrder)}
         />
         <Select

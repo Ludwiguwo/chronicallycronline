@@ -44,6 +44,36 @@ const {
   removeLoadout,
 } = await gear('loadoutPresets')
 const blank = () => blankBuild('My build', 'current-build')
+test('Ekleta opens exactly its own Dawn socket and keeps the selected crystal active on a Kharazad swap',async()=>{
+  const {dawnSlots,lockReason}=await gear('crystals')
+  const {slotType,cupVariant}=await gear('equipment')
+  const {withPiece,calculate}=await gear('build')
+  for(const [offset,slot] of dawnSlots.entries()){
+    const type=slotType[slot],index=17+offset
+    const equip=(b,family)=>withPiece(b,slot,{key:family+'-'+type,level:0})
+    for(const first of ['ek','kh']){
+      const b=equip(blank(),first)
+      assert.equal(lockReason(index,b.gear,b.unlocks),'',slot)
+      assert.equal(crystalError(b.crystals,index,15261),'',slot)
+      b.crystals[index]=15261
+      assert.equal(calculate(b).sources.Crystals.ap,4)
+      const ek=withPiece(b,slot,{key:'ek-'+type,level:5})
+      assert.equal(ek.crystals[index],15261)
+      assert.equal(activeCrystals(ek.crystals,ek.gear,ek.unlocks)[index],15261)
+      assert.equal(calculate(ek).sources.Crystals.ap,4)
+      assert.equal(dawnSlots.filter((_,i)=>!lockReason(17+i,ek.gear,ek.unlocks)).length,1)
+      const reformed=withPiece(ek,slot,{key:cupVariant.get('ek-'+type).key,level:5})
+      assert.equal(calculate(reformed).sources.Crystals.ap,4)
+      for(const other of [equip(ek,'deb'),withPiece(ek,slot,undefined)]){
+        assert.match(lockReason(index,other.gear,other.unlocks),/Kharazad or Ekleta/)
+        assert.equal(other.crystals[index],15261)
+        assert.equal(activeCrystals(other.crystals,other.gear,other.unlocks)[index],0)
+        assert.equal(calculate(other).sources.Crystals.ap??0,0)
+        assert.equal(calculate(equip(other,'ek')).sources.Crystals.ap,4)
+      }
+    }
+  }
+})
 const read = (path) => readFileSync(new URL('../' + path, import.meta.url))
 const market = new Map(JSON.parse(read('src/data/market-directory.json')).rows)
 const checkedArt = new Set()

@@ -104,7 +104,7 @@ function CharacterDialog({
           label={comparison ? 'Comparison class' : 'Class'}
           options={options(plannerClassOrder)}
           value={cls}
-          onChange={next=>{setCls(next);setSpec(s=>preferredSpec(next,s))}}
+          onChange={next=>{setCls(next);setSpec(preferredSpec(next))}}
         />
         <div className="gear-fields">
           <Select

@@ -8,7 +8,7 @@ const {classNames}=await import('../src/lib/classes.ts')
 const {materials,materialIcon}=await import('../src/features/enhance/prices.ts')
 const {equipment,gearGrade,marketId,gearIcon,equipmentName,levelChoices,equipmentFor,cupVariant,pieceStats,cups,canUseCup,extraListings,slots,pieceByKey,canonicalPiece,pieceIcon,marketLevel}=await gear('equipment')
 const {variantsFor,orderedEquipment,sorting,selectedPiece}=await gear('equipmentSelection')
-const {gearItemUrl}=await gear('itemArtwork')
+const {gearItemUrl,builderTabIcons}=await gear('itemArtwork')
 const root=(path)=>new URL('../'+path,import.meta.url)
 const read=(path)=>JSON.parse(readFileSync(root(path),'utf8'))
 const digest=(bytes)=>createHash('sha256').update(bytes).digest('hex')
@@ -19,6 +19,7 @@ const sources=read('docs/sources/item-sources.json')
 
 test('each item lookup has its reviewed WebP, including every market and bound material',()=>{
   const ids=read('src/features/gear/itemArtwork.json')
+  assert.equal(ids.length,3510)
   assert.deepEqual(ids,Object.keys(sources).map(Number))
   assert.deepEqual(readdirSync(root('public/gear/items')).sort(),ids.map(id=>id+'.webp').sort())
   for(const id of ids){
@@ -37,6 +38,23 @@ test('each item lookup has its reviewed WebP, including every market and bound m
     assert.equal(materials[key].item,undefined)
   }
   for(const cls of classNames)for(const slot of slots)for(const [id,n] of extraListings(slot,cls))assert.ok(sources[id],n)
+})
+
+test('every planner image outside the item directory matches a reviewed source and checksum',()=>{
+  const artwork=read('docs/sources/planner-artwork.json')
+  const files=readdirSync(root('public/gear'),{recursive:true,withFileTypes:true})
+    .filter(entry=>entry.isFile())
+    .map(entry=>(entry.parentPath+'/'+entry.name).replaceAll('\\','/').split('/public/').at(-1))
+    .filter(path=>!path.startsWith('gear/items/')).map(path=>'/'+path).sort()
+  assert.equal(files.length,1401)
+  assert.deepEqual(files,Object.keys(artwork).sort())
+  for(const path of files){
+    const [url,sha256]=artwork[path]
+    assert.match(url,/^https:\/\/assets\.garmoth\.com\//)
+    assert.match(path,/\.(webp|png|svg)$/)
+    assert.equal(digest(readFileSync(root('public'+path))),sha256,path+' from '+url)
+  }
+  assert.deepEqual(Object.values(builderTabIcons).sort(),files.filter(path=>path.startsWith('/gear/menu/')))
 })
 
 test('all public class and slot selectors retain their names, grade, artwork, stage counts, seven orders and exact linked variants',()=>{

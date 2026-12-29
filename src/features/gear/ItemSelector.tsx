@@ -66,7 +66,9 @@ export function ItemSelector({options,current,label,onChange,onRemove,autoOpen=f
           sideOffset={small?-40:-48} collisionPadding={10} aria-label={label+' choices'}
           onOpenAutoFocus={e=>{if(!manual.current && (window.matchMedia('(pointer:coarse)').matches || document.querySelector('.ui-modal')))e.preventDefault()}}
           onCloseAutoFocus={e=>e.preventDefault()}>
-          <Command label={label} shouldFilter={false} loop>
+          <Command label={label} shouldFilter={false} loop
+            onKeyDownCapture={e=>{e.currentTarget.dataset.keyboard='true'}}
+            onPointerMoveCapture={e=>{delete e.currentTarget.dataset.keyboard}}>
             <div className="gp-select-input" data-grade={current?.grade}>
               <Command.Input autoComplete="off" placeholder={current?.name??emptyText} aria-label={'Search '+label.toLowerCase()}
                 value={search} onValueChange={query}/>

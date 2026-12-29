@@ -207,7 +207,7 @@ function SocketBoard({ plan, mini = false, open }: { plan: Plan; mini?: boolean;
       </section>
       <section className="gl-box">
         <div className="gl-bar">
-          <span>Kharazad</span>
+          <span>Kharazad &amp; Ekleta</span>
           <span className="gl-counter">{b.crystals.slice(17).filter(Boolean).length} / 6</span>
         </div>
         <div className="gl-dawn">{Array.from({ length: 6 }, (_, n) => socket(17 + n))}</div>
@@ -267,7 +267,7 @@ function CrystalControls({ plan }: { plan: Plan }) {
             <Source id={10989}>Olvia Academy</Source> awards two Vials of Battle Fortune, formerly Kkebiwater. Heart
             sockets need an awakening weapon. The center slot takes an Ancient Spirit crystal. Dawn slots need matching{' '}
             <Link className="gear-source" to={partPaths.build} target="_blank" rel="noopener noreferrer">
-              Kharazad accessories
+              Kharazad or Ekleta accessories
             </Link>
             .
           </small>

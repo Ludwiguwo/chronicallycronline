@@ -1,6 +1,6 @@
 import type { CSSProperties, ReactNode } from 'react'
 import { Tooltip } from 'radix-ui'
-import { Pencil } from 'lucide-react'
+import { Pencil, TriangleAlert } from 'lucide-react'
 import clsx from 'clsx'
 import { Button } from '@/components/ui'
 import { type Build } from './build'
@@ -113,9 +113,12 @@ export function GearWheel({build:b,selected,onSlot,onExtra,onArtifact,onStone,on
       <div className="gp-blessings">
         {(['sun','moon'] as const).map(key=>{
           const label=key==='sun'?'Warm Sun · AP +1':'Soft Moon · DP +1'
-          return <Tip key={key} text={label}><Button variant="ghost" aria-label={label} disabled={!onBlessing}
+          const hint=key==='moon'?<><strong>{label}</strong><div>The channel bonus can fail to apply in game. Check your displayed DP before including it.</div></>:label
+          return <Tip key={key} text={hint}><Button variant="ghost" aria-label={label} disabled={!onBlessing}
             aria-pressed={!!b.blessings?.[key]} onClick={()=>onBlessing?.(key)}>
-            <img alt="" src={'/gear/'+key+'.png'}/></Button></Tip>
+            <img alt="" src={'/gear/'+key+'.png'}/>
+            {key==='moon'&&<TriangleAlert aria-hidden className="gp-moon-warning" size={13} strokeWidth={2.5}/>}
+          </Button></Tip>
         })}
       </div>
       {(Object.keys(layout) as WheelSlot[]).map(tile)}

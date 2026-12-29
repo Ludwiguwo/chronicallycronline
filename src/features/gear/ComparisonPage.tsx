@@ -59,7 +59,7 @@ function StatRows({ first, second, only, query, reset }: CompareRowsProps) {
   return rows.length ? (
     <div className="ga-list">
       {rows.map(({ name, group, left, right, suffix, lower }, i) => (
-        <Fragment key={group + name}>
+        <Fragment key={group + name + suffix}>
           {rows[i - 1]?.group !== group && <h3 className="ga-divider">{group}</h3>}
           <PairedStat label={name} left={left} right={right} suffix={suffix} lower={lower} />
         </Fragment>
@@ -81,7 +81,7 @@ export function SourceRows({ first, second, only, query, reset, compact=false }:
         Expand a stat to see which items and effects contribute to each total.
       </small>}
       {rows.map(({ group, name, left, right, lower, suffix, parts, delta }, i) => (
-        <Fragment key={group + name}>
+        <Fragment key={group + name + suffix}>
           {rows[i - 1]?.group !== group && <h3 className="ga-divider">{group}</h3>}
           <Collapsible.Root className="ga-stat-detail">
             <PairedStat

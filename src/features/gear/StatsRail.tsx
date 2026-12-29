@@ -21,7 +21,7 @@ import { ArrowUpToLine, ChartNoAxesColumnIncreasing, Coins, GripVertical, Star }
 import { Button, ItemIcon } from '@/components/ui'
 import { useSaved } from '@/lib/state'
 import { SearchBox, usePlanner } from './shared'
-import { favoriteOrder, filterStats, formatStat, railStats, type StatRow } from './railModel'
+import { favoriteOrder, filterStats, formatStat, railStats, statRowKey, type StatRow } from './railModel'
 import { railCaps, type Tier, type WarMode } from './railCaps'
 import RailMasteryMenu from './RailMasteryMenu'
 import RailSilver from './RailSilverPanel'
@@ -61,7 +61,7 @@ function StatButton({ row, favorite, toggle }: { row: StatRow; favorite: boolean
   return (
     <Tooltip.Root>
       <Tooltip.Trigger asChild>
-        <Button variant="ghost" className="gear-rail-stat" aria-pressed={favorite} onClick={() => toggle(row.name)}>
+        <Button variant="ghost" className="gear-rail-stat" aria-pressed={favorite} onClick={() => toggle(statRowKey(row))}>
           <span>{row.name}</span>
           <Star size={14} fill={favorite ? 'currentColor' : 'none'} aria-hidden />
           <b>{formatStat(row.value, row.unit)}</b>
@@ -74,7 +74,7 @@ function StatButton({ row, favorite, toggle }: { row: StatRow; favorite: boolean
 
 function FavoriteRow({ row, toggle }: { row: StatRow; toggle: ToggleFavorite }) {
   const { attributes, listeners, setNodeRef, setActivatorNodeRef, transform, transition, isDragging } = useSortable({
-    id: row.name,
+    id: statRowKey(row),
   })
   return (
     <div
@@ -127,9 +127,9 @@ export function RailStatList() {
         <section className="gear-rail-card" aria-label="Favorites">
           <h3 className="gear-rail-label">Favorites</h3>
           <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={move}>
-            <SortableContext items={pinned.map((row) => row.name)} strategy={verticalListSortingStrategy}>
+            <SortableContext items={pinned.map(statRowKey)} strategy={verticalListSortingStrategy}>
               {pinned.map((row) => (
-                <FavoriteRow key={row.name} row={row} toggle={toggle} />
+                <FavoriteRow key={statRowKey(row)} row={row} toggle={toggle} />
               ))}
             </SortableContext>
           </DndContext>
@@ -139,7 +139,7 @@ export function RailStatList() {
         <section className="gear-rail-card" key={group.name} aria-label={group.name}>
           <h3 className="gear-rail-label">{group.name}</h3>
           {group.rows.map((row) => (
-            <StatButton key={row.name} row={row} favorite={favorites.includes(row.name)} toggle={toggle} />
+            <StatButton key={statRowKey(row)} row={row} favorite={favorites.includes(statRowKey(row))} toggle={toggle} />
           ))}
         </section>
       ))}

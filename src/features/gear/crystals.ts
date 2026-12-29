@@ -1,5 +1,5 @@
 import { add, type Stats } from './stats'
-import { pieceByKey, slotNames, type Equipment, type Slot } from './equipment'
+import { canonicalPiece, pieceByKey, slotNames, type Equipment, type Slot } from './equipment'
 
 export interface Crystal {
   id: number
@@ -287,7 +287,9 @@ export function crystalSlotLabel(index: number) {
 export function lockReason(index: number, gear: Equipment, unlocks: Unlocks) {
   if (index >= 17) {
     const slot = dawnSlots[index - 17]
-    return pieceByKey.get(gear[slot]?.key ?? '')?.family === 'Kharazad' ? '' : 'Equip Kharazad in ' + slotNames[slot]
+    const piece = gear[slot]
+    const family = piece && pieceByKey.get(canonicalPiece(piece).key)?.family
+    return family === 'Kharazad' || family === 'Ekleta' ? '' : 'Equip Kharazad or Ekleta in ' + slotNames[slot]
   }
   if (index === 16) return unlocks.outfit ? '' : 'Requires a socketed outfit'
   if (index >= 14) return index < 14 + unlocks.heart && gear.awake ? '' : 'Requires a reformed awakening weapon'

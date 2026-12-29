@@ -69,21 +69,24 @@ export function FavoriteSet({
   name,
   active,
   toggle,
+  children,
 }: {
   name: string
   active: boolean
   toggle: (name: string) => void
+  children?: ReactNode
 }) {
   return (
     <Button
       className="gl-star"
-      size="icon"
+      size={children ? 'sm' : 'icon'}
       variant="ghost"
       aria-pressed={active}
       aria-label={'Favorite ' + name}
       onClick={() => toggle(name)}
     >
       <Star size={16} fill={active ? 'currentColor' : 'none'} />
+      {children}
     </Button>
   )
 }
@@ -144,14 +147,14 @@ function SetPicker({close,ids,save}:{close:()=>void;ids:number[];save:SaveStones
       <Tip text="Include lightstone effects"><span><Switch aria-label="Including Lightstone Effects" checked={sum} onChange={setSum}/></span></Tip>
     </div>
     <Tabs value={view} onChange={setView} aria-label="Set category" options={[
-      {value:'combat',label:'Combat'},{value:'life',label:'Life Skill'}]}/>
+      {value:'combat',label:'Combat'},{value:'life',label:'Lifeskill'}]}/>
     <div className="gl-set-list" key={query+view+String(favoritesOnly)}>
       {visible.map(c=>{
         const canAmp=c.ids.some(id=>id!==stoneTier(id,true))
         const original=setStones(c),amp=setStones(c,true)
         return <section className={clsx('gl-set-row',selected?.name===c.name&&'is-selected')} key={c.name}>
           <div className="gl-set-name">
-            <div><FavoriteSet name={c.name} active={favorites.has(c.name)} toggle={toggle}/><strong onClick={()=>toggle(c.name)}>{c.name}</strong></div>
+            <div><FavoriteSet name={c.name} active={favorites.has(c.name)} toggle={toggle}><strong>{c.name}</strong></FavoriteSet></div>
             <span className="gl-row">
               {c.ids.map((id,i)=><Tip key={i} text={<LifeStonePreview id={id}/>}>
                 <span tabIndex={0} aria-label={stoneById[id].name}><img alt="" src={socketUrl(id)} width={24} height={24}/></span>
@@ -166,8 +169,8 @@ function SetPicker({close,ids,save}:{close:()=>void;ids:number[];save:SaveStones
           <div className="gl-set-actions">
             <Button size="sm" onClick={()=>apply(c,false)} aria-label={'Apply original '+c.name}
               aria-pressed={original.every((id,i)=>ids[i]===id)}>Original</Button>
-            {canAmp&&<Button size="sm" onClick={()=>apply(c,true)} aria-label={'Apply amplified '+c.name}
-              aria-pressed={amp.every((id,i)=>ids[i]===id)}>Amplified</Button>}
+            <Button size="sm" disabled={!canAmp} onClick={()=>apply(c,true)} aria-label={'Apply amplified '+c.name}
+              aria-pressed={canAmp&&amp.every((id,i)=>ids[i]===id)}>Amplified</Button>
           </div>
         </section>
       })}

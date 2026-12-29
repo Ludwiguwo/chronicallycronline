@@ -223,7 +223,7 @@ export function withClass(b: Build, cls: string) {
     ...b,
     cls,
     gear,
-    spec: cls===b.cls?b.spec:preferredSpec(cls,b.spec),
+    spec: cls===b.cls?b.spec:preferredSpec(cls),
     ...(cls !== b.cls ? { addons: b.addons.map(() => blankAddon()), addonsOn: false, ...(b.passives ? {passives: guildRanks(b.passives) ?? {}} : {}) } : {}),
   }
 }

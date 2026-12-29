@@ -9,6 +9,11 @@ import { statKeys, statNames, unit, type Stat, type Stats } from './stats'
 export type Contribution = Pick<StatSource, 'name' | 'icon' | 'image'> & { value: number; count: number }
 export type StatRow = { name: string; value: number; unit: string; parts: Contribution[] }
 export type StatGroup = { name: string; rows: StatRow[] }
+// The outfit and lightstone rows have the same title but different units.
+// Preserve existing favorite keys for all other stats.
+export function statRowKey(row:StatRow){
+  return row.name===statNames.jump && row.unit==='m' ? statNames.jumpMeters : row.name
+}
 
 type RailKey =
   | Stat
@@ -218,7 +223,6 @@ function statSections(sources: Details[],includeCombat:boolean,b?:Build):StatGro
   stat('hp', 'Health Points')
   stat('resource', 'MP/WP/SP')
   stat('stamina', 'Stamina')
-  many(['hpRegen', 'resourceRegen'])
   stat('bSr', 'Black Spirit Rage')
   stat('rage', 'Black Spirit Recovery')
 
@@ -239,7 +243,12 @@ function statSections(sources: Details[],includeCombat:boolean,b?:Build):StatGro
   show('Additional Counter Attack Damage', ['special'], '%')
   stat('special', 'All Special Attack Extra Damage')
   show('Special Attack Evasion Rate', ['effect:Special Attack Evasion Rate'], '%')
-  many(['monster', 'pvp', 'human', 'kama', 'demi', 'edania', 'animal', 'species'])
+  many(['monster', 'human'])
+  stat('demi', 'Extra AP Against Demihumans')
+  stat('kama', 'Extra AP Against Kamasylvian Monsters')
+  stat('pvp')
+  stat('edania', 'Extra AP Against Edania')
+  many(['animal', 'species'])
   for (const name of [
     'Big Ship BreezySail Speed',
     'Max Big Ship Speed',
@@ -250,20 +259,21 @@ function statSections(sources: Details[],includeCombat:boolean,b?:Build):StatGro
   }
   section('Enhancement')
   stat('attackLevel', 'Attack Speed Level', ['speedLevel'])
+  stat('attackSpeed', 'Attack Speed', ['speed'])
   stat('castLevel', 'Casting Speed Level', ['speedLevel'])
+  stat('castSpeed', 'Casting Speed', ['speed'])
   stat('moveLevel', 'Movement Level')
+  stat('move')
   stat('critLevel', 'Critical Hit Level')
   stat('crit', 'Critical Hit Chance')
   stat('gather', 'Gathering Level')
   stat('fishing', 'Fishing Level')
-  stat('attackSpeed', 'Attack Speed', ['speed'])
-  stat('castSpeed', 'Casting Speed', ['speed'])
-  many(['move', 'lucky'])
+  stat('lucky')
   section('Survival')
+  many(['hpRegen','resourceRegen'])
   stat('recovery', 'HP Recovery Per Hit')
   stat('mpRecovery', 'MP/WP/SP Recovery Per Hit')
-  many(['climateResist', 'deathResist', 'durabilityResist', 'jump', 'fall'])
-  show('Underwater Breathing', ['underwater'], 's')
+  many(['climateResist', 'karma'])
   section('Combat effects')
   many([
     'delusiveLight',
@@ -308,19 +318,20 @@ function statSections(sources: Details[],includeCombat:boolean,b?:Build):StatGro
   section('Life')
   many(['lifeExp', 'combatExp', 'skillExp'])
   show('Gathering Time', ['gatheringTime'], ' sec')
-  many(['gatherRate', 'autoFish'])
-  stat('fishRate', 'Chance to Catch Big Fish')
+  stat('gatherRate')
+  stat('autoFish', 'Auto Fishing Time')
+  show('Chance to Catch Big Fish', ['fishRate'])
+  show('Chance to Catch Rare Fish', ['rareFish'])
   many([
-    'rareFish',
-    'reload',
     'huntingDamage',
     'cookTime',
     'alchemyTime',
     'processRate',
-    'mountExp',
-    'mermaid',
     'harvestTime',
   ])
+  many(['gatheringExp','fishingExp','huntingExp','cookingExp','alchemyExp','processingExp','trainingExp','tradingExp','farmingExp','sailingExp'])
+  stat('barterExp', 'Bartering EXP')
+  stat('mountExp')
   show('Horse Capture Rate', ['effect:Horse Capture Rate'], '%')
   show('Mount Skill EXP', ['effect:Mount Skill EXP'], '%')
   for (const key of statKeys) {
@@ -328,7 +339,7 @@ function statSections(sources: Details[],includeCombat:boolean,b?:Build):StatGro
   }
   for (const source of sources) {
     for (const key of Object.keys(source.stats) as RailKey[]) {
-      if (key.startsWith('effect:') && !covered.has(key)) {
+      if (key.startsWith('effect:') && key !== 'effect:Inventory Slots' && !covered.has(key)) {
         const name = key.slice(7)
         const suffix = Object.hasOwn(specialEffects, name) ? specialEffects[name as keyof typeof specialEffects] : ''
         show(name, [key], suffix)
@@ -336,7 +347,14 @@ function statSections(sources: Details[],includeCombat:boolean,b?:Build):StatGro
     }
   }
   section('Other')
-  many(['weight', 'knowledge', 'rareKnowledge', 'drop', 'karma', 'amity', 'vision'])
+  stat('weight')
+  show('Inventory Slots', ['effect:Inventory Slots'])
+  stat('jump')
+  stat('jumpMeters', 'Jump Height')
+  many(['vision', 'durabilityResist', 'deathResist', 'fall', 'drop', 'knowledge', 'rareKnowledge', 'amity'])
+  stat('reload')
+  stat('mermaid', "Mermaid's Wish")
+  stat('underwater')
   // Character adjustments and new catalog effects stay discoverable even
   // before their own section has been added to the reference.
   for (const key of statKeys) if (!covered.has(key)) stat(key)
@@ -364,7 +382,7 @@ export function filterStats(groups: StatGroup[], query: string, favorites: strin
       rows: group.rows.filter((row) => row.name.toLowerCase().includes(needle)),
     }))
     .filter((group) => group.rows.length)
-  const lookup = new Map(visible.flatMap((g) => g.rows.map((r) => [r.name, r] as const)))
+  const lookup = new Map(visible.flatMap((g) => g.rows.map((r) => [statRowKey(r), r] as const)))
   const pinned = favorites.flatMap((name) => lookup.get(name) ?? [])
   return { visible, pinned }
 }

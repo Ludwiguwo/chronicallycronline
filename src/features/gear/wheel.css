@@ -71,6 +71,7 @@
 .gp-slot[aria-pressed=true] {
   outline: 2px solid var(--gp-accent);
   outline-offset: 2px;
+  box-shadow: 0 0 15px #f5656580;
   z-index: 3;
 }
 .gp-wheel .gp-slot:focus-visible { outline: 2px solid #a3d8ff; outline-offset: 2px; }
@@ -90,14 +91,23 @@
   z-index: 2;
 }
 .gp-wheel .gp-blessings .ui-btn {
+  position: relative;
   width: 100%;
   aspect-ratio: 1;
   border: 1px solid #3b3d42;
   background: #202226;
   border-radius: 6px;
 }
-.gp-blessings [aria-pressed=false] img { filter: grayscale(1); opacity: .44; }
-.gp-blessings [aria-pressed=true] { border-color: #b79956; }
+.gp-blessings [aria-pressed=false] img { filter: grayscale(1); opacity: .5; }
+.gp-wheel .gp-blessings [aria-pressed=true] { border-color: #b79956; }
+.gp-blessings .gp-moon-warning {
+  position: absolute;
+  top: -4px;
+  right: -4px;
+  color: #242529;
+  fill: #f56565;
+  pointer-events: none;
+}
 .gp-art {
   position: relative;
   flex: 0 0 auto;

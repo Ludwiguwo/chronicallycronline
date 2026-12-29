@@ -14,8 +14,10 @@ const styles:Partial<Record<string,Spec>>={
   Archer:'Awakening',Scholar:'Awakening',Wukong:'Awakening',
   Shai:'Succession',Deadeye:'Succession',Seraph:'Succession'
 }
-export function preferredSpec(cls:string,current:Spec):Spec{
-  return Object.hasOwn(styles,cls)?styles[cls]!:current
+// A new Warrior starts in Awakening. Explicitly changing class starts a
+// dual-style class in Succession, independent of the previous class.
+export function preferredSpec(cls:string):Spec{
+  return Object.hasOwn(styles,cls)?styles[cls]!:'Succession'
 }
 export function characterOptions(cls:string,selected:Spec) {
   // Retain a legacy or imported choice until the user explicitly changes it.

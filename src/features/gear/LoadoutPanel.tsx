@@ -47,7 +47,7 @@ import { activeCrystals, crystalById, crystalEffects } from './crystals'
 import { buffById, buffEffects, buffLabel, shopping, type PriceMap } from './consumables'
 import { addonEffects, effectTier } from './addons'
 import { effectText } from './addonEffects'
-import { classEmblemUrl } from './itemArtwork'
+import { builderTabIcons, classEmblemUrl } from './itemArtwork'
 import { specLabel } from './character'
 import { fileName, download } from './imageCard'
 import { usePrices } from './usePrices'
@@ -481,7 +481,7 @@ function PresetManager({ kind, editor: Editor, initial, shelf, persist, equip, q
   )
   const isSaved = shelf.entries.some((e) => e.id === entry.id)
   const title = loadoutNames[kind] + ' presets'
-  const Glyph = glyphs[kind]
+  const icon = builderTabIcons[kind === 'crystals' ? 'Crystals' : kind === 'addons' ? 'Addons' : 'Consumables']
   const name = draft.name.trim()
   const validated = () => {
     if (!name) {
@@ -569,7 +569,7 @@ function PresetManager({ kind, editor: Editor, initial, shelf, persist, equip, q
       <div className="gl-manager-grid">
         <aside className="gl-library">
           <div className="gl-between gl-caption">
-            <span className="gl-row"><Glyph size={14}/>{title}</span>
+            <span className="gl-row"><img src={icon} width={24} height={24} alt=""/>{title}</span>
             <span>
               {shelf.entries.length} / {loadoutLimit}
             </span>

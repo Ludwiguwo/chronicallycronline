@@ -9,7 +9,7 @@ import {
   passiveIcon,
   rankBonuses,
 } from './characterPassives'
-import { bartaliChapters, journals, questRows, journalBonuses } from './characterJournals'
+import { bartaliChapters, journals, questRows, journalTotals } from './characterJournals'
 import { buffById } from './consumables'
 import { activeCrystals, crystalBonuses, crystalById, crystalIconId } from './crystals'
 import { classEmblemUrl, gearItemUrl } from './itemArtwork'
@@ -104,8 +104,13 @@ function familySources(selected: string[]) {
   const parts: StatSource[] = journals.filter((j) => selected.includes(j.key))
   for (const { name, pages } of [...bartaliChapters, ...questRows]) {
     const keys = pages.filter((p) => selected.includes(p.key) && !selected.includes(p.series)).map((p) => p.key)
-    if (keys.length)
-      parts.push({ name: name.startsWith('Chapter') ? 'Igor Bartali · ' + name : name, stats: journalBonuses(keys) })
+    if (!keys.length) continue
+    const { inventory, ...stats } = journalTotals(keys)
+    parts.push({
+      name: name.startsWith('Chapter') ? 'Igor Bartali · ' + name : name,
+      stats,
+      effects: inventory ? { 'Inventory Slots': inventory } : undefined,
+    })
   }
   return parts
 }

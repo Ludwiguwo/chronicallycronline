@@ -15,7 +15,7 @@ const labels:Partial<Record<Stat,string>>={ap:'Hidden AP',hp:'Health Points',res
   special:'All Special Attack Extra Damage',demi:'Extra AP Against Demihumans',kama:'Extra AP Against Kamasylvian Monsters',
   critLevel:'Critical Hit Level',moveLevel:'Movement Level',lucky:'Luck', bSr:'Black Spirit Rage',rage:'Black Spirit Recovery',
   back:'Additional Back Attack Damage',down:'Additional Down Attack Damage',air:'Additional Air Attack Damage',
-  recovery:'HP Recovery Per Hit'}
+  recovery:'HP Recovery Per Hit',jumpMeters:'Jump Height'}
 function difference(current:number,next:number|undefined,key?:Stat) {
   if(next===undefined||current===next)return null
   const d=next-current

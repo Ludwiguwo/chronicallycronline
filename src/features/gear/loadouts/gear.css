@@ -180,6 +180,10 @@
 }
 
 /* Preset library, editor and comparison rail. */
+.ui-overlay:has(+.gl-manager) {background:#000c}
+:is(.gl-manager,.ga-editor) ~ .ui-overlay {z-index:191}
+:is(.gl-manager,.ga-editor) ~ .ui-overlay + .ui-modal {z-index:192}
+.gl-manager .gl-row>img[width="24"] {padding:3px}
 .ui-modal:is(.gl-manager,.gl-cr-picker,.gl-addon-picker,.gl-set-modal) {
   display:flex;
   flex-direction:column;
@@ -803,7 +807,11 @@
 .gl-set-name {min-width:0;padding:4px}
 .gl-set-name>div {display:flex;align-items:center;gap:4px;min-width:0}
 .gl-set-name strong {font-weight:450;line-height:20px;overflow-wrap:anywhere}
-.gl-set-name .gl-star {min-width:0;width:24px;min-height:0;height:28px;padding:0;flex:none;color:#86878a}
+.gl-set-name .gl-star {
+  min-width:0;width:auto;min-height:28px;height:auto;padding:0 3px;color:#86878a;
+  white-space:normal;text-align:left;gap:7px;line-height:20px;font-size:inherit
+}
+.gl-set-name .gl-star strong {color:#efefef}
 .gl-set-name .gl-star:hover {color:#ffd078}
 .gl-set-name .gl-star svg {width:18px;height:18px;fill:currentColor}
 .gl-set-name .gl-row {display:flex;gap:0;flex-wrap:wrap;line-height:1}
@@ -817,7 +825,8 @@
   flex:1;min-height:40px;font-weight:500;font-size:16px;background:#202124;
   border:1px solid #303236;color:#fafafa;box-shadow:none;
 }
-.gl-set-modal .gl-set-actions .ui-btn:hover {background:#313339}
+.gl-set-modal .gl-set-actions .ui-btn:not(:disabled):hover {background:#313339}
+.gl-set-modal .gl-set-actions .ui-btn:disabled {opacity:.33}
 .gl-set-modal .gl-set-actions .ui-btn[aria-pressed=true] {border-color:var(--gold);background:var(--gold-soft)}
 @media (max-width:700px),(max-height:520px) {
   .ui-modal.gl-set-modal {top:50%;height:94dvh;max-height:calc(100dvh - 16px)}
