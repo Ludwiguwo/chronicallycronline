@@ -49,6 +49,7 @@ import {
   maxBuilds,
   partPaths,
   withClass,
+  withSpecialization,
   type Build,
   type Library,
   type Part,
@@ -204,7 +205,7 @@ function Topbar({ view, undo, redo }: { view: string; undo?: () => void; redo?: 
             aria-label="Specialization"
             value={b.spec}
             options={characterOptions(b.cls,b.spec)}
-            onChange={(v) => change({ spec: v === 'Succession' ? 'Succession' : 'Awakening' })}
+            onChange={(v) => change(withSpecialization(b, v === 'Succession' ? 'Succession' : 'Awakening'))}
           />
           <label className="gear-level">
             <span>Lv.</span>

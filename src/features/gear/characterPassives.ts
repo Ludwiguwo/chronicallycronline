@@ -331,15 +331,21 @@ export function learnableRanks(b: PassiveBuild, p: Passive) {
   return p.ranks.filter((rank) => rank.level <= b.level).length
 }
 export function learnedRank(b: PassiveBuild, p: Passive) {
-  return Math.min(learnableRanks(b, p), b.passives?.[p.key] ?? 0)
+  if (p.category === 'succession' && b.spec !== 'Succession') return 0
+  // The level gate applies to training. Lowering a level keeps previously
+  // learned ranks active, even when their buttons turn red.
+  return Math.min(p.ranks.length, b.passives?.[p.key] ?? 0)
 }
 export function setRanks(b: PassiveBuild, skills: Passive[], rank: number | 'max') {
   const next = { ...b.passives }
   for (const p of skills) {
     const cap = learnableRanks(b, p)
-    // Enable All should never discard trained ranks temporarily blocked by
-    // another specialization or a reduced character level.
-    const value = rank === 'max' ? Math.max(cap, next[p.key] ?? 0) : Math.min(Math.max(0, Math.floor(rank)), cap)
+    const current = next[p.key] ?? 0
+    // Enable All only visits skills with an available rank. Minus can step
+    // down a previously learned skill even above the current training cap.
+    const value = rank === 'max'
+      ? cap || current
+      : Math.min(Math.max(0, Math.floor(rank)), Math.max(current, cap), p.ranks.length)
     if (value) next[p.key] = value
     else delete next[p.key]
   }

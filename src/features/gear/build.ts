@@ -24,6 +24,7 @@ import { builderStoneEffects } from './builderLightstones'
 import { buffEffects, type SessionPlan } from './consumables'
 import { preferredSpec, combatProfile, guildFame, guildRanks, fitnessBonuses, journalBonuses, passiveBonuses, levelBonus, type Spec } from './character'
 import { classBonuses } from './railBase'
+import { classPassives, setRanks } from './characterPassives'
 
 export interface Build {
   kind?: "combat" | "life"
@@ -227,6 +228,14 @@ export function withClass(b: Build, cls: string) {
     ...(cls !== b.cls ? { addons: b.addons.map(() => blankAddon()), addonsOn: false, ...(b.passives ? {passives: guildRanks(b.passives) ?? {}} : {}) } : {}),
   }
 }
+// Explicit style edits clear Prime ranks. Calculators that preview both
+// weapon columns must leave the saved character alone.
+export function withSpecialization(b: Build, spec: Spec): Build {
+  if (b.spec === spec) return b
+  if (spec !== 'Awakening' || !b.passives) return { ...b, spec }
+  const prime = (classPassives[b.cls] ?? []).filter((p) => p.category === 'succession')
+  return { ...b, spec, passives: setRanks(b, prime, 0) }
+}
 export function withPiece(b: Build, slot: Slot, piece: Piece | undefined) {
   const gear = { ...b.gear }
   if (piece) gear[slot] = piece
@@ -260,10 +269,9 @@ export function applyPart(b: Build, other: Build, part: Part): Build {
       return { ...b, session: other.session, buffsOn: other.buffsOn }
     case 'addons':
       return {
-        ...withClass(b, other.cls),
+        ...withSpecialization(withClass(b, other.cls), other.spec),
         addons: other.addons,
         addonsOn: other.addonsOn,
-        spec: other.spec,
         level: other.level,
       }
     default:

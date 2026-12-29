@@ -22,7 +22,10 @@ import { describe } from './stats'
 function PassiveHeader({ name, skills }: { name: string; skills: Passive[] }) {
   const { b, change } = usePlanner()
   const clearable = skills.some((p) => b.passives?.[p.key])
-  const full = skills.every((p) => learnedRank(b, p) === learnableRanks(b, p))
+  const full = skills.every((p) => {
+    const cap = learnableRanks(b, p)
+    return !cap || learnedRank(b, p) === cap
+  })
   return (
     <header className="char-panel-header">
       <h2>{name}</h2>

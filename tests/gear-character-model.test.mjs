@@ -4,7 +4,7 @@ import 'tsx/esm'
 
 const gear = (name) => import('../src/features/gear/' + name + '.ts')
 const { classNames } = await import('../src/lib/classes.ts')
-const { blankBuild, calculate, withClass } = await gear('build')
+const { blankBuild, calculate, withClass, withSpecialization, applyPart } = await gear('build')
 const { documentFor, publicDocumentFor, readDocument, readLibrary } = await gear('validation')
 const { treasures, guildFame, trades } = await gear('character')
 const {
@@ -225,7 +225,30 @@ test('each class can learn every eligible rank and only its own passive effects 
   assert.deepEqual(passiveBonuses({ ...blank(), passives: { [wizard.key]: 1 } }), {})
 })
 
-test('specialization and level gates temporarily suppress ranks, class changes keep only guild passives', () => {
+test('at level 15 a previously learned rank can be removed one step at a time and cannot be trained again', () => {
+  const b = { ...blank(), spec: 'Succession', level: 62 }
+  const skills = [...commonPassives, ...classPassives.Warrior]
+  const infinite = commonPassives[0]
+  b.passives = setRanks(b, skills, 'max')
+  b.level = 15
+  const passiveHP = () => calculate(b).sources['Passive skills'].hp
+  assert.equal(learnableRanks(b, infinite), 0)
+  assert.equal(learnedRank(b, infinite), 6)
+  assert.equal(passiveHP(), 1000)
+  b.passives = setRanks(b, [infinite], 5)
+  assert.equal(passiveHP(), 800)
+  b.passives = setRanks(b, [infinite], 6)
+  assert.equal(learnedRank(b, infinite), 5)
+  b.passives = setRanks(b, skills, 'max')
+  assert.deepEqual(skills.map((p) => learnedRank(b, p)), [5, 5, 1, 5, 1, 5])
+  assert.equal(passiveHP(), 575)
+  b.passives = setRanks(b, skills, 0)
+  assert.equal(b.passives, undefined)
+  b.passives = setRanks(b, skills, 'max')
+  assert.deepEqual(skills.map((p) => learnedRank(b, p)), [0, 0, 0, 5, 0, 0])
+})
+
+test('style edits clear Prime ranks, level edits keep learned ranks and class edits retain guild passives', () => {
   const b = { ...blank(), spec: 'Succession', level: 62 }
   const skills = [...commonPassives, ...classPassives.Warrior]
   b.passives = setRanks(b, [...guildPassives, ...skills], 'max')
@@ -242,8 +265,19 @@ test('specialization and level gates temporarily suppress ranks, class changes k
   })
   const awake = { ...b, spec: 'Awakening' }
   assert.equal(passiveBonuses(awake).dr, 25)
-  assert.equal(passiveBonuses({ ...awake, level: 61 }).special, undefined)
-  assert.equal(passiveBonuses({ ...b, level: 57 }).dr, 26)
+  assert.equal(passiveBonuses({ ...awake, level: 61 }).special, 1)
+  const prime = classPassives.Warrior.at(-1)
+  const switched = withSpecialization(b, 'Awakening')
+  assert.equal(switched.passives[prime.key], undefined)
+  assert.equal(passiveBonuses(withSpecialization(switched, 'Succession')).dr, 25)
+  assert.equal(applyPart(b, awake, 'addons').passives[prime.key], undefined)
+  assert.equal(learnedRank(b, prime), 5)
+  const down = { ...b, level: 57 }
+  assert.equal(passiveBonuses(down).dr, 40)
+  assert.deepEqual(skills.map((p) => learnedRank(decode(down), p)), [6, 5, 1, 20, 1, 5])
+  const refreshed = { ...down, passives: setRanks(down, skills, 'max') }
+  assert.deepEqual(skills.map((p) => learnedRank(refreshed, p)), [6, 2, 1, 19, 1, 2])
+  assert.equal(passiveBonuses(refreshed).dr, 26)
   assert.deepEqual(setRanks(awake, skills, 'max'), b.passives)
   const guildOnly = guildRanks(b.passives)
   assert.deepEqual(setRanks(b, skills, 0), guildOnly)

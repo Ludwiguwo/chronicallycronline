@@ -3,7 +3,7 @@ import { Command } from 'cmdk'
 import { Check, ChevronDown, Search } from 'lucide-react'
 import { Popover } from 'radix-ui'
 import { Button, Modal, Tabs } from '@/components/ui'
-import { incompatibleWeapons, withClass } from './build'
+import { incompatibleWeapons, withClass, withSpecialization } from './build'
 import { guildRanks, characterOptions,plannerClassOrder } from './character'
 import { classEmblemUrl } from './itemArtwork'
 import { usePlanner } from './shared'
@@ -16,7 +16,7 @@ export function SpecializationTabs() {
       aria-label="Specialization"
       value={b.spec}
       options={characterOptions(b.cls,b.spec)}
-      onChange={(value) => change({ spec: value === 'Succession' ? value : 'Awakening' })}
+      onChange={(value) => change(withSpecialization(b, value === 'Succession' ? value : 'Awakening'))}
     />
   )
 }

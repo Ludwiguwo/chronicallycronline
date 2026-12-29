@@ -5,7 +5,7 @@ import { CopyPlus, Gem, Plus, RotateCcw, SlidersHorizontal, Swords, UserRoundPen
 import { toast } from 'sonner'
 import { Button, Input, ItemIcon, Modal, Select } from '@/components/ui'
 import { api } from '@/lib/api'
-import { calculate, maxBuilds, uniqueId, withArtifact, withClass, withPiece, type Build } from './build'
+import { calculate, maxBuilds, uniqueId, withArtifact, withClass, withPiece, withSpecialization, type Build } from './build'
 import { specLabel, characterOptions, preferredSpec,plannerClassOrder } from './character'
 import { slots, slotNames, type Slot } from './equipment'
 import { GearWheel, extraNames, type ExtraSlot, type WheelSlot } from './GearWheel'
@@ -127,7 +127,7 @@ function CharacterDialog({
         <Button
           variant="primary"
           onClick={() => {
-            if (change({ ...withClass(build, cls), spec, level })) close()
+            if (change({ ...withSpecialization(withClass(build, cls), spec), level })) close()
           }}
         >
           {comparison ? 'Update comparison' : 'Save character'}

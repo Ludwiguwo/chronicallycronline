@@ -55,7 +55,7 @@ import { Hint, Numeric, Source, StatRows, TitleRow, options, usePlanner } from '
 import { LoadoutPanel } from './LoadoutPanel'
 import { SkillIcon } from './LoadoutIcons'
 import { AddonPicker, AddonEffect, effectText } from './AddonPicker'
-import { withClass } from './build'
+import { withClass, withSpecialization } from './build'
 import { classEmblemUrl } from './itemArtwork'
 const rowIds = ['row-1', 'row-2', 'row-3', 'row-4', 'row-5', 'row-6']
 function SkillRow({ index }: { index: number }) {
@@ -486,7 +486,7 @@ export function AddonEditor() {
   }
   const updateStyle = (cls: string, spec: Spec) => {
     const next = cls !== b.cls ? withClass(b, cls) : b
-    change({ ...next, spec, addons: b.addons.map(() => blankAddon()), addonsOn: b.addonsOn })
+    change({ ...withSpecialization(next, spec), addons: b.addons.map(() => blankAddon()), addonsOn: b.addonsOn })
     setTarget(undefined)
   }
   const request = (cls: string, spec: Spec) => {
