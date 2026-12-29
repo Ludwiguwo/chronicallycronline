@@ -22,6 +22,7 @@ export const materials: Record<string, Material> = {
   magical: { name: 'Magical Shard', item: 4918 },
   dawn: { name: 'Essence of Dawn', item: 820979 },
   dawnStone: { art: 820984, name: 'Dawn Black Stone' },
+  blackGem: { name: 'Black Gem', item: 5000 },
   gem: { name: 'Concentrated Magical Black Gem', item: 4987 },
   pure: { art: 752023, name: 'Mass of Pure Magic' },
   flawless: { art: 752021, name: 'Flawless Magical Black Stone', recipe: { sharp: 2, pure: 1 } },

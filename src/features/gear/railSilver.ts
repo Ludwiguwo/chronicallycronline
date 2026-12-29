@@ -18,6 +18,7 @@ import {
 import { artifactByKey, artifactGrade, stoneIconId } from './lightstones'
 import { lifeEquipment, type LifeSource } from './lifeGear'
 import { marketIds } from './materialCosts'
+import { ladderMaterials, lifeLadder, listedEnhancement, listedLadder } from './marketEnhancement'
 import { baseQuote, bill, emptyPrices, lookupPiece, priceRequests, type QuoteBook } from './pricing'
 import { itemName } from './railSources'
 
@@ -49,7 +50,7 @@ export function compactSilver(value: number) {
   if (value >= 1e12) return (value / 1e12).toFixed(2) + ' T'
   if (value >= 1e9) return (value / 1e9).toFixed(2) + ' B'
   if (value >= 1e6) return (value / 1e6).toFixed(1) + ' M'
-  if (value >= 1e3) return (value / 1e3).toFixed(1) + ' K'
+  if (value >= 1e3) return Math.round(value / 1e3) + ' K'
   return String(Math.round(value))
 }
 
@@ -156,7 +157,11 @@ export function railRequests(b: Build) {
   const basic = new Set<number>(),
     variants = new Set<number>()
   if (b.kind === 'life') {
-    for (const { id, level } of lifeEquipment(b)) if (id) (level ? variants : basic).add(id)
+    for (const row of lifeEquipment(b)) {
+      if (row.id) (row.level ? variants : basic).add(row.id)
+      const ladder=lifeLadder(row)
+      if(ladder)for(const id of ladderMaterials(ladder))basic.add(id)
+    }
     for (const id of b.crystals) if (id > 0) basic.add(id)
     return priceRequests([], [...basic], [...variants])
   }
@@ -169,6 +174,8 @@ export function railRequests(b: Build) {
     const { base, piece, ids } = basePiece(p, b.cls)
     request(piece)
     ids.forEach((id) => basic.add(id))
+    const ladder=listedLadder(base,piece,b.cls)
+    if(ladder)for(const id of ladderMaterials(ladder))basic.add(id)
     for (const path of enhancementPaths(base, piece, b.cls)) {
       request(path.base)
       if (path.steps.length) {
@@ -208,6 +215,7 @@ function valuation(groups: SilverGroup[], crystals: SilverItem[]) {
 
 function lifeValuation(b: Build, book: QuoteBook) {
   const rows = lifeEquipment(b)
+  const estimate=enhancementEstimator(book)
   const bySkill = new Map<string, SilverItem[]>()
   function cost(item: LifeSource, stone = false): Cost[] {
     if (!item.id) return []
@@ -217,7 +225,10 @@ function lifeValuation(b: Build, book: QuoteBook) {
   for (const entry of rows) {
     const { group: name, slot, grade, icon, image, mark } = entry
     if (slot?.startsWith('lightstone')) continue
-    const lines = cost(entry)
+    const ladder=lifeLadder(entry)
+    const enhanced=ladder&&listedEnhancement(ladder,entry.name,book,estimate)
+    const lines = enhanced??cost(entry)
+    const baseLines=lines.slice()
     if (slot === 'artifact1' || slot === 'artifact2') {
       const start = slot === 'artifact1' ? 1 : 3
       for (const stone of rows) {
@@ -233,8 +244,9 @@ function lifeValuation(b: Build, book: QuoteBook) {
       image,
       name: entry.name,
       mark,
-      badge: entry.id ? 'MKT' : undefined,
+      badge: enhanced?'ENH':entry.id ? 'MKT' : undefined,
       lines,
+      baseLines,
       ...amount(lines),
     })
     bySkill.set(name, items)
@@ -269,7 +281,9 @@ export function railSilver(b: Build, book: QuoteBook) {
       return { lines, ...amount(lines) }
     })
     // Prefer a complete quote to a cheaper-looking partial route.
-    const best = options.sort((a, b) => a.missing - b.missing || a.total - b.total)[0]
+    const ladder=listedLadder(base,piece,b.cls)
+    const enhanced=ladder&&listedEnhancement(ladder,itemName({...piece,cup:undefined},b.cls),book,estimate)
+    const best = enhanced ? {lines:enhanced} : options.sort((a, b) => a.missing - b.missing || a.total - b.total)[0]
     const bound = source === 'Unpriced' && base && !marketId(base, b.cls)
     const lines: Cost[] = best
       ? best.lines

@@ -1,13 +1,13 @@
 import type { Step } from '@/features/enhance/gear'
 import { materials, quote } from '@/features/enhance/prices'
-import { forecast } from '@/features/enhance/simulation'
-import { stackItems, stackPath, type StackPrices } from '@/features/enhance/stack'
+import { chanceAt } from '@/features/enhance/simulation'
+import { stackItems, stackPurchaseCosts, type StackPrices } from '@/features/enhance/stack'
 import { enhancementStage } from './enhancing'
 import { marketId, pieceByKey, type Gear, type Piece } from './equipment'
 import { lookupPiece, type QuoteBook } from './pricing'
 import { itemName } from './railSources'
 
-export type Cost = { label: string; icon?:number; value?: number; detail?: string; kind?: 'exchange' | 'upgrade' }
+export type Cost = { label: string; icon?:number; value?: number; detail?: string; kind?: 'exchange' | 'upgrade'; stacks?:number[]; listed?:number }
 type Exchange = { base: Piece; count: number; start: number; viaKharazad?:boolean }
 type Path = Exchange & { steps: Step[] }
 
@@ -76,20 +76,49 @@ function startingStacks(book: QuoteBook) {
     const { value } = quote(key, book.manual ?? {}, book.prices)
     if (value !== undefined) prices[key] = value
   }
+  const costs = stackPurchaseCosts(prices)
   const options = []
   let lowest = Infinity
   for (let stack = 350; stack >= 0; stack--) {
-    const path = stackPath(0, stack, prices, true)
-    if (path && path.cost < lowest) {
-      options.push({ stack, cost: path.cost })
-      lowest = path.cost
+    const cost=costs[stack]
+    if (cost < lowest) {
+      options.push({ stack, cost })
+      lowest = cost
       if (!lowest) break
     }
   }
   return options
 }
 
-type Estimate = { value: number; missing: string[]; excluded?:string }
+export type PriceStep = Pick<Step, 'base'|'fixed'|'softcapRate'|'pity'|'failGain'|'cron'|'material'|'count'|'durability'>
+export type Estimate = { value: number; missing: string[]; excluded?:string; stack:number; protected:boolean }
+
+// Count only paid taps. The Ancient Anvil tap is free in the guest Silver
+// estimate. Raw attempts stay at the original stack. Protected attempts can
+// gain stacks after a failure. A pity value of zero means no guaranteed tap.
+function paidAttempts(step:PriceStep, stack:number, protect:boolean) {
+  const p=chanceAt(step,stack)/100
+  if(p===1)return 1
+  if(!protect||!step.failGain||step.fixed)return step.pity?(1-(1-p)**step.pity)/p:1/p
+  let reach=1, attempts=0
+  for(let n=0;(!step.pity||n<step.pity)&&reach>1e-14;n++){
+    attempts+=reach
+    reach*=1-chanceAt(step,stack+n*step.failGain)/100
+  }
+  return attempts
+}
+
+export function upgradeLine(results:Estimate[],listed?:number):Cost{
+  const crons=results.filter(result=>result.protected).length
+  const raw=results.length-crons
+  const method=raw&&crons?'Raw ×'+raw+' / Cron ×'+crons:raw?'Raw':'Cron'
+  const omitted=new Set(results.flatMap(result=>result.excluded?[result.excluded]:[]))
+  const detail=method+(omitted.size?' · Excludes '+[...omitted].join(', '):'')
+  return {
+    kind:'upgrade',label:'Avg. enhance cost',value:Math.round(results.reduce((sum,result)=>sum+result.value,0)),
+    detail,stacks:results.map(result=>result.stack),listed,
+  }
+}
 
 // Local to one quote book. Matching weapons or accessory pairs reuse the
 // same stack search. No computed costs persist across regions or overrides.
@@ -99,41 +128,36 @@ export function enhancementEstimator(book: QuoteBook) {
     memory = unit('memory')
   let stacks: ReturnType<typeof startingStacks> | undefined
   const calculated = new Map<string, Estimate>()
-  function estimateStep(step: Step): Estimate {
-    const key = JSON.stringify(step)
+  // Ordinary market items price the previous grade again on each raw
+  // failure. Exchanges and non-destructive lines only add the tap cost.
+  function estimateStep(step:PriceStep, replaceOnFailure?:number): Estimate {
+    const key = JSON.stringify([step,replaceOnFailure])
     const previous = calculated.get(key)
     if (previous) return previous
-    // The guest replacement estimates do not charge a separate Edana or
-    // Dawn Black Stone. An explicit stone/ingredient price opts back in.
     const omit = (step.material==='edana' && book.manual?.piece===undefined && book.manual?.edana===undefined)
         || (step.material==='dawnStone' && book.manual?.dawnStone===undefined)
         || (step.material==='chaotic' && ['chaotic','flawless','pure'].every(key=>book.manual?.[key]===undefined))
-    const material = omit ? {value:0,missing:[]} : unit(step.material)
-    const missing = [...material.missing, ...(step.durability ? memory.missing : [])]
-    let value = Infinity
-    for (const { stack, cost } of (stacks ??= startingStacks(book))) {
-      const result = forecast({
-        step,
-        stack,
-        pity: 0,
-        protected: !!step.cron,
-        // Unprotected averages keep the starting stack constant in the
-        // planner. The hands-on simulator still follows actual fail gains.
-        failGain: step.cron ? step.failGain : 0,
-        artisan: false,
-        cronPrice: cron.value ?? 0,
-        fragmentPrice: memory.value,
-        materialPrice: material.value,
-      })
-      // Silver charges for paid attempts before the guaranteed tap.
-      // Keep that convention separate from the hands-on simulator.
-      const attempts = result.expected - result.anvil/100
-      const average = attempts * step.count * (material.value??0) +
-        Math.max(0,attempts-1)*step.durability*(memory.value??0) +
-        result.expectedCron*(cron.value??0)
-      value = Math.min(value, cost + average)
+        || (step.material==='flawless' && book.manual?.flawless===undefined && book.manual?.pure===undefined)
+    const material = omit || !step.count ? {value:0,missing:[]} : unit(step.material)
+    const repair=step.durability && step.base<100
+    const missing = [...material.missing, ...(repair ? memory.missing : [])]
+    const estimate:Estimate={ value:Infinity,missing,excluded:omit?materials[step.material]?.name:undefined,stack:0,protected:false }
+    const options=step.fixed?[{stack:0,cost:0}]:(stacks??=startingStacks(book))
+    const methods=step.cron?(replaceOnFailure===undefined?[true]:[false,true]):[false]
+    for(const protect of methods){
+      const perTap=step.count*(material.value??0)+(protect?step.cron*(cron.value??0):0)
+      const perFailure=step.durability*(memory.value??0)+(protect?0:replaceOnFailure??0)
+      for (const {stack,cost} of options) {
+        if(cost+perTap>=estimate.value)continue
+        const attempts=paidAttempts(step,stack,protect)
+        const value=cost+attempts*perTap+Math.max(0,attempts-1)*perFailure
+        if(value<estimate.value){
+          estimate.value=value
+          estimate.stack=stack
+          estimate.protected=protect
+        }
+      }
     }
-    const estimate = { value, missing, excluded:omit?materials[step.material]?.name:undefined }
     calculated.set(key, estimate)
     return estimate
   }
@@ -151,21 +175,9 @@ export function enhancementEstimator(book: QuoteBook) {
       },
     ]
     if (!path.steps.length) return lines
-    let expected = 0,
-      protectedSteps = 0
-    const missing = new Set<string>()
-    const omitted = new Set<string>()
-    for (const step of path.steps) {
-      if (step.cron) protectedSteps++
-      const result = estimateStep(step)
-      if(result.excluded)omitted.add(result.excluded)
-      for (const key of result.missing) missing.add(key)
-      expected += result.value
-    }
-    const raw = path.steps.length - protectedSteps
-    const method = raw && protectedSteps ? 'Raw ×' + raw + ' / Cron ×' + protectedSteps : raw ? 'Raw' : 'Cron'
-    const detail = method + (omitted.size?' · Excludes '+[...omitted].join(', '):'')
-    lines.push({ kind: 'upgrade', label: 'Avg. enhance cost', value: Math.round(expected), detail })
+    const results=path.steps.map(step=>estimateStep(step))
+    const missing=new Set(results.flatMap(result=>result.missing))
+    lines.push(upgradeLine(results))
     for (const key of missing) lines.push({ label: materials[key]?.name ?? key })
     return lines
   }

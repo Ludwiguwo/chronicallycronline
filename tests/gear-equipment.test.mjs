@@ -19,7 +19,7 @@ const sources=read('docs/sources/item-sources.json')
 
 test('each item lookup has its reviewed WebP, including every market and bound material',()=>{
   const ids=read('src/features/gear/itemArtwork.json')
-  assert.equal(ids.length,3510)
+  assert.equal(ids.length,3511)
   assert.deepEqual(ids,Object.keys(sources).map(Number))
   assert.deepEqual(readdirSync(root('public/gear/items')).sort(),ids.map(id=>id+'.webp').sort())
   for(const id of ids){

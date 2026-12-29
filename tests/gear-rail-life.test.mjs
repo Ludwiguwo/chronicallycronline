@@ -99,7 +99,7 @@ test('life-specific socket effects retain their percent suffix and bundled image
 
 test('life Silver prices shared slots once, includes inactive loadouts and nests lightstones under the equipped artifact', () => {
   const b = lifeBuild()
-  assert.deepEqual(railRequests(b), { basic: '45514', variants: '705032,705517,705535,933601' })
+  assert.deepEqual(railRequests(b), { basic: '4987,5000,44195,45514,705032,705517,705535', variants: '705032,705517,705535,933601' })
   const book = {
     prices: { 45514: 3970 },
     variants: { '705535:5': 50000, '705032:20': 36000, '705517:20': 40500, '933601:15': 41900 },
@@ -118,7 +118,7 @@ test('life Silver prices shared slots once, includes inactive loadouts and nests
   assert.equal(result.groups[0].items.find((i) => i.name === 'Evergreen Orb').mark, '+15')
   b.lifeGear = setLifeSockets(b.lifeGear, 'Sailing', [764002, 0, 0, 0])
   b.crystals[0] = 15741
-  assert.deepEqual(railRequests(b), { basic: '15741,45514,764002', variants: '705032,705517,705535,933601' })
+  assert.deepEqual(railRequests(b), { basic: '4987,5000,15741,44195,45514,705032,705517,705535,764002', variants: '705032,705517,705535,933601' })
   const expanded = railSilver(b, { ...book, prices: { ...book.prices, 764002: 22, 15741: 378 } })
   assert.equal(expanded.total, 172770)
   assert.equal(expanded.preset.total, 378)

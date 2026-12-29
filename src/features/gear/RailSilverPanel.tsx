@@ -139,6 +139,18 @@ function CostLines({ item, loading }: { item: SilverItem; loading: boolean }) {
               <b>{upgrade.detail}</b>
             </div>
           )}
+          {steps && upgrade.stacks?.some(Boolean) && (
+            <div>
+              <span>Starting stacks<small>{upgrade.stacks.join(' → ')}</small></span>
+              <b>{cost(upgrade.value)}</b>
+            </div>
+          )}
+          {steps && upgrade.listed !== undefined && (
+            <div>
+              <span>Buy at this grade</span>
+              <b>{cost(upgrade.listed)}</b>
+            </div>
+          )}
         </>
       )}
       {extras.map((line, i) => (

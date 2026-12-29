@@ -93,6 +93,28 @@ export const stackExchanges: { item: StackPriceId; stack: number; count: number 
   })),
 ]
 
+/** Price every attainable starting stack in one forward pass. As in
+ * stackPath(0, n, prices, true), overshoots, stock and unquoted steps
+ * are excluded. The replacement calculator compares all 351 goals. */
+export function stackPurchaseCosts(prices: StackPrices) {
+  const cost = Array<number>(351).fill(Infinity)
+  cost[0] = 0
+  for (const { item, stack, count } of stackExchanges) {
+    const price = prices[item]
+    if (price != null && price >= 0) cost[stack] = Math.min(cost[stack], price * count)
+  }
+  for (let from = 100; from < 350; from++) {
+    if (!Number.isFinite(cost[from])) continue
+    for (const { id } of origins) {
+      const price = prices[id]
+      if (price == null || !(price >= 0)) continue
+      const to = from + originGain(id, from)
+      if (to > from) cost[to] = Math.min(cost[to], cost[from] + price)
+    }
+  }
+  return cost
+}
+
 type Candidate = {
   last?: StackMove
   previous?: Candidate

@@ -44,16 +44,16 @@ export function valuationRequests(builds:Build[], hourly=false) {
 }
 
 export function valuationRows(b:Build,book:QuoteBook,estimates:boolean,extraLabels:Record<string,string>):ValueRow[] {
-  const rows:ValueRow[]=bill(b,book)
-  if (b.kind==='life') return [
+  const billRows:ValueRow[]=bill(b,book)
+  const rows:ValueRow[]=b.kind==='life'?[
     ...lifeEquipment(b).map(entry=>lifeQuote(entry,book)),
-    ...rows.filter(r=>r.part==='Crystals'),
-  ]
-  for (const [key,p] of Object.entries(b.extras??{})){
+    ...billRows.filter(r=>r.part==='Crystals'),
+  ]:billRows
+  for (const [key,p] of Object.entries(b.kind==='life'?{}:b.extras??{})){
     if(!p||rows.some(r=>r.key===key))continue
     rows.push({...lookupPiece(p,b.cls,book),key,part:'Gear',label:extraLabels[key]??key,name:pieceLabel(p,b.cls)})
   }
-  for(const row of rows){
+  if(b.kind!=='life')for(const row of rows){
     if(row.part!=='Gear')continue
     const piece=b.gear[row.key as Slot]??b.extras?.[row.key]
     if(!piece)continue
@@ -62,13 +62,13 @@ export function valuationRows(b:Build,book:QuoteBook,estimates:boolean,extraLabe
   }
   if(!estimates)return rows
   const equipment=railSilver(b,book).groups.flatMap(g=>g.items)
-  const bySlot=new Map(equipment.map(o=>[o.key,o]))
+  const bySlot=new Map(equipment.map(o=>[b.kind==='life'?'life-'+o.key:o.key,o]))
   for(const row of rows){
-    // A real quote or manual zero always wins. Reforge stones, Caphras,
-    // a selected cup and lightstones already have independent bill rows.
-    if(row.price!==undefined)continue
     const item=bySlot.get(row.key)
     const lines=item?.baseLines
+    // Silver can source an earlier listing and enhance it for less.
+    // Manual prices win, including zero. Sockets and cups have separate rows.
+    if(row.price!==undefined && (row.source!=='Market'||!lines?.some(r=>r.kind==='upgrade')))continue
     if(!lines?.length)continue
     const value=lines.reduce((n,r)=>n+(r.value??0),0)
     if(lines.every(r=>r.value!==undefined))row.price=value

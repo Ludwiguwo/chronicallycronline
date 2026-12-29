@@ -57,7 +57,7 @@ test('market variants, Caphras, overrides and all item subtotals reconcile with 
     variants: { '715001:20': 19400, '719897:3': 18800 },
   }
   const result = railSilver(b, book)
-  assert.deepEqual(railRequests(b), { basic: '15741,742269,758003,820975', variants: '715001,719897' })
+  assert.deepEqual(railRequests(b), { basic: '4998,8411,15741,16001,16004,44195,65319,715001,719897,721003,742269,758003,767102,767337,767346,820934,820975', variants: '715001,719897' })
   assert.equal(result.total, subtotal(bill(b, book)).value)
   assert.equal(result.missing, 0)
   assert.deepEqual(
