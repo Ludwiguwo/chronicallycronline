@@ -405,12 +405,14 @@ export function ComparisonWorkspace({
   title,
   hideBuffs = false,
   duel = false,
+  showOptions = false,
   controls,
 }: {
   children: ReactNode
   title: string
   hideBuffs?: boolean
   duel?: boolean
+  showOptions?: boolean
   controls?: ReactNode
 }) {
   const outer = usePlanner()
@@ -426,7 +428,7 @@ export function ComparisonWorkspace({
   }
   return (
     <div className="ga-analysis ga-comparison">
-      <Collapsible.Root>
+      <Collapsible.Root defaultOpen={showOptions}>
         <header className="ga-page-heading">
           <h2>{title}</h2>
           <div className="ga-toolbar">

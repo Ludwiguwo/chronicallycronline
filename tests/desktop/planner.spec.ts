@@ -281,8 +281,13 @@ test('bracket routes change weapons, show net costs and cumulative changes, reco
   const goal=(name:string)=>page.getByRole('group',{name:'Upgrade goals'}).getByRole('button',{name:new RegExp(name)})
   await expect(rows).toHaveCount(38)
   await expect(rows.nth(1)).toContainText('Sovereign Greatsword')
-  await expect(rows.nth(23)).toContainText('Convert with Inverted Heart of Garmoth')
-  await expect(rows.nth(23).locator('.gp-art img')).toHaveCount(2)
+  // The route now converts PRI and then enhances the Fiery weapon. Prices
+  // can reorder other slots, so identify the actual conversion by its cost.
+  const reform = rows.filter({hasText:'Convert with Inverted Heart of Garmoth'})
+  await expect(reform).toHaveCount(1)
+  await expect(reform).toContainText('Fiery Sovereign Greatsword')
+  await expect(reform.locator('.gp-art img')).toHaveCount(2)
+  await expect(rows.filter({hasText:'Fiery Sovereign Greatsword'}).nth(1)).toContainText('PRI → DUO')
   await expect(rows.last()).toContainText('340.5 · 417')
   await expect(page.getByText('The listed stages leave 10 AAP and 10 DP',{exact:false})).toBeVisible()
   await page.getByRole('tab',{name:'Both',exact:true}).click()

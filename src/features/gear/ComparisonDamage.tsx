@@ -570,6 +570,7 @@ function PveDamage({
 }
 
 export function DamageComparison({ t, update }: TargetProps) {
+  const [params] = useSearchParams()
   const [mode, setMode] = useState('damage')
   const [food, setFood] = useState(true)
   const [query, search] = useState('')
@@ -584,6 +585,7 @@ export function DamageComparison({ t, update }: TargetProps) {
   return (
     <ComparisonWorkspace
       title={t.pvp ? 'PvP Damage Calculator' : 'Compare PvE Damage'}
+      showOptions={!t.pvp && params.has('zone')}
       duel={t.pvp && mode === 'damage'}
       hideBuffs={mode === 'index' && !food}
       controls={
