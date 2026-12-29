@@ -34,7 +34,7 @@ For local development or self-hosting, keep the Node server running. The app use
 | --- | --- | --- |
 | [Central Market](http://localhost:5173/market) | Look up Black Stone, inspect bids and history, save a favorite or create an alert. The [item directory](http://localhost:5173/market/directory) also works without regional quotes. Check Pearl activity, Imperial Delivery and exchanges. | [Market data and formulas](docs/market.md) |
 | [Grind Tracker](http://localhost:5173/grind-tracker/user/summary) | Log loot and costs, compare [zone earnings](http://localhost:5173/grind-tracker/best-grind-spots), estimate Agris usage, preview gear or follow a rival. | [Journal and league](docs/grind.md) |
-| [Gear Planner](http://localhost:5173/character/default) | Start with a preset, change a slot, optimize a loadout, compare builds and share a copy. | [Equipment and calculations](docs/gear.md) |
+| [Gear Planner](http://localhost:5173/character/default) | Equip combat or Lifeskill gear, inspect stats and costs, plan upgrades, compare builds and export a PNG. | [Equipment and calculations](docs/gear.md) |
 | [Enhancing](http://localhost:5173/enhancing-simulator) | Try a stack, plan upgrades, price materials with the Gear Planner, then check Caphras, Crons and mastery. | [Rates and evidence](docs/enhance.md) |
 | [Boss Timer](http://localhost:5173/boss-timer) | Pick bosses, export a calendar, set alerts, review community reports and track recurring tasks. | [Schedules and report windows](docs/boss.md) |
 | [Classes and looks](http://localhost:5173/dressing-room) | Style a 3D character, publish a look, rank classes or read class and zone patches. | [Dressing room and tier lists](docs/looks.md) |

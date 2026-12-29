@@ -16,7 +16,7 @@ The sheet combines weapon midpoints before rounding down. Stats rounds down each
 
 ## Silver
 
-Hover or focus an item to see its cost. **MKT** uses its regional market listing, **ENH** is an enhancement estimate, **RFM** includes reform materials and **SET** uses a custom quote. A build override of zero is valid. Use **Material prices** to update shared regional ingredient prices. The **All** filter includes earlier stages and stack materials.
+Hover or focus an item to see its cost. **MKT** uses its regional market listing, **ENH** is an enhancement estimate, **RFM** includes reform materials, **SET** uses a custom quote and **REF** marks a dated EU reference for an unlisted item. A build override of zero is valid. Use **Material prices** to update shared regional ingredient prices. The **All** filter includes earlier stages and stack materials.
 
 The [valuation](../src/features/gear/railSilver.ts) groups gear by slot and nests lightstones under the corresponding artifact. Life builds count shared pieces once and include equipment from all populated skills. Crystal presets contribute to Total Value. The allocation percentages use equipment alone. The Total Value tooltip lists the separate crystal cost. Consumable sessions are excluded. Gear without a listing or a supported estimate contributes zero. Missing market or material prices are identified so a partial sum can be recognized.
 
@@ -28,9 +28,13 @@ The [valuation](../src/features/gear/railSilver.ts) groups gear by slot and nest
 | NOV or DEC Kharazad      | Cheaper complete route through TET or PEN Deboreka         |
 | Ekleta                   | Compare PEN Deboreka with TET Deboreka through NOV Kharazad |
 
-The [enhancement estimator](../src/features/gear/railEnhancement.ts) uses the project's stack planner and forecast. It compares attainable stacks through 350 for each upgrade, includes repairs and the Ancient Anvil, and uses Cron Stones when supported. Each stage and stack search is reused within one valuation. The [comparison](gear-analysis.md) and [image export](gear-screenshot.md) use the same estimate. The separate shopping list reports direct quotes and purchases.
+The [market comparison](../src/features/gear/marketEnhancement.ts) considers buying a lower grade and enhancing from there. It compares each complete route against the next listed grade and prefers a direct purchase on ties. A grouped listing such as +8 through +10 covers entry at +8. The calculator prices the extra taps to reach +9 or +10. For ordinary accessories it includes another copy of the previous grade after a destructive failure and compares raw and protected attempts. Hover a row to see the starting grade, stack choices, missing costs and any listed alternative.
 
-The estimate charges materials on paid attempts before the guaranteed tap and repairs on paid failures. Stages without Cron protection keep a constant starting stack in this calculation. The [hands-on simulator](enhance.md) tracks failstack gains. Edana uses its own observed Silver rates. A missing Edana, Dawn or Chaotic Black Stone cost is excluded unless the material or a supported ingredient has an explicit override. The item breakdown labels these exclusions.
+The [enhancement estimator](../src/features/gear/railEnhancement.ts) prices every attainable starting stack through 350 with the [stack planner](../src/features/enhance/stack.ts), discards stacks dominated by a higher one at equal or lower cost, then compares total expected spend. The calculation reuses matching stages within one price book. [Compare Silver](gear-analysis.md) and [Screenshot it](gear-screenshot.md) use the same estimates. The separate shopping list reports direct quotes and purchases.
+
+The public EU builder still displays values for older Godr-Ayed weapons and seven Silver Embroidered outfits absent from the EU market list. A **REF** figure records that December 2026 observation. Reference values never enter another region, purchase-only quotes or market API requests. A custom item price takes priority. An absent quote stays missing.
+
+The estimate charges materials on paid attempts before the guaranteed tap and repairs on paid failures. Unprotected attempts keep a constant starting stack in this calculation. Protected failures can increase the stack. The [hands-on simulator](enhance.md) tracks failstack gains. Edana uses its own observed Silver rates. A missing Edana, Dawn, Flawless or Flawless Chaotic Black Stone cost is excluded unless the material or a supported ingredient has an explicit override. The item breakdown labels these exclusions.
 
 ## Caps
 
@@ -45,16 +49,17 @@ Select Nodewar or Siege and a tier. Changing war type selects Tier 1. The count 
 
 ## Verification and limits
 
-Public readings on 29 December 2026 used the [anonymous Gear Builder](https://garmoth.com/character/default). The [default screenshot](https://garmoth.com/character/default) supplied the initial visual reference.
+Public readings on 29 December 2026 used the [anonymous Gear Builder](https://garmoth.com/character/default). The [public simulator](https://garmoth.com/enhancing-simulator) supplied additional stage, material and Cron observations.
 
 - The [level checks](sources/gear-level-checks.json) cover all 2,400 combinations of 32 classes and levels 1 through 75. Each check records the class emblem, HP, resource, weight, hidden AP, accuracy, stamina, PvP melee and magic damage reduction, and evasion. Matching progressions share tables. The displayed zero contributions to weight for Hashashin, Corsair, Woosa and Maegu, the missing class resource on Woosa and Maegu, and the HP change at level 68 follow those readings.
 - The [endgame comparison](../tests/gear-rail-sequence.test.mjs) follows 13 states of a single Warrior, from a blank level 60 through journals, passives, fitness, channel bonuses, equipment, artifacts and lightstones. The equipped level 62 build has 335 AP, 332 AAP, 449 DP and 782 gear score. The four inventory slots are itemized by Bartali chapter. Jump Height in meters stays separate from the Up bonus, even when both are pinned.
 - The [Stats checks](sources/gear-rail-checks.json) also record all 83 amplified combat sets and 82 original Lifeskill sets on that Warrior. The [passive checks](sources/gear-passives-checks.json) cover every available class and style at level 75. Each fingerprint covers a complete ordered list of labels, values and units, or a list of passive artwork keys, names and ranks. The eight mastery tables matched 503 displayed rows.
-- Silver estimates use the project's enhancement costs and region-specific quotes. The public source can also choose self-enhancement for market-listed equipment. The rail keeps the direct market or custom quote for those pieces. At matching sample prices, NOV Sovereign Greatsword displayed 961.19 B on both sites. Other tested stage estimates differed by less than 0.09 B with matching inputs. Two PEN Blackstar Greatswords matched the public base of 36.20 B. The same calculation gave 38.80 B for the Longsword and 50.20 B for the Shield, compared with public values of 37.80 B and 49.80 B. The public price feed and its update times are not available to this project.
+- [Replacement checks](../tests/gear-replacement.test.mjs) compare 422 combat and 236 Lifeskill observations with the [recorded guest readings](sources/gear-silver-checks.json), plus 564 EU reference cases. The checks include grouped market grades, changes to Cron prices and the 79 accessory protection profiles. A grade is a separate observation. These are sample cases, not a price feed.
+- At matching sample inputs, NOV Sovereign Greatsword displayed 961.19 B on both sites. Other [endgame examples](../tests/gear-rail-silver.test.mjs) differed by less than 0.09 B. In particular, a 156-stack PEN Edana attempt can cost less than the displayed guest estimate. The planner uses its least expensive complete route. Two PEN Blackstar Greatswords matched the public base of 36.20 B. The same calculation gave 38.80 B for the Longsword and 50.20 B for the Shield, compared with public values of 37.80 B and 49.80 B. Regional market data and timing can change the result. The public source’s internal prices and optimizer are unavailable.
 
 Run the scoped checks from the project root.
 
 ```sh
 export PATH="$PWD/.runtime/bin:$PATH"
-node --test tests/gear-rail*.test.mjs
+node --test tests/gear-rail*.test.mjs tests/gear-replacement.test.mjs
 ```

@@ -160,23 +160,32 @@ function Sources() {
           </Section>
           <Section id="equipment" title="Equipment and enhancement">
             <p>
-              The skill picker references 749 class skills from dated Pearl Abyss PC Asia update notes. It lists 111
-              documented cooldowns and 13 published tier examples. Check current eligibility with a Skill Instructor.
-              Each entry links to its source.
+              The <Link to="/character/default">Gear Planner</Link> combines Pearl Abyss guides and patch notes with
+              observations from Garmoth’s public builder in December 2026. We checked 4,724 equipment choices across
+              32 classes, including 60,323 enhancement stages counted by slot and class. The Lifeskill builder covers
+              235 items and 1,850 stages. An item can appear in more than one class or slot.
             </p>
             <p>
-              Equipment stages, family bonuses, crystals, artifacts, class passives and enhancement math use selected
-              Pearl Abyss guides and dated patch notes. There are 487 calculated equipment stages. Other compatible
-              listings can be equipped with manual stats. The simulator covers 46 base presets and 473 upgrade stages.
-              It maps 79 Blackstar weapon models to their equipment profiles and uses exact market tiers to estimate
-              value.
+              The picker includes 185 crystals, 165 lightstone sets and 902 consumables from the public planner.
+              Three older church blessings remain available for saved builds. Skill add-ons cover 1,381 rows,
+              including four repeated Witch selections. Usage percentages reflect the observed lists. The detailed
+              skill search also links to 749 names from PC Asia updates, with 111 documented cooldowns and 13 tier
+              examples. Check current eligibility with a Skill Instructor.
             </p>
             <p>
-              Damage, income and probability projections are estimates. Some rates are inferred from published examples.
-              Custom settings cover missing Cron counts, materials and prices. Check the current item tooltip before
-              spending silver or materials.
+              Silver compares regional market prices with the estimated cost of enhancing a lower grade. Hover a
+              quote to see the starting item, stack choices and any excluded materials. REF marks a December 2026
+              EU builder price for an item without a matching market listing. Custom prices take priority. The
+              separate simulator covers 46 base presets, 473 upgrade stages and 79 Blackstar weapon models.
+            </p>
+            <p>
+              Damage and probability estimates use published examples and observed calculator results. The optimizer
+              runs locally. Garmoth’s subscription algorithm and exact market feed are unconfirmed. Verify costs and
+              effects in the game before spending silver or materials.
             </p>
             <div className="row">
+              <Reference url="https://garmoth.com/character/default">Public gear builder</Reference>
+              <Reference url="https://garmoth.com/enhancing-simulator">Public simulator</Reference>
               <Reference url={article(415)}>Sovereign weapons</Reference>
               <Reference url={article(456)}>Stat brackets</Reference>
               <Reference url={article(48)}>Enhancement</Reference>
@@ -327,6 +336,11 @@ function Sources() {
             </div>
           </Section>
           <Section id="art" title="Artwork, classes and looks">
+            <p>
+              The planner stores equipment, skill and slot images locally, including sprites displayed by Garmoth
+              and the Pearl Abyss market. Artwork is matched separately from market IDs so that reformed, bound and
+              class-specific items can display the correct image even when no listing exists.
+            </p>
             <p>
               Class portraits, boss and reward images, wallpaper and in-game item artwork belong to Pearl Abyss. The
               site uses an independent crest, original outfit models and custom preview scenes. The dressing room and
