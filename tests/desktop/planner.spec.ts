@@ -65,6 +65,38 @@ test('character wheel selects by keyboard and preserves bracket gaps, total mode
   expect(failures).toEqual([])
 })
 
+test('compact desktop navigation shows labels on hover and keyboard focus without moving the equipment', async ({
+  page,
+}) => {
+  const failures = problems(page)
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await go(page, '/character/default')
+  const nav = page.getByRole('navigation', { name: 'Gear tools' })
+  const upgrade = nav.getByRole('link', { name: 'Upgrade Path' })
+  const wheel = page.locator('.gp-wheel')
+  await expect(page.getByPlaceholder('None')).toBeFocused()
+  await expect(nav).toHaveCSS('width', '56px')
+  const first = await wheel.boundingBox()
+  await upgrade.hover()
+  await expect(nav).toHaveCSS('width', '256px')
+  await expect(upgrade.getByText('Upgrade Path')).toBeVisible()
+  expect(await wheel.boundingBox()).toEqual(first)
+  await page.mouse.move(350, 800)
+  await expect(nav).toHaveCSS('width', '56px')
+  await page.keyboard.press('Escape')
+  await nav.getByRole('link', { name: 'Gear Builder' }).focus()
+  await page.keyboard.press('Tab')
+  await expect(upgrade).toBeFocused()
+  await expect(nav).toHaveCSS('width', '256px')
+  await page.keyboard.press('Enter')
+  await expect(page).toHaveURL(/\/character\/default\/upgrade-path$/)
+  await page.setViewportSize({ width: 1600, height: 900 })
+  await expect(nav).toHaveCSS('width', '256px')
+  await button(page, 'More gear tools').click()
+  await expect(page.getByRole('menuitem', { name: 'Data & calculations' })).toBeVisible()
+  expect(failures).toEqual([])
+})
+
 test('phone panels open the chosen slot, keep edits, switch to life gear and expose navigation', async ({ page }) => {
   const failures = problems(page)
   await page.setViewportSize({ width: 390, height: 844 })

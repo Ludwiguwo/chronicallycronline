@@ -8,8 +8,8 @@
   margin: 0 auto;
   aspect-ratio: 386 / 399;
   user-select: none;
-  --gp-face: #151718;
-  --gp-edge: #424547;
+  --gp-face: rgb(19 21 22 / 92%);
+  --gp-edge: #5b5e62;
   --gp-accent: #fa6365;
 }
 .gp-orbit, .gp-orbit::after, .gp-emblem {
@@ -17,11 +17,11 @@
   pointer-events: none;
 }
 .gp-orbit {
-  width: 86%;
+  width: 85.83%;
   aspect-ratio: 1;
-  left: 7%;
-  top: 6.1%;
-  border: 1px solid #373a3e;
+  left: 7.085%;
+  top: 3.91%;
+  border: 1px solid #393c42;
   border-radius: 50%;
   z-index: -2;
 }
@@ -32,12 +32,12 @@
   border-radius: 50%;
 }
 .gp-emblem {
-  width: 57%;
-  height: 55.1%;
-  top: 18.4%;
-  left: 21.5%;
+  width: 55.5%;
+  height: 53.7%;
+  top: 19.3%;
+  left: 22.25%;
   object-fit: contain;
-  opacity: .065;
+  opacity: .05;
   z-index: -1;
 }
 .gp-wheel .ui-btn {
@@ -135,7 +135,9 @@
   border: 1px dashed var(--gp-edge, #43454a);
   background: var(--gp-face, #151718);
 }
-.gp-art img.gp-empty-art { opacity: .51; }
+.gp-wheel .gp-slot .gp-art { background:var(--gp-face); }
+.gp-wheel .gp-slot .gp-art > img { width:92.5%; height:92.5%; }
+.gp-art img.gp-empty-art { opacity: .5; }
 .gp-art > b {
   position: absolute;
   inset: 0;
@@ -177,24 +179,26 @@
 .gp-wheel .gp-mini {
   width: 44%;
   position: absolute;
-  top: 53.8%;
+  top: 54%;
   left: 28%;
   display: flex;
   flex-direction: column;
-  gap: 1cqw;
+  gap: 1.26cqw;
+  opacity: .75;
+  transition: opacity .12s;
   align-items: center;
   z-index: 2;
 }
-.gp-wheel .gp-mini.ui-btn:hover { background: none; }
+.gp-wheel .gp-mini.ui-btn:is(:hover,:focus-visible) { background: none; opacity:1; }
 .gp-mini > span {
-  width: 41%;
   display: grid;
-  grid-template-columns: repeat(5,1fr);
-  gap: .45cqw;
+  grid-template-columns: repeat(5,3.28cqw);
+  gap: .505cqw;
 }
-.gp-mini > span:nth-child(2) { width: 47.5%; grid-template-columns: repeat(6,1fr); gap: .35cqw; }
+.gp-mini > span:nth-child(2) { grid-template-columns: repeat(6,3.28cqw); gap: .25cqw; }
 .gp-crystal {
   display: block;
+  width: 3.03cqw;
   aspect-ratio: 1;
   background: #202225cc;
   border-radius: 2px;

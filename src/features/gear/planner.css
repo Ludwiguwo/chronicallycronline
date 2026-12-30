@@ -26,30 +26,39 @@
 .gp-shell :is(.ui-select,.ui-input){background:var(--gp-inset)}
 .gp-nav{
   height:var(--gp-height);position:sticky;top:calc(var(--nav-height) + 1px);display:flex;flex-direction:column;
-  border-right:1px solid var(--border);background:var(--surface);min-height:0;overflow:auto;scrollbar-width:none;
+  border-right:1px solid var(--border);background:var(--surface);min-height:0;overflow:hidden;
+  width:var(--gp-side);z-index:25;
 }
-.gp-nav > *{flex:none}
-.gp-nav-group{padding:9px 7px 6px;border-bottom:1px solid #ffffff08}
-.gp-nav-group:last-child{border:0;padding-bottom:0}
-.gp-nav h2{color:#98999c;font-size:10px;font-weight:650;line-height:18px;text-transform:uppercase;letter-spacing:.07em;margin:0 0 7px 2px}
-.gp-nav-group a,.gp-nav-tools .ui-btn,.gp-active-build .ui-btn{
-  padding:0 10px;display:flex;align-items:center;justify-content:flex-start;gap:14px;
-  position:relative;height:36px;border-radius:4px;width:100%;color:#e2e2e4;font-size:14px;font-weight:460;
-  white-space:nowrap;line-height:1.15;
+.gp-links{
+  flex:1;min-height:0;overflow:auto;overflow-x:hidden;scrollbar-width:thin;scrollbar-color:#55585d transparent;
+  padding:8px;
 }
+.gp-nav-group+.gp-nav-group{border-top:1px solid #25282c;margin-top:8px;padding-top:8px}
+.gp-nav h2{
+  color:#94969a;font-size:10.5px;font-weight:600;line-height:20px;text-transform:uppercase;
+  letter-spacing:.09em;margin:0 0 2px;padding:2px 12px 4px;white-space:nowrap;
+}
+.gp-nav-group a,.gp-active-build .ui-btn{
+  padding:0 14px;display:flex;align-items:center;justify-content:flex-start;gap:18px;
+  position:relative;height:36px;border-radius:4px;width:100%;color:#d7d7d9;font-size:14px;font-weight:400;
+  white-space:nowrap;line-height:20px;
+}
+.gp-nav-group a svg{flex:none}
 .gp-nav-group a+a{margin-top:2px}
-.gp-nav-group a[aria-current],.gp-nav-tools .ui-btn.gear-active,.gp-nav-group a:hover{background:#282a2e;color:white}
-.gp-nav-group a[aria-current]{font-weight:655}
+.gp-nav-group a[aria-current],.gp-nav-tools .ui-btn.gear-active,.gp-nav-group a:hover{background:#25282c}
+.gp-nav-group a[aria-current]{color:white;font-weight:600}
 .gp-nav-group a[aria-current]::before,.gp-nav-tools .ui-btn.gear-active::before{content:'';position:absolute;top:8px;bottom:8px;left:0;width:3px;background:var(--gp-active);border-radius:1px}
-.gp-nav-tools{padding:0 7px 5px}
-.gp-nav-bottom{grid-template-columns:minmax(0,1fr);margin-top:auto;border-top:1px solid var(--border);padding:7px;display:grid;gap:5px;background:#1a1b1e}
+.gp-nav-group a small{margin-left:auto;background:#48bb7824;color:#58d096;font-size:10px;font-weight:600;text-transform:uppercase;padding:0 5px;border-radius:6px}
+.gp-nav-bottom{flex:none;grid-template-columns:auto minmax(0,1fr);margin-top:auto;border-top:1px solid var(--border);padding:7px;display:grid;gap:5px;background:#1a1b1e}
+.gp-nav-tools .ui-btn{position:relative;width:30px;height:30px;padding:0}
 .gp-active-build,.gp-active-build .ui-btn{max-width:100%;min-width:0}
 .gp-active-build .ui-btn{padding:0 5px;height:30px;font-weight:580;gap:8px}
 .gp-active-build span{flex:1;overflow:hidden;text-overflow:ellipsis;text-align:left}
-.gp-nav-tools .ui-btn svg:last-child{margin-left:auto}
-.gp-history,.gp-transfer{display:flex;align-items:center;gap:4px}
-.gp-history small{margin-left:auto;padding-right:4px;color:var(--muted);font-size:12px}
-.gp-history .ui-btn,.gp-transfer .ui-btn{height:34px;width:36px;padding:0;min-width:0}
+.gp-history,.gp-transfer{grid-column:1/-1;display:flex;align-items:center;gap:4px;min-width:0}
+.gp-history small,.gp-transfer small{margin-left:auto;padding-right:4px;color:var(--muted);font-size:12px;white-space:nowrap}
+.gp-transfer small{display:none}
+.gp-nav-bottom .ui-btn{min-width:0;min-height:0}
+.gp-history .ui-btn,.gp-transfer .ui-btn{height:34px;width:36px;padding:0}
 .gp-history .ui-btn{height:26px}
 .gp-transfer .ui-btn:last-child{flex:1;color:#fff;background:#347eae;border-color:#488fbc}
 .gp-transfer .ui-btn:last-child:hover{background:#428cbf}
@@ -61,34 +70,29 @@
 .gp-kinds .ui-btn:first-child svg{color:#ff7676}
 .gp-kinds .ui-btn:nth-child(2) svg{color:#62cd93}
 .gp-kinds small{display:block;color:var(--muted);white-space:normal;line-height:1.5;margin-top:3px;font-size:13px;font-weight:430}
-@media(min-width:1600px){.gp-shell{--gp-side:256px}.gp-nav h2{margin-left:12px}.gp-nav-group a,.gp-nav-tools .ui-btn{padding-left:14px}}
-@media(max-width:1599px){
-  .gp-nav :is(h2,a,.ui-btn) > span,.gp-nav :is(.gp-nav-tools,.gp-active-build) svg:last-child,.gp-history small{display:none}
-  .gp-nav-group a,.gp-nav-tools .ui-btn,.gp-active-build .ui-btn{justify-content:center;gap:0;padding:0}
-  .gp-nav h2{text-align:center;margin-left:0}
-  .gp-history{justify-content:space-between;gap:1px}
-  .gp-transfer{display:grid;justify-items:center}
-  .gp-nav-group{padding:6px 6px 5px}
-  .gp-nav-bottom{padding:5px 7px}
-  .gp-links{flex:1;overflow-y:auto;scrollbar-width:none}
-  .gp-nav-group:last-child{padding-bottom:0}
+@media(min-width:1600px){.gp-shell{--gp-side:256px}}
+/* Keep the compact rail's grid track fixed while its text opens over the wheel. */
+@media(min-width:1280px) and (max-width:1599px){
+  .gp-nav{transition:width .15s ease}
+  .gp-nav:is(:hover,:has(:focus-visible,[aria-expanded=true])){width:256px;box-shadow:8px 0 20px #0003}
+  .gp-links{scrollbar-width:none}
+  .gp-nav-group a{width:240px}
+  .gp-nav:not(:hover,:has(:focus-visible,[aria-expanded=true])) .gp-nav-group a{width:40px}
+  .gp-nav:not(:hover,:has(:focus-visible,[aria-expanded=true])) :is(h2,a,.ui-btn)>span,
+  .gp-nav:not(:hover,:has(:focus-visible,[aria-expanded=true])) :is(small,.gp-active-build svg:last-child){display:none}
+  .gp-nav:not(:hover,:has(:focus-visible,[aria-expanded=true])) h2{padding-inline:0;text-align:center}
+  .gp-nav .gp-nav-group:first-child h2 span,.gp-nav .gp-nav-group:last-child h2 span{display:inline}
+  .gp-nav-bottom{padding:5px 3px;gap:2px 1px}
+  .gp-nav-bottom .ui-btn{height:24px;width:24px;padding:0;gap:0}
+  .gp-active-build .ui-btn{padding:0 4px;width:100%;gap:8px}
+  .gp-active-build .ui-btn svg{flex:none}
+  .gp-history{gap:1px}
+  .gp-transfer{display:grid;grid-template-columns:24px 24px minmax(0,1fr);gap:2px 1px}
+  .gp-transfer small{display:block}
+  .gp-transfer .ui-btn:last-child{grid-column:1/-1;width:100%;height:30px;gap:8px}
+  .gp-nav-bottom .ui-btn{font-size:13px}
 }
-@media(max-height:900px){
- .gp-nav-group{padding-block:5px}
- .gp-nav h2{margin-bottom:3px;line-height:15px}
- .gp-nav-group a,.gp-nav-tools .ui-btn{height:32px}
- .gp-nav-group a+a{margin-top:1px}
-}
-@media(max-height:795px) and (max-width:1599px){.gp-nav h2{display:none}.gp-nav-group a,.gp-nav-tools .ui-btn{height:30px}}
-@media(max-width:800px){
- .gp-shell{--gp-side:44px}
- .gp-shell > .gear-content{padding:10px 8px}
- .gp-nav-group,.gp-nav-tools,.gp-nav-bottom{padding-inline:3px}
- .gp-nav h2{font-size:9px}
-}
-
-.gp-nav .gp-transfer .ui-btn,.gp-nav .gp-history .ui-btn{min-height:0;min-width:0}
-.gp-nav .gp-active-build .ui-btn{min-height:0}
+@media(prefers-reduced-motion:reduce){.gp-nav{transition:none}}
 @media(min-width:1051px){
   :root:has(.cc-world):has(.gp-shell){--nav-height:74px}
   body:has(.gp-shell) .cc-world .cc-shell{height:26px}
@@ -97,13 +101,6 @@
   body:has(.gp-shell) .site-header :is(.cc-shell,.cc-header-inner){width:min(calc(100% - 32px),1860px)}
   body:has(.gp-shell) .site-header .cc-header-inner{gap:clamp(18px,3vw,56px)}
 }
-@media(max-width:1599px){
-  .gp-history .ui-btn{width:20px}
-  .gp-history,.gp-transfer{min-width:0}
-  .gp-transfer{grid-template-columns:minmax(0,1fr)}
-  .gp-nav-group:first-child h2 span,.gp-nav-group:last-child h2 span{display:inline}
-}
-
 /* The compact trigger keeps the content columns full width. */
 .gp-shell .gp-nav-trigger{
   height:40px;width:56px;padding:0;display:grid;place-items:center;
@@ -115,12 +112,7 @@
   min-height:0;z-index:211;border-right:1px solid var(--border);outline:none;
 }
 .gp-drawer .gp-nav{height:100%;position:static;border:0}
-.gp-drawer .gp-nav :is(h2,a,.ui-btn)>span,.gp-drawer .gp-nav h2{display:inline}
-.gp-drawer .gp-history small{display:block}
-.gp-drawer .gp-nav h2{display:block;text-align:left;font-size:10px;margin:6px 10px}
-.gp-drawer .gp-nav :is(a,.gp-nav-tools .ui-btn,.gp-active-build .ui-btn){justify-content:flex-start;padding:0 10px;height:40px;gap:12px}
-.gp-drawer .gp-nav-group,.gp-drawer .gp-nav-tools,.gp-drawer .gp-nav-bottom{padding:7px}
-.gp-drawer .gp-nav .gp-transfer{display:flex}
+.gp-drawer .gp-nav-group a{height:40px;gap:12px}
 .gp-drawer .gp-nav .gp-history .ui-btn{width:36px;height:34px}
 @media(max-width:1279px){
   .gp-shell:not(.gp-drawer){display:block;--gp-side:0;--gp-height:calc(100dvh - var(--nav-height) - 48px);min-height:calc(100dvh - var(--nav-height));padding-top:1px}

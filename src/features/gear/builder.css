@@ -12,7 +12,7 @@
   background:var(--surface);border:1px solid var(--border);border-radius:7px;
   padding-inline:10px;
 }
-.gp-build-head{display:flex;align-items:center;gap:8px;min-width:0;height:41px;padding-top:5px}
+.gp-build-head{display:flex;align-items:center;gap:8px;min-width:0;height:37px;padding-top:7px}
 .gp-build-head .ui-btn,.gp-build-head a{min-width:0;min-height:0;padding:0;display:inline-flex;align-items:center;justify-content:center;height:28px}
 .gp-build-head > a,.gp-build-head .gp-note{flex:none;color:#b5b7ba;width:28px;background:#25272b;border:1px solid var(--border);border-radius:5px}
 .gp-build-head a img{width:18px;height:18px}
@@ -23,7 +23,7 @@
 .gp-build-title span,.gp-build-text > b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;display:block;text-align:left}
 .gp-build-title svg{color:#a7aaaf}
 .gp-build-title:hover svg{color:white}
-.gp-combat-card .gp-score{margin-inline:-10px}
+.gp-combat-card .gp-score{margin:4px -10px 0}
 .gp-score.gear-score{height:57px;background:#1f2125;border-top-color:#ffffff08}
 .gp-shell .gp-score.gear-score>div{height:100%;padding:5px 2px;gap:1px;line-height:18px}
 .gp-shell .gp-score.gear-score>div>span{font-size:10px;letter-spacing:.065em;text-transform:uppercase;font-weight:640;color:#999a9f}
