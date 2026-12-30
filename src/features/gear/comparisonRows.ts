@@ -82,10 +82,10 @@ export type ItemLine = {
   inactive?: boolean
 }
 function activeGroups(...builds: Build[]) {
-  const groups = new Set(builds.flatMap(b=>b.session.ids.map(id=>buffById.get(id)!.group)))
-  return buffGroups.filter(group=>groups.has(group))
+  const groups = new Set(builds.flatMap((b) => b.session.ids.map((id) => buffById.get(id)!.group)))
+  return buffGroups.filter((group) => groups.has(group))
 }
-export function equipmentRows(b: Build, groups=activeGroups(b)): ItemLine[] {
+export function equipmentRows(b: Build, groups = activeGroups(b)): ItemLine[] {
   const rows: ItemLine[] = []
   function append(key: string, group: string, label: string, name?: string, id?: number, inactive = false) {
     rows.push({ key, group, label, name: name || 'Empty', id, inactive: !!(name && inactive) })
@@ -160,16 +160,23 @@ export function equipmentRows(b: Build, groups=activeGroups(b)): ItemLine[] {
     append(
       'crystal' + i,
       'Crystals',
-      crystalSlotLabel(i,b.unlocks),
+      crystalSlotLabel(i, b.unlocks),
       crystalById.get(id)?.name,
       crystalArt(id),
       !!lockReason(i, b.gear, b.unlocks),
     ),
   )
-  const selected=new Map(b.session.ids.map(id=>buffById.get(id)!).map(item=>[item.group,item]))
+  const selected = new Map(b.session.ids.map((id) => buffById.get(id)!).map((item) => [item.group, item]))
   for (const group of groups) {
     const buff = selected.get(group)
-    append('buff-' + group, 'Consumables', group, buff && buffLabel(buff), buff && buff.id > 0 ? buff.id : undefined, !b.buffsOn)
+    append(
+      'buff-' + group,
+      'Consumables',
+      group,
+      buff && buffLabel(buff),
+      buff && buff.id > 0 ? buff.id : undefined,
+      !b.buffsOn,
+    )
     if (buff && buff.id < 0) rows.at(-1)!.art = buffIconUrl(buff.id)
   }
   const used = new Set<string>()
@@ -190,12 +197,16 @@ export function equipmentRows(b: Build, groups=activeGroups(b)): ItemLine[] {
     }
     if (a.skill) rows.at(-1)!.art = skillIconUrl(b.cls, a.skill)
   })
-  if(b.kind==='life'){
-    const life=lifeEquipment(b).map(o=>({
-      key:lifeItemKey(o),group:o.group+' gear',label:lifeSlotName(o),
-      name:[o.mark,o.name].filter(Boolean).join(' '),id:o.icon,art:o.image
+  if (b.kind === 'life') {
+    const life = lifeEquipment(b).map((o) => ({
+      key: lifeItemKey(o),
+      group: o.group + ' gear',
+      label: lifeSlotName(o),
+      name: [o.mark, o.name].filter(Boolean).join(' '),
+      id: o.icon,
+      art: o.image,
     }))
-    return [...life,...rows.filter(row=>row.group==='Crystals'||row.group==='Consumables')]
+    return [...life, ...rows.filter((row) => row.group === 'Crystals' || row.group === 'Consumables')]
   }
   return rows
 }
@@ -204,16 +215,28 @@ export function crystalArt(id: number) {
   return art > 0 ? art : undefined
 }
 export function compareEquipment(a: Build, b: Build) {
-  const groups=activeGroups(a,b)
-  const index=(b:Build)=>new Map(equipmentRows(b,groups).map(r=>[r.key,r]))
-  const x=index(a),y=index(b)
-  return [...new Set([...x.keys(),...y.keys()])].map(key=>{
-    const {group,label}=(x.get(key)??y.get(key))!
-    const empty:ItemLine={key,group,label,name:'Empty'}
-    const left=x.get(key)??empty,right=y.get(key)??empty
-    return {left,right,key,group,label,changed:
-      left.name !== right.name || left.id !== right.id || left.art !== right.art ||
-      left.inactive !== right.inactive || left.detail !== right.detail}
+  const groups = activeGroups(a, b)
+  const index = (b: Build) => new Map(equipmentRows(b, groups).map((r) => [r.key, r]))
+  const x = index(a),
+    y = index(b)
+  return [...new Set([...x.keys(), ...y.keys()])].map((key) => {
+    const { group, label } = (x.get(key) ?? y.get(key))!
+    const empty: ItemLine = { key, group, label, name: 'Empty' }
+    const left = x.get(key) ?? empty,
+      right = y.get(key) ?? empty
+    return {
+      left,
+      right,
+      key,
+      group,
+      label,
+      changed:
+        left.name !== right.name ||
+        left.id !== right.id ||
+        left.art !== right.art ||
+        left.inactive !== right.inactive ||
+        left.detail !== right.detail,
+    }
   })
 }
 
@@ -230,15 +253,18 @@ export type PriceGroup = (typeof priceGroups)[number]
 function priceGroup(r: ValueRow): PriceGroup {
   if (r.part === 'Reforms')
     return r.key.endsWith('-caphras') ? 'Caphras' : r.key.endsWith('-cup') ? 'Cups' : 'Reforge stones'
-  if (r.part === 'Artifacts' && (r.key.startsWith('stone')||r.key.includes('-lightstone'))) return 'Lightstones'
+  if (r.part === 'Artifacts' && (r.key.startsWith('stone') || r.key.includes('-lightstone'))) return 'Lightstones'
   return r.part
 }
-export function buildCosts(b: Build, book: QuoteBook, estimates=false) {
-  const rows=valuationRows(b,book,estimates,extraLabels)
-  const caphras = b.kind==='life'?0:Object.values(b.gear).reduce(
-    (sum, p) => sum + (p.caphras ? (caphrasDetails(pieceByKey.get(p.key), p)?.stones ?? 0) : 0),
-    0,
-  )
+export function buildCosts(b: Build, book: QuoteBook, estimates = false) {
+  const rows = valuationRows(b, book, estimates, extraLabels)
+  const caphras =
+    b.kind === 'life'
+      ? 0
+      : Object.values(b.gear).reduce(
+          (sum, p) => sum + (p.caphras ? (caphrasDetails(pieceByKey.get(p.key), p)?.stones ?? 0) : 0),
+          0,
+        )
   const costs = priceGroups.map((group) => ({ group, ...valueSubtotal(rows.filter((r) => priceGroup(r) === group)) }))
   // Hourly consumables are a running cost, separate from the acquisition
   // total. A disabled session keeps its selection without consuming it.
@@ -249,7 +275,11 @@ export function buildCosts(b: Build, book: QuoteBook, estimates=false) {
     costs,
     total: valueSubtotal(rows),
     buffs,
-    rows: rows.map((r) => ({ ...r, group: priceGroup(r), art: r.art ?? art.get(r.key) ?? (r.image?undefined:r.id) })),
+    rows: rows.map((r) => ({
+      ...r,
+      group: priceGroup(r),
+      art: r.art ?? art.get(r.key) ?? (r.image ? undefined : r.id),
+    })),
   }
 }
 export type CostRow = ReturnType<typeof buildCosts>['rows'][number]
@@ -273,9 +303,9 @@ function difference(left?: { price?: number }, right?: { price?: number }) {
     ? undefined
     : (right?.price ?? 0) - (left?.price ?? 0)
 }
-export function compareCosts(a: Build, b: Build, book: QuoteBook, estimates=false) {
-  const left = buildCosts(a, book,estimates),
-    right = buildCosts(b, book,estimates)
+export function compareCosts(a: Build, b: Build, book: QuoteBook, estimates = false) {
+  const left = buildCosts(a, book, estimates),
+    right = buildCosts(b, book, estimates)
   const x = new Map(left.rows.map((row) => [row.key, row]))
   const y = new Map(right.rows.map((row) => [row.key, row]))
   const rows = [...new Set([...x.keys(), ...y.keys()])].map((key) => {
@@ -298,9 +328,9 @@ export function compareCosts(a: Build, b: Build, book: QuoteBook, estimates=fals
         left?.id !== right?.id,
     }
   })
-  const leftBuffs=new Map(left.buffs.rows.map(row=>[row.item.group,row]))
-  const rightBuffs=new Map(right.buffs.rows.map(row=>[row.item.group,row]))
-  const hourly = activeGroups(a,b).flatMap((group) => {
+  const leftBuffs = new Map(left.buffs.rows.map((row) => [row.item.group, row]))
+  const rightBuffs = new Map(right.buffs.rows.map((row) => [row.item.group, row]))
+  const hourly = activeGroups(a, b).flatMap((group) => {
     const l = leftBuffs.get(group)
     const r = rightBuffs.get(group)
     if (!l && !r) return []

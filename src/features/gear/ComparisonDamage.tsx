@@ -34,7 +34,7 @@ import {
   type TargetProps,
 } from './ComparisonAreas'
 import { ComparisonWorkspace, formatValue, PairedStat, useComparison } from './ComparisonWorkspace'
-import {exampleModifiers,tuning,useSessionField} from './plannerSession'
+import { exampleModifiers, tuning, useSessionField } from './plannerSession'
 import { ChangeNumber, Hint, Meter, Numeric, SearchBox, Source, choices, options, route, usePlanner } from './shared'
 
 export function Defender({ t, update }: TargetProps) {
@@ -429,7 +429,8 @@ function PveDamage({
     [extra, setExtra] = useSessionField('extraDebuff')
   const a = speciesPower(b, t, s, left.extraAP, 'damageAP'),
     c = speciesPower(second, t, d, right.extraAP, 'damageAP')
-  const leftDamage = damageBonuses(s), rightDamage = damageBonuses(d)
+  const leftDamage = damageBonuses(s),
+    rightDamage = damageBonuses(d)
   const rows = capRows(b, t, s, left.extraAP, {
     order: 'name',
     query,

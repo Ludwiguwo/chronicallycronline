@@ -268,52 +268,74 @@ test('PvE critical and back multipliers, cap boundaries and DR overrides remain 
 })
 
 // Public guest ordering at 853 AP. The checks include cross-region ties.
-const guestOrders={"AP left+": "502cf55fab9ade49e56448cfe58007a233b59abf8249590c78ee78920b8de15b", "AP left-": "a8539904d524be15f581e48ce69222475549818df4c5168eb274812b86ff5d80", "Name+": "140474f2443c0e8d6342ee274d84c9a1422ce3fa8920650ffc81f9d297457544", "Name-": "abd59d5ffc9bfcae4dbd2752c07599ad17703c79264a718e28b6b4c852f5c776", "Region+": "cdad3e0286a21ef702601304b047d6734e610a131909b728de152ad0b312de83", "Region-": "2121e7d95cc23857dcb034b9c8644a406346704126874cfd524c7545554faa00", "Softcap+": "7bb05e7c2b118a95df76dff8c87982c83cd1a98ba1f0eecf7f9bfd70b956e148", "Softcap-": "4809b702223a4ac345ba8b4db840abaa3e871b61c17d32cf554a94807a8d4f45"}
-test('the 105 visible monster zones keep the comparison order in both directions and allow combined status filters',async()=>{
-  const {createHash}=await import('node:crypto')
-  const b=templateBuild('empty'),s=calculate(b),t=initialTarget()
-  const rows=(filter)=>capRows(b,t,s,800,{bandsOnly:true,...filter})
-  for(const [key,order] of Object.entries({Region:'region',Name:'name',Softcap:'cap','AP left':'gap'})){
-    for(const descending of [false,true]){
-      const names=rows({order,descending}).map(row=>row.area.label)
-      assert.equal(names.length,105)
-      const hash=createHash('sha256').update(JSON.stringify(names)).digest('hex')
-      assert.equal(hash,guestOrders[key+(descending?'-':'+')],key)
+const guestOrders = {
+  'AP left+': '502cf55fab9ade49e56448cfe58007a233b59abf8249590c78ee78920b8de15b',
+  'AP left-': 'a8539904d524be15f581e48ce69222475549818df4c5168eb274812b86ff5d80',
+  'Name+': '140474f2443c0e8d6342ee274d84c9a1422ce3fa8920650ffc81f9d297457544',
+  'Name-': 'abd59d5ffc9bfcae4dbd2752c07599ad17703c79264a718e28b6b4c852f5c776',
+  'Region+': 'cdad3e0286a21ef702601304b047d6734e610a131909b728de152ad0b312de83',
+  'Region-': '2121e7d95cc23857dcb034b9c8644a406346704126874cfd524c7545554faa00',
+  'Softcap+': '7bb05e7c2b118a95df76dff8c87982c83cd1a98ba1f0eecf7f9bfd70b956e148',
+  'Softcap-': '4809b702223a4ac345ba8b4db840abaa3e871b61c17d32cf554a94807a8d4f45',
+}
+test('the 105 visible monster zones keep the comparison order in both directions and allow combined status filters', async () => {
+  const { createHash } = await import('node:crypto')
+  const b = templateBuild('empty'),
+    s = calculate(b),
+    t = initialTarget()
+  const rows = (filter) => capRows(b, t, s, 800, { bandsOnly: true, ...filter })
+  for (const [key, order] of Object.entries({ Region: 'region', Name: 'name', Softcap: 'cap', 'AP left': 'gap' })) {
+    for (const descending of [false, true]) {
+      const names = rows({ order, descending }).map((row) => row.area.label)
+      assert.equal(names.length, 105)
+      const hash = createHash('sha256').update(JSON.stringify(names)).digest('hex')
+      assert.equal(hash, guestOrders[key + (descending ? '-' : '+')], key)
     }
   }
-  assert.equal(rows({statuses:[]}).length,105)
-  const doable=rows({statuses:['doable']})
-  const low=rows({statuses:['low']})
-  const both=rows({statuses:['low','doable']})
-  assert.equal(both.length,doable.length+low.length)
-  assert.ok(both.every(row=>row.status!=='achieved'))
+  assert.equal(rows({ statuses: [] }).length, 105)
+  const doable = rows({ statuses: ['doable'] })
+  const low = rows({ statuses: ['low'] })
+  const both = rows({ statuses: ['low', 'doable'] })
+  assert.equal(both.length, doable.length + low.length)
+  assert.ok(both.every((row) => row.status !== 'achieved'))
 })
 
-test('paired PvE uses final critical chance and inclusive damage bonuses in all 1,260 equipped public results',async()=>{
-  const {observations}=JSON.parse(await readFile(new URL('../docs/sources/gear-pve-checks.json',import.meta.url),'utf8'))
-  const b=templateBuild('empty'),s=calculate(b),t=initialTarget()
-  const base=speciesPower(b,t,s,0,'damageAP').monster
-  const sorted=areas.filter(a=>a.band).sort((a,b)=>a.label<b.label?-1:a.label>b.label?1:0)
-  assert.equal(sorted.length,105)
-  const summary=([,special,critDmg,back,crit])=>({...s,stats:{...s.stats,special,critDmg,back,crit}})
-  assert.deepEqual(damageBonuses(summary(observations[0].left)),{critical:12,back:10})
-  assert.deepEqual(damageBonuses(summary(observations[0].right)),{critical:15,back:5})
-  let total=0
-  for(const {character,left,right,groups} of observations){
-    const l=summary(left),r=summary(right)
-    for(const [[dr,critL,critR,backL,backR,apL,apR],digest] of groups){
-      const samples=sorted.map(area=>{
-        const side=(s,critical,back,ap)=>areaProjection(b,t,area,s,{critical,back,extraAP:ap-base},20,dr)
-        const x=side(l,critL,backL,left[0]+apL),y=side(r,critR,backR,right[0]+apR)
-        assert.equal(x.crit,critL)
-        assert.equal(y.crit,critR)
-        const delta=x.tooLow||y.tooLow?'Too low AP':relativeDamage(x.index,y.index).toFixed(1)+'%'
-        return [area.label,delta]
+test('paired PvE uses final critical chance and inclusive damage bonuses in all 1,260 equipped public results', async () => {
+  const { observations } = JSON.parse(
+    await readFile(new URL('../docs/sources/gear-pve-checks.json', import.meta.url), 'utf8'),
+  )
+  const b = templateBuild('empty'),
+    s = calculate(b),
+    t = initialTarget()
+  const base = speciesPower(b, t, s, 0, 'damageAP').monster
+  const sorted = areas.filter((a) => a.band).sort((a, b) => (a.label < b.label ? -1 : a.label > b.label ? 1 : 0))
+  assert.equal(sorted.length, 105)
+  const summary = ([, special, critDmg, back, crit]) => ({ ...s, stats: { ...s.stats, special, critDmg, back, crit } })
+  assert.deepEqual(damageBonuses(summary(observations[0].left)), { critical: 12, back: 10 })
+  assert.deepEqual(damageBonuses(summary(observations[0].right)), { critical: 15, back: 5 })
+  let total = 0
+  for (const { character, left, right, groups } of observations) {
+    const l = summary(left),
+      r = summary(right)
+    for (const [[dr, critL, critR, backL, backR, apL, apR], digest] of groups) {
+      const samples = sorted.map((area) => {
+        const side = (s, critical, back, ap) =>
+          areaProjection(b, t, area, s, { critical, back, extraAP: ap - base }, 20, dr)
+        const x = side(l, critL, backL, left[0] + apL),
+          y = side(r, critR, backR, right[0] + apR)
+        assert.equal(x.crit, critL)
+        assert.equal(y.crit, critR)
+        const delta = x.tooLow || y.tooLow ? 'Too low AP' : relativeDamage(x.index, y.index).toFixed(1) + '%'
+        return [area.label, delta]
       })
-      assert.equal(createHash('sha256').update(JSON.stringify(samples)).digest('hex'),digest,character+' '+critL+' '+critR)
-      total+=samples.length
+      assert.equal(
+        createHash('sha256').update(JSON.stringify(samples)).digest('hex'),
+        digest,
+        character + ' ' + critL + ' ' + critR,
+      )
+      total += samples.length
     }
   }
-  assert.equal(total,1260)
-  assert.equal(project(b,{...t,critical:10},summary(observations[1].left)).crit,35)
+  assert.equal(total, 1260)
+  assert.equal(project(b, { ...t, critical: 10 }, summary(observations[1].left)).crit, 35)
 })

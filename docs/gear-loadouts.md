@@ -13,6 +13,20 @@ Open [Gear Builder](https://garmoth.com/character/default) for the public deskto
 - A JSON export uses the validated version 1 `cronline-gear` format for a single part. It includes the preset name, selected duration overrides and any skill rotation notes for the exported part. It leaves out unit prices, inventory, the character name and build notes. PNG exports also omit rotation notes. Files are created locally.
 - The drag handles support pointer and keyboard input. Focus a handle, press Space, move with the arrow keys and press Space again to drop. Escape cancels. In search menus use the arrow keys and Enter to choose. Right-click, Delete and Backspace clear a focused crystal, artifact, lightstone or compact skill row.
 
+### Moving presets between planners
+
+**Import** accepts a pasted Garmoth preset code or a JSON file in the corresponding crystal, consumable or add-on manager. **Review preset** loads an editable draft. A preset for a different class can be reviewed and saved without equipping it. **Import** in the main planner also accepts the codes and offers to create a separate build. All parsing and validation happen locally. A bad item, skill, effect, position or group conflict rejects the entire preset.
+
+**Export** displays the compatible code and offers **Copy code** and **Download JSON**. The code includes the preset name and selections. Crystal codes keep exact positions, including unfilled spaces and numbered Dawn sockets. Each character uses their own unlocks. Consumable codes omit inventory, session times, durations and prices. Skill codes carry class, specialization, skill slots and effect tiers. Keep the JSON for timing notes, custom skills or the three older church blessings. Public preset codes do not carry a full equipment build.
+
+The [reference register](sources/gear-preset-checks.json) records the picker and export observations from the public guest builder. The [converter](../src/features/gear/presetCodes.ts) and [round-trip tests](../tests/gear-preset-codes.test.mjs) cover 185 crystals in 23 positions, 902 consumables, 1,381 skill choices for 32 classes and 60 tiered effect codes. The export ID differs from the sprite number for 89 skill rows. The exact codes distinguish similar Drakania skills and separate Witch rows.
+
+### Comparing presets
+
+Choose **Compare Presets** in a crystal or consumable editor. The [comparison](../src/features/gear/PresetComparison.tsx) shows two independently selectable presets, their silver or hourly costs and their stat differences. The current draft can be compared with its saved copy. **Swap** reverses both sides. Toggle **Differences only** to show shared stats. The counts summarize higher numeric values, so consider the sign for bonuses that reduce a time or penalty. An asterisk marks a partial price.
+
+The full crystal comparison includes all planned sockets and dims inactive copies. The editor’s active summary and the build itself only count unlocked sockets. **Changes** separates extra copies from the quantities shared by both presets. The arrow beside **Compare Presets** gives an inline comparison of active effects. Neither view changes the saved presets. [Model checks](../tests/gear-preset-comparison.test.mjs) and [browser checks](../tests/desktop/preset-codes.spec.ts) cover both costs, partial quotes, inactive slots, set thresholds and draft preservation.
+
 ## Editors
 
 | Standalone route                                                                                                                    | Inline component  | Direct editor      |
@@ -69,4 +83,4 @@ The December 29, 2026 reference pass used public [crystal](https://garmoth.com/c
 - For rows with no visible effect on the public planner, additional sources include [Mesima tea](https://bdocodex.com/us/item/9366/), [red bean porridge](https://bdocodex.com/us/item/820825/), [coconut pasta](https://bdocodex.com/us/item/9308/), [stir-fried vegetables](https://bdocodex.com/us/item/9241/), [Thorn](https://bdocodex.com/us/item/666/), [Sharp Thorn](https://bdocodex.com/us/item/667/), [the swamp ornament](https://bdocodex.com/us/item/3025/) and [Marking Reagent](https://bdocodex.com/us/item/761/). Sharp Thorn uses the planner’s 20-minute timer. Codex lists 15 minutes.
 - Bleeding durations of 9, 15 and 27 seconds follow [tier 1](https://bdocodex.com/us/skill/7008/), [tier 2](https://bdocodex.com/us/skill/7021/) and [tier 3](https://bdocodex.com/us/skill/6844/) examples. [Stance descriptions](https://bdocodex.com/us/skill/7002/) distinguish Drakania skills. Target speed reductions retain the older 4, 7 and 10 second planning values. Other tooltip examples show 3, 4 and 5 seconds. Verify current values with a Skill Instructor.
 
-Run `node --test tests/gear-loadout*.test.mjs tests/gear-builder-artifacts.test.mjs` to check catalog and artwork coverage, validation, preset persistence, sharing, totals and rendered planner controls.
+Run `node --test tests/gear-loadout*.test.mjs tests/gear-preset*.test.mjs tests/gear-builder-artifacts.test.mjs` to check catalog and artwork coverage, validation, preset persistence, sharing, totals and rendered planner controls.

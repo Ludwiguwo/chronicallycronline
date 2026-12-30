@@ -218,7 +218,7 @@ export function ConsumableEditor() {
         </section>
         <BuffCatalog quotes={prices.book.prices} compact />
       </div>
-      <LoadoutStats kind="consumables">
+      <LoadoutStats kind="consumables" quotes={prices.book.prices}>
         <PresetCost label="Hourly cost" value={cost(hourly)} missing={missing} count={rows.length}>
           <div className="gl-between">
             <span>Session cost</span>

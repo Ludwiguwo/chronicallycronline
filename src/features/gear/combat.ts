@@ -142,8 +142,8 @@ export function zoneProjection(b: Build, t: Target, z: Zone, s = calculate(b)) {
 const clampRate = (n: number) => Math.min(100, Math.max(0, n))
 // The public rows include the special bonus in both damage modifiers.
 // Keep the displayed percentages and the expected damage factors together.
-export function damageBonuses({stats}:Summary) {
-  return {critical:stats.critDmg+stats.special, back:stats.back+stats.special}
+export function damageBonuses({ stats }: Summary) {
+  return { critical: stats.critDmg + stats.special, back: stats.back + stats.special }
 }
 
 /**

@@ -34,6 +34,7 @@ function itemCodes(rows: { id: number }[], exceptions: Record<string, number>) {
   return { local, external }
 }
 const crystalCodes = itemCodes(crystals, codes.crystals)
+export const crystalPresetId = (id: number) => crystalCodes.external.get(id)
 const buffCodes = itemCodes(buffs, codes.consumables)
 const socketCodes = crystalOrder.map((slot, i) => [slot, slot >= 17 ? slot + 13 : i + 1] as const)
 const localSocket = new Map(socketCodes.map(([key, code]) => [code, key]))
@@ -171,7 +172,7 @@ export function garmothPresetCode(b: Build, part: LoadoutKind): string | undefin
     const ids = numberDawnSlots(b.crystals, b.gear, b.unlocks)
     for (const [i, key] of socketCodes) {
       if (!ids[i]) continue
-      const code = crystalCodes.external.get(ids[i])
+      const code = crystalPresetId(ids[i])
       if (!code) return
       sockets[key] = code
     }

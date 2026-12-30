@@ -1,8 +1,19 @@
 import { useCallback, useState } from 'react'
-import {DndContext,KeyboardSensor,PointerSensor,pointerWithin,rectIntersection,useDraggable,useDroppable,useSensor,useSensors,type DragEndEvent} from '@dnd-kit/core'
-import {sortableKeyboardCoordinates} from '@dnd-kit/sortable'
-import {CSS} from '@dnd-kit/utilities'
-import {CrystalPreview} from './LoadoutPreview'
+import {
+  DndContext,
+  KeyboardSensor,
+  PointerSensor,
+  pointerWithin,
+  rectIntersection,
+  useDraggable,
+  useDroppable,
+  useSensor,
+  useSensors,
+  type DragEndEvent,
+} from '@dnd-kit/core'
+import { sortableKeyboardCoordinates } from '@dnd-kit/sortable'
+import { CSS } from '@dnd-kit/utilities'
+import { CrystalPreview } from './LoadoutPreview'
 import { Link } from 'react-router-dom'
 import { Collapsible } from 'radix-ui'
 import clsx from 'clsx'
@@ -42,7 +53,8 @@ const priceIds = crystals
   .map((c) => c.id)
   .sort((a, b) => a - b)
   .join(',')
-const detail = (c: Crystal) => crystalDescription(c.id) || [describe(c.stats), c.detail].filter(Boolean).join(' · ') || 'Set bonus only'
+const detail = (c: Crystal) =>
+  crystalDescription(c.id) || [describe(c.stats), c.detail].filter(Boolean).join(' · ') || 'Set bonus only'
 
 function useCrystals(standalone = false) {
   const { b, change } = usePlanner()
@@ -118,107 +130,146 @@ function useCrystals(standalone = false) {
 }
 type Plan = ReturnType<typeof useCrystals>
 
-type BoardProps={plan:Plan; mini?:boolean; open?:()=>void}
-function CrystalSocket({plan,mini,open,i,x,y}:BoardProps & {i:number;x?:number;y?:number}){
-  const {b}=usePlanner()
-  const {selected,pick,edit,reason,active,prices}=plan
-  const c=crystalById.get(b.crystals[i])
-  const locked=reason(i)
-  const name=crystalSlotLabel(i,b.unlocks)
-  const input={id:name,data:{index:i}}
-  const movable=!!c&&!locked&&i!==16
-  const {setNodeRef:drag,attributes,listeners,transform,isDragging}=useDraggable({...input,disabled:!movable})
-  const {setNodeRef:drop,active:source,isOver}=useDroppable({...input,disabled:!!locked||i===16})
-  const connect=useCallback((el:HTMLButtonElement|null)=>{drag(el);drop(el)},[drag,drop])
-  if(!plan.showLocked&&locked&&!c&&selected!==i)return null
-  const from=source?.data.current?.index
-  const target=isOver&&from!==i&&from!==undefined&&crystalType(from)===crystalType(i)
-  const label=[name,c?.name??'Empty',locked].filter(Boolean).join(' · ')
-  const tip=c?<CrystalPreview item={c} active={active} price={prices.book.prices[c.id]} reason={locked}/>:label
-  return <Tip item={!!c} text={tip}>
-    <Button
-      ref={connect}
-      {...(movable?attributes:{})}
-      {...listeners}
-      variant="ghost"
-      className={clsx('gl-socket', i>=12&&i<=16&&'is-special', locked&&'is-locked',c&&'has-crystal',
-        movable&&'can-move',isDragging&&'is-dragging',target&&'is-target')}
-      style={{gridColumn:x??(i>=17?i-16:undefined),gridRow:y,transform:CSS.Translate.toString(transform)}}
-      aria-label={label}
-      aria-pressed={i===selected&&!open}
-      aria-haspopup={open?'dialog':undefined}
-      aria-keyshortcuts={movable?'Space Delete':c?'Delete':undefined}
-      onClick={()=>{pick(i);open?.()}}
-      onContextMenu={e=>{
-        if(c){
-          e.preventDefault()
-          edit(0,i)
-        }
-      }}
-      onKeyDown={e=>{
-        if(!isDragging&&c&&(e.key==='Delete'||e.key==='Backspace')){
-          e.preventDefault()
-          edit(0,i)
-        }else listeners?.onKeyDown?.(e)
-      }}
-    >
-      {c?<CrystalIcon item={c} size={mini?28:40}/>:<img src="/gear/skills/blackspirit.png" className="gl-placeholder" alt=""/>}
-      {locked&&<LockKeyhole className="gl-lock" size={11}/>}
-    </Button>
-  </Tip>
-}
-function SocketBoard({plan,mini=false,open}:BoardProps){
-  const {b,change}=usePlanner()
-  const {animation,setAnimation}=plan
-  const sensors=useSensors(
-    useSensor(PointerSensor,{activationConstraint:{distance:6}}),
-    useSensor(KeyboardSensor,{coordinateGetter:sortableKeyboardCoordinates,
-      keyboardCodes:{start:['Space'],end:['Space','Enter'],cancel:['Escape']}})
+type BoardProps = { plan: Plan; mini?: boolean; open?: () => void }
+function CrystalSocket({ plan, mini, open, i, x, y }: BoardProps & { i: number; x?: number; y?: number }) {
+  const { b } = usePlanner()
+  const { selected, pick, edit, reason, active, prices } = plan
+  const c = crystalById.get(b.crystals[i])
+  const locked = reason(i)
+  const name = crystalSlotLabel(i, b.unlocks)
+  const input = { id: name, data: { index: i } }
+  const movable = !!c && !locked && i !== 16
+  const {
+    setNodeRef: drag,
+    attributes,
+    listeners,
+    transform,
+    isDragging,
+  } = useDraggable({ ...input, disabled: !movable })
+  const { setNodeRef: drop, active: source, isOver } = useDroppable({ ...input, disabled: !!locked || i === 16 })
+  const connect = useCallback(
+    (el: HTMLButtonElement | null) => {
+      drag(el)
+      drop(el)
+    },
+    [drag, drop],
   )
-  const move=({active,over}:DragEndEvent)=>{
-    if(!over)return
-    const to=over.data.current?.index
-    const next=swapCrystals(b.crystals,active.data.current?.index,to,b.gear,b.unlocks)
-    if(next!==b.crystals&&change({crystals:next}))plan.pick(to)
-  }
-  const socket=(i:number,x?:number,y?:number)=><CrystalSocket key={i} i={i} x={x} y={y} plan={plan} mini={mini} open={open}/>
+  if (!plan.showLocked && locked && !c && selected !== i) return null
+  const from = source?.data.current?.index
+  const target = isOver && from !== i && from !== undefined && crystalType(from) === crystalType(i)
+  const label = [name, c?.name ?? 'Empty', locked].filter(Boolean).join(' · ')
+  const tip = c ? <CrystalPreview item={c} active={active} price={prices.book.prices[c.id]} reason={locked} /> : label
   return (
-    <DndContext sensors={sensors} onDragEnd={move}
-      collisionDetection={args=>args.pointerCoordinates?pointerWithin(args):rectIntersection(args)}>
-    <div className={clsx('gl-board', mini && 'gl-mini-board')}>
-      <section className="gl-box">
-        <div className="gl-bar">
-          <span>Crystal slots</span>
-          <span className="gl-counter">{b.crystals.slice(0, 17).filter(Boolean).length} / 17</span>
-          {!mini && <Switch label="Animation" checked={animation} onChange={setAnimation} />}
-        </div>
-        <div className="gl-diagram">
-          {!mini && (
-            <svg viewBox="0 0 400 400" aria-hidden="true">
-              <rect x="2" y="2" width="396" height="396" />
-              <path d="M200 2 398 200 200 398 2 200Z" />
-              <circle cx="200" cy="200" r="198" />
-              <circle cx="200" cy="200" r="140" />
-              <circle cx="200" cy="200" r="100" />
-              <g className={animation ? 'gl-orbit' : undefined}>
-                <rect x="100" y="100" width="200" height="200" />
-                <rect x="130" y="130" width="140" height="140" transform="rotate(45 200 200)" />
-                <rect x="150" y="150" width="100" height="100" transform="rotate(22.5 200 200)" />
-                <circle cx="200" cy="200" r="70" />
-              </g>
-            </svg>
-          )}
-          {crystalPositions.map(([i, x, y]) => socket(i, x, y))}
-        </div>
-      </section>
-      <section className="gl-box">
-        <div className="gl-bar">
-          <span>Kharazad crystals</span>
-          <span className="gl-counter">{b.crystals.slice(17).filter(Boolean).length} / 6</span>
-        </div>
-        <div className="gl-dawn">{Array.from({ length: 6 }, (_, n) => socket(17 + n))}</div>
-      </section>
-    </div>
+    <Tip item={!!c} text={tip}>
+      <Button
+        ref={connect}
+        {...(movable ? attributes : {})}
+        {...listeners}
+        variant="ghost"
+        className={clsx(
+          'gl-socket',
+          i >= 12 && i <= 16 && 'is-special',
+          locked && 'is-locked',
+          c && 'has-crystal',
+          movable && 'can-move',
+          isDragging && 'is-dragging',
+          target && 'is-target',
+        )}
+        style={{
+          gridColumn: x ?? (i >= 17 ? i - 16 : undefined),
+          gridRow: y,
+          transform: CSS.Translate.toString(transform),
+        }}
+        aria-label={label}
+        aria-pressed={i === selected && !open}
+        aria-haspopup={open ? 'dialog' : undefined}
+        aria-keyshortcuts={movable ? 'Space Delete' : c ? 'Delete' : undefined}
+        onClick={() => {
+          pick(i)
+          open?.()
+        }}
+        onContextMenu={(e) => {
+          if (c) {
+            e.preventDefault()
+            edit(0, i)
+          }
+        }}
+        onKeyDown={(e) => {
+          if (!isDragging && c && (e.key === 'Delete' || e.key === 'Backspace')) {
+            e.preventDefault()
+            edit(0, i)
+          } else listeners?.onKeyDown?.(e)
+        }}
+      >
+        {c ? (
+          <CrystalIcon item={c} size={mini ? 28 : 40} />
+        ) : (
+          <img src="/gear/skills/blackspirit.png" className="gl-placeholder" alt="" />
+        )}
+        {locked && <LockKeyhole className="gl-lock" size={11} />}
+      </Button>
+    </Tip>
+  )
+}
+function SocketBoard({ plan, mini = false, open }: BoardProps) {
+  const { b, change } = usePlanner()
+  const { animation, setAnimation } = plan
+  const sensors = useSensors(
+    useSensor(PointerSensor, { activationConstraint: { distance: 6 } }),
+    useSensor(KeyboardSensor, {
+      coordinateGetter: sortableKeyboardCoordinates,
+      keyboardCodes: { start: ['Space'], end: ['Space', 'Enter'], cancel: ['Escape'] },
+    }),
+  )
+  const move = ({ active, over }: DragEndEvent) => {
+    if (!over) return
+    const to = over.data.current?.index
+    const next = swapCrystals(b.crystals, active.data.current?.index, to, b.gear, b.unlocks)
+    if (next !== b.crystals && change({ crystals: next })) plan.pick(to)
+  }
+  const socket = (i: number, x?: number, y?: number) => (
+    <CrystalSocket key={i} i={i} x={x} y={y} plan={plan} mini={mini} open={open} />
+  )
+  return (
+    <DndContext
+      sensors={sensors}
+      onDragEnd={move}
+      collisionDetection={(args) => (args.pointerCoordinates ? pointerWithin(args) : rectIntersection(args))}
+    >
+      <div className={clsx('gl-board', mini && 'gl-mini-board')}>
+        <section className="gl-box">
+          <div className="gl-bar">
+            <span>Crystal slots</span>
+            <span className="gl-counter">{b.crystals.slice(0, 17).filter(Boolean).length} / 17</span>
+            {!mini && <Switch label="Animation" checked={animation} onChange={setAnimation} />}
+          </div>
+          <div className="gl-diagram">
+            {!mini && (
+              <svg viewBox="0 0 400 400" aria-hidden="true">
+                <rect x="2" y="2" width="396" height="396" />
+                <path d="M200 2 398 200 200 398 2 200Z" />
+                <circle cx="200" cy="200" r="198" />
+                <circle cx="200" cy="200" r="140" />
+                <circle cx="200" cy="200" r="100" />
+                <g className={animation ? 'gl-orbit' : undefined}>
+                  <rect x="100" y="100" width="200" height="200" />
+                  <rect x="130" y="130" width="140" height="140" transform="rotate(45 200 200)" />
+                  <rect x="150" y="150" width="100" height="100" transform="rotate(22.5 200 200)" />
+                  <circle cx="200" cy="200" r="70" />
+                </g>
+              </svg>
+            )}
+            {crystalPositions.map(([i, x, y]) => socket(i, x, y))}
+          </div>
+        </section>
+        <section className="gl-box">
+          <div className="gl-bar">
+            <span>Kharazad crystals</span>
+            <span className="gl-counter">{b.crystals.slice(17).filter(Boolean).length} / 6</span>
+          </div>
+          <div className="gl-dawn">{Array.from({ length: 6 }, (_, n) => socket(17 + n))}</div>
+        </section>
+      </div>
     </DndContext>
   )
 }
@@ -278,11 +329,22 @@ function CrystalControls({ plan }: { plan: Plan }) {
             minimum with an awakening weapon equipped. The center slot takes an Ancient Spirit crystal. Each{' '}
             <Link className="gear-source" to={partPaths.build} target="_blank" rel="noopener noreferrer">
               Kharazad, Ekleta or Apeiron accessory
-            </Link>
-            {' '}opens one Dawn socket. {unlocks.numberedDawn ? 'Slots unlock from left to right.' : 'This older preset assigns each crystal to one accessory.'}
+            </Link>{' '}
+            opens one Dawn socket.{' '}
+            {unlocks.numberedDawn
+              ? 'Slots unlock from left to right.'
+              : 'This older preset assigns each crystal to one accessory.'}
           </small>
           {!unlocks.numberedDawn && (
-            <Button size="sm" onClick={()=>change({ crystals:numberDawnSlots(b.crystals,b.gear,unlocks), unlocks:{...unlocks,numberedDawn:true} })}>
+            <Button
+              size="sm"
+              onClick={() =>
+                change({
+                  crystals: numberDawnSlots(b.crystals, b.gear, unlocks),
+                  unlocks: { ...unlocks, numberedDawn: true },
+                })
+              }
+            >
               Use numbered sockets
             </Button>
           )}
@@ -320,7 +382,7 @@ function CrystalCatalog({ plan, compact = false }: { plan: Plan; compact?: boole
   const shown = valid.filter(
     (c) =>
       (!group || crystalHeading(c) === group) &&
-      matches(query, c.name, c.group, crystalHeading(c), detail(c),describe(c.stats)) &&
+      matches(query, c.name, c.group, crystalHeading(c), detail(c), describe(c.stats)) &&
       (!hideFull || !crystalError(b.crystals, selected, c.id)),
   )
   if (sort === 'price')
@@ -334,24 +396,32 @@ function CrystalCatalog({ plan, compact = false }: { plan: Plan; compact?: boole
     const error = crystalError(b.crystals, selected, c.id)
     const price = prices.book.prices[c.id]
     return (
-      <Tip item key={c.id} text={<CrystalPreview item={c} active={plan.active} slot={selected} price={price} reason={error||locked}/>}>
-      <Button
-        variant="ghost"
-        disabled={!!error}
-        aria-pressed={c.id === current?.id}
-        aria-label={c.name}
-        className={'gl-cr-choice gl-rarity-' + crystalRarity(c.id)}
-        onClick={() => edit(c.id)}
+      <Tip
+        item
+        key={c.id}
+        text={<CrystalPreview item={c} active={plan.active} slot={selected} price={price} reason={error || locked} />}
       >
-        <CrystalIcon item={c} size={34} />
-        <span className="gl-choice-title">
-          <strong>{c.name}</strong>
-          <small>{detail(c)}</small>
-        </span>
-        {compact && !error && sort!=='price'?<Usage value={crystalShare(c.id)}/>:<span className={clsx('gl-quote', error && 'gear-negative')}>
-          {error ? 'Group full' : price !== undefined ? silver(price, true) : '—'}
-        </span>}
-      </Button>
+        <Button
+          variant="ghost"
+          disabled={!!error}
+          aria-pressed={c.id === current?.id}
+          aria-label={c.name}
+          className={'gl-cr-choice gl-rarity-' + crystalRarity(c.id)}
+          onClick={() => edit(c.id)}
+        >
+          <CrystalIcon item={c} size={34} />
+          <span className="gl-choice-title">
+            <strong>{c.name}</strong>
+            <small>{detail(c)}</small>
+          </span>
+          {compact && !error && sort !== 'price' ? (
+            <Usage value={crystalShare(c.id)} />
+          ) : (
+            <span className={clsx('gl-quote', error && 'gear-negative')}>
+              {error ? 'Group full' : price !== undefined ? silver(price, true) : '—'}
+            </span>
+          )}
+        </Button>
       </Tip>
     )
   }
@@ -359,28 +429,30 @@ function CrystalCatalog({ plan, compact = false }: { plan: Plan; compact?: boole
     <div className={clsx('gl-cr-catalog', compact && 'is-compact')}>
       <SearchBox placeholder="Find by name, group or effect" label="Search crystals" value={query} onChange={search} />
       <Collapsible.Root className="gl-cr-filters" defaultOpen={!compact}>
-        <Collapsible.Trigger asChild><Button size="sm" variant="ghost" aria-label="Filter and sort crystals">{group||sort?'Filters active':'Filters'}<ChevronDown size={13}/></Button></Collapsible.Trigger>
+        <Collapsible.Trigger asChild>
+          <Button size="sm" variant="ghost" aria-label="Filter and sort crystals">
+            {group || sort ? 'Filters active' : 'Filters'}
+            <ChevronDown size={13} />
+          </Button>
+        </Collapsible.Trigger>
         <Collapsible.Content className="gl-cols">
-        <Select
-          aria-label="Crystal group"
-          value={group}
-          onChange={filter}
-          options={[
-            { value: '', label: 'All groups' },
-            ...groups.map((v) => ({ value: v, label: v })),
-          ]}
-        />
-        <Select
-          aria-label="Sort crystals"
-          value={sort}
-          onChange={setSort}
-          options={[
-            { value: '', label: 'Default order' },
-            { value: 'name', label: 'Name' },
-            { value: 'price', label: 'Silver' },
-            { value: 'ap', label: 'Monster AP' },
-          ]}
-        />
+          <Select
+            aria-label="Crystal group"
+            value={group}
+            onChange={filter}
+            options={[{ value: '', label: 'All groups' }, ...groups.map((v) => ({ value: v, label: v }))]}
+          />
+          <Select
+            aria-label="Sort crystals"
+            value={sort}
+            onChange={setSort}
+            options={[
+              { value: '', label: 'Default order' },
+              { value: 'name', label: 'Name' },
+              { value: 'price', label: 'Silver' },
+              { value: 'ap', label: 'Monster AP' },
+            ]}
+          />
         </Collapsible.Content>
       </Collapsible.Root>
       {locked && <small className="gl-warning">{locked}. You can still plan a future crystal here.</small>}
@@ -394,7 +466,13 @@ function CrystalCatalog({ plan, compact = false }: { plan: Plan; compact?: boole
                 <div className="gl-bar">
                   <span>{g}</span>
                   <span className="gl-counter">
-                    {b.crystals.filter(id=>{const c=crystalById.get(id);return c&&crystalHeading(c)===g}).length} / {items[0].max >= 17 ? '∞' : items[0].max}
+                    {
+                      b.crystals.filter((id) => {
+                        const c = crystalById.get(id)
+                        return c && crystalHeading(c) === g
+                      }).length
+                    }{' '}
+                    / {items[0].max >= 17 ? '∞' : items[0].max}
                   </span>
                 </div>
               )}
@@ -433,19 +511,26 @@ function CrystalCatalog({ plan, compact = false }: { plan: Plan; compact?: boole
 
 function Cost({ plan }: { plan: Plan }) {
   const { b } = usePlanner()
-  const rows=bill(b, plan.prices.book).filter((r) => r.part === 'Crystals')
+  const rows = bill(b, plan.prices.book).filter((r) => r.part === 'Crystals')
   const total = subtotal(rows)
-  const value = (!total.count?'0':total.count>total.missing?silver(total.value,true):'—')+(total.missing>0&&total.count>total.missing?'*':'')
+  const value =
+    (!total.count ? '0' : total.count > total.missing ? silver(total.value, true) : '—') +
+    (total.missing > 0 && total.count > total.missing ? '*' : '')
   return (
     <PresetCost label="Silver cost" value={value} missing={total.missing} count={total.count}>
-      <div className="gl-cost-items">{rows.map(row=>{
-         const index=Number(row.key.slice(7)),crystal=crystalById.get(b.crystals[index])
-         return <div key={row.key}>
-           {crystal&&<CrystalIcon item={crystal} size={24}/>}
-           <span>{row.name}</span>
-           <b>{row.price===undefined?'—':silver(row.price,true)}</b>
-         </div>
-      })}</div>
+      <div className="gl-cost-items">
+        {rows.map((row) => {
+          const index = Number(row.key.slice(7)),
+            crystal = crystalById.get(b.crystals[index])
+          return (
+            <div key={row.key}>
+              {crystal && <CrystalIcon item={crystal} size={24} />}
+              <span>{row.name}</span>
+              <b>{row.price === undefined ? '—' : silver(row.price, true)}</b>
+            </div>
+          )
+        })}
+      </div>
       <PriceNote prices={plan.prices} />
     </PresetCost>
   )
@@ -462,11 +547,18 @@ function Bonuses({ plan }: { plan: Plan }) {
   )
 }
 function Current({ plan }: { plan: Plan }) {
-  const {b}=usePlanner()
+  const { b } = usePlanner()
   return (
-    <div className={clsx("gl-selected-slot",plan.current&&"gl-rarity-"+crystalRarity(plan.current.id))} aria-live="polite">
+    <div
+      className={clsx('gl-selected-slot', plan.current && 'gl-rarity-' + crystalRarity(plan.current.id))}
+      aria-live="polite"
+    >
       <span className="gl-caption">
-        Selected slot<span className="gl-sr-only"> · {crystalSlotLabel(plan.selected,b.unlocks)} · {plan.type}</span>
+        Selected slot
+        <span className="gl-sr-only">
+          {' '}
+          · {crystalSlotLabel(plan.selected, b.unlocks)} · {plan.type}
+        </span>
       </span>
       <strong>{plan.current?.name ?? 'None'}</strong>
       {plan.current && <small>{detail(plan.current)}</small>}
@@ -482,7 +574,7 @@ export function CrystalEditor() {
         <SocketBoard plan={plan} open={() => show(true)} />
         <CrystalControls plan={plan} />
       </div>
-      <LoadoutStats kind="crystals">
+      <LoadoutStats kind="crystals" quotes={plan.prices.book.prices}>
         <Cost plan={plan} />
         <Bonuses plan={plan} />
       </LoadoutStats>

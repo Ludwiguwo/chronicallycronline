@@ -1,5 +1,14 @@
 import { add, type Stats } from './stats'
-import { canUseCup, canonicalPiece, pieceByKey, slotNames, slotType, type Equipment, type Piece, type Slot } from './equipment'
+import {
+  canUseCup,
+  canonicalPiece,
+  pieceByKey,
+  slotNames,
+  slotType,
+  type Equipment,
+  type Piece,
+  type Slot,
+} from './equipment'
 
 export interface Crystal {
   id: number
@@ -85,7 +94,26 @@ export const crystalPositions = [
   [13, 5, 5],
 ] as const
 // The hover list follows the builder’s numbered slots (1–17, 30–35).
-export const crystalOrder = [14, 15, 0, 1, 2, 3, 4, 5, 11, 6, 7, 8, 9, 10, 16, 12, 13, ...dawnSlots.map((_, i) => i + 17)]
+export const crystalOrder = [
+  14,
+  15,
+  0,
+  1,
+  2,
+  3,
+  4,
+  5,
+  11,
+  6,
+  7,
+  8,
+  9,
+  10,
+  16,
+  12,
+  13,
+  ...dawnSlots.map((_, i) => i + 17),
+]
 // Positive IDs matched by exact name against the local market directory.
 // Distinguish single-speed effects from combined attack/casting speed bonuses.
 // prettier-ignore
@@ -298,7 +326,9 @@ export function fitsCrystal(index: number, c: Crystal) {
 }
 export function crystalSlotLabel(index: number, unlocks?: Unlocks) {
   return index >= 17
-    ? unlocks && !unlocks.numberedDawn ? slotNames[dawnSlots[index - 17]] : 'Dawn ' + (index - 16)
+    ? unlocks && !unlocks.numberedDawn
+      ? slotNames[dawnSlots[index - 17]]
+      : 'Dawn ' + (index - 16)
     : index === 16
       ? 'Outfit'
       : index >= 14
@@ -323,38 +353,43 @@ function opensDawn(gear: Equipment, slot: Slot) {
   return !!item && item.type === slotType[slot] && canUseCup(item)
 }
 export function dawnCount(gear: Equipment) {
-  return dawnSlots.filter(slot=>opensDawn(gear,slot)).length
+  return dawnSlots.filter((slot) => opensDawn(gear, slot)).length
 }
 // The old layout tied each socket to a specific accessory. Retain the
 // unlocked and dormant groups separately when converting an existing save.
 export function numberDawnSlots(ids: number[], gear: Equipment, unlocks: Unlocks) {
   if (unlocks.numberedDawn) return ids
-  const unlocked:number[]=[], locked:number[]=[]
-  dawnSlots.forEach((slot,i)=>(opensDawn(gear,slot)?unlocked:locked).push(ids[17+i]))
-  return [...ids.slice(0,17), ...unlocked, ...locked]
+  const unlocked: number[] = [],
+    locked: number[] = []
+  dawnSlots.forEach((slot, i) => (opensDawn(gear, slot) ? unlocked : locked).push(ids[17 + i]))
+  return [...ids.slice(0, 17), ...unlocked, ...locked]
 }
 // Layout travels with the preset. Manual Heart, outfit and quest settings
 // remain the receiver's unless the user explicitly imports those as well.
 export function presetUnlocks(target: Unlocks, source: Unlocks, crystals: number[]): Unlocks {
   if (target.numberedDawn === source.numberedDawn || !crystals.slice(17).some(Boolean)) return target
-  const {heart, quest, outfit} = target
-  return source.numberedDawn ? {...target, numberedDawn:true} : {heart,quest,outfit}
+  const { heart, quest, outfit } = target
+  return source.numberedDawn ? { ...target, numberedDawn: true } : { heart, quest, outfit }
 }
 export function lockReason(index: number, gear: Equipment, unlocks: Unlocks) {
   if (index >= 17) {
     const slot = dawnSlots[index - 17]
     if (!slot) return 'Invalid Dawn socket'
     if (!unlocks.numberedDawn)
-      return opensDawn(gear,slot) ? '' : 'Equip Kharazad, Ekleta or Apeiron in ' + slotNames[slot]
+      return opensDawn(gear, slot) ? '' : 'Equip Kharazad, Ekleta or Apeiron in ' + slotNames[slot]
     const needed = index - 16
-    return dawnCount(gear) >= needed ? '' : 'Requires ' + needed + ' Kharazad, Ekleta or Apeiron ' + (needed === 1 ? 'accessory' : 'accessories')
+    return dawnCount(gear) >= needed
+      ? ''
+      : 'Requires ' + needed + ' Kharazad, Ekleta or Apeiron ' + (needed === 1 ? 'accessory' : 'accessories')
   }
   if (index === 16) return unlocks.outfit ? '' : 'Requires a socketed outfit'
   if (index >= 14) {
     const hearts = gear.awake ? Math.max(unlocks.heart, awakeningHeartSlots(gear.awake)) : 0
-    return index < 14 + hearts ? '' : index === 14
-      ? 'Requires a Fiery or Storm Devoured awakening weapon'
-      : 'Requires a Fiery awakening weapon'
+    return index < 14 + hearts
+      ? ''
+      : index === 14
+        ? 'Requires a Fiery or Storm Devoured awakening weapon'
+        : 'Requires a Fiery awakening weapon'
   }
   if (index >= 12) return index < 12 + unlocks.quest ? '' : 'Requires a Vial of Battle Fortune'
   return ''
@@ -371,11 +406,21 @@ export function crystalError(items: number[], index: number, id: number) {
 }
 // Swapping unlocked sockets of the same kind preserves the preset's group
 // counts. Locked sockets may still be planned explicitly through the picker.
-export function swapCrystals(items:number[], from:number, to:number, gear:Equipment, unlocks:Unlocks) {
-  if (!Number.isInteger(from) || !Number.isInteger(to) || !items[from] ||
-      from < 0 || from >= crystalCount || to < 0 || to >= crystalCount ||
-      items[from] === items[to] || crystalType(from) !== crystalType(to) ||
-      lockReason(from,gear,unlocks) || lockReason(to,gear,unlocks)) return items
+export function swapCrystals(items: number[], from: number, to: number, gear: Equipment, unlocks: Unlocks) {
+  if (
+    !Number.isInteger(from) ||
+    !Number.isInteger(to) ||
+    !items[from] ||
+    from < 0 ||
+    from >= crystalCount ||
+    to < 0 ||
+    to >= crystalCount ||
+    items[from] === items[to] ||
+    crystalType(from) !== crystalType(to) ||
+    lockReason(from, gear, unlocks) ||
+    lockReason(to, gear, unlocks)
+  )
+    return items
   const next = [...items]
   next[to] = items[from]
   next[from] = items[to]
@@ -398,7 +443,10 @@ export const crystalSets: { group: string; count: number; stats: Stats }[] = [
 ]
 // Arena Hoom and Macalod use the same thresholds as their world counterparts
 // but count only crystals in Arena equipment. Corrupted Light has no set.
-const arenaSetKeys = new Map([['HAN Hoom', 1], ['HAN Macalod', 2]])
+const arenaSetKeys = new Map([
+  ['HAN Hoom', 1],
+  ['HAN Macalod', 2],
+])
 export const arenaSets = crystalSets.flatMap(({ group, count, stats }) => {
   const key = arenaSetKeys.get(group)
   return key ? [{ key, family: group.slice(4), count, stats }] : []
@@ -414,17 +462,21 @@ export function arenaBonuses(gear: Equipment) {
   return arenaSets.filter(({ key, count }) => arenaSetCount(gear, key) >= count)
 }
 export function crystalSetCount(ids: number[], group: string) {
-  if (group === 'Corrupted') return ids.filter(id=>id===15672 || id===15741).length
+  if (group === 'Corrupted') return ids.filter((id) => id === 15672 || id === 15741).length
   const base = crystalGroupCount(ids, group)
   return group.startsWith('HAN ') ? base + crystalGroupCount(ids, group.replace('HAN ', 'Ultimate ')) : base
 }
-export function crystalSetPreview(id:number,ids:number[]) {
+export function crystalSetPreview(id: number, ids: number[]) {
   // A socket limit can be narrower or broader than its set (for example
   // Corrupted crystals share a group with other special-attack crystals).
-  return crystalSets.filter(s=>crystalSetCount([id],s.group)>0).map(s=>({
-    family:s.group==='Corrupted'?'Corrupted Magic Crystal':s.group.replace(/^HAN /,''),
-    count:crystalSetCount(ids,s.group), size:s.count, stats:s.stats,
-  }))
+  return crystalSets
+    .filter((s) => crystalSetCount([id], s.group) > 0)
+    .map((s) => ({
+      family: s.group === 'Corrupted' ? 'Corrupted Magic Crystal' : s.group.replace(/^HAN /, ''),
+      count: crystalSetCount(ids, s.group),
+      size: s.count,
+      stats: s.stats,
+    }))
 }
 export function crystalBonuses(ids: number[]) {
   return crystalSets.filter((b) => crystalSetCount(ids, b.group) >= b.count)

@@ -124,14 +124,14 @@ export function railStats(b: Build, summary: Summary, fractional=false,includeCo
 
 // The preset editor summarizes only the selected items. Share the Stats
 // labels, units and presentation order without adding class or bracket AP.
-export function presetStatGroups(stats:Stats):StatGroup[] {
+export function presetStatGroups(stats:Stats, includeEmpty=false):StatGroup[] {
   const values = {...stats}
   if(values.hiddenDr)values.dr=(values.dr??0)-values.hiddenDr
   if(values.hiddenEva)values.eva=(values.eva??0)-values.hiddenEva
-  return statSections([{name:'Preset',stats:values}],true)
+  return statSections([{name:'Preset',stats:values}],true,undefined,includeEmpty)
 }
 
-function statSections(sources: Details[],includeCombat:boolean,b?:Build):StatGroup[] {
+function statSections(sources: Details[],includeCombat:boolean,b?:Build,includeEmpty=false):StatGroup[] {
   const groups: StatGroup[] = []
   const covered = new Set<RailKey>(['dp'])
   let rows: StatRow[] = []
@@ -143,7 +143,7 @@ function statSections(sources: Details[],includeCombat:boolean,b?:Build):StatGro
     keys.forEach((key) => covered.add(key))
     const parts = contributions(sources, keys)
     const value = Number(parts.reduce((sum, p) => sum + p.value, 0).toFixed(6))
-    if (value) rows.push({ name, value, unit: suffix, parts })
+    if (value || includeEmpty) rows.push({ name, value, unit: suffix, parts })
   }
   function stat(key: Stat, name: string = statNames[key], extra: RailKey[] = []) {
     const suffix = key === 'weight' ? 'LT' : unit(key) === 's' ? ' sec' : unit(key)
