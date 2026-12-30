@@ -211,3 +211,25 @@ test('the switch for a separate character keeps edits outside the original chara
   await go(page,'/character/default/character-info')
   await expect(button(page,'Separate this build')).toHaveCount(0)
 })
+
+test('a single outfit fills the three decorative slots without multiplying its stats',async({page})=>{
+  await go(page,'/character/default')
+  const label=(name:string)=>page.locator('.gear-rail-stat').filter({has:page.getByText(name,{exact:true})}).locator('b')
+  const stamina=label('Stamina')
+  const number=async()=>Number((await stamina.innerText()).replaceAll(',',''))
+  const before=await number()
+  const images=page.locator('.gp-wheel [data-slot^="outfit_"] img')
+  await pick(page,'outfit_armor','Premium Outfit Box')
+  await expect(images).toHaveCount(4)
+  for(const key of ['outfit_armor','outfit_helmet','outfit_gloves','outfit_shoes']){
+    const tile=slot(page,key)
+    await expect(tile).toBeEnabled({enabled:key==='outfit_armor'})
+    await expect(tile.locator('img')).toHaveAttribute('src','/gear/items/21011.webp')
+    if(key!=='outfit_armor')await expect(tile).toHaveCSS('pointer-events','none')
+  }
+  expect(await number()).toBe(before+100)
+  await expect(label('Combat EXP')).toHaveText(/10\s*%/)
+  await slot(page,'outfit_armor').click({button:'right'})
+  await expect(page.locator('.gp-wheel [data-slot^="outfit_"] img.gp-empty-art')).toHaveCount(4)
+  expect(await number()).toBe(before)
+})

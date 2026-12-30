@@ -1,6 +1,6 @@
 import { useMemo, useState, type CSSProperties, type ReactNode } from 'react'
-import { Select as RadixSelect, Tabs, ToggleGroup, Tooltip } from 'radix-ui'
-import { Check as CheckIcon, ChevronDown, Copy } from 'lucide-react'
+import { Tabs, ToggleGroup, Tooltip } from 'radix-ui'
+import { Check as CheckIcon, Copy } from 'lucide-react'
 import clsx from 'clsx'
 import { toast } from 'sonner'
 import { Button, Check, Modal, Select } from '@/components/ui'
@@ -17,7 +17,7 @@ import { type SortBy, sorting } from './equipmentSelection'
 import { emptySlotUrl } from './itemArtwork'
 import { emptyLifeGear, lifeSkill, lifeSkillUrl, type LifeGear } from './lifeGear'
 import {
-  isSharedSlot, khanVariants, lifeItemByKey, lifeItemUrl, lifeOptions, lifeSkills, lifeSlots, lifeTools,
+  isSharedSlot, khanVariants, lifeItemByKey, lifeItemUrl, lifeOptions, lifeSlots, lifeTools,
   type LifeItem, type LifeSkill, type LifeSlot,
 } from './lifeBuilderItems'
 import {
@@ -26,6 +26,7 @@ import {
 } from './lifeBuilderModel'
 import { lifeDeltas, lifeDetails, lifeEmptyUrl, lifeType } from './lifeBuilderPresentation'
 import { Tip, options, usePlanner } from './shared'
+import { LifeSkillSelect } from './LifeSkillSelect'
 import './builder.css'
 import './equipment-editor.css'
 import './wheel.css'
@@ -33,38 +34,6 @@ import './lifeBuilder.css'
 
 const tabs = ['Equipment','Crystals','Consumables'] as const
 type Panel = typeof tabs[number]
-
-function LifeSkillSelect({value,choose}:{value:LifeSkill;choose:(skill:LifeSkill)=>void}){
-  return <RadixSelect.Root value={value} onValueChange={v=>choose(v as LifeSkill)}>
-    <RadixSelect.Trigger className="gp-life-skill" aria-label="Life skill">
-      <img src={lifeSkillUrl(value)} alt=""/>
-      <RadixSelect.Value/>
-      <RadixSelect.Icon asChild><ChevronDown size={16}/></RadixSelect.Icon>
-    </RadixSelect.Trigger>
-    <RadixSelect.Portal>
-      <RadixSelect.Content className="gp-life-skills" position="popper" sideOffset={0} collisionPadding={8}
-        onCloseAutoFocus={event=>{
-          // A new discipline can open the armor picker on the same render.
-          // Restoring focus to the wheel would immediately dismiss that list.
-          const search=document.querySelector<HTMLInputElement>('.gp-select-content[aria-label="Armor choices"] input')
-          if(search){
-            event.preventDefault()
-            search.focus({preventScroll:true})
-          }
-        }}>
-        <RadixSelect.Viewport>
-          {lifeSkills.map(skill=>
-            <RadixSelect.Item key={skill} value={skill} textValue={skill} className="gp-life-skill-item">
-              <img src={lifeSkillUrl(skill)} alt=""/>
-              <RadixSelect.ItemText>{skill}</RadixSelect.ItemText>
-              <RadixSelect.ItemIndicator><CheckIcon size={13}/></RadixSelect.ItemIndicator>
-            </RadixSelect.Item>
-          )}
-        </RadixSelect.Viewport>
-      </RadixSelect.Content>
-    </RadixSelect.Portal>
-  </RadixSelect.Root>
-}
 
 type Point=[x:number,y:number,size?:number]
 // Slots are positioned in the same 386 × 399 coordinate system as GearWheel.
@@ -169,7 +138,7 @@ export function LifeWheel({selected,open,choose,compact}:WheelProps){
           </Button>
         </Tip>
       })}
-      <LifeSkillSelect value={skill} choose={choose}/>
+      <LifeSkillSelect value={skill} choose={choose} focusArmor/>
     </div>
     <div className="gp-wheel gp-life-tools" role="group" aria-label={skill+' tools'}>{tools.map(slotButton)}</div>
   </section>

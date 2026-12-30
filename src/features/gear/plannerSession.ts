@@ -9,6 +9,7 @@ export type PresetDraft = { buildId: string; kind: LoadoutKind; entry: LoadoutEn
 export const tuning: AttackAdjustments = { critical: 100, back: 0, extraAP: 0 }
 export const exampleModifiers: Partial<Record<Modifier, number>> = { back: 10 }
 type Session = {
+  screenshotMasteries: Map<string, string[]>
   drafts: PresetDraft[]
   duel: Partial<DuelSettings>
   magic: Pick<DuelSettings, 'dr' | 'evasion'>
@@ -23,6 +24,7 @@ type Session = {
 // planner navigation without going into user saves, links or exports.
 export function createPlannerSession() {
   return createStore<Session>(() => ({
+    screenshotMasteries: new Map(),
     drafts: [],
     duel: guestDuel,
     magic: {},

@@ -56,7 +56,8 @@
   opacity: 1;
 }
 .gp-wheel .ui-btn.gp-ornament {
-  opacity: .46;
+  pointer-events: none;
+  opacity: .5;
   filter: grayscale(1);
 }
 .gp-wheel .gp-slot, .gp-wheel .gp-stone {

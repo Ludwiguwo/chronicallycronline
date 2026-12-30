@@ -68,7 +68,7 @@
   gap: 4px;
   margin-bottom: 8px;
 }
-.gear-shot-build :is(.ui-select, .ui-btn) {
+.gear-shot-build :is(.ui-select, .ui-btn, .gp-life-skill) {
   min-height: 32px;
   height: 32px;
   border-radius: 5px;
@@ -78,7 +78,14 @@
   width: 32px;
   background: transparent;
 }
-.gear-shot-build .ui-select {
+.gear-shot-build .gp-life-skill {
+  position: static;
+  z-index: auto;
+  width: 100%;
+}
+.gear-shot-build .gp-life-skill img {width:20px}
+.gear-shot-inactive {display:block;margin-top:8px;color:var(--muted)}
+.gear-shot-build :is(.ui-select, .gp-life-skill) {
   background: var(--bg);
   font-size: 14px;
   padding: 4px 8px;

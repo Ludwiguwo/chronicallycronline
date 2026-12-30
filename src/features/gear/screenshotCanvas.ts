@@ -1,39 +1,74 @@
 import { canvasPng, loadImage } from './imageCard'
 import { classEmblemUrl, emptySlotUrl, gearItemUrl } from './itemArtwork'
-import {lifeEmptyUrl} from './lifeBuilderPresentation'
-import type {LifeSlot} from './lifeBuilderItems'
+import { lifeEmptyUrl } from './lifeBuilderPresentation'
+import type { LifeSlot } from './lifeBuilderItems'
 import { damageTypes } from './railCaps'
-import { ringSlots, screenshotSlots, type ScreenshotData, type ScreenshotItem,type ScreenshotSlot,type EquippedItem } from './screenshot'
+import {
+  ringSlots,
+  screenshotSlots,
+  type ScreenshotData,
+  type ScreenshotItem,
+  type ScreenshotSlot,
+  type EquippedItem,
+} from './screenshot'
 
 const surface = '#25282c'
 const inset = '#1d1f23'
 const slotBackground = '#141617'
 const white = '#fdfdfd'
 const muted = '#b7babf'
-const blue = '#63b3ed'
+const blue = '#4299e1'
 // Full-size two-column exports use 2× density. Very large consumable
 // selections stay within the pixel and dimension limits of mobile canvas.
-export const screenshotScale=(data:ScreenshotData)=>Math.min(2,Math.sqrt(16_000_000/(data.width*data.height)),16_000/data.height)
+export const screenshotScale = (data: ScreenshotData) =>
+  Math.min(2, Math.sqrt(16_000_000 / (data.width * data.height)), 16_000 / data.height)
 
-type Position={slot:ScreenshotSlot|LifeSlot;x:number;y:number;size:number;item?:EquippedItem;empty?:string;mirror:boolean}
-function positions(data:ScreenshotData){
-  const life=data.gear?.life
-  const result:Position[]=[]
-  const lifeMap:Partial<Record<ScreenshotSlot,LifeSlot>>={
-    chest:'armor',ear1:'earring1',ear2:'earring2',alchemy:'alchemy_stone',main:'orb',sub:'knot',
+type Position = {
+  slot: ScreenshotSlot | LifeSlot
+  x: number
+  y: number
+  size: number
+  item?: EquippedItem
+  empty?: string
+  mirror: boolean
+}
+function positions(data: ScreenshotData) {
+  const life = data.gear?.life
+  const result: Position[] = []
+  const lifeMap: Partial<Record<ScreenshotSlot, LifeSlot>> = {
+    chest: 'armor',
+    ear1: 'earring1',
+    ear2: 'earring2',
+    alchemy: 'alchemy_stone',
+    main: 'orb',
+    sub: 'knot',
   }
-  for(const ring of ringSlots){
-    if(life&&(ring==='awake'||(ring==='sub'&&!life.knot)))continue
-    const slot=life?lifeMap[ring]??ring:ring
-    const clone=life?['helmet','gloves','shoes'].includes(ring)?'armor':
-      ring.startsWith('outfit_')&&ring!=='outfit_armor'?'outfit_armor':undefined:undefined
-    const [x,y]=screenshotSlots[ring]
-    const item=data.items.find(o=>o.slot===(clone??slot))
-    const empty=life&&!clone?lifeEmptyUrl(slot as LifeSlot):emptySlotUrl(ring)
-    result.push({slot,x,y,size:ring.startsWith('outfit_')?45:49,item,empty,mirror:!!clone})
+  for (const ring of ringSlots) {
+    if (life && (ring === 'awake' || (ring === 'sub' && !life.knot))) continue
+    const slot = life ? (lifeMap[ring] ?? ring) : ring
+    const clone =
+      life && ['helmet', 'gloves', 'shoes'].includes(ring)
+        ? 'armor'
+        : ring.startsWith('outfit_') && ring !== 'outfit_armor'
+          ? 'outfit_armor'
+          : undefined
+    const [x, y] = screenshotSlots[ring]
+    const item = data.items.find((o) => o.slot === (clone ?? slot))
+    const empty = life && !clone ? lifeEmptyUrl(slot as LifeSlot) : emptySlotUrl(ring)
+    result.push({ slot, x, y, size: ring.startsWith('outfit_') ? 45 : 49, item, empty, mirror: !!clone })
   }
-  if(life)life.tools.forEach((slot,i)=>result.push({slot,x:(399-59*life.tools.length)/2+5+i*59,y:414,size:49,
-    empty:lifeEmptyUrl(slot),item:data.items.find(o=>o.slot===slot),mirror:false}))
+  if (life)
+    life.tools.forEach((slot, i) =>
+      result.push({
+        slot,
+        x: (399 - 59 * life.tools.length) / 2 + 5 + i * 59,
+        y: 414,
+        size: 49,
+        empty: lifeEmptyUrl(slot),
+        item: data.items.find((o) => o.slot === slot),
+        mirror: false,
+      }),
+    )
   return result
 }
 
@@ -48,8 +83,8 @@ export function screenshotSources(data: ScreenshotData) {
     if (src) sources.add(src)
   }
   if (data.gear) {
-    sources.add(data.gear.life?.emblem??classEmblemUrl(data.gear.cls))
-    for (const {item,empty} of positions(data)) {
+    sources.add(data.gear.life?.emblem ?? classEmblemUrl(data.gear.cls))
+    for (const { item, empty } of positions(data)) {
       if (!item && empty) sources.add(empty)
     }
     if (data.gear.silver) sources.add(gearItemUrl(1))
@@ -95,7 +130,7 @@ function painter(ctx: CanvasRenderingContext2D, art: Artwork) {
     align: CanvasTextAlign = 'left',
     max = 370,
   ) => {
-    ctx.font = weight + ' ' + size + 'px "Inter Variable", sans-serif'
+    ctx.font = weight + ' ' + size + 'px "Poppins", "Inter Variable", sans-serif'
     ctx.textAlign = align
     ctx.fillStyle = color
     if (ctx.measureText(value).width > max) {
@@ -107,7 +142,7 @@ function painter(ctx: CanvasRenderingContext2D, art: Artwork) {
     ctx.fillText(value, x, y)
   }
   const metric = (value: string, x: number, y: number, size: number, width: number, weight = 600) => {
-    ctx.font = weight + ' ' + size + 'px "Inter Variable", sans-serif'
+    ctx.font = weight + ' ' + size + 'px "Poppins", "Inter Variable", sans-serif'
     ctx.textAlign = 'center'
     ctx.fillStyle = white
     // Preserve every digit, even when a player enters unusually large manual bonuses.
@@ -139,20 +174,18 @@ function drawRing({ ctx, box, text, image, itemIcon }: Pen, data: ScreenshotData
   ctx.translate(0, top)
   box(29.5, 16, 340, 340, 'transparent', 170, '#393c42')
   box(66, 53, 267, 267, '#ffffff06', 134)
-  image(data.gear!.life?.emblem??classEmblemUrl(data.gear!.cls), 89.5, 79, 220, 0.05)
-  for (const {slot,item,x,y,size,empty,mirror} of positions(data)) {
-    const outfit = slot.startsWith('outfit_')
+  image(data.gear!.life?.emblem ?? classEmblemUrl(data.gear!.cls), 89.5, 79, 220, 0.05)
+  for (const { slot, item, x, y, size, empty, mirror } of positions(data)) {
     const middle = x + size / 2
     ctx.save()
-    if(mirror){ctx.globalAlpha=.5;ctx.filter='grayscale(100%)'}
+    if (mirror) {
+      ctx.globalAlpha = 0.5
+      ctx.filter = 'grayscale(100%)'
+    }
     if (!item) {
-      if (outfit && slot !== 'outfit_armor') {
-        ctx.globalAlpha = 0.5
-        ctx.filter = 'grayscale(100%)'
-      }
       ctx.setLineDash([2, 2])
       box(x, y, size, size, slotBackground, 4, '#595d62')
-      if(empty)image(empty, middle - 22, y + size / 2 - 22, 44, 0.5)
+      if (empty) image(empty, middle - 22, y + size / 2 - 22, 44, 0.5)
       ctx.restore()
       continue
     }
@@ -166,7 +199,7 @@ function drawRing({ ctx, box, text, image, itemIcon }: Pen, data: ScreenshotData
     if (!src || !image(src, middle - 22, y + size / 2 - 22, 44))
       text(item.badge ? 'No art' : '—', middle, y + (item.badge ? size - 7 : size / 2), 10, 500, muted, 'center')
     if (item.badge) {
-      ctx.font = '700 19px "Inter Variable", sans-serif'
+      ctx.font = '700 19px "Poppins", "Inter Variable", sans-serif'
       ctx.textAlign = 'center'
       ctx.strokeStyle = '#481516'
       ctx.lineWidth = 2
@@ -191,7 +224,7 @@ function drawRing({ ctx, box, text, image, itemIcon }: Pen, data: ScreenshotData
         box(-3, -3, 6, 6, '#8be2ff', 0)
         ctx.restore()
       } else {
-        box(x+4+i*6,y+4,4.5,4.5,'#f56565',2.25)
+        box(x + 4 + i * 6, y + 4, 4.5, 4.5, '#f56565', 2.25)
       }
     })
     ctx.restore()
@@ -219,17 +252,17 @@ function drawGear(pen: Pen, data: ScreenshotData) {
     text(label, x, y + 12, 16, 400, white, 'center')
     metric(value, x, y + 40, 24, 88, 700)
   })
-  if(gear.life){
-    if(gear.life.tools.length)y+=56
-    for(const row of gear.life.masteries){
-      box(8,y,383,36,inset,8)
-      text(row.name,16,y+18,16,400,white,'left',244)
-      text(row.value.toLocaleString('en-US'),row.exp?346:383,y+18,18,600,white,'right',78)
-      if(row.exp)text(Number(row.exp.toFixed(2))+'%',383,y+18,12,400,muted,'right',40)
-      y+=44
+  if (gear.life) {
+    if (gear.life.tools.length) y += 56
+    for (const row of gear.life.masteries) {
+      box(8, y, 383, 36, inset, 8)
+      text(row.name, 16, y + 18, 16, 400, white, 'left', 244)
+      text(row.value.toLocaleString('en-US'), row.exp ? 346 : 383, y + 18, 18, 600, white, 'right', 78)
+      if (row.exp) text(Number(row.exp.toFixed(2)) + '%', 383, y + 18, 12, 400, muted, 'right', 40)
+      y += 44
     }
-    y+=8
-  }else y+=64
+    y += 8
+  } else y += 64
   if (gear.stats) {
     for (const [label, value] of gear.stats.attack) {
       box(8, y, 383, 36, inset, 8)
@@ -272,7 +305,7 @@ function drawGear(pen: Pen, data: ScreenshotData) {
   if (gear.silver) {
     box(0, y, 399, 52, inset, 0)
     const size = gear.silver.length > 24 ? 15 : 20
-    ctx.font = '600 ' + size + 'px "Inter Variable", sans-serif'
+    ctx.font = '600 ' + size + 'px "Poppins", "Inter Variable", sans-serif'
     const x = 199.5 + (Math.min(ctx.measureText(gear.silver).width, 330) - 52) / 2
     metric(gear.silver, 173.5, y + 26, size, 330)
     if (!image(gearItemUrl(1), x + 8, y + 4, 44)) text('silver', x + 8, y + 26, 14, 500, muted)
@@ -288,11 +321,11 @@ function drawDetails({ box, text, itemIcon }: Pen, data: ScreenshotData) {
     y += 8
     for (const item of data.details) {
       itemIcon(item, x + 8, y, 32, item.color ?? muted)
-      text(item.label, x + 48, y + 16, 14, 500, item.color ?? white, 'left', 328)
+      text(item.label, x + 48, y + 16, 14, 400, item.color ?? white, 'left', 328)
       y += 32
       for (const child of item.children) {
-        itemIcon(child, x + 40, y, 28, blue)
-        text(child.label, x + 76, y + 14, 14, 400, muted, 'left', 300)
+        itemIcon(child, x + 40, y, 28, child.kind === 'stone' ? blue : '#f56565')
+        text(child.label, x + 76, y + 14, 14, 400, '#d7d7d9', 'left', 300)
         y += 28
       }
       y += 4
@@ -303,9 +336,9 @@ function drawDetails({ box, text, itemIcon }: Pen, data: ScreenshotData) {
     box(x, y, 384, crystalsHeight, surface)
     y += 8
     for (const crystal of data.crystals) {
-      itemIcon(crystal, x + 8, y, 28, '#555a62')
-      text(crystal.label, x + 44, y + 14, 14, 400, white, 'left', 332)
-      y += 32
+      itemIcon(crystal, x + 8, y, 32, crystal.color)
+      text(crystal.label, x + 48, y + 16, 12, 400, crystal.color, 'left', 328)
+      y += 36
     }
   }
 }
@@ -317,10 +350,10 @@ export async function renderScreenshot(data: ScreenshotData) {
   const sources = screenshotSources(data)
   const [images] = await Promise.all([
     Promise.all(sources.map(async (src) => [src, await loadImage(src)] as const)),
-    document.fonts?.load('400 16px "Inter Variable"').catch(() => undefined),
+    ...[400, 500, 600, 700].map((weight) => document.fonts?.load(weight + ' 16px "Poppins"').catch(() => undefined)),
   ])
   const canvas = document.createElement('canvas')
-  const scale=screenshotScale(data)
+  const scale = screenshotScale(data)
   canvas.width = Math.floor(data.width * scale)
   canvas.height = Math.floor(data.height * scale)
   const ctx = canvas.getContext('2d')

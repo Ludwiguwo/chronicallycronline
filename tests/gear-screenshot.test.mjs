@@ -113,6 +113,10 @@ test('the 22-slot ring uses class-specific art, enhancement levels, nested stone
     assert.ok(sources.includes(gearItemUrl(item.id)))
     assert.equal(sources.includes(emptySlotUrl(slot)), false)
   }
+  assert.deepEqual(card.details.map(item=>item.slot),[
+    'main','awake','sub','helmet','chest','gloves','shoes','artifact1','artifact2',
+    'ring1','ring2','ear1','ear2','necklace','belt','alchemy',
+  ])
   assert.match(card.items[0].label, /^V Blackstar Longbow/)
   assert.equal(card.items.find((item) => item.slot === 'artifact1').children.length, 2)
   assert.deepEqual(
@@ -169,7 +173,7 @@ test('blank gear uses the real empty slot art and the original compact and expan
   assert.equal(screenshotSources(custom).length, 0)
 })
 
-test('inactive sockets, disabled buffs and local-only IDs never request unrelated item artwork', () => {
+test('planned crystals include locked sockets, while disabled buffs and empty artifacts stay out of the image', () => {
   const b = templateBuild('empty')
   b.unlocks.quest = 0
   b.crystals[12] = 15677
@@ -184,17 +188,37 @@ test('inactive sockets, disabled buffs and local-only IDs never request unrelate
   assert.equal(card.iconBuffs[0].label, buffById.get(-1).name)
   assert.ok(screenshotSources(card).includes(buffIconUrl(-1)))
   assert.deepEqual(card.textBuffs, [])
-  assert.equal(card.crystals.length, 1)
-  assert.equal(card.crystals[0].id, crystalIconId(-17))
-  assert.ok(
-    !screenshotSources(card).some((src) => src.includes('/-') || src.includes('758003') || src.includes('15677')),
-  )
+  assert.deepEqual(card.crystals.map(item=>item.id),[crystalIconId(-17),15677])
+  assert.equal(card.inactiveCrystals,1)
+  assert.equal(snapshot(b,{crystals:false}).inactiveCrystals,0)
+  assert.ok(!screenshotSources(card).some((src)=>src.includes('/-')||src.includes('758003')))
   b.buffsOn = false
+  const lockedHP=calculate(b).stats.hp
   b.unlocks.quest = 1
   const onlyCrystals = snapshot(b, { gear: false, details: false })
   assert.deepEqual(screenshotSources(onlyCrystals), [gearItemUrl(crystalIconId(-17)), gearItemUrl(15677)])
-  assert.deepEqual([onlyCrystals.width, onlyCrystals.height], [384, 76])
+  assert.deepEqual([onlyCrystals.width, onlyCrystals.height], [384, 84])
+  assert.equal(onlyCrystals.inactiveCrystals,0)
+  assert.equal(calculate(b).stats.hp-lockedHP,175)
   assert.deepEqual(snapshot(b).gear.buffs, [])
+})
+
+test('the exported crystal list uses public item order and full quantities while combat stats use unlocked slots', async()=>{
+  const {readGarmothPreset}=await import('../src/features/gear/presetCodes.ts')
+  const b=readGarmothPreset({name:'Upper corners',export:{1:15672,3:15672,4:15677,7:15677,15:15641,30:15281}},templateBuild('empty')).build
+  const card=snapshot(b)
+  assert.deepEqual(card.crystals.map(row=>row.label),[
+    'HAN Dawn Crystal - All AP', "Ancient Spirit's Crystal - Swiftness", '2x Corrupted Magic Crystal', '2x Rebellious Spirit Crystal',
+  ])
+  assert.equal(card.inactiveCrystals,2)
+  assert.equal(card.gear.stats.attack[1][1],'10 %')
+  b.unlocks.heart=2
+  assert.equal(snapshot(b).inactiveCrystals,2)
+  b.gear.awake=templateBuild('blackstar').gear.awake
+  const awake=snapshot(b)
+  assert.equal(awake.inactiveCrystals,1)
+  assert.deepEqual(awake.crystals,card.crystals)
+  assert.equal(awake.gear.stats.attack[1][1],'22 %')
 })
 
 test('silver reports missing quotes honestly and a zero override remains a known price', () => {
@@ -254,6 +278,11 @@ test('books and outfits use their equipped artwork and leave an empty back slot 
     assert.ok(screenshotSources(card).includes(gearItemUrl(art)))
     assert.ok(!screenshotSources(card).includes(emptySlotUrl(slot)))
     assert.ok(screenshotSources(card).includes(emptySlotUrl('back')))
+    assert.equal(card.details.length,0)
+    assert.deepEqual(screenshotSources(snapshot(b,{gear:false})), [])
+  }
+  for(const slot of ['outfit_helmet','outfit_gloves','outfit_shoes']){
+    assert.ok(!screenshotSources(snapshot(b)).includes(emptySlotUrl(slot)))
   }
 })
 
@@ -291,6 +320,7 @@ test('Lifeskill exports separate skill gear and mastery bonuses from shared piec
   const {equipLife}=await import('../src/features/gear/lifeBuilderModel.ts')
   const {emptyLifeGear}=await import('../src/features/gear/lifeGear.ts')
   const b={...templateBuild('empty'),kind:'life'}
+  assert.deepEqual(snapshot(b).gear.life.masteries,[])
   const manos=lifeOptions('armor','Gathering').find(v=>v.name==="Manos Gatherer's Clothes")
   const ring=lifeOptions('ring1','Gathering').find(v=>v.name==='Preonne Ring')
   b.lifeGear=equipLife(equipLife(emptyLifeGear,'Gathering','armor',manos,20),'Gathering','ring1',ring,5)
@@ -312,4 +342,22 @@ test('Lifeskill exports separate skill gear and mastery bonuses from shared piec
     assert.equal(screenshotSilver(changed,{variants,prices:{}}),'90,500')
     for(const url of screenshotSources(selected))assert.ok(existsSync(new URL('../public'+url,import.meta.url)),url)
   }
+})
+
+
+test('mastery controls hide zeroes, sort by value and preserve the player’s selection order',async()=>{
+  const {screenshotMasteries}=await import('../src/features/gear/screenshot.ts')
+  const {lifeOptions}=await import('../src/features/gear/lifeBuilderItems.ts')
+  const {equipLife}=await import('../src/features/gear/lifeBuilderModel.ts')
+  const {emptyLifeGear}=await import('../src/features/gear/lifeGear.ts')
+  const b={...templateBuild('empty'),kind:'life',extra:{fishingMastery:100,gatheringMastery:60}}
+  const order=screenshotMasteries(b,calculate(b)).map(row=>row.name)
+  assert.deepEqual(order,['Fishing','Gathering','Hoe','Lumbering Axe','Fluid Collector','Tanning Knife','Butcher Knife','Pickaxe'].map(s=>s+' Mastery'))
+  const selected=['Hoe Mastery','Fishing Mastery']
+  assert.deepEqual(screenshotData(b,calculate(b),screenshotDefaults,undefined,selected).gear.life.masteries.map(r=>r.name),selected)
+  const slots=['armor','back','ring1','ring2','earring1','earring2','necklace','belt','alchemy_stone','orb','lumberingaxe','pickaxe','butcherknife']
+  b.lifeGear=[...slots,'book','outfit_armor'].reverse().reduce((gear,slot)=>equipLife(gear,'Gathering',slot,lifeOptions(slot,'Gathering')[0],0),emptyLifeGear)
+  const card=snapshot(b)
+  assert.deepEqual(card.details.map(item=>item.slot),slots)
+  for(const slot of ['outfit_armor','book'])assert.ok(card.items.some(item=>item.slot===slot))
 })

@@ -4,9 +4,11 @@ import { toast } from 'sonner'
 import clsx from 'clsx'
 import { Button, Check, Empty, Modal, Select } from '@/components/ui'
 import { download } from './imageCard'
-import { usePlanner, options as choices } from './shared'
-import {calculate} from './build'
-import {lifeSkills,lifeSkill,emptyLifeGear,type LifeSkill} from './lifeGear'
+import { usePlanner } from './shared'
+import { useSessionField } from './plannerSession'
+import { LifeSkillSelect } from './LifeSkillSelect'
+import { calculate } from './build'
+import { lifeSkills, lifeSkill, emptyLifeGear, type LifeSkill } from './lifeGear'
 import { usePrices } from './usePrices'
 import {
   screenshotMasteries,
@@ -146,36 +148,73 @@ export default function ScreenshotPage() {
   return <ScreenshotEditor key={b.id} />
 }
 
-function LifePicker({skill,choose}:{skill:LifeSkill;choose:(value:LifeSkill)=>void}){
-  const index=lifeSkills.indexOf(skill)
-  return <div className="gear-shot-build">
-    <span>Lifeskill</span>
-    <div>
-      <Button size="icon" aria-label="Previous lifeskill" disabled={index<=0} onClick={()=>choose(lifeSkills[index-1])}><ChevronLeft size={19}/></Button>
-      <Select aria-label="Screenshot lifeskill" options={choices(lifeSkills)} value={skill} onChange={value=>choose(value as LifeSkill)}/>
-      <Button size="icon" aria-label="Next lifeskill" disabled={index>=lifeSkills.length-1} onClick={()=>choose(lifeSkills[index+1])}><ChevronRight size={19}/></Button>
+function LifePicker({ skill, choose }: { skill: LifeSkill; choose: (value: LifeSkill) => void }) {
+  const index = lifeSkills.indexOf(skill)
+  return (
+    <div className="gear-shot-build">
+      <span>Lifeskill</span>
+      <div>
+        <Button
+          size="icon"
+          aria-label="Previous lifeskill"
+          disabled={index <= 0}
+          onClick={() => choose(lifeSkills[index - 1])}
+        >
+          <ChevronLeft size={19} />
+        </Button>
+        <LifeSkillSelect label="Screenshot lifeskill" value={skill} choose={choose} />
+        <Button
+          size="icon"
+          aria-label="Next lifeskill"
+          disabled={index >= lifeSkills.length - 1}
+          onClick={() => choose(lifeSkills[index + 1])}
+        >
+          <ChevronRight size={19} />
+        </Button>
+      </div>
     </div>
-  </div>
+  )
 }
 
 function ScreenshotEditor() {
-  const { b:original, summary:current } = usePlanner()
-  const life=original.kind==='life'
-  const [skill,choose]=useState(()=>lifeSkill(original))
+  const { b: original, summary: current } = usePlanner()
+  const life = original.kind === 'life'
+  const [skill, choose] = useState(() => lifeSkill(original))
   // Changing the export preview must leave the saved skill untouched.
-  const b=useMemo(()=>!life||skill===lifeSkill(original)?original:
-    {...original,lifeGear:{...(original.lifeGear??emptyLifeGear),skill}},[original,life,skill])
-  const summary=useMemo(()=>b===original?current:calculate(b),[b,original,current])
-  const masteries=useMemo(()=>life?screenshotMasteries(b,summary):[],[life,b,summary])
-  const [selected,select]=useState<string[]>(()=>masteries.slice(0,5).map(row=>row.name))
+  const b = useMemo(
+    () =>
+      !life || skill === lifeSkill(original)
+        ? original
+        : { ...original, lifeGear: { ...(original.lifeGear ?? emptyLifeGear), skill } },
+    [original, life, skill],
+  )
+  const summary = useMemo(() => (b === original ? current : calculate(b)), [b, original, current])
+  const masteries = useMemo(() => (life ? screenshotMasteries(b, summary) : []), [life, b, summary])
+  const [selections, select] = useSessionField('screenshotMasteries')
+  const selected = selections.get(b.id)
+  const checkedRows = selected ?? masteries.slice(0, 5).map((row) => row.name)
   const [options, setOptions] = useState(screenshotDefaults)
   const [opened, open] = useState<string>()
   const showSilver = options.gear && options.silver
   const prices = usePrices(showSilver ? screenshotPriceRequests(b) : { basic: '', variants: '' })
   const waiting = showSilver && prices.loading
-  const silver = useMemo(()=>showSilver && !waiting ? screenshotSilver(b, prices.book) : undefined,
-    [b,showSilver,waiting,prices.book.prices,prices.book.variants,prices.book.variantSids,prices.book.manual,prices.book.region])
-  const data = useMemo(() => screenshotData(b, summary, options, silver, selected), [b, summary, options, silver,selected])
+  const silver = useMemo(
+    () => (showSilver && !waiting ? screenshotSilver(b, prices.book) : undefined),
+    [
+      b,
+      showSilver,
+      waiting,
+      prices.book.prices,
+      prices.book.variants,
+      prices.book.variantSids,
+      prices.book.manual,
+      prices.book.region,
+    ],
+  )
+  const data = useMemo(
+    () => screenshotData(b, summary, options, silver, selected),
+    [b, summary, options, silver, selected],
+  )
   const { preview, failed, retry } = usePng(data)
   const copy = canCopy()
   return (
@@ -197,27 +236,50 @@ function ScreenshotEditor() {
         </section>
         <section className="gear-shot-panel" aria-label="Screenshot options">
           <BuildPicker />
-          {life&&<LifePicker skill={skill} choose={choose}/>}
+          {life && <LifePicker skill={skill} choose={choose} />}
           <div className="gear-shot-checks">
-            {controls.filter(key=>!life||key!=='crystals').map((key) => (
-              <Check
-                key={key}
-                label={screenshotSections[key]}
-                checked={options[key]}
-                disabled={!options.gear && !['gear', 'details', 'crystals'].includes(key)}
-                onChange={(checked) => setOptions((prev) => ({ ...prev, [key]: checked }))}
-              />
-            ))}
+            {controls
+              .filter((key) => !life || key !== 'crystals')
+              .map((key) => (
+                <Check
+                  key={key}
+                  label={screenshotSections[key]}
+                  checked={options[key]}
+                  disabled={!options.gear && !['gear', 'details', 'crystals'].includes(key)}
+                  onChange={(checked) => setOptions((prev) => ({ ...prev, [key]: checked }))}
+                />
+              ))}
           </div>
-          {life&&<div className="gear-shot-masteries">
-            <span>Masteries</span>
-            <div className="gear-shot-checks" role="group" aria-label="Masteries">
-              {masteries.map(row=><Check key={row.name} label={row.name}
-                disabled={!options.gear||!options.stats}
-                checked={selected.includes(row.name)}
-                onChange={on=>select(prev=>on?[...prev,row.name]:prev.filter(label=>label!==row.name))}/>)}
+          {data.inactiveCrystals > 0 && (
+            <small className="gear-shot-inactive">
+              The list includes {data.inactiveCrystals}{' '}
+              {data.inactiveCrystals === 1 ? 'crystal in a locked socket' : 'crystals in locked sockets'}. Only active
+              crystals count toward stats.
+            </small>
+          )}
+          {life && masteries.length > 0 && (
+            <div className="gear-shot-masteries">
+              <span>Masteries</span>
+              <div className="gear-shot-checks" role="group" aria-label="Masteries">
+                {masteries.map((row) => (
+                  <Check
+                    key={row.name}
+                    label={row.name}
+                    disabled={!options.gear || !options.stats}
+                    checked={checkedRows.includes(row.name)}
+                    onChange={(on) =>
+                      select((prev) =>
+                        new Map(prev).set(
+                          b.id,
+                          on ? [...checkedRows, row.name] : checkedRows.filter((label) => label !== row.name),
+                        ),
+                      )
+                    }
+                  />
+                ))}
+              </div>
             </div>
-          </div>}
+          )}
           <div className="gear-shot-actions">
             <Button
               variant="primary"

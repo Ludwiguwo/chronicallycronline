@@ -165,7 +165,9 @@ export function GearWheel({
     const equipped = slots.includes(slot as Slot)
     const artifact = slot === 'artifact1' ? 0 : slot === 'artifact2' ? 1 : undefined
     const a = artifact === undefined ? undefined : artifactByKey.get(b.artifacts[artifact])
-    const p = equipped ? b.gear[slot as Slot] : b.extras?.[slot]
+    // The full outfit is a single item. Its three silhouettes repeat its art.
+    const decorative = slot.startsWith('outfit_') && slot !== 'outfit_armor'
+    const p = equipped ? b.gear[slot as Slot] : b.extras?.[decorative ? 'outfit_armor' : slot]
     const g = pieceByKey.get(p?.key ?? '')
     const name =
       artifact !== undefined
@@ -181,7 +183,6 @@ export function GearWheel({
         : equipped
           ? onSlot && (() => onSlot(slot as Slot))
           : onExtra && (() => onExtra(slot as ExtraSlot))
-    const decorative = slot.startsWith('outfit_') && slot !== 'outfit_armor'
     const sockets =
       p?.solare?.flatMap((key, socket) => (key ? [{ name: arenaByKey.get(key)!.name, socket }] : [])) ??
       p?.reforges?.map((key, i) => ({ name: reforgeName(key), socket: p.reforgeSlots?.[i] ?? i })) ??
@@ -220,13 +221,13 @@ export function GearWheel({
           style={position(layout[slot])}
           className={clsx('gp-slot', decorative && 'gp-ornament')}
           onContextMenu={(e) => {
-            if (onUnequip && (p || a)) {
+            if (!decorative && onUnequip && (p || a)) {
               e.preventDefault()
               onUnequip(slot)
             }
           }}
           onKeyDown={(e) => {
-            if (onUnequip && (e.key === 'Delete' || e.key === 'Backspace') && (p || a)) {
+            if (!decorative && onUnequip && (e.key === 'Delete' || e.key === 'Backspace') && (p || a)) {
               e.preventDefault()
               onUnequip(slot)
             }

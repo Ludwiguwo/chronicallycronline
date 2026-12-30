@@ -10,15 +10,15 @@ Open `/character/default/screenshot` in the [gear planner](gear.md). Use **Build
 | Consumables      | Enabled session effects. Effects with no matching artwork appear by name.                                       |
 | Silver           | Estimated total from Compare, including planned materials and saved overrides. Consumable shopping is excluded. |
 | Gear Details     | Equipped items with enhancements, Caphras levels, cups, reforge stones and socketed lightstones.                |
-| Crystals         | Active crystals grouped by item, with duplicate counts.                                                         |
+| Crystals         | The entire planned preset, grouped by item code with duplicate counts and grade colors.                                                         |
 
-**Gear Details** and **Crystals** work independently of **Gear**. The first column holds the other options. A selection with no visible content disables capture. Changing these switches affects the image only. For example, hiding Consumables leaves the build's active buffs in its stat calculations.
+**Gear Details** and **Crystals** work independently of **Gear**. The first column holds the other options. A selection with no visible content disables capture. The list includes locked crystals. A note below the switches shows the inactive count. Only active crystals contribute to the displayed stats. Changing these switches affects the image only. For example, hiding Consumables leaves the build's active buffs in its stat calculations.
 
 ## Lifeskill and sockets
 
-A Lifeskill build adds a skill picker and a list of mastery rows. The first five rows start selected. Change the skill to preview its clothing, tools, artifacts and sockets together with shared accessories, Life EXP and bonuses. This leaves the saved active skill unchanged. The combat crystal switch is hidden for Lifeskill builds.
+A Lifeskill build adds a skill picker and a list of mastery rows. The checklist shows nonzero values in descending order. The first five start selected. The image follows selection order and keeps your choices for each build while you move around the planner. Change the skill to preview its clothing, tools, artifacts and sockets together with shared accessories, Life EXP and bonuses. This leaves the saved active skill unchanged. The combat crystal switch is hidden for Lifeskill builds.
 
-**Gear Details** preserves socket positions, including a gap between reforge stones and a partially filled Arena of Solare item. The renderer uses the same item, accessory reform and lightstone images as the wheel. The image scales down for unusually long lists to stay within the canvas size limit.
+**Gear Details** preserves socket positions, including a gap between reforge stones and a partially filled Arena of Solare item. The renderer uses the same item, accessory reform and lightstone images as the wheel. The list places artifacts before accessories. Books and outfits appear on the wheel. The other three outfit positions mirror the equipped outfit, and the same treatment applies to Lifeskill clothing. These copies add no bonuses or cost. The image scales down for unusually long lists to stay within the canvas size limit.
 
 ## Privacy and reliability
 
@@ -30,7 +30,7 @@ The separate **Share → Build image** action keeps its existing [build card](..
 
 ## Reference and verification
 
-The signed-out [public page](https://garmoth.com/character/default/screenshot) was checked in T3 Preview on 29 December 2026. Its desktop layout had a dashed screenshot area, a 320 px options panel, a build selector and seven switches. The class emblem followed the build. No additional artwork picker was visible. All switches were initially enabled there. The local version requires explicit consent for Name and Silver and uses the planner's calculated values even where the signed-out reference showed zeroes.
+The signed-out [public page](https://garmoth.com/character/default/screenshot) was checked in T3 Preview on 29–30 December 2026. Its desktop layout had a dashed screenshot area, a 320 px options panel, a build selector and seven switches. The class emblem followed the build. No additional artwork picker was visible. All switches were initially enabled there. The local version requires explicit consent for Name and Silver and uses the planner's calculated values even where the signed-out reference showed zeroes.
 
 At full size the card uses a 399 px gear column with 22 slots around a 340 px ring, a 12 px gap and 384 px of details. The standard PNG is drawn at twice that resolution. Its width is 1,590 px with both columns, 798 px for gear alone or 768 px for details alone. Height follows the selected rows. The compact gear-only image is 798 × 972 px. Narrow screens stack the preview columns while retaining the same export dimensions.
 
