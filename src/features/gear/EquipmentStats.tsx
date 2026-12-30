@@ -11,7 +11,7 @@ export function Section({title,right,children,className}:{title:string;right?:Re
   </section>
 }
 
-const labels:Partial<Record<Stat,string>>={ap:'Hidden AP',hp:'Health Points',resource:'MP/WP/SP',stamina:'Stamina',dr:'Damage Reduction',eva:'Evasion',
+const labels:Partial<Record<Stat,string>>={crit:'Critical Hit Chance',edania:'Extra AP Against Edania',ap:'Hidden AP',hp:'Health Points',resource:'MP/WP/SP',stamina:'Stamina',dr:'Damage Reduction',eva:'Evasion',
   special:'All Special Attack Extra Damage',demi:'Extra AP Against Demihumans',kama:'Extra AP Against Kamasylvian Monsters',
   critLevel:'Critical Hit Level',moveLevel:'Movement Level',lucky:'Luck', bSr:'Black Spirit Rage',rage:'Black Spirit Recovery',
   back:'Additional Back Attack Damage',down:'Additional Down Attack Damage',air:'Additional Air Attack Damage',
@@ -22,8 +22,20 @@ function difference(current:number,next:number|undefined,key?:Stat) {
   return <em className={d>0?'gp-rise':'gp-drop'}>{key?amount(key,d):(d>0?'+':'')+d}</em>
 }
 function expanded(data:Stats){
-  const {speed,speedLevel,...stats}=data
-  return add(stats,speed?{attackSpeed:speed,castSpeed:speed}:undefined,speedLevel?{attackLevel:speedLevel,castLevel:speedLevel}:undefined)
+  // Keep the display order from the catalog, including paired speed effects.
+  const result:Stats={}
+  const addKey=(key:Stat,n:number)=>{result[key]=(result[key]??0)+n}
+  for(const [key,n] of entries(data)){
+    if(key==='speed'){addKey('attackSpeed',n);addKey('castSpeed',n)}
+    else if(key==='speedLevel'){addKey('attackLevel',n);addKey('castLevel',n)}
+    else addKey(key,n)
+  }
+  return result
+}
+export function equipmentLines(stats:Stats,signed=true) {
+  return entries(expanded(stats)).map(([key,n])=>({
+    key,label:labels[key]??statNames[key],amount:amount(key,n,signed),
+  }))
 }
 export function Effects({stats,preview}:{stats:Stats;preview?:Stats}){
   const shown=expanded(stats)
@@ -36,26 +48,53 @@ export function Effects({stats,preview}:{stats:Stats;preview?:Stats}){
     </div>)}
   </div>
 }
-function details(g:Gear,p:Piece,cls:string){
+const mainLabels={ap:'AP',dp:'DP',accuracy:'Accuracy',dr:'Dmg. Reduc.',eva:'Evasion'}
+export function displayStats(data:Stats,range?:number[]){
+  const {main,awake,sheet,accuracy,dp,dr,hiddenDr,eva,hiddenEva,...rest}=data
+  return {
+    main:{
+      ap:main??awake??sheet,dp,accuracy,dr:dr===undefined?undefined:dr-(hiddenDr??0),eva:eva===undefined?undefined:eva-(hiddenEva??0),
+    },
+    range,hidden:{dr:hiddenDr,eva:hiddenEva}, rest,
+  }
+}
+export function equipmentDetails(g:Gear,p:Piece,cls:string,includeActive=false){
   const profile=profileFor(g,cls)
   const cap=caphrasDetails(g,p)?.stats
-  const data=add(profile.levels[p.level],cap)
-  const {main,awake,sheet,accuracy,dp,dr,hiddenDr,eva,hiddenEva,...rest}=data
-  const value=main??awake??sheet
+  const data=add(profile.levels[p.level],cap,includeActive?profile.active:undefined)
   const range=profile.ranges?.[p.level]
   const added=cap?.main??cap?.awake??cap?.sheet??0
   return {
-    main:{
-      ap:value,dp,accuracy,dr:dr===undefined?undefined:dr-(hiddenDr??0),eva:eva===undefined?undefined:eva-(hiddenEva??0),
-    },
-    range:range?[range[0]+added,range[1]+added]:undefined, hidden:{dr:hiddenDr,eva:hiddenEva}, rest,active:profile.active,
+    ...displayStats(data,range?[range[0]+added,range[1]+added]:undefined),
+    active:profile.active,cap,
   }
+}
+export type DisplayStats=ReturnType<typeof displayStats>
+export function MainNumbers({data}:{data:DisplayStats}){
+  return <span className="gp-preview-numbers">
+    {(Object.keys(mainLabels) as Array<keyof typeof mainLabels>).map(k=>{
+      const value=data.main[k]
+      const hidden=k==='dr'||k==='eva'?data.hidden[k]:undefined
+      if(value===undefined)return null
+      return <span key={k} data-core={k==='ap'||k==='dp'}>{mainLabels[k]} <b>{k==='ap'&&data.range?data.range.join(' ~ '):value}</b>
+        {!!hidden&&<em> (+{hidden})</em>}</span>
+    })}
+  </span>
+}
+function CaphrasStats({stats}:{stats:Stats}){
+  const data=displayStats(add(stats))
+  return <Section title="Caphras">
+    <MainNumbers data={data}/>
+    {!!entries(data.rest).length&&<div className="gp-caph-effects">
+      <small>– Item Effect</small><Effects stats={data.rest}/>
+    </div>}
+  </Section>
 }
 export function ItemDetails({item,piece,preview}:{item:Gear;piece:Piece;preview?:Piece}){
   const {b}=usePlanner()
-  const current=details(item,piece,b.cls)
-  const next=preview&&details(item,preview,b.cls)
-  const labels={ap:'AP',dp:'DP',accuracy:'Accuracy',dr:'Dmg. Reduc.',eva:'Evasion'}
+  const current=equipmentDetails(item,piece,b.cls)
+  const next=preview&&equipmentDetails(item,preview,b.cls)
+  const labels=mainLabels
   const visible=(Object.keys(labels) as Array<keyof typeof labels>).filter(k=>current.main[k]!=null||next?.main[k]!=null)
   return <>
     {!!visible.length&&<Section title="Main Stats">
@@ -94,5 +133,6 @@ export function ItemDetails({item,piece,preview}:{item:Gear;piece:Piece;preview?
         </section>
       })}
     </Section>:null}
+    {!!piece.caphras&&current.cap&&<CaphrasStats stats={current.cap}/>}
   </>
 }

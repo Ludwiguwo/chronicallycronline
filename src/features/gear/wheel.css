@@ -126,11 +126,11 @@
 }
 [data-grade="0"] { --grade: #c3c4c6; }
 [data-grade="1"] { --grade: #e6eaef; }
-[data-grade="2"] { --grade: #6acf77; }
-[data-grade="3"] { --grade: #67b4ff; }
-[data-grade="4"] { --grade: #f5ca40; }
-[data-grade="5"] { --grade: #ff625e; }
-[data-grade="6"] { --grade: #9f7aea; }
+[data-grade="2"] { --grade: #48bb78; }
+[data-grade="3"] { --grade: #4299e1; }
+[data-grade="4"] { --grade: #ecc94b; }
+[data-grade="5"] { --grade: #f56565; }
+[data-grade="6"],[data-grade="10"] { --grade: #9f7aea; }
 .gp-art.gp-unfilled {
   border: 1px dashed var(--gp-edge, #43454a);
   background: var(--gp-face, #151718);

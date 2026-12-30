@@ -53,7 +53,7 @@ export function ItemSelector({options,current,label,onChange,onRemove,autoOpen=f
   }
   const filtered=search.trim()?options.filter(item=>matches(search,item.name,item.keywords,item.subtitle)):options
   return <div className={clsx('gp-select-row',small&&'gp-small-row',className)}>
-    {artwork}
+    {current?.tooltip&&artwork?<Tip item text={current.tooltip}><span className="gp-current-art">{artwork}</span></Tip>:artwork}
     <Popover.Root open={open} onOpenChange={changeOpen}>
       <Popover.Trigger asChild>
         <Button className="gp-select-trigger" aria-label={label} data-grade={current?.grade} variant="ghost"
@@ -90,7 +90,7 @@ export function ItemSelector({options,current,label,onChange,onRemove,autoOpen=f
                 <span>{row.name}</span>
                 {row.value&&<small>{row.value}</small>}
                 {current?.key===row.key&&<Check size={14}/>}
-              </Command.Item>;return row.tooltip?<Tip key={row.key} text={row.tooltip}><div>{el}</div></Tip>:el})}
+              </Command.Item>;return row.tooltip?<Tip item key={row.key} text={row.tooltip}><div>{el}</div></Tip>:el})}
             </Command.List>
           </Command>
         </Popover.Content>

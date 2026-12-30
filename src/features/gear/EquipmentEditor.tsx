@@ -10,6 +10,7 @@ import {canReforge,categoryNames,cupVariant,equipmentName,extraListings,gearGrad
   type Piece,type Slot} from './equipment'
 import {ArtTile,extraNames,type ExtraSlot} from './GearWheel'
 import {EquipmentSockets} from './EquipmentSockets'
+import {EquipmentPreview,PickerPreview} from './ItemPreview'
 import {ItemDetails,Section} from './EquipmentStats'
 import {Customize,HuntingSummary} from './EquipmentAdjustments'
 import {ItemSelector, type ItemChoice} from './ItemSelector'
@@ -43,13 +44,15 @@ export function EquipmentEditor({slot,close,autoOpen=true}:EditorProps){
   const piece=mainSlot?b.gear[mainSlot]:b.extras?.[slot]
   const base=pieceByKey.get(piece?.key??'')
   const item=base&&piece?.cup?cupVariant.get(base.key)??base:base
-  const article=item?toChoice(item,b.cls):piece?{key:piece.listing?'listing-'+piece.listing:'custom',name:pieceLabel(piece,b.cls),
+  const article=item&&piece?{...toChoice(item,b.cls),tooltip:<EquipmentPreview item={item} piece={piece} build={b} slot={mainSlot}/>} :piece?{key:piece.listing?'listing-'+piece.listing:'custom',name:pieceLabel(piece,b.cls),
     icon:pieceIcon(piece,b.cls),subtitle:piece.listing?'Market item':'Custom item'}:undefined
   const [sort,setSort]=useSaved<SortBy>('gear.equipment.sort','Rarity')
   const [adjust,setAdjust]=useState<{newItem:boolean;listing?:number}>()
   const [preview,setPreview]=useState<Piece>()
   const sortBy=sorting.includes(sort)?sort:'Rarity'
-  const equipment=useMemo(()=>orderedEquipment(type,b.cls,sortBy).map(g=>toChoice(g,b.cls)),[type,b.cls,sortBy])
+  const equipment=useMemo(()=>orderedEquipment(type,b.cls,sortBy).map(g=>({
+    ...toChoice(g,b.cls),tooltip:<PickerPreview item={g} slot={mainSlot}/>,
+  })),[type,b.cls,sortBy,mainSlot])
   const extras=useMemo(()=>mainSlot?extraListings(mainSlot,b.cls).map(([id,name])=>({key:'listing-'+id,icon:id,name,keywords:'Market '+id})):[],[mainSlot,b.cls])
   const rows:ItemChoice[]=[...equipment,{key:'none',name:'None'},...extras,...(mainSlot?[{key:'custom',name:'Custom item'}]:[])]
   const levels=base?levelChoices(base,b.cls):[]
@@ -92,7 +95,7 @@ export function EquipmentEditor({slot,close,autoOpen=true}:EditorProps){
     {item&&base&&piece&&<>
       {variants.length>1&&<Section title="Variants">
         <div className="gp-variants" role="group" aria-label="Variants">
-          {variants.map(g=><Tip text={equipmentName(g,b.cls)} key={g.key}>
+          {variants.map(g=><Tip item text={<PickerPreview item={g} slot={mainSlot} level={selectedPiece(g,b.cls,piece).level}/>} key={g.key}>
             <Button className="gp-variant" variant="ghost" aria-pressed={g.key===item.key}
               aria-label={equipmentName(g,b.cls)} onClick={()=>choose(g.key)}>
               <ArtTile id={gearIcon(g,b.cls)} name={equipmentName(g,b.cls)} grade={gearGrade(g,b.cls)}/>

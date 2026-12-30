@@ -1,13 +1,14 @@
 import {type Piece,type Gear,reforgeName,reforgeRows,reforgeBonus,reforgeIcon} from './equipment'
 import {arenaChoices,arenaIconId,arenaByKey} from './solare'
-import {ArtTile} from './GearWheel'
+import {ArtTile} from './ArtTile'
+import {SocketPreview} from './ItemPreview'
 import {ItemSelector, type ItemChoice} from './ItemSelector'
 import {Effects,Section} from './EquipmentStats'
 import {describe} from './stats'
 
 const reforges:ItemChoice[]=Array.from({length:reforgeRows.length*2},(_,i)=>{
   const id=reforgeRows.length*2-1-i
-  return {key:String(id),name:reforgeName(id),icon:reforgeIcon(id),grade:id>=11?6:5,keywords:describe(reforgeBonus(id))}
+  return {key:String(id),name:reforgeName(id),icon:reforgeIcon(id),grade:5,keywords:describe(reforgeBonus(id))}
 })
 const none={key:'none',name:'None'}
 export function EquipmentSockets({piece,item,save}:{piece:Piece;item:Gear;save:(p:Piece)=>void}){
@@ -31,14 +32,15 @@ export function EquipmentSockets({piece,item,save}:{piece:Piece;item:Gear;save:(
     <div className="gp-sockets">
       {values.map((id,i)=>{
         const list=options.filter(o=>arena||!values.some((v,j)=>v!==undefined&&i!==j&&v%11===Number(o.key)%11))
-        const current=options.find(o=>o.key===String(id))
+          .map(o=>({...o,tooltip:<SocketPreview id={Number(o.key)} arena={arena} replaces={id}/>}))
+        const current=list.find(o=>o.key===String(id))
         return <ItemSelector key={i} small current={current} label={'Crystal Slot '+(i+1)} options={[...list,none]}
           onChange={v=>change(i,v)} onRemove={()=>change(i,'none')}
           artwork={<ArtTile id={current?.icon} name={current?.name??'Empty socket'} grade={current?.grade}/>}/>
       })}
     </div>
-    {values.map((id,i)=>id===undefined?null:<div className="gp-socket-effect" key={i}>
+    <div className="gp-socket-effects">{values.map((id,i)=>id===undefined?null:<div className="gp-socket-effect" key={i}>
       <span>Crystal Slot {i+1}</span><Effects stats={arena?arenaByKey.get(id)?.stats??{}:reforgeBonus(id)}/>
-    </div>)}
+    </div>)}</div>
   </Section>
 }

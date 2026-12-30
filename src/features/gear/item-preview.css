@@ -1,0 +1,20 @@
+.gear-tooltip:has(.gp-item-preview){border-color:#35383e;pointer-events:none}
+.gp-item-preview .gp-life-preview-name>strong{font-size:15px;line-height:1.35;color:color-mix(in srgb,var(--grade) 70%,#fff)}
+.gp-item-preview .gp-life-preview-name>small{max-width:90px;line-height:1.45;text-align:center;padding:4px 6px;color:color-mix(in srgb,var(--grade) 60%,#fff)}
+.gp-item-preview .gp-life-preview-numbers>.gp-preview-numbers>span:first-child:not([data-core=true]) b{font-size:12.5px}
+.gp-item-preview .gp-life-preview-numbers>.gp-preview-numbers>span[data-core=true] b{font-size:18px}
+.gp-item-preview .gp-life-preview-numbers>.gp-preview-numbers{line-height:1.55;font-size:12.5px}
+.gp-item-preview>span:not(.gp-life-preview-name){font-weight:400}
+.gp-item-preview>.gp-preview-sockets,.gp-item-preview>.gp-preview-market{
+  display:grid;grid-template-columns:1fr;gap:6px;border-top:1px solid #ffffff13;margin-top:8px;
+  padding-top:8px;min-width:0;font-size:12px;line-height:1.45
+}
+.gp-item-preview>.gp-preview-sockets>span{display:flex;align-items:center;gap:8px;min-width:0}
+.gp-preview-sockets .gp-art{height:32px;width:32px}
+.gp-preview-sockets>span>span:last-child{display:grid;min-width:0}
+.gp-preview-sockets strong,.gp-preview-sockets small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.gp-preview-sockets strong{font-weight:500}
+.gp-preview-market>span{display:flex;justify-content:space-between}
+.gp-preview-market>span:first-child b{color:#f3cd68}
+
+[data-radix-popper-content-wrapper]:has(> .gear-tooltip .gp-life-preview){pointer-events:none}

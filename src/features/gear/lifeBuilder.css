@@ -100,7 +100,7 @@
 .gp-life-preview-numbers>.gp-art{width:44px;height:44px}
 .gp-life-preview-numbers>span:last-child{display:grid;color:#a6a7ab;font-size:12px}
 .gp-life-preview-numbers>span:last-child b{color:#fafafa;font-weight:550}
-.gp-life-preview-numbers>span:last-child>span:first-child b{font-size:18px}
+.gp-life-preview-numbers>span:last-child:not(.gp-preview-numbers)>span:first-child b{font-size:18px}
 .gp-life-preview-numbers em{color:#53ca86;font-style:normal}
 .gp-life-clone-item>div,.gp-life-copy-list .ui-toggle>span{display:grid;min-width:0;gap:2px}
 .gp-life-preview-name>strong,.gp-life-clone-item strong{color:var(--grade);font-size:14px;font-weight:670;line-height:1.35}

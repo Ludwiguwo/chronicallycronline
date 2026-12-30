@@ -10,10 +10,12 @@ import { combinations, type Combination } from './combinations'
 import { artifactByKey, artifactGrade, orderedArtifacts, stoneById, stoneIconId, stoneTier, type Artifact } from './lightstones'
 import { builderRecipes, builderSockets, builderStoneEffects, findBuilderSet, socketItem, socketSpecial, socketUrl } from './builderLightstones'
 import { socketLines } from './lifeBuilderPresentation'
-import { describe, matches, type Stats } from './stats'
+import { describe, matches } from './stats'
 import { Hint, SearchBox, Tip, options, route, usePlanner } from './shared'
 import { sorting, type SortBy } from './equipmentSelection'
-import { ArtTile } from './GearWheel'
+import { ArtTile } from './ArtTile'
+import {artifactDetails, ArtifactPreview, LifeStonePreview} from './ItemPreview'
+export {LifeStonePreview} from './ItemPreview'
 import { ItemSelector, type ItemChoice } from './ItemSelector'
 import { Section } from './EquipmentStats'
 import './loadouts/gear.css'
@@ -97,18 +99,6 @@ export function setStones(combo: Combination, amp = false) {
   return ids
 }
 
-export function LifeStonePreview({id}:{id:number}){
-  const stone=socketItem(id)
-  if(!stone)return null
-  const lines=socketLines(stone.stats,socketSpecial(id))
-  return <span className="gp-life-preview" data-grade={3}>
-    <span className="gp-life-preview-name">
-      <span className="gp-art"><img alt="" src={socketUrl(id)}/></span>
-      <strong>{stone.name}</strong><small>Lightstone</small>
-    </span>
-    {lines.map(line=><span key={line.key}>{line.label}<b>{line.amount}</b></span>)}
-  </span>
-}
 const crystalChoices:ItemChoice[]=[
   ...builderSockets.map(s=>({
     key:String(s.id),name:s.name,grade:3,image:socketUrl(s.id),
@@ -257,26 +247,19 @@ function artifactChoice(item:Artifact):ItemChoice{
   const {name,key,stats}=item
   const grade=artifactGrade(item)
   return {key,name,icon:item.icon??item.id,grade,subtitle:'Artifact',keywords:describe(stats)+' '+item.source,
-    tooltip:<span className="gp-life-preview" data-grade={grade}>
-      <span className="gp-life-preview-name">
-        <ArtTile id={item.icon??item.id} name={name} grade={grade}/><strong>{name}</strong><small>Artifact</small>
-      </span>
-      {socketLines(stats).map(row=><span key={row.key}>{row.label}<b>{row.amount}</b></span>)}
-    </span>}
+    tooltip:<ArtifactPreview item={item}/>}
 }
 function ArtifactEffects({item}:{item:Artifact}){
-  const {dr,eva,hp,monsterDr,monster,ap,stamina,...rest}=item.stats
-  const main=dr??eva
-  const hidden=item.key.startsWith('dehkia-')
-  const effects:Stats={hp,monsterDr,monster,ap,stamina,...rest}
-  const lines=socketLines(effects)
+  const {main,lines}=artifactDetails(item)
+  const {dr,eva}=main.main
+  const hidden=main.hidden.dr??main.hidden.eva
   return <>
-    {main!==undefined&&<Section title="Main Stats"><div className="gp-main-stats"><div>
-      <span>{dr?'Dmg. Reduc.':'Evasion'}</span>
-      <div><b>{hidden?0:main}</b>{hidden&&<small>+{main} hidden</small>}</div>
+    {(dr??eva)!==undefined&&<Section title="Main Stats"><div className="gp-main-stats"><div>
+      <span>{dr!==undefined?'Dmg. Reduc.':'Evasion'}</span>
+      <div><b>{dr??eva}</b>{!!hidden&&<small>+{hidden} hidden</small>}</div>
     </div></div></Section>}
     {!!lines.length&&<Section title="Item Effect"><div className="gp-effects">
-      {lines.map(row=><div key={row.key}><span>{row.key==='bSr'?'Black Spirit Rage':row.label}</span><b>{row.amount}</b></div>)}
+      {lines.map(row=><div key={row.key}><span>{row.label}</span><b>{row.amount}</b></div>)}
     </div></Section>}
   </>
 }
@@ -312,7 +295,7 @@ function ArtifactControls({slot,socket}:{slot:Side;socket?:Socket}){
     </Section>
     {variants.length>1&&<Section title="Variants">
       <div className="gp-variants" role="group" aria-label="Variants">
-        {variants.map(v=><Tip text={v.name+' · '+describe(v.stats)} key={v.key}>
+        {variants.map(v=><Tip item text={<ArtifactPreview item={v}/>} key={v.key}>
           <Button className="gp-variant" variant="ghost" aria-pressed={item===v}
             aria-label={v.name} onClick={()=>pick(v.key)}>
             <ArtTile id={v.icon??v.id} name={v.name} grade={artifactGrade(v)}/>

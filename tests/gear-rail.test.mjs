@@ -413,3 +413,57 @@ test('every template reconciles to its itemized rows without mutating shared cal
     assert.deepEqual([b, s], snapshot)
   }
 })
+
+test('Arena Hoom and Macalod count sockets across items separately from regular presets', () => {
+  for (const [key, world, field, amounts, row, family] of [
+    [1, 15667, 'hp', [75, 300, 375, 600, 675, 750], 'Health Points', 'Hoom'],
+    [2, 15666, 'ap', [3, 11, 14, 22, 25, 28], 'Hidden AP', 'Macalod'],
+  ]) {
+    const b = blank()
+    b.crystals[0] = world
+    const slots = ['helmet', 'chest', 'shoes']
+    for (const slot of slots) {
+      const item = equipmentFor(slot, b.cls).find((g) => g.family === 'Arena of Solare')
+      b.gear[slot] = { key: item.key, level: 0, solare: [0, 0] }
+    }
+    const before = calculate(b)
+    assert.equal(before.sources.Crystals[key === 1 ? 'hp' : 'stamina'], key === 1 ? 30 : 20)
+    for (const [i, amount] of amounts.entries()) {
+      b.gear[slots[Math.floor(i / 2)]].solare[i % 2] = key
+      const after = calculate(b)
+      const n = i + 1
+      const tiers = Math.min(2, Math.floor(n / 2))
+      const delta = k => after.stats[k] - before.stats[k]
+      assert.equal(delta(field), amount, family + ' × ' + n)
+      if (key === 1) {
+        assert.equal(delta('dr'), n * 3 + tiers * 5)
+        assert.equal(delta('eva'), n * 5 + tiers * 4)
+        assert.equal(delta('accuracy'), n * 2 + (n >= 4 ? 8 : 0))
+        assert.equal(delta('resist'), n + (n >= 4 ? 3 : 0))
+      } else {
+        assert.equal(delta('stamina'), n * 30 + tiers * 100)
+        assert.equal(delta('accuracy'), tiers * 4)
+        assert.equal(delta('combatExp'), n * 3 + (n >= 4 ? 5 : 0))
+      }
+      const parts = rowMap(b)[row].parts.filter(p => p.name.startsWith('[AoS] ' + family))
+      assert.equal(parts.length, tiers)
+      assert.ok(parts.every(p => p.icon === arenaIconId(key) && p.count === 1))
+    }
+    delete b.gear.chest
+    delete b.gear.helmet
+    assert.deepEqual(rowMap(b)[row].parts.filter(p => p.name.startsWith('[AoS] ' + family)).map(p=>p.name),
+      ['[AoS] ' + family + ' 2-Set'])
+  }
+})
+
+test('two Corrupted Light Crystals in an Arena weapon grant exactly 22% critical damage', () => {
+  const b = blank()
+  const item = equipmentFor('awake', b.cls).find((g) => g.family === 'Arena of Solare')
+  b.gear.awake = { key: item.key, level: 0 }
+  b.crystals[0] = 15672
+  const before = calculate(b)
+  b.gear.awake.solare = [11, 11]
+  const after = calculate(b)
+  assert.equal(after.stats.critDmg - before.stats.critDmg, 22)
+  assert.equal(after.stats.ap - before.stats.ap, 4)
+})

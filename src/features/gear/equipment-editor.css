@@ -11,7 +11,8 @@
 .gp-sort .ui-select{padding:0 6px;min-height:0;height:24px;width:122px;font-size:12px;line-height:20px;color:#dedfe0;font-weight:470;border:1px solid #303236;background:#151617;box-shadow:none}
 .gp-sort .ui-select svg{width:13px}
 .gp-select-row{display:flex;align-items:center;gap:8px;min-width:0;position:relative;--row:48px}
-.gp-select-row>.gp-art{height:var(--row);width:var(--row)}
+.gp-select-row>.gp-art,.gp-select-row>.gp-current-art{height:var(--row);width:var(--row);flex-shrink:0}
+.gp-current-art{display:flex}
 .gp-select-row .gp-select-trigger,.gp-select-row .gp-select-clear{
   display:flex;height:var(--row);min-width:0;min-height:0;border:1px solid #242529;border-radius:5px;background:#141516;
 }
@@ -93,7 +94,11 @@
 .gp-small-row .gp-select-clear{position:absolute;right:26px;top:11px;width:28px;height:28px;z-index:1;background:transparent;border:0}
 .gp-small-row .gp-select-clear:disabled{background:transparent}
 .gp-small-row .gp-unfilled{border-style:solid}
-.gp-socket-effect{display:flex;gap:16px;align-items:baseline;padding:6px 10px}
+.gp-socket-effects{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 12px}
+.gp-socket-effects:not(:empty){padding:8px 0 0}
+.gp-socket-effect>span{display:block;color:#a6a7ab}
+.gp-socket-effect .gp-effects>div{line-height:1.45}
+@container(max-width:355px){.gp-socket-effects{grid-template-columns:1fr}}
 .gp-alchemy{padding:6px 0}
 .gp-edit-actions{display:flex;align-items:center;gap:6px;flex-wrap:wrap;border-top:1px solid #ffffff08;padding-top:10px}
 .gp-edit-actions .ui-btn{font-size:12px;color:var(--muted);font-weight:500;min-height:0;height:30px;padding:0 8px}
@@ -120,3 +125,10 @@
   }
   .gp-select-content [cmdk-item]>span{min-width:0;overflow-wrap:anywhere}
 }
+.gp-preview-numbers {display:grid; color:#a6a7ab; font-size:12.5px; line-height:1.55}
+.gp-preview-numbers b {color:#fafafa;font-weight:600}
+.gp-preview-numbers em {color:#53ca86;font-style:normal}
+.gp-preview-numbers [data-core=true] {font-size:14px}
+.gp-preview-numbers [data-core=true] b {font-size:18px}
+.gp-caph-effects {margin-top:8px;color:#a6a7ab}
+.gp-caph-effects .gp-effects>div {background:none;padding:0}

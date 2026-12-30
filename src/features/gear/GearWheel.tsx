@@ -1,19 +1,20 @@
-import type { CSSProperties, ReactNode } from 'react'
+import type { CSSProperties } from 'react'
 import { Tooltip } from 'radix-ui'
-import { Pencil, TriangleAlert } from 'lucide-react'
+import { TriangleAlert } from 'lucide-react'
 import clsx from 'clsx'
 import { Button } from '@/components/ui'
 import { type Build } from './build'
 import { crystalById, crystalIconId, lockReason } from './crystals'
-import { reforgeName, gearGrade, pieceByKey, pieceIcon, pieceLabel, pieceStats, slotNames, slots, enhanceMark, type Piece, type Slot } from './equipment'
-import { classEmblemUrl, emptySlotUrl, gearItemUrl } from './itemArtwork'
+import { reforgeName, gearGrade, pieceByKey, pieceIcon, pieceLabel, pieceStats, slotNames, slots, cupVariant, type Slot } from './equipment'
+import { classEmblemUrl, gearItemUrl } from './itemArtwork'
 import { artifactByKey, artifactGrade, stoneById, stoneIconId } from './lightstones'
 import { Tip } from './shared'
 import { arenaByKey } from './solare'
-import { socketItem, socketSpecial } from './builderLightstones'
-import { socketLines } from './lifeBuilderPresentation'
 import { describe } from './stats'
+import {ArtTile} from './ArtTile'
+import {EquipmentPreview,ArtifactPreview,LifeStonePreview} from './ItemPreview'
 import './wheel.css'
+export {ArtTile} from './ArtTile'
 
 export const extraNames = {
   book: 'Adventurer’s tome', back: 'Back', outfit_armor: 'Outfit armor',
@@ -35,16 +36,6 @@ const position = ([x,y,size=48]:Point):CSSProperties => ({
   left:x / 386 * 100 + '%', top:y / 399 * 100 + '%', width:size / 386 * 100 + '%',
 })
 const crystalPattern = [12,null,0,null,13,null,1,2,3,null,4,5,16,6,7,null,8,9,10,null,14,null,11,null,15] as const
-export function ArtTile({id,name,slot,piece,grade,children}:{id?:number;name:string;slot?:string;piece?:Piece;grade?:number;children?:ReactNode}){
-  return <span className={clsx('gp-art',!id&&!piece&&'gp-unfilled')} data-grade={grade} title={name}>
-    {id ? <img src={gearItemUrl(id)} alt="" draggable={false}/> :
-      piece ? <Pencil size={16} aria-hidden/> : slot ? <img className="gp-empty-art" src={emptySlotUrl(slot)} alt="" draggable={false}/> : null}
-    {enhanceMark(piece)&&<b>{enhanceMark(piece)}</b>}
-    {piece?.caphras ? <small>{piece.caphras}</small> : null}
-    {piece?.cup ? <i className="gp-cup" aria-label="Reformed"/> : null}
-    {children}
-  </span>
-}
 function MiniCrystals({build:b,onClick,name}:{build:Build;onClick?:()=>void;name?:string}){
   const count=b.crystals.filter(Boolean).length
   const dot=(i:number|null,index:number)=>{
@@ -93,8 +84,11 @@ export function GearWheel({build:b,selected,onSlot,onExtra,onArtifact,onStone,on
     const decorative=slot.startsWith('outfit_')&&slot!=='outfit_armor'
     const sockets=p?.solare?.flatMap((key,socket)=>key?[{name:arenaByKey.get(key)!.name,socket}]:[])
       ??p?.reforges?.map((key,i)=>({name:reforgeName(key),socket:p.reforgeSlots?.[i]??i}))??[]
-    const detail=p?describe(pieceStats(p,b.cls)):a?describe(a.stats):''
-    return <Tip key={slot} text={<><b>{name}{p||a?' · '+label:''}</b>{detail&&<div>{detail}</div>}{sockets.map(({name,socket})=><div key={socket}>Crystal Slot {socket+1} · {name}</div>)}{onUnequip&&(p||a)&&<small>Right-click to remove</small>}</>}>
+    const item=p?.cup&&g?cupVariant.get(g.key)??g:g
+    const detail=p&&!item?describe(pieceStats(p,b.cls)):''
+    const preview=item&&p?<EquipmentPreview item={item} piece={p} build={b} slot={equipped?slot as Slot:undefined}/>:
+      a?<ArtifactPreview item={a}/>:undefined
+    return <Tip key={slot} item={!!preview} text={preview??<><b>{name}{p?' · '+label:''}</b>{detail&&<div>{detail}</div>}{onUnequip&&p&&<small>Right-click to remove</small>}</>}>
       <Button variant="ghost" aria-label={name+' · '+label} aria-pressed={selected===slot}
         data-slot={slot} disabled={!action||decorative}
         style={position(layout[slot])} className={clsx('gp-slot',decorative&&'gp-ornament')}
@@ -125,7 +119,7 @@ export function GearWheel({build:b,selected,onSlot,onExtra,onArtifact,onStone,on
       {b.stones.map((id,i)=>{
         const stone=stoneById[id]
         if(!stone)return null
-        return <Tip key={i} text={<><b>{stone.name}</b><div>{socketLines(socketItem(id)!.stats,socketSpecial(id)).map(row=>row.label+' '+row.amount).join(' · ')}</div>{!b.artifacts[Math.floor(i/2)]&&<small>Equip this artifact to activate the socket.</small>}</>}>
+        return <Tip key={i} item text={<LifeStonePreview id={id} inactive={!b.artifacts[Math.floor(i/2)]}/>}>
           <Button className="gp-stone" style={position([i<2?55:309,167+(i%2)*25,21])} variant="ghost" disabled={!onStone}
           onContextMenu={e=>{if(onClearStone){e.preventDefault();onClearStone(i)}}}
           onKeyDown={e=>{if(onClearStone&&(e.key==='Backspace'||e.key==='Delete')){e.preventDefault();onClearStone(i)}}}

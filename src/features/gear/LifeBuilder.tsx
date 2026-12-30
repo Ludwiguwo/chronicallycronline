@@ -294,7 +294,7 @@ export function LifeEditor({slot,socket}:{slot:LifeSlot;socket?:number}){
     [slot,skill,sortBy])
   const g=b.lifeGear??emptyLifeGear
   const piece=lifePiece(g,skill,slot), item=slotItem(piece)
-  const current=choices.find(c=>c.key===piece?.key)
+  const current=item?{...asChoice(item,slot),tooltip:<LifePreview item={item} slot={slot} level={piece?.level}/>} : undefined
   const save=(value?:LifeItem,level?:number)=>{
     const next=equipLife(g,skill,slot,value,level)
     if(!value&&item&&isArtifactSlot(slot)){

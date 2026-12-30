@@ -11,7 +11,7 @@ import {
 } from './characterPassives'
 import { bartaliChapters, journals, questRows, journalTotals } from './characterJournals'
 import { buffById } from './consumables'
-import { activeCrystals, crystalBonuses, crystalById, crystalIconId } from './crystals'
+import { activeCrystals, arenaBonuses, crystalBonuses, crystalById, crystalIconId } from './crystals'
 import { classEmblemUrl, gearItemUrl } from './itemArtwork'
 import { caphrasDetails, caphrasId } from './enhancing'
 import {
@@ -125,7 +125,14 @@ export function railSources(b: Build, s: Summary) {
     Equipment: [...Object.values(b.gear), ...Object.values(b.extras ?? {})].flatMap((piece) =>
       piece ? equipmentSources(piece, b.cls) : [],
     ),
-    'Gear sets': activeGearSets(b.gear).map((x) => ({ name: x.family + ' ' + x.size + '-Set', stats: x.stats })),
+    'Gear sets': [
+      ...activeGearSets(b.gear).map((x) => ({ name: x.family + ' ' + x.size + '-Set', stats: x.stats })),
+      ...arenaBonuses(b.gear).map((x) => ({
+        name: '[AoS] ' + x.family + ' ' + x.count + '-Set',
+        icon: arenaIconId(x.key),
+        stats: x.stats,
+      })),
+    ],
     'Family rewards': familySources(b.journal),
     'Passive skills': passiveSources(b),
     'Life gear': lifeSources(b).map(({ name, stats, image, icon, effects }) => ({

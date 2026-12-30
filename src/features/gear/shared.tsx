@@ -1,4 +1,4 @@
-import { createContext, useContext, useState, type ReactNode } from 'react'
+import { createContext, useContext, useRef, useState, type PointerEvent, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import { DropdownMenu, Progress, Tooltip } from 'radix-ui'
 import NumberFlow from '@number-flow/react'
@@ -147,7 +147,9 @@ export function PriceInput({
     />
   )
 }
-export function Tip({ children, text }: { children: ReactNode; text: ReactNode }) {
+type TipProps = { children: ReactNode; text: ReactNode; item?: boolean }
+export function Tip({children,text,item}: TipProps) {
+  if(item) return <ItemTip text={text}>{children}</ItemTip>
   return (
     <Tooltip.Root>
       <Tooltip.Trigger asChild>{children}</Tooltip.Trigger>
@@ -159,6 +161,32 @@ export function Tip({ children, text }: { children: ReactNode; text: ReactNode }
       </Tooltip.Portal>
     </Tooltip.Root>
   )
+}
+
+// Use the pointer inside the row as the anchor, keeping keyboard focus
+// anchored to the control itself. Radix handles collision and dismissal.
+type TipPosition = {side:'right'|'left';sideOffset:number;alignOffset:number}
+function ItemTip({children,text}:TipProps) {
+  const pointer=useRef<TipPosition|null>(null)
+  const [position,setPosition]=useState<TipPosition|null>(null)
+  const remember=(e:PointerEvent<HTMLButtonElement>)=>{
+    if(e.pointerType==='touch')return
+    const box=e.currentTarget.getBoundingClientRect()
+    const right=e.clientX+344<=window.innerWidth
+    pointer.current={
+      side:right?'right':'left',
+      sideOffset:10+(right?e.clientX-box.right:box.left-e.clientX),
+      alignOffset:10+e.clientY-box.top,
+    }
+  }
+  return <Tooltip.Root disableHoverableContent delayDuration={180} onOpenChange={open=>setPosition(open?pointer.current:null)}>
+    <Tooltip.Trigger asChild onPointerMove={remember} onPointerLeave={()=>{pointer.current=null}}>{children}</Tooltip.Trigger>
+    <Tooltip.Portal>
+      <Tooltip.Content className="gear-tooltip" side="right" sideOffset={7} align="start" sticky="always" collisionPadding={14} {...position}>
+        {text}
+      </Tooltip.Content>
+    </Tooltip.Portal>
+  </Tooltip.Root>
 }
 export function Help({ text, label = 'About this value' }: { text: ReactNode; label?: string }) {
   return (

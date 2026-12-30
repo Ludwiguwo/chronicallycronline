@@ -17,7 +17,7 @@ import {
   type Piece,
   type Slot,
 } from './equipment'
-import { activeCrystals, crystalCount, crystalEffects, crystalPresets, type Unlocks } from './crystals'
+import { activeCrystals, arenaBonuses, crystalCount, crystalEffects, crystalPresets, type Unlocks } from './crystals'
 import { addonEffects, blankAddon, type Addon } from './addons'
 import { artifactByKey, stoneById } from './lightstones'
 import { builderStoneEffects } from './builderLightstones'
@@ -282,7 +282,7 @@ export function calculate(b: Build) {
   const crystals = activeCrystals(b.crystals, b.gear, b.unlocks)
   const sources: Record<string, Stats> = {
     Equipment: add(...Object.values(b.gear).map(p=>pieceStats(p,b.cls)), ...Object.values(b.extras ?? {}).map(p=>pieceStats(p,b.cls))),
-    'Gear sets': add(...activeGearSets(b.gear).map((s) => s.stats)),
+    'Gear sets': add(...activeGearSets(b.gear).map((s) => s.stats), ...arenaBonuses(b.gear).map(s => s.stats)),
     'Alchemy effect': b.stoneOn ? (pieceByKey.get(b.gear.alchemy?.key ?? '')?.active ?? {}) : {},
     'Family rewards': journalBonuses(b.journal),
     Class: classBonuses(b),

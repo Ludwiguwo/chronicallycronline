@@ -321,6 +321,23 @@ export const crystalSets: { group: string; count: number; stats: Stats }[] = [
   { group: 'HAN Gervish', count: 2, stats: { critLevel: 1, moveLevel: 1, weight: 75 } },
   { group: 'HAN Gervish', count: 4, stats: { critLevel: 1, moveLevel: 1, weight: 75, combatExp: 5, skillExp: 3 } },
 ]
+// Arena Hoom and Macalod use the same thresholds as their world counterparts
+// but count only crystals in Arena equipment. Corrupted Light has no set.
+const arenaSetKeys = new Map([['HAN Hoom', 1], ['HAN Macalod', 2]])
+export const arenaSets = crystalSets.flatMap(({ group, count, stats }) => {
+  const key = arenaSetKeys.get(group)
+  return key ? [{ key, family: group.slice(4), count, stats }] : []
+})
+export function arenaSetCount(gear: Equipment, key: number) {
+  let count = 0
+  for (const piece of Object.values(gear)) {
+    for (const id of piece.solare ?? []) if (id === key) count++
+  }
+  return count
+}
+export function arenaBonuses(gear: Equipment) {
+  return arenaSets.filter(({ key, count }) => arenaSetCount(gear, key) >= count)
+}
 export function crystalSetCount(ids: number[], group: string) {
   if (group === 'Corrupted') return ids.filter(id=>id===15672 || id===15741).length
   const base = crystalGroupCount(ids, group)
