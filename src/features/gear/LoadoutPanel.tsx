@@ -9,7 +9,7 @@ import {
   type ReactNode,
 } from 'react'
 import { Link } from 'react-router-dom'
-import { RadioGroup, Collapsible } from 'radix-ui'
+import { RadioGroup, Collapsible, ToggleGroup } from 'radix-ui'
 import {
   DndContext,
   KeyboardSensor,
@@ -29,6 +29,7 @@ import {
 import { CSS } from '@dnd-kit/utilities'
 import {
   ArrowLeftRight,
+  ChartNoAxesColumn,
   ChevronDown,
   Copy,
   Download,
@@ -37,6 +38,7 @@ import {
   Gem,
   GripVertical,
   ImageDown,
+  Layers,
   Link2Off,
   Pencil,
   Plus,
@@ -78,6 +80,7 @@ import { Planner, SearchBox, StatRows, Tip, usePlanner } from './shared'
 import { BuffIcon, CrystalIcon, SkillIcon } from './LoadoutIcons'
 import { BuffPreview, CrystalPreview } from './LoadoutPreview'
 import { useSessionField, type PresetDraft } from './plannerSession'
+import { useSingleColumn } from './plannerViewport'
 import {
   activeLoadout,
   blankLoadout,
@@ -170,23 +173,32 @@ function PresetDetails({
   const library = mode === 'library'
   const { ref, slots } = usePresetSpace(small)
   const size = small ? 28 : library ? 32 : 44
-  const items: { key: string; icon: ReactNode; tip: ReactNode; count?: number; dawn?: boolean }[] = []
+  const items: { key: string; icon: ReactNode; tip: ReactNode; count?: number; dawn?: boolean; inactive?: boolean }[] =
+    []
   let total: ReactNode = null
   if (kind === 'crystals') {
     const equipped = activeCrystals(b.crystals, active.gear, presetUnlocks(active.unlocks, b.unlocks, b.crystals))
     let value = 0,
       missing = 0
-    for (const { id, count } of crystalStacks(b.crystals)) {
+    for (const { id, count, inactive } of crystalStacks(b.crystals, library ? undefined : equipped)) {
       const c = crystalById.get(id)
       if (!c) continue
       if (quotes[id] === undefined) missing += count
       else value += quotes[id] * count
       items.push({
-        key: String(id),
+        key: String(id) + (inactive ? '-inactive' : ''),
         count,
+        inactive,
         dawn: c.group === 'Dawn',
         icon: <CrystalIcon item={c} size={size} />,
-        tip: <CrystalPreview item={c} active={equipped} price={quotes[id]} />,
+        tip: (
+          <CrystalPreview
+            item={c}
+            active={equipped}
+            price={quotes[id]}
+            reason={inactive ? 'Locked socket · Inactive for this build' : undefined}
+          />
+        ),
       })
     }
     if (b.crystals.filter(Boolean).length > missing)
@@ -231,10 +243,11 @@ function PresetDetails({
       }
   }
   const visible = small && slots < items.length ? Math.max(0, slots - 1) : items.length
-  const tile = ({ key, icon, tip, count }: (typeof items)[number]) => (
+  const tile = ({ key, icon, tip, count, inactive }: (typeof items)[number]) => (
     <Tip item text={tip} key={key}>
-      <span className="gl-icon-wrap" {...(!small && !library ? { tabIndex: 0 } : {})}>
+      <span className="gl-icon-wrap" data-inactive={inactive} {...(!small && !library ? { tabIndex: 0 } : {})}>
         {icon}
+        {inactive && <span className="gl-sr-only">Inactive</span>}
         {count && count > 1 ? <b className="gl-stack-count">{count}</b> : null}
       </span>
     </Tip>
@@ -321,7 +334,7 @@ export function LoadoutPanel({ kind, editor, toolbar = false }: Props) {
   const selected = activeLoadout(shelf, b, kind)
   const matching = shelf.entries.filter((e) => compatible(b, e.build, kind))
   const all = selected?.id === currentId ? [selected, ...matching] : matching
-  const [editing, setEditing] = useState<{ entry: LoadoutEntry; restored?: Build }>()
+  const [editing, setEditing] = useState<{ entry: LoadoutEntry; restored?: Build; library?: boolean }>()
   const [pending, setPending] = useSessionField('drafts')
   const drafts = pending.filter((x) => x.buildId === b.id && x.kind === kind)
   const takeDraft = (e: LoadoutEntry) => {
@@ -330,10 +343,11 @@ export function LoadoutPanel({ kind, editor, toolbar = false }: Props) {
     setPending((list) => list.filter((x) => x !== found))
     return found
   }
-  const begin = (e: LoadoutEntry) => {
+  const begin = (e: LoadoutEntry, library = false) => {
+    toast.dismiss('gear-preset-change')
     const saved = takeDraft(e)
     if (!saved) {
-      setEditing({ entry: e })
+      setEditing({ entry: e, library })
       return
     }
     const original = shelf.entries.find((x) => x.id === e.id)
@@ -363,7 +377,7 @@ export function LoadoutPanel({ kind, editor, toolbar = false }: Props) {
     build: { ...blankLoadout(b, kind), name: 'Preset #' + (shelf.entries.length + 1) },
   })
   const create = () => (shelf.entries.length >= loadoutLimit ? toast.error(fullMessage) : begin(fresh()))
-  const open = () => begin(drafts.at(-1)?.entry ?? selected ?? all[0] ?? shelf.entries[0] ?? fresh())
+  const open = () => begin(drafts.at(-1)?.entry ?? selected ?? all[0] ?? shelf.entries[0] ?? fresh(), true)
   const equip = (entry?: LoadoutEntry, next = shelf, editingId?: string) => {
     if (entry?.id === currentId) return true
     if (
@@ -395,6 +409,7 @@ export function LoadoutPanel({ kind, editor, toolbar = false }: Props) {
       kind={kind}
       editor={editor}
       initial={editing.entry}
+      startInLibrary={editing.library}
       restored={editing.restored}
       takeDraft={takeDraft}
       suspend={suspend}
@@ -513,6 +528,7 @@ export function LoadoutPanel({ kind, editor, toolbar = false }: Props) {
 
 type ManagerProps = Props & {
   initial: LoadoutEntry
+  startInLibrary?: boolean
   restored?: Build
   suspend: (entry: LoadoutEntry, draft: Build) => void
   takeDraft: (e: LoadoutEntry) => PresetDraft | undefined
@@ -536,10 +552,12 @@ function SavedPresetRow({
   onSelect: () => void
 }) {
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id: entry.id })
+  const { b } = usePlanner()
   return (
     <div
       ref={setNodeRef}
       className={clsx('gl-saved-row', active && 'is-selected')}
+      data-incompatible={!compatible(b, entry.build, kind) || undefined}
       style={{
         transform: CSS.Transform.toString(transform),
         transition,
@@ -586,6 +604,7 @@ function PresetManager({
   kind,
   editor: Editor,
   initial,
+  startInLibrary,
   restored,
   suspend,
   takeDraft,
@@ -597,6 +616,8 @@ function PresetManager({
 }: ManagerProps) {
   const planner = usePlanner()
   const { b, library } = planner
+  const mobile = useSingleColumn()
+  const [panel, setPanel] = useState(mobile && startInLibrary ? 'Presets' : 'Edit')
   const [entry, select] = useState(initial)
   const [draft, setDraft] = useState(() => draftLoadout(b, restored ?? initial.build, kind, true))
   const [dirty, setDirty] = useState(!!restored)
@@ -626,6 +647,7 @@ function PresetManager({
     })
   }
   const switchEntry = (e: LoadoutEntry, isNew = false, resume?: Build) => {
+    setPanel('Edit')
     select(e)
     setDraft(draftLoadout(b, resume ?? e.build, kind, true))
     setDirty(isNew || !!resume)
@@ -682,7 +704,9 @@ function PresetManager({
     if (apply) close()
     else switchEntry(saved)
     const updated = targets.length + Number(ready)
-    toast.success(updated > 1 ? name + ' updated on ' + updated + ' builds' : name + (apply ? ' equipped' : ' saved'))
+    toast.success(updated > 1 ? name + ' updated on ' + updated + ' builds' : name + (apply ? ' equipped' : ' saved'), {
+      id: 'gear-preset-change',
+    })
   }
   const remove = () =>
     ask({
@@ -729,7 +753,7 @@ function PresetManager({
       title={title}
       className={clsx('gl-manager', 'gl-manager-' + kind)}
     >
-      <div className="gl-manager-grid">
+      <div className="gl-manager-grid" data-panel={mobile ? panel : undefined}>
         <aside className="gl-library">
           <div className="gl-between gl-caption">
             <span className="gl-row">
@@ -751,7 +775,8 @@ function PresetManager({
                     quotes={quotes}
                     active={entry.id === e.id}
                     onSelect={() => {
-                      if (e.id !== entry.id)
+                      if (e.id === entry.id) setPanel('Edit')
+                      else
                         guard(() => {
                           if (compatible(b, e.build, kind) && !equip(e, shelf)) return
                           switchEntry(e, false, takeDraft(e)?.draft)
@@ -870,6 +895,32 @@ function PresetManager({
           </div>
         </section>
       </div>
+      {mobile && (
+        <ToggleGroup.Root
+          type="single"
+          className="gl-manager-nav"
+          aria-label="Preset panels"
+          value={panel}
+          onValueChange={(v) => {
+            if (v) setPanel(v)
+          }}
+        >
+          <ToggleGroup.Item value="Presets">
+            <Layers size={18} />
+            Presets
+          </ToggleGroup.Item>
+          <ToggleGroup.Item value="Edit">
+            <Pencil size={18} />
+            Edit
+          </ToggleGroup.Item>
+          {kind !== 'addons' && (
+            <ToggleGroup.Item value="Stats">
+              <ChartNoAxesColumn size={18} />
+              Stats
+            </ToggleGroup.Item>
+          )}
+        </ToggleGroup.Root>
+      )}
       {transfer === 'import' && (
         <ImportPreset
           kind={kind}

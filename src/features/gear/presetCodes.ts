@@ -196,7 +196,8 @@ export function readGarmothPreset(data: unknown, target: Build): { part: Loadout
     used.add(id)
     b.addons[Number(key) - 1] = row
   }
-  b.addonsOn = true
+  // The public code carries skill choices and tiers, not combat uptime.
+  b.addonsOn = false
   return validated(b, 'addons')
 }
 function validated(build: Build, part: LoadoutKind) {

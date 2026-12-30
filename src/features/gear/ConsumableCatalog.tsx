@@ -4,6 +4,7 @@ import { Collapsible } from 'radix-ui'
 import clsx from 'clsx'
 import { Button, Empty, Select, Switch, Tabs } from '@/components/ui'
 import { silver } from '@/lib/format'
+import { compactSilver } from './railSilver'
 import {
   buffById,
   buffConflicts,
@@ -195,7 +196,7 @@ export function ConsumableEditor() {
   const prices = useBuffPrices()
   const { rows, hourly, missing, total } = shopping({ ...plan, ids: buffPresetOrder(plan.ids) }, prices.book.prices)
   const ids = (ids: number[]) => change({ session: { ...plan, ids } })
-  const cost = (n: number) => (rows.length && missing === rows.length ? '—' : silver(n, true) + (missing ? '*' : ''))
+  const cost = (n: number) => (rows.length && missing === rows.length ? '—' : compactSilver(n) + (missing ? '*' : ''))
   return (
     <div className="gl-split">
       <div className="gl-stack gl-buff-main">

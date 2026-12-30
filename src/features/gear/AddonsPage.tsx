@@ -545,6 +545,7 @@ export function AddonEditor() {
         />
       </Collapsible.Content>
       </Collapsible.Root>
+      {b.addonsOn && <small className="muted">Stats include each active effect once, assuming they all apply at the same time.</small>}
       {active.unique.some((k) => legacyEffects.has(k)) && (
         <Hint>This rotation includes legacy effects. Check availability with a Skill Instructor.</Hint>
       )}

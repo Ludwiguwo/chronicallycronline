@@ -22,6 +22,8 @@ import { Archive, ChevronDown, ChevronRight, LockKeyhole, Trash2 } from 'lucide-
 import { toast } from 'sonner'
 import { Button, Check, Empty, Modal, Select, Switch } from '@/components/ui'
 import { silver } from '@/lib/format'
+import { useSaved } from '@/lib/state'
+import { compactSilver } from './railSilver'
 import {
   activeCrystals,
   awakeningHeartSlots,
@@ -67,7 +69,7 @@ function useCrystals(standalone = false) {
   const [advance, setAdvance] = useState(standalone)
   const [hideFull, setHideFull] = useState(!standalone)
   const [showLocked, setShowLocked] = useState(true)
-  const [animation, setAnimation] = useState(true)
+  const [animation, setAnimation] = useSaved('gear.crystals.animation', true)
   const [confirm, setConfirm] = useState(false)
   const prices = usePrices({ basic: priceIds, variants: '' })
   const quotes = regionalCrystalPrices(prices.book.prices, prices.region)
@@ -213,6 +215,13 @@ function CrystalSocket({ plan, mini, open, i, x, y }: BoardProps & { i: number; 
           } else listeners?.onKeyDown?.(e)
         }}
       >
+        {!mini && i >= 12 && i <= 16 && (
+          <span className="gl-setting" aria-hidden="true">
+            {[18, 36, 54, 72, 0].map((degrees) => (
+              <span key={degrees} style={{ rotate: degrees + 'deg' }} />
+            ))}
+          </span>
+        )}
         {c ? (
           <CrystalIcon item={c} size={mini ? 28 : 40} />
         ) : (
@@ -257,18 +266,27 @@ function SocketBoard({ plan, mini = false, open }: BoardProps) {
           </div>
           <div className="gl-diagram">
             {!mini && (
-              <svg viewBox="0 0 400 400" aria-hidden="true">
-                <rect x="2" y="2" width="396" height="396" />
-                <path d="M200 2 398 200 200 398 2 200Z" />
-                <circle cx="200" cy="200" r="198" />
-                <circle cx="200" cy="200" r="140" />
-                <circle cx="200" cy="200" r="100" />
-                <g className={animation ? 'gl-orbit' : undefined}>
-                  <rect x="100" y="100" width="200" height="200" />
-                  <rect x="130" y="130" width="140" height="140" transform="rotate(45 200 200)" />
-                  <rect x="150" y="150" width="100" height="100" transform="rotate(22.5 200 200)" />
-                  <circle cx="200" cy="200" r="70" />
-                </g>
+              <svg viewBox="0 0 420 420" aria-hidden="true" className={animation ? 'gl-orbit' : undefined}>
+                {[49.35, 69.3, 98.7, 138.6, 195.3].map((r, n) => (
+                  <g key={r}>
+                    <circle cx={210} cy={210} r={r} opacity={Math.max(0.1, n * 0.2)} />
+                    <g transform={n % 2 ? 'rotate(45 210 210)' : undefined}>
+                      <rect
+                        x={210 - r}
+                        y={210 - r}
+                        width={2 * r}
+                        height={2 * r}
+                        rx={n === 4 ? 0 : 3}
+                        opacity={0.1 + n * 0.2}
+                        className={n < 4 ? 'gl-orbit-square' : undefined}
+                        style={{
+                          animationDuration: 30 * 2 ** n + 's',
+                          animationDirection: n % 2 ? 'normal' : 'reverse',
+                        }}
+                      />
+                    </g>
+                  </g>
+                ))}
               </svg>
             )}
             {crystalPositions.map(([i, x, y]) => socket(i, x, y))}
@@ -525,7 +543,7 @@ function Cost({ plan }: { plan: Plan }) {
   const rows = bill(b, plan.prices.book).filter((r) => r.part === 'Crystals')
   const total = subtotal(rows)
   const value =
-    (!total.count ? '0' : total.count > total.missing ? silver(total.value, true) : '—') +
+    (!total.count ? '0' : total.count > total.missing ? compactSilver(total.value) : '—') +
     (total.missing > 0 && total.count > total.missing ? '*' : '')
   return (
     <PresetCost label="Silver cost" value={value} missing={total.missing} count={total.count}>

@@ -130,17 +130,17 @@
   .gp-desk .gear-rail{max-height:none;height:auto;overflow:visible}
   .gp-desk .gear-rail-panel{overflow:visible;flex:0 0 auto}
   .gp-desk .gear-rail-tabs{position:sticky;top:var(--nav-height);background:var(--bg);z-index:3}
-  body:has(.gp-desk .gp-mobile-tabs) [data-sonner-toaster][data-y-position=bottom]{
+  body:has(.gp-desk .gp-mobile-tabs,.gl-manager-nav) [data-sonner-toaster][data-y-position=bottom]{
     bottom:calc(65px + env(safe-area-inset-bottom,0px))
   }
-  .gp-desk .gp-mobile-tabs{
+  .gp-desk .gp-mobile-tabs, .gl-manager .gl-manager-nav{
     position:fixed;inset:auto 0 0;z-index:75;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));
     gap:4px;background:var(--gp-inset);border-top:1px solid var(--border);padding:6px 6px calc(6px + env(safe-area-inset-bottom,0px))
   }
-  .gp-mobile-tabs button{position:relative;display:flex;align-items:center;justify-content:center;gap:7px;
+  :is(.gp-mobile-tabs,.gl-manager-nav) button{position:relative;display:flex;align-items:center;justify-content:center;gap:7px;
     height:40px;border-radius:5px;color:#96969b;font:500 12.5px/1.2 var(--font)}
-  .gp-mobile-tabs button[data-state=on]{color:#fff;background:var(--surface-2);font-weight:600}
-  .gp-mobile-tabs button[data-state=on]::before{content:'';position:absolute;inset:-7px 22% auto;height:2px;background:var(--gp-active);border-radius:0 0 2px 2px}
+  :is(.gp-mobile-tabs,.gl-manager-nav) button[data-state=on]{color:#fff;background:var(--surface-2);font-weight:600}
+  :is(.gp-mobile-tabs,.gl-manager-nav) button[data-state=on]::before{content:'';position:absolute;inset:-7px 22% auto;height:2px;background:var(--gp-active);border-radius:0 0 2px 2px}
 }
 .gp-dialog.ui-modal{
   width:min(448px,calc(100vw - 24px));max-width:448px;max-height:calc(100dvh - 40px);padding:0;

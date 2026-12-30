@@ -56,7 +56,9 @@ export function exampleLoadout(b: Build, kind: LoadoutKind): Build {
       if (warrior && savedTier !== skill[1]) row.effectTiers = [savedTier, savedTier]
       example.addons[i] = row
     })
-    example.addonsOn = true
+    // Saving a skill rotation does not make its temporary effects permanent.
+    // Apply effects in the editor is an explicit simulation option.
+    example.addonsOn = false
   }
   return example
 }

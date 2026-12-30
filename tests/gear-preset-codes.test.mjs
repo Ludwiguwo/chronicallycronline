@@ -6,7 +6,8 @@ import 'tsx/esm'
 
 const gear = (name) => import('../src/features/gear/' + name + '.ts')
 const { templateBuild } = await gear('build')
-const { garmothPresetCode, readGarmothPreset, readPlannerInput } = await gear('presetCodes')
+const { buffPresetOrder, selectPresetBuff, garmothPresetCode, readGarmothPreset, readPlannerInput } =
+  await gear('presetCodes')
 const { publicDocumentFor } = await gear('validation')
 const { exampleLoadout, loadoutPatch } = await gear('loadoutPresets')
 const { crystalList } = await gear('crystalPicker')
@@ -124,6 +125,57 @@ test('all 902 exported consumables map to the correct rows without exposing pric
   assert.equal(rows.length, 902)
   assert.equal(new Set(rows.map((r) => r[1])).size, 902)
   assert.equal(digest(rows), fixture.consumables)
+})
+
+test('public selections and codes order mixed foods, scrolls and elixirs by their category and exported ID', () => {
+  const examples = [
+    [[-130, 1152, -101, 508, 699, 505, 712, 504, 669, -1], '43706,627,504,505,508,699,712,669,1356,1152'],
+    [
+      [
+        712, 505, 699, 504, 669, 508, 703, -130, 1152, -101, 506, -134, 509, -1, 821137, 9606, 9301, 25133, -11, -65,
+        -174, -23, 25221, 3073, 24214, 25116, -35, -10, -59,
+      ],
+      '43706,821137,9301,9606,627,699,712,504,505,506,508,509,669,1356,612,1152,761879,100005004,25116,750298,761895,768898,16091,100001510',
+    ],
+  ]
+  for (const [clicks, expected] of examples) {
+    const b = blank()
+    b.session.ids = clicks.reduce(selectPresetBuff, [])
+    const before = [...b.session.ids]
+    const [data, restored] = transfer(b, 'consumables')
+    assert.equal(data.export, expected)
+    assert.deepEqual(restored.session.ids, before)
+    assert.deepEqual(buffPresetOrder(before), before)
+    assert.deepEqual(b.session.ids, before)
+  }
+  const b = blank()
+  b.session.ids = [-23, 795, 9692, -16]
+  assert.equal(transfer(b, 'consumables')[0].export, '99999902,9692,795,761879')
+  assert.deepEqual(b.session.ids, [-23, 795, 9692, -16])
+  b.session.ids.push(987654321)
+  assert.equal(garmothPresetCode(b, 'consumables'), undefined)
+})
+
+test('equipping a public rotation keeps resting stats until the user applies the effects', async () => {
+  const {calculate} = await gear('build')
+  const {railStats} = await gear('railModel')
+  const base = {...blank(), cls:'Striker', spec:'Succession'}
+  const effects = {class_id:13,spec:1,name:'Effect verification',addons:{
+    1:[5372,2,5], 2:[5361,8,11], 3:[5362,14,17], 4:[2491,20,23], 5:[2541,50,53], 6:[2537,56,59],
+  }}
+  const preset = readGarmothPreset(effects,base).build
+  assert.equal(preset.addonsOn,false)
+  assert.equal(exampleLoadout(blank(),'addons').addonsOn,false)
+  const b = {...base,...loadoutPatch(base,preset,'addons')}
+  const stats=(b)=>railStats(b,calculate(b)).flatMap(g=>g.rows.map(r=>[r.name,r.value]))
+  assert.deepEqual(stats(b),stats(base))
+  const applied={...b,addonsOn:true}
+  const before=Object.fromEntries(stats(b)), after=Object.fromEntries(stats(applied))
+  assert.equal(after['All Accuracy']-before['All Accuracy'],20)
+  assert.equal(after.Evasion-before.Evasion,20)
+  assert.equal(after['Damage Reduction']-before['Damage Reduction'],20)
+  assert.equal(readPlannerInput(publicDocumentFor(applied,'addons'),base).build.addonsOn,true)
+  assert.deepEqual(transfer(preset,'addons')[0],effects)
 })
 
 test('each public add-on class, style and skill maps by selection including duplicate Witch rows', () => {
