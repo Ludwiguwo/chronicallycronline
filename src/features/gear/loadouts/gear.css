@@ -251,6 +251,7 @@
 .gl-edit-footer {border-bottom:none; border-top:1px solid var(--border)}
 .gl-edit-footer .gl-row {margin-left:auto}
 .gl-linked-notice {color:var(--gold);font-size:12px;line-height:1.35}
+.gl-comparison-note {color:var(--muted);font-size:11px;line-height:1.35}
 .gl-loadout .gl-resume {max-width:100%;overflow:hidden;white-space:nowrap;justify-content:flex-start;color:var(--gold);text-overflow:ellipsis}
 .gl-unlock-warning {flex:1 0 100%; color:var(--gold); gap:4px}
 .gl-unlock-warning small {font-size:12px}
@@ -345,7 +346,7 @@
  .ui-modal:is(.gl-manager,.gl-addon-picker,.gl-cr-picker)>.ui-modal-head h2 {
     position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap
  }
- .ui-modal:is(.gl-manager,.gl-addon-picker,.gl-cr-picker)>.ui-modal-head .ui-btn {color:white}
+ .ui-modal:is(.gl-manager,.gl-addon-picker,.gl-cr-picker)>.ui-modal-head .ui-btn {color:white;margin:0}
  .gl-manager-grid {grid-template-columns:clamp(235px,23.81%,300px) minmax(0,1fr); gap:12px}
  .gl-manager-addons .gl-manager-grid {grid-template-columns:clamp(235px,26.8%,300px) minmax(0,1fr)}
  .gl-library,.gl-edit {border-radius:6px; border:1px solid var(--border); overflow:hidden}

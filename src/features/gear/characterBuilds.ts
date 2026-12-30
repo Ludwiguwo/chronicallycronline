@@ -21,8 +21,12 @@ function onCharacter(other:Build,source:Build):Build {
   const converted=other.cls===source.cls?other:withClass(other,source.cls)
   return {...converted,...progression(source)}
 }
-export function addBuild(library:Library,build:Build,characterOf?:string):Library {
-  const source=library.builds.find(x=>x.id===characterOf)
+export function addBuild(library:Library,build:Build,characterOf?:string|Build):Library {
+  // An unlinked copy uses the visible draft's character progress while the
+  // original stored in the library remains its immutable reset point.
+  const id=typeof characterOf==='string'?characterOf:characterOf?.id
+  const saved=library.builds.find(x=>x.id===id)
+  const source=saved&&typeof characterOf==='object'?characterOf:saved
   const next=source?onCharacter(build,source):build
   const result={...library,active:next.id,builds:[...library.builds,next]}
   if(!source)return result
@@ -40,12 +44,12 @@ export function detachCharacter(library:Library,id:string):Library {
 
 // Default names describe the position in the list. A custom name stays with
 // the same build when it moves, even if it happens to contain a number.
+function atPosition(build:Build,oldIndex:number,index:number){
+  if(oldIndex<0||index===oldIndex||build.name!=='Build #'+(oldIndex+1))return build
+  return {...build,name:'Build #'+(index+1)}
+}
 function numbered(previous:Build[], next:Build[]){
-  return next.map((build,index)=>{
-    const oldIndex=previous.indexOf(build)
-    if(index===oldIndex || build.name!=='Build #'+(oldIndex+1))return build
-    return {...build,name:'Build #'+(index+1)}
-  })
+  return next.map((build,index)=>atPosition(build,previous.indexOf(build),index))
 }
 export function reorderBuilds(library:Library,from:string,to:string):Library{
   const a=library.builds.findIndex(o=>o.id===from)
@@ -74,15 +78,22 @@ export function editBuild(library:Library,value:Build):Library {
 
 // Capture just the changed builds. Restoring a batch must preserve unrelated
 // saves, the active selection and any intervening reordering.
-export type Revision=Pick<Library,'builds'|'characterGroups'>
+export type Revision=Pick<Library,'builds'|'characterGroups'> & {order:string[]}
 export function revision(before:Library,after:Library):Revision {
-  return {builds:before.builds.filter(b=>!after.builds.includes(b)),characterGroups:before.characterGroups}
+  return {
+    builds:before.builds.filter(b=>!after.builds.includes(b)),
+    characterGroups:before.characterGroups,
+    order:before.builds.map(b=>b.id),
+  }
 }
 export function restoreRevision(library:Library,revision:Revision):Library {
   const {characterGroups,...rest}=library
   return {
     ...rest,
     ...(revision.characterGroups?{characterGroups:revision.characterGroups}:{}),
-    builds:library.builds.map(b=>revision.builds.find(o=>o.id===b.id)??b),
+    builds:library.builds.map((b,index)=>{
+      const previous=revision.builds.find(o=>o.id===b.id)
+      return previous?atPosition(previous,revision.order.indexOf(b.id),index):b
+    }),
   }
 }

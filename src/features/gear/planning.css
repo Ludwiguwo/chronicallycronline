@@ -1017,16 +1017,184 @@
   line-height: 1.45;
   font-size: 13px;
 }
+.ui-overlay:has(+ :is(.ga-editor, .ga-character-share)) {
+  background: #000c;
+}
+.ga-character-share.ui-modal {
+  top: calc(50% + 14px);
+  width: min(400px, calc(100% - 16px));
+  max-height: calc(100dvh - 44px);
+  overflow: visible;
+  padding: 12px;
+  border: 1px solid var(--surface-2);
+  border-radius: 5px;
+  box-shadow: none;
+}
+.ga-character-share .ui-modal-head {
+  justify-content: center;
+  margin-bottom: 12px;
+}
+.ga-character-share .ui-modal-head h2 {
+  font: 500 18px/28px var(--font);
+  color: #fff;
+}
+.ga-character-share .ui-modal-head .ui-btn {
+  position: absolute;
+  bottom: 100%;
+  right: 0;
+  width: 28px;
+  height: 28px;
+  min-height: 0;
+  margin: 0;
+  color: #fff;
+}
+.ga-character-share .ui-modal-description {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+.ga-share-body, .ga-share-revert {
+  display: grid;
+  min-width: 0;
+  gap: 12px;
+}
+.ga-share-body {
+  max-height: calc(100dvh - 110px);
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+}
+.ga-share-body .ui-btn:not(.ui-btn-icon) {
+  min-height: 40px;
+  border: 1px solid #ffffff08;
+  border-radius: 6px;
+  background: var(--surface-2);
+  font: 400 16px/1.4 var(--font);
+}
+.ga-share-body .ui-btn:not(.ui-btn-icon):hover:not(:disabled) {
+  background: var(--surface-3);
+}
+.ga-share-source {
+  position: relative;
+}
+.ga-share-source .ui-btn-icon {
+  position: absolute;
+  bottom: 0;
+  right: 0;
+  width: 40px;
+  height: 40px;
+}
+.ga-share-source .ui-input {
+  padding-right: 40px;
+  border-radius: 5px;
+  height: 40px;
+  background: var(--surface);
+}
+.ga-share-source .ui-input:focus-visible {
+  outline-offset: -2px;
+}
+.ga-share-revert, .ga-share-source .ui-field {
+  gap: 4px;
+}
+.ga-share-revert > span, .ga-share-source .ui-field > span {
+  font-weight: 400;
+  font-size: 13px;
+  line-height: 20px;
+  color: #d3d4d7;
+}
+.ga-or {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  justify-content: center;
+  font: 500 16px/24px var(--font);
+}
+.ga-or::before, .ga-or::after {
+  content: '';
+  width: 50px;
+  height: 1px;
+  background: var(--surface-3);
+}
 .ga-editor.ui-modal {
-  width: min(1130px, calc(100% - 32px));
-  max-height: 94dvh;
+  width: min(600px, calc(100% - 16px));
+  max-height: 100dvh;
+  padding: 0;
+  overflow: visible;
+  background: transparent;
+  box-shadow: none;
 }
-.ga-editor .ga-loadout-dialog {
-  height: min(675px, calc(94dvh - 135px));
-  padding: 3px;
+.ga-preset-editor.ui-modal {
+  width: min(500px, calc(100% - 16px));
 }
-.ga-piece-editor.ui-modal {
-  width: min(530px, calc(100% - 32px));
+.ga-editor > .ui-modal-head {
+  height: 28px;
+  margin: 0;
+}
+.ga-editor > .ui-modal-head h2 {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  clip-path: inset(50%);
+  overflow: hidden;
+  white-space: nowrap;
+}
+.ga-editor > .ui-modal-head .ui-btn {
+  margin: 0 0 0 auto;
+  width: 28px;
+  height: 28px;
+  min-height: 0;
+  color: #fff;
+}
+.ga-editor > .ui-modal-head .ui-btn:hover {
+  color: var(--gold);
+}
+.ga-editor-body {
+  max-height: calc(100dvh - 28px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  border: 1px solid var(--surface-2);
+  border-radius: 6px;
+  background: var(--surface-2);
+  color: var(--text);
+}
+.ga-preset-editor .ga-editor-body {
+  max-height: min(75dvh, calc(100dvh - 28px));
+  padding: 12px;
+}
+.ga-editor-body .gp-equipment {
+  min-height: 408px;
+  padding-block: 0;
+}
+.ga-temporary {
+  display: block;
+  color: var(--muted);
+  margin-bottom: 8px;
+  font-size: 11px;
+  line-height: 1.4;
+  text-align: center;
+}
+.ga-piece-editor .ga-temporary {
+  margin: 10px 12px 0;
+}
+@media (min-height: 590px) and (min-width: 1024px) {
+  .ga-piece-editor:has(.gp-pick-space) {
+    top: calc(50% - 64px);
+  }
+}
+@media (pointer: coarse) {
+  .ga-editor > .ui-modal-head,
+  .ga-editor > .ui-modal-head .ui-btn {
+    height: 44px;
+  }
+  .ga-editor > .ui-modal-head .ui-btn {
+    width: 44px;
+  }
+  .ga-editor-body {
+    max-height: calc(100dvh - 44px);
+  }
 }
 .ga-list {
   min-width: 0;

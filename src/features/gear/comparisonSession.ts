@@ -102,8 +102,7 @@ export function changeComparison(state: Session, action: Action): Session {
     // A copy begins with the edits currently visible on the right, and has
     // its own reset point. Keep the other drafts and the saved side intact.
     const original=drafts.get(action.id)??snapshot.builds.find(row=>row.id===action.id)
-    const next = addBuild(snapshot, action.copy, action.id)
-    next.builds[next.builds.length-1]=action.copy
+    const next = addBuild(snapshot, action.copy, original)
     return {...state, chosen:action.copy.id, detached:next,shelves:changeLinks(state.shelves,action.copy.id,original)}
   }
   if(action.type==='remove'||action.type==='reorder'){

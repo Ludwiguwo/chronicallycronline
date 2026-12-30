@@ -1,7 +1,7 @@
 import { createContext, useContext, useEffect, useMemo, useReducer, useRef, useState, type ReactNode } from 'react'
 import { Collapsible } from 'radix-ui'
 import { useLocation } from 'react-router-dom'
-import { CopyPlus, Gem, Plus, RotateCcw, SlidersHorizontal, Swords, UserRoundPen } from 'lucide-react'
+import { CopyPlus, FileUp, Gem, Plus, RotateCcw, SlidersHorizontal, Swords, UserRoundPen } from 'lucide-react'
 import { toast } from 'sonner'
 import { Button, Input, ItemIcon, Modal, Select } from '@/components/ui'
 import { api } from '@/lib/api'
@@ -43,6 +43,9 @@ function useComparisonState() {
   const source = useMemo(() => comparisonSource(session, b, library), [session, b, library])
   const { id, second, toggle } = source
   const previewSession = useMemo(() => source.linked ? undefined : createPlannerSession(), [source.linked])
+  const forgetDrafts=(buildId:string)=>{
+    previewSession?.setState(state=>({ drafts:state.drafts.filter(draft=>draft.buildId!==buildId) }))
+  }
   // Fix the right selection when entering Compare, not on every left-side pick.
   useEffect(()=>{
     if (comparing && session.chosen !== id) dispatch({ type:'select',id })
@@ -70,7 +73,10 @@ function useComparisonState() {
     if (source.linked) {
       if (remove(target) === false) return false
       if (id === target) dispatch({ type:'select',id:removeBuild(source.library,target).active })
-    } else dispatch({ type:'remove',id:target })
+    } else {
+      forgetDrafts(target)
+      dispatch({ type:'remove',id:target })
+    }
     return true
   }
   function reorderRight(from: string, to: string) {
@@ -98,9 +104,15 @@ function useComparisonState() {
     setChosen: (chosen: string) => dispatch({ type: 'select', id:chosen, library:{...library,active:id},
       shelves: source.linked&&chosen.startsWith('@')?snapshotShelves(second):undefined }),
     toggleLink: () => dispatch(toggle.type==='unlink'?{...toggle,shelves:snapshotShelves(second)}:toggle),
-    loadShare: (build: Build) => dispatch({ type: 'share', build, library:{...library,active:id},
-      shelves:source.linked?snapshotShelves(second):undefined }),
-    reset: () => dispatch({ type: 'reset', id }),
+    loadShare: (build: Build) => {
+      if(session.imported)forgetDrafts(session.imported.id)
+      dispatch({ type: 'share', build, library:{...library,active:id},
+        shelves:source.linked?snapshotShelves(second):undefined })
+    },
+    reset: () => {
+      forgetDrafts(second.id)
+      dispatch({ type: 'reset', id })
+    },
   }
 }
 const Comparison = createContext<ReturnType<typeof useComparisonState> | null>(null)
@@ -187,26 +199,35 @@ function SharedDialog({ close }: { close: () => void }) {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const controller = useRef<AbortController | null>(null)
+  const file=useRef<HTMLInputElement>(null)
   useEffect(() => () => controller.current?.abort(), [])
-  const key = shareKey(value)
-  async function load() {
-    if (!key || busy) return
+  const pasted=value.trimStart().startsWith('{')
+  const key = pasted?undefined:shareKey(value)
+  async function load(upload?:File) {
+    if ((!key&&!pasted&&!upload)||busy) return
     setBusy(true)
     setError('')
     const task = new AbortController()
     controller.current = task
     try {
-      const result = await api<{ kind: string; data: unknown }>('/api/share/' + encodeURIComponent(key), {
-        signal: AbortSignal.any([task.signal, AbortSignal.timeout(15000)]),
-      })
-      const doc = result.kind === shareKind ? readDocument(result.data) : null
+      let data:unknown
+      if(upload||pasted){
+        if((upload?.size??new TextEncoder().encode(value).length)>450000)return setError('Choose a build file under 450 KB.')
+        data=JSON.parse(upload?await upload.text():value)
+      }else if(key){
+        const result = await api<{ kind: string; data: unknown }>('/api/share/' + encodeURIComponent(key), {
+          signal: AbortSignal.any([task.signal, AbortSignal.timeout(15000)]),
+        })
+        if(result.kind===shareKind)data=result.data
+      }
+      const doc = readDocument(data)
       if (task.signal.aborted) return
       if (!doc || doc.part !== 'build')
         return setError('Choose a complete gear build. Single presets cannot be compared here.')
       loadShare(doc.build)
       close()
     } catch {
-      if (!task.signal.aborted) setError('Could not open this share. Check the key and try again.')
+      if (!task.signal.aborted) setError(upload||pasted?'Choose a complete ChronicallyCronline build in JSON format.':'Could not open this share. Check the key and try again.')
     } finally {
       if (!task.signal.aborted) setBusy(false)
     }
@@ -214,14 +235,27 @@ function SharedDialog({ close }: { close: () => void }) {
   return (
     <Modal
       open
-      className="ga-modal"
+      className="ga-modal ga-character-share"
       onOpenChange={(v) => !v && close()}
-      title="Compare a shared build"
-      description="Use a ChronicallyCronline build link or share key. Your saved builds will stay unchanged."
+      title="Change Character"
+      description="Compare a ChronicallyCronline build in a temporary copy. Your saved builds will stay unchanged."
     >
-      <div className="gear-tight">
+      <div className="ga-share-body">
+        {!linked && <>
+          <div className="ga-share-revert">
+            <span>Revert</span>
+            <Button disabled={busy} onClick={()=>{toggleLink();close()}}>Revert to Original</Button>
+          </div>
+          <span className="ga-or">OR</span>
+        </>}
+        <div className="ga-share-source">
         <Input
-          label="Build link or share key"
+          label="Build link, share key or JSON"
+          placeholder="Character Planner URL"
+          autoComplete="off"
+          autoCapitalize="none"
+          spellCheck={false}
+          maxLength={450000}
           value={value}
           onChange={(e) => {
             setValue(e.target.value)
@@ -232,17 +266,23 @@ function SharedDialog({ close }: { close: () => void }) {
             if (e.key === 'Enter') void load()
           }}
         />
+        <input ref={file} type="file" hidden accept=".json,application/json" aria-label="Build JSON file" onChange={event=>{
+          const chosen=event.currentTarget.files?.[0]
+          event.currentTarget.value=''
+          if(chosen)void load(chosen)
+        }}/>
+        <Button size="icon" variant="ghost" disabled={busy} aria-label="Open a build JSON file" title="Open a build JSON file" onClick={()=>file.current?.click()}><FileUp size={17}/></Button>
+        </div>
         {error ? (
           <span className="gear-negative" role="alert">
             {error}
           </span>
-        ) : value && !key ? (
-          <span className="muted">Enter a link containing a share key or paste the key by itself.</span>
+        ) : value && !key && !pasted ? (
+          <span className="muted">Use a ChronicallyCronline share link, key or exported build file.</span>
         ) : null}
-        <Button variant="primary" loading={busy} disabled={!key} onClick={load}>
-          Compare build
+        <Button loading={busy} disabled={!key&&!pasted} onClick={()=>void load()}>
+          Change Character
         </Button>
-        {!linked && <Button onClick={()=>{toggleLink();close()}}>Revert to original</Button>}
       </div>
     </Modal>
   )
@@ -254,7 +294,7 @@ type EditPanel =
   | { type: 'artifact'; slot: 0 | 1; socket?: 0 | 1 | 2 | 3 }
   | { type: 'consumables' | 'crystals' | 'addons' }
 function LoadoutEditor({ editor, close }: { editor: EditPanel; close: () => void }) {
-  const { b, previewShelves } = usePlanner()
+  const { previewShelves } = usePlanner()
   const slot = editor.type === 'piece' ? editor.slot : undefined
   const name = editor.type==='life'? lifeSlots[editor.slot]:slot
     ? (slotNames[slot as Slot] ?? extraNames[slot as ExtraSlot])
@@ -271,25 +311,22 @@ function LoadoutEditor({ editor, close }: { editor: EditPanel; close: () => void
       open
       title={name}
       onOpenChange={(v) => !v && close()}
-      description={preset ? undefined : b.name + ' · ' + b.cls + ' · ' + specLabel(b.cls, b.spec)}
       className={'ga-modal ga-editor gear-root ' + (preset?'ga-preset-editor':'ga-piece-editor')}
     >
+      <div className="ga-editor-body">
+      {previewShelves&&<small className="ga-temporary">Comparison only · Relinking discards these edits</small>}
       {editor.type==='life'?<LifeEditor slot={editor.slot} socket={editor.socket}/>:editor.type === 'piece' ? (
         <EquipmentEditor slot={editor.slot} close={close} />
       ) : editor.type === 'artifact' ? (
         <ArtifactPanel slot={editor.slot} socket={editor.socket} />
-      ) : (
-        <div className="ga-preset-panel">
-          {previewShelves&&<small className="ga-temporary">Comparison only · Relinking discards these edits</small>}
-          {editor.type === 'crystals' ? (
+      ) : editor.type === 'crystals' ? (
             <CrystalPanel />
           ) : editor.type === 'addons' ? (
             <AddonPanel />
           ) : (
             <ConsumablePanel />
-          )}
-        </div>
       )}
+      </div>
     </Modal>
   )
 }

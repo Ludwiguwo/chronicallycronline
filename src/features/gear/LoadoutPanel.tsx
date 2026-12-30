@@ -673,7 +673,8 @@ function PresetManager({
       draft.unlocks.quest !== b.unlocks.quest ||
       draft.unlocks.outfit !== b.unlocks.outfit)
   const isSaved = shelf.entries.some((e) => e.id === entry.id)
-  const linked = library.builds.filter((other) => linkedLoadout(shelf, other, kind)?.id === entry.id)
+  const models = library.builds.some((other) => other.id === b.id) ? library.builds : [...library.builds, b]
+  const linked = models.filter((other) => linkedLoadout(shelf, other, kind)?.id === entry.id)
   const linkedHere = linked.some((other) => other.id === b.id)
   const targets = linked.filter((other) => other.id !== b.id && compatible(other, draft, kind))
   const replacement = shelf.entries.find((other) => other.id !== entry.id && compatible(b, other.build, kind))
@@ -705,7 +706,8 @@ function PresetManager({
     if (apply) close()
     else switchEntry(saved)
     const updated = targets.length + Number(ready)
-    toast.success(updated > 1 ? name + ' updated on ' + updated + ' builds' : name + (apply ? ' equipped' : ' saved'), {
+    const message = updated > 1 ? name + ' updated on ' + updated + ' builds' : name + (apply ? ' equipped' : ' saved')
+    toast.success(planner.previewShelves ? 'Comparison only · ' + message : message, {
       id: 'gear-preset-change',
     })
   }
@@ -877,6 +879,7 @@ function PresetManager({
             <Button variant="ghost" size="sm" onClick={() => guard(close)}>
               Cancel
             </Button>
+            {planner.previewShelves && <small className="gl-comparison-note">Comparison only</small>}
             {!ready && <small className="muted">Equip on a matching class.</small>}
             {!!targets.length && (
               <Tip text={targets.map((x) => x.name).join(' · ')}>
