@@ -36,7 +36,9 @@ export function PresetComparison({ kind, entries, initial, current, target, quot
   const { a, b, cost, higher, lower, equal, shared } = result
   const costLabel = kind === 'crystals' ? 'Silver cost' : 'Hourly cost'
   const missing = a.missing + b.missing
-  const planned = [...a.items, ...b.items].some((row) => row.inactive)
+  const allItems=[...a.items,...b.items]
+  const planned = allItems.some((row) => row.inactive)
+  const reference=kind==='crystals'&&allItems.some(row=>row.id<0&&quotes[row.id]!==undefined)
   const groupRows = result.groups
     .map((group) => ({ ...group, rows: group.rows.filter((row) => !differences || row.diff) }))
     .filter((g) => g.rows.length)
@@ -147,9 +149,10 @@ export function PresetComparison({ kind, entries, initial, current, target, quot
           {advantage(left, higher)}
           {advantage(right, lower)}
         </div>
-        {(planned || missing > 0) && (
+        {(planned || reference || missing > 0) && (
           <small className="gl-cmp-note">
             {planned && 'Totals include dimmed crystals in locked slots. '}
+            {reference && 'Includes EU reference prices from December 2026. '}
             {missing > 0 && '* Only known prices are included.'}
           </small>
         )}

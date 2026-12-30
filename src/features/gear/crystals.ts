@@ -118,8 +118,8 @@ export const crystalOrder = [
 // Distinguish single-speed effects from combined attack/casting speed bonuses.
 // prettier-ignore
 const additionalCrystals: Crystal[] = [
-  {"id":-18,"name":"Magic Crystal of Infinity - Counter Attack","group":"Special attack","stats":{},"detail":"Additional Counter Attack Damage +10%","max":2},
-  {"id":-19,"name":"Magic Crystal of Infinity - Speed Attack","group":"Special attack","stats":{},"detail":"Additional Speed Attack Damage +10%","max":2},
+  {"id":-18,"name":"Magic Crystal of Infinity - Counter Attack","group":"Special attack","stats":{"counterAttack":10},"max":2},
+  {"id":-19,"name":"Magic Crystal of Infinity - Speed Attack","group":"Special attack","stats":{"speedAttack":10},"max":2},
   {"id":-20,"name":"Spirit Crystal","group":"Spirit","stats":{"hp":50,"ap":3},"max":2},
   {"id":-21,"name":"Ancient Magic Crystal of Nature - Sturdiness","group":"Resistance I","stats":{"resistGrapple":25},"max":2},
   {"id":-22,"name":"Kydict's Crystal - Giant","group":"Resistance","stats":{"dr":2,"hp":100,"resistStun":10},"max":2},
@@ -205,8 +205,8 @@ const additionalCrystals: Crystal[] = [
   {"id":15817,"name":"BON Magic Crystal - Addis","group":"Addis","stats":{"critLevel":2,"ap":3,"castLevel":1},"max":2},
   {"id":15251,"name":"Ultimate Combined Magic Crystal - Gervish","group":"Ultimate Gervish","stats":{"weight":25,"combatExp":10,"skillExp":10},"max":4},
   {"id":15662,"name":"Combined Magic Crystal - Gervish","group":"HAN Gervish","stats":{},"max":17},
-  {"id":15213,"name":"Black Magic Crystal - Ascension","group":"Jump Height Increase","stats":{"jump":35,"resistFloat":10},"max":2},
-  {"id":15214,"name":"Black Magic Crystal - Descent","group":"Fall Damage Reduction","stats":{"fall":-15,"resistFloat":10},"max":2},
+  {"id":15213,"name":"Black Magic Crystal - Ascension","group":"Jump Height Increase","stats":{"jumpMeters":35,"resistFloat":10},"max":2},
+  {"id":15214,"name":"Black Magic Crystal - Descent","group":"Fall Damage Reduction","stats":{"fall":15,"resistFloat":10},"max":2},
   {"id":15046,"name":"Dim Magic Crystal: Life","group":"Dim Magic","stats":{"lifeExp":3},"max":6},
   {"id":15147,"name":"Magic Crystal of Infinity - Submergence","group":"Underwater Breathing","stats":{"underwater":15},"max":2},
   {"id":15602,"name":"Ancient Magic Crystal - Cobelinus","group":"Unlimited","stats":{"hp":100,"weight":20},"max":17},
@@ -279,8 +279,8 @@ export const crystals: Crystal[] = [
  {"id":15226,"name":"Life Crystal","group":"Life EXP","stats":{"lifeExp":5},"max":17},
  {"id":15227,"name":"Vital Crystal","group":"Life mastery","stats":{"mastery":10},"max":17},
  {"id":15127,"name":"Magic Crystal of Infinity - HP Recovery","group":"Recovery","stats":{"recovery":3},"max":2},
- {"id":15128,"name":"Magic Crystal of Infinity - MP Recovery","group":"Recovery","stats":{"mpRecovery":3},"max":2},
- {"id":15146,"name":"Magic Crystal of Infinity - Energy","group":"Energy","stats":{},"detail":"Energy +10","max":2},
+ {"id":15128,"name":"Magic Crystal of Infinity - MP Recovery","group":"Recovery","stats":{"resourceRegen":3},"max":2},
+ {"id":15146,"name":"Magic Crystal of Infinity - Energy","group":"Energy","stats":{"energy":10},"max":2},
  {"id":15212,"name":"Black Magic Crystal - Adamantine","group":"Resistance","stats":{"resistDown":5,"resistFloat":10},"max":2},
  {"id":15616,"name":"Ancient Magic Crystal of Nature - Adamantine","group":"Resistance I","stats":{"resistDown":25},"max":2},
  {"id":15217,"name":"Black Magic Crystal - Sturdiness","group":"Resistance","stats":{"resistGrapple":10,"resistFloat":5},"max":2},
@@ -403,6 +403,15 @@ export function crystalError(items: number[], index: number, id: number) {
   if (!c || !fitsCrystal(index, c)) return 'This crystal needs a different socket.'
   if (crystalGroupCount(items, c.group, index) >= c.max) return c.group + ' is limited to ' + c.max + ' per preset.'
   return ''
+}
+// Selecting the current stone again fills the first free, unlocked socket
+// in the planner's numbered order. It never replaces a different stone,
+// populates a locked socket or bypasses a family's maximum quantity.
+export function duplicateCrystalSlot(items:number[], index:number, gear:Equipment, unlocks:Unlocks) {
+  const id=items[index]
+  const crystal=crystalById.get(id)
+  if(!crystal || crystalGroupCount(items,crystal.group)>=crystal.max) return undefined
+  return crystalOrder.find(i=>!items[i] && fitsCrystal(i,crystal) && !lockReason(i,gear,unlocks))
 }
 // Swapping unlocked sockets of the same kind preserves the preset's group
 // counts. Locked sockets may still be planned explicitly through the picker.

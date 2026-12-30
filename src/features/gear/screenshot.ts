@@ -1,7 +1,7 @@
 import { activeArtifacts, socketedStones, type Build, type Summary } from './build'
 import { buffById, buffLabel } from './consumables'
 import { activeCrystals, crystalById, crystalIconId, crystalRarity } from './crystals'
-import { crystalPresetId } from './presetCodes'
+import { crystalStacks } from './presetDifferences'
 import { buildCosts } from './comparisonRows'
 import {
   gearGrade,
@@ -225,15 +225,9 @@ function lifeItems(b: Build): EquippedItem[] {
 }
 
 function crystalRows(b: Build) {
-  const groups = new Map<number, number>()
   // The image lists the complete preset. Only the calculated summary
-  // excludes gems in locked sockets. Order by item code, never by slot.
-  for (const id of b.crystals) {
-    if (id) groups.set(id, (groups.get(id) ?? 0) + 1)
-  }
-  return [...groups]
-    .sort(([a], [b]) => (crystalPresetId(a) ?? a) - (crystalPresetId(b) ?? b))
-    .map(([id, count]) => {
+  // excludes gems in locked sockets.
+  return crystalStacks(b.crystals).map(({id, count})=> {
       const icon = crystalIconId(id)
       return {
         label: (count > 1 ? count + 'x ' : '') + crystalById.get(id)!.name,

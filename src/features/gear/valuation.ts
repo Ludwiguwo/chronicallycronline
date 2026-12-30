@@ -7,7 +7,7 @@ import { baseQuote, bill, lookupPiece, priceRequests, type BillRow, type QuoteBo
 import { railRequests, railSilver } from './railSilver'
 
 export type ValueRow = Omit<BillRow,'source'> & {
-  source?:Source|'Enhancement estimate'|'Reform estimate'|'EU reference · December 2026'
+  source?:Source|'Enhancement estimate'|'Reform estimate'
   partial?: number
   art?: number
   image?: string

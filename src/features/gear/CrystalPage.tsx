@@ -14,6 +14,7 @@ import {
 import { sortableKeyboardCoordinates } from '@dnd-kit/sortable'
 import { CSS } from '@dnd-kit/utilities'
 import { CrystalPreview } from './LoadoutPreview'
+import { crystalReferenceLabel, regionalCrystalPrices } from './crystalPrices'
 import { Link } from 'react-router-dom'
 import { Collapsible } from 'radix-ui'
 import clsx from 'clsx'
@@ -29,6 +30,7 @@ import {
   crystalBonuses,
   crystalById,
   crystalError,
+  duplicateCrystalSlot,
   crystalPresets,
   crystalRarity,
   crystalSlotLabel,
@@ -68,6 +70,7 @@ function useCrystals(standalone = false) {
   const [animation, setAnimation] = useState(true)
   const [confirm, setConfirm] = useState(false)
   const prices = usePrices({ basic: priceIds, variants: '' })
+  const quotes = regionalCrystalPrices(prices.book.prices, prices.region)
   const active = activeCrystals(b.crystals, b.gear, b.unlocks)
   const blocked = b.crystals.filter((id, i) => id && !active[i]).length
   const reason = (i: number) => lockReason(i, b.gear, b.unlocks)
@@ -80,13 +83,21 @@ function useCrystals(standalone = false) {
     setSelected(i)
   }
   const edit = (id: number, index = selected) => {
+    const repeat = id !== 0 && id === b.crystals[index]
+    if (repeat) {
+      const empty = duplicateCrystalSlot(b.crystals,index,b.gear,b.unlocks)
+      if (empty === undefined) return
+      index = empty
+    }
     const error = crystalError(b.crystals, index, id)
     if (error) {
       toast.error(error)
       return
     }
     const next = b.crystals.toSpliced(index, 1, id)
-    if (change({ crystals: next }) && advance && id) {
+    if (!change({ crystals: next })) return
+    if (repeat) pick(index)
+    else if (advance && id) {
       const indices = next
         .map((_, i) => (i + index + 1) % next.length)
         .filter((i) => !next[i] && crystalType(i) === type)
@@ -121,6 +132,7 @@ function useCrystals(standalone = false) {
     confirm,
     setConfirm,
     prices,
+    quotes,
     active,
     blocked,
     reason,
@@ -133,7 +145,7 @@ type Plan = ReturnType<typeof useCrystals>
 type BoardProps = { plan: Plan; mini?: boolean; open?: () => void }
 function CrystalSocket({ plan, mini, open, i, x, y }: BoardProps & { i: number; x?: number; y?: number }) {
   const { b } = usePlanner()
-  const { selected, pick, edit, reason, active, prices } = plan
+  const { selected, pick, edit, reason, active, quotes } = plan
   const c = crystalById.get(b.crystals[i])
   const locked = reason(i)
   const name = crystalSlotLabel(i, b.unlocks)
@@ -158,7 +170,7 @@ function CrystalSocket({ plan, mini, open, i, x, y }: BoardProps & { i: number; 
   const from = source?.data.current?.index
   const target = isOver && from !== i && from !== undefined && crystalType(from) === crystalType(i)
   const label = [name, c?.name ?? 'Empty', locked].filter(Boolean).join(' · ')
-  const tip = c ? <CrystalPreview item={c} active={active} price={prices.book.prices[c.id]} reason={locked} /> : label
+  const tip = c ? <CrystalPreview item={c} active={active} price={quotes[c.id]} reason={locked} /> : label
   return (
     <Tip item={!!c} text={tip}>
       <Button
@@ -376,7 +388,7 @@ function CrystalControls({ plan }: { plan: Plan }) {
 
 function CrystalCatalog({ plan, compact = false }: { plan: Plan; compact?: boolean }) {
   const { b } = usePlanner()
-  const { selected, edit, current, prices, group, query, search, sort, filter, setSort, hideFull, setHideFull } = plan
+  const { selected, edit, current, quotes, group, query, search, sort, filter, setSort, hideFull, setHideFull } = plan
   const valid = crystalList.filter((c) => fitsCrystal(selected, c))
   const groups = [...new Set(valid.map(crystalHeading))]
   const shown = valid.filter(
@@ -386,7 +398,7 @@ function CrystalCatalog({ plan, compact = false }: { plan: Plan; compact?: boole
       (!hideFull || !crystalError(b.crystals, selected, c.id)),
   )
   if (sort === 'price')
-    shown.sort((a, b) => (prices.book.prices[a.id] ?? Infinity) - (prices.book.prices[b.id] ?? Infinity))
+    shown.sort((a, b) => (quotes[a.id] ?? Infinity) - (quotes[b.id] ?? Infinity))
   if (sort === 'ap')
     shown.sort((a, b) => (b.stats.ap ?? 0) + (b.stats.monster ?? 0) - (a.stats.ap ?? 0) - (a.stats.monster ?? 0))
   if (sort === 'name') shown.sort((a, b) => a.name.localeCompare(b.name))
@@ -394,7 +406,7 @@ function CrystalCatalog({ plan, compact = false }: { plan: Plan; compact?: boole
   const locked = plan.reason(selected)
   const choice = (c: Crystal) => {
     const error = crystalError(b.crystals, selected, c.id)
-    const price = prices.book.prices[c.id]
+    const price = quotes[c.id]
     return (
       <Tip
         item
@@ -525,12 +537,13 @@ function Cost({ plan }: { plan: Plan }) {
           return (
             <div key={row.key}>
               {crystal && <CrystalIcon item={crystal} size={24} />}
-              <span>{row.name}</span>
+              <span>{row.name}{row.source===crystalReferenceLabel?' · REF':''}</span>
               <b>{row.price === undefined ? '—' : silver(row.price, true)}</b>
             </div>
           )
         })}
       </div>
+      {rows.some(row=>row.source===crystalReferenceLabel)&&<small>REF · {crystalReferenceLabel}</small>}
       <PriceNote prices={plan.prices} />
     </PresetCost>
   )
@@ -574,7 +587,7 @@ export function CrystalEditor() {
         <SocketBoard plan={plan} open={() => show(true)} />
         <CrystalControls plan={plan} />
       </div>
-      <LoadoutStats kind="crystals" quotes={plan.prices.book.prices}>
+      <LoadoutStats kind="crystals" quotes={plan.quotes}>
         <Cost plan={plan} />
         <Bonuses plan={plan} />
       </LoadoutStats>

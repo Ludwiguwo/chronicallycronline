@@ -2,6 +2,7 @@ import type { Build } from './build'
 import { cups, marketId, marketLevel, pieceByKey, pieceLabel, slotNames, slots, type Piece } from './equipment'
 import { artifactByKey, stoneById } from './lightstones'
 import { crystalById } from './crystals'
+import { crystalReference, crystalReferenceLabel } from './crystalPrices'
 import { statNames } from './stats'
 import { reforgeRows } from './equipment'
 import {buffMarketId,type PriceMap} from './consumables'
@@ -21,7 +22,7 @@ for (const [key, material] of Object.entries(materials)) if (material.item) mate
 export function materialKey(id?: number) {
   return id === undefined ? undefined : materialById.get(id)
 }
-export type Source = 'Build override' | 'Shared price' | 'Market' | 'Blacksmith' | 'Crafting' | 'Unpriced'
+export type Source = typeof crystalReferenceLabel | 'Build override' | 'Shared price' | 'Market' | 'Blacksmith' | 'Crafting' | 'Unpriced'
 export function baseQuote(id: number | undefined, book: QuoteBook): { price?: number; source: Source } {
   const key = materialKey(id)
   if (key) {
@@ -151,15 +152,17 @@ export function bill(b: Build, book: QuoteBook): BillRow[] {
       })
   })
   b.crystals.forEach((id, i) => {
-    if (id)
-      rows.push({
-        key: 'crystal' + i,
-        part: 'Crystals',
-        label: 'Crystal ' + (i + 1),
-        name: crystalById.get(id)!.name,
-        id: id > 0 ? id : undefined,
-        price: book.prices[id],
-      })
+    if (!id) return
+    const reference=crystalReference(id,book.region)
+    rows.push({
+      key: 'crystal' + i,
+      part: 'Crystals',
+      label: 'Crystal ' + (i + 1),
+      name: crystalById.get(id)!.name,
+      id: id > 0 ? id : undefined,
+      price: id > 0 ? book.prices[id] : reference,
+      source: reference!==undefined?crystalReferenceLabel:undefined,
+    })
   })
   for (const row of rows) {
     if (row.id && row.part !== 'Gear') {

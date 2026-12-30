@@ -242,11 +242,11 @@ function statSections(sources: Details[],includeCombat:boolean,b?:Build,includeE
   // also includes it in every applicable damage line.
   const special: RailKey[] = b ? ['special'] : []
   stat('critDmg', 'Critical Hit Damage', special)
-  if (b) show('Additional Speed Attack Damage', special, '%')
+  stat('speedAttack', statNames.speedAttack, special)
   stat('back', 'Additional Back Attack Damage', special)
   stat('down', 'Additional Down Attack Damage', special)
   stat('air', 'Additional Air Attack Damage', special)
-  if (b) show('Additional Counter Attack Damage', special, '%')
+  stat('counterAttack', statNames.counterAttack, special)
   stat('special', 'All Special Attack Extra Damage')
   show('Special Attack Evasion Rate', ['effect:Special Attack Evasion Rate'], '%')
   many(['monster', 'human'])

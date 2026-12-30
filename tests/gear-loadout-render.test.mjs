@@ -144,7 +144,7 @@ test('descriptive effects are visible beside numeric totals and disappear when t
   assert.doesNotMatch(buffs, /No active effects/)
   b.crystals[0] = -18
   b.crystals[1] = -18
-  assert.match(render(CrystalEditor, b), /class="gl-effect-note".*?×2.*?Counter Attack Damage/)
+  assert.match(render(CrystalEditor, b), /class="gl-stat".*?Additional Counter Attack Damage.*?20%/)
   b.crystals[0] = 0
   b.crystals[1] = 0
   b.unlocks.quest = 0

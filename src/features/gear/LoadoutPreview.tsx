@@ -4,6 +4,7 @@ import { MarketPreview } from './MarketPreview'
 import { buffDuration, buffHeading, buffLines } from './itemEffects'
 import { describe } from './stats'
 import { crystalHeading, crystalLines } from './crystalPicker'
+import { crystalReferenceLabel } from './crystalPrices'
 import { crystalIconId, crystalRarity, crystalSetPreview, type Crystal } from './crystals'
 import { buffLabel, buffHourly, buffValuationNote, type Buff } from './consumables'
 import { buffIconUrl } from './loadoutArtwork'
@@ -35,6 +36,11 @@ export function CrystalPreview({ item, active, slot, price, reason }: CrystalPre
         <SetEffect key={set.size} {...set} signed={false} />
       ))}
       {reason && <small className="gl-warning">{reason}</small>}
+      {item.id < 0 && price !== undefined && (
+        <span className="gp-preview-market">
+          <span>{crystalReferenceLabel}<b>{number(price)}</b></span>
+        </span>
+      )}
       {item.id > 0 && <MarketPreview id={item.id} fallback={price} />}
     </span>
   )

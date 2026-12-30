@@ -45,6 +45,7 @@ import { publicDocumentFor, readDocument } from './validation'
 import { entries, matches, type Stats } from './stats'
 import { formatStat } from './railModel'
 import { crystalStacks, pairedStats, type PricedPreset } from './presetDifferences'
+import { regionalCrystalPrices } from './crystalPrices'
 import { PresetComparison } from './PresetComparison'
 import { activeCrystals, presetUnlocks, crystalById, crystalEffects } from './crystals'
 import { buffById, buffEffects, buffLabel, buffQuote, buffMarketId, regionalBuffPrices, shopping, type PriceMap } from './consumables'
@@ -112,6 +113,7 @@ function useShelfPrices(kind: LoadoutKind, shelf: LoadoutShelf, b: Build) {
           ),
         ]
   const { book, region } = usePrices({ basic: ids.sort((a, b) => a - b).join(','), variants: '' })
+  if (kind==='crystals') return regionalCrystalPrices(book.prices,region)
   return kind === 'consumables' ? regionalBuffPrices(book.prices, region) : book.prices
 }
 

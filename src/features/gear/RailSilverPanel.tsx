@@ -212,7 +212,7 @@ export default function RailSilver() {
             ))}
           </>
         )}
-        {groups.some(group=>group.items.some(item=>item.badge==='REF')) && (
+        {[...groups,preset].some(group=>group.items.some(item=>item.badge==='REF')) && (
           <p className="gear-rail-missing">REF uses EU builder prices from December 2026 for items absent from the market.</p>
         )}
         {!prices.loading && missing > 0 && (

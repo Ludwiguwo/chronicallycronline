@@ -1,5 +1,6 @@
 import type { Build } from './build'
 import { crystalIconId } from './crystals'
+import { crystalReferenceLabel } from './crystalPrices'
 import { stackItems } from '@/features/enhance/stack'
 import { enhancementEstimator, enhancementPaths, type Cost } from './railEnhancement'
 import {
@@ -259,12 +260,13 @@ export function railSilver(b: Build, book: QuoteBook) {
   const crystals: SilverItem[] = billRows
     .filter((row) => row.part === 'Crystals')
     .map((row) => {
-      const lines = [{ label: row.id ? 'Market price' : 'Item price', value: row.price }]
+      const reference = row.source === crystalReferenceLabel
+      const lines = [{ label: reference ? crystalReferenceLabel : row.id ? 'Market price' : 'Item price', value: row.price }]
       return {
         key: row.key,
         name: row.name,
         icon: crystalIconId(b.crystals[Number(row.key.slice(7))]),
-        badge: row.id ? 'MKT' : undefined,
+        badge: reference ? 'REF' : row.id ? 'MKT' : undefined,
         lines,
         ...amount(lines),
       }
