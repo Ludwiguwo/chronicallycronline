@@ -32,6 +32,7 @@ import {
 import { hasBuilderPair, sharedEquipment, skillEquipment, slotForUtility } from './lifeBuilderModel'
 import { Hint, Numeric, PriceNote, Source, StatRows, TitleRow, options, route, usePlanner } from './shared'
 import { usePrices, type Prices } from './usePrices'
+import { UtilityLinks as EnhancementLinks } from './LabLinks'
 import { UtilityLinks, UtilityPicker, utilityPrice, utilityQuotes } from './UtilityControls'
 
 const stages = orbExp.map((exp, n) => ({
@@ -55,6 +56,7 @@ function Orb({ prices }: { prices: Prices }) {
         <ItemIcon id={evergreenOrb} name="Evergreen Orb" size={44} />
         <div>
           <h2>Evergreen Orb</h2>
+          <EnhancementLinks source={{ id: evergreenOrb, name: 'Evergreen Orb', level: g.orb ?? 0 }} />
           <small className="muted">Shared across all life skills</small>
         </div>
       </div>

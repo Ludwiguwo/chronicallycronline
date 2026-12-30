@@ -67,7 +67,8 @@ export function attachPlayers(router, db, { signedIn, postLimit }) {
     const result = key.success && publicPage.get(key.data)
     if (!result) return fail(res, 'This public profile is unavailable.', 404)
     const { user, ...fields } = result
-    res.json({ ...fields, mine: req.account?.id === user, posts: summaries(selected.all(user)) })
+    const workshop = db.prepare('SELECT id FROM workshops WHERE user=? AND listed=1').get(user)?.id
+    res.json({ ...fields, workshop, mine: req.account?.id === user, posts: summaries(selected.all(user)) })
   })
   router.get('/account/showcase', signedIn, (req, res) => res.json(own(req.account.id)))
   router.put('/account/showcase', signedIn, postLimit, (req, res) => {

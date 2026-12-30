@@ -1,0 +1,53 @@
+.ws-readout {
+  background: #12171eef;
+  color: #d4d9e3;
+  padding: 14px 18px;
+  font-size: 16px;
+  max-width: 480px;
+  line-height: 1.55;
+  border-radius: 12px;
+  font-variant-numeric: tabular-nums;
+}
+.ws-readout > div:not(.ws-progress) {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  padding: 3px 0;
+}
+.ws-readout b {
+  color: #f4f6fb;
+  font-weight: 600;
+}
+.ws-readout strong {
+  color: var(--ws-color);
+}
+.ws-readout-name {
+  font-size: 1.1em;
+  border-bottom: 1px solid #ffffff22;
+  margin-bottom: 6px;
+}
+.ws-readout .ws-progress {
+  border-radius: 8px;
+  overflow: hidden;
+  height: 5px;
+  margin: 4px 0;
+  background: #ffffff20;
+}
+.ws-progress > div {
+  height: 100%;
+  background: var(--ws-color);
+}
+.ws-readout.ws-clear {
+  background: transparent;
+  text-shadow:
+    0 1px 3px #000,
+    0 1px 6px #000;
+}
+.ws-readout.ws-tight {
+  font-size: 13px;
+  line-height: 1.1;
+  padding: 9px 12px;
+}

@@ -179,6 +179,12 @@ function Sources() {
               covers 46 base presets, 473 upgrade stages and 80 Blackstar weapon models.
             </p>
             <p>
+              <Link to="/enhancing-simulator/costs">Enhancement Costs</Link> covers 21 equipment families and 561 grade
+              rows. The EU example uses prices recorded on December 30, 2026. Choose the regional market for newer
+              quotes. The <Link to="/enhancing-simulator/workshop">Workshop</Link> uses your logged attempts. Public
+              pages show only items that players here choose to share.
+            </p>
+            <p>
               Damage and probability estimates use published examples and observed calculator results. The optimizer
               runs locally. Garmoth’s subscription algorithm and exact market feed are unconfirmed. Verify costs and
               effects in the game before spending silver or materials.
@@ -186,6 +192,10 @@ function Sources() {
             <div className="row">
               <Reference url="https://garmoth.com/character/default">Public gear builder</Reference>
               <Reference url="https://garmoth.com/enhancing-simulator">Public simulator</Reference>
+              <Reference url="https://bdoworkshop.com/enhancement-workshop">Workshop reference</Reference>
+              <Reference url="https://bdoworkshop.com/enhancement">Cost tables</Reference>
+              <Reference url="https://bdoworkshop.com/fs-cost">Stack paths</Reference>
+              <Reference url="https://bdoworkshop.com/alchemy-stones">Alchemy growth</Reference>
               <Reference url={article(415)}>Sovereign weapons</Reference>
               <Reference url={article(456)}>Stat brackets</Reference>
               <Reference url={article(48)}>Enhancement</Reference>
@@ -445,6 +455,10 @@ const privacy = [
     'Publishing a profile makes your chosen address, current family name, selected class, introduction, channel and featured posts public. Selected posts link back to your profile and reflect later edits. Removing a post there only removes the link. Unpublishing deletes the profile and frees its address. Delete the original posts separately in Sharing & posts.',
   ],
   [
+    'Enhancement Workshop',
+    'Your journal starts private. Publishing gives anyone with the link access to your family name, selected gear, visible levels, recommendations, stacks and results. Listing adds the page to Community and links it from your public player profile. Later edits and archived items stay visible. Video links are included only if you choose to share clips. Your custom prices and inventory stay private. Use Share in the Workshop to change the selection, replace a link or unpublish. Copies others made can remain.',
+  ],
+  [
     'Grind Tracker',
     'The journal, saved prices, equipment choices, videos and notes are private. Publishing a report shares the activity, spot, class, duration, earnings and selected performance figures from the review. Separate opt-ins share eligible loot or your drop bonuses, standard buffs and Agris. Custom buff names stay private. Public results can appear in leaderboards and comparisons. Publishing a custom spot shares its reviewed definition. Editing a private run leaves the published copy unchanged. Withdraw a report or spot from your posts.',
   ],
@@ -458,7 +472,7 @@ const privacy = [
   ],
   [
     'Streaming',
-    'Creating an OBS link sends only the timer and the selected readings to temporary server memory. Anyone with the link can see those readings. Stop sharing or leave the Companion to end the link. Links expire after three minutes without readings or 12 hours in total. Stopped broadcasts cannot remove recordings made while live.',
+    'The Companion and Enhancement Workshop create independent OBS links. Creating a link sends the selected readings to temporary server memory. Anyone with that link can see those readings. Stop sharing or leave the setup page to end the link. Links expire after three minutes without readings or 12 hours in total. Stopped broadcasts cannot remove recordings made while live.',
   ],
   [
     'External services',
@@ -547,7 +561,7 @@ const release = [
   [
     '/enhancing-simulator',
     'Enhancement',
-    'Shareable upgrade plans, saved inventory, Blackstar models, shopping lists, simulations, failstacks, Caphras, Crons and mastery.',
+    'Track real attempts, compare upgrade ranges, simulate clicks, price stacks through +520 and plan alchemy stone growth.',
   ],
   [
     '/dressing-room',

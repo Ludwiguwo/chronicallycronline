@@ -2,7 +2,7 @@
 
 Use the first column to open ChronicallyCronline with the [local development server](../README.md#run-locally) running. The last column links to the public source pages. The [source list](sources/public-pages.json) includes review dates for all 75 observations. The screenshots are kept privately.
 
-The tables cover 31 primary tools and the surrounding pages. Each row describes a workflow you can try and a boundary to keep in mind. The [source register](sources.md) separates direct evidence about Garmoth from the independent data and calculations used here. Signed-in and subscriber parity cannot be verified from these captures.
+The tables cover 35 primary tools and the surrounding pages. Each row describes a workflow you can try and a boundary to keep in mind. The [source register](sources.md) separates direct evidence about Garmoth from the independent data and calculations used here. Signed-in and subscriber parity cannot be verified from these captures.
 
 ## Market
 
@@ -46,6 +46,10 @@ The tables cover 31 primary tools and the surrounding pages. Each row describes 
 
 | Open a tool | Try this | Coverage limit | Reference |
 | --- | --- | --- | --- |
+| [Enhancement Workshop](http://localhost:5173/enhancing-simulator/workshop) | Log attempts, archive items, compare results, share selected records and set up an [OBS overlay](http://localhost:5173/enhancing-simulator/workshop/overlay). | Manual records only. Signed-in features use ChronicallyCronline accounts. | [BDO Workshop journal](https://bdoworkshop.com/enhancement-workshop) |
+| [Enhancement Costs](http://localhost:5173/enhancing-simulator/costs) | Price a range, edit a grade, compare buying and include it in a budget. | Recovery is modeled. Material prices and availability vary by region. | [Enhancement](https://bdoworkshop.com/enhancement) |
+| [Failstack Cost](http://localhost:5173/enhancing-simulator/failstack-optimizer) | Compare direct exchanges, Origins, event stock and Blackstar attempts up to 520. | The high stack route prices expected rebuilds and sales. It cannot predict an individual outcome. | [FS cost](https://bdoworkshop.com/fs-cost) |
+| [Alchemy Stones](http://localhost:5173/enhancing-simulator/alchemy-stones) | Compare growth, essence sources and polishing materials at five stages. | Missing prices give partial totals. Time assumes a steady supply of essence. | [Alchemy stones](https://bdoworkshop.com/alchemy-stones) |
 | [Enhancing Simulator](http://localhost:5173/enhancing-simulator) | Roll attempts, keep pieces, plan stacks, compare upgrade methods and share a plan. | Local simulations use modeled rates including some interpolated stages. Inventory is separate from the game. | [Simulator](https://garmoth.com/enhancing-simulator), [failstacks](https://garmoth.com/enhancing-simulator/failstack-optimizer), [Dark Hunger](https://garmoth.com/enhancing-simulator/dark-hunger) |
 | [Caphras Calculator](http://localhost:5173/caphras-calculator) | Compare invested and required stones, costs and stat gains. | Table coverage depends on the equipment type and stage. | [Caphras](https://garmoth.com/caphras-calculator) |
 | [Cron Stone Cost](http://localhost:5173/cron-stones-cost) | Compare protection costs and budget for purchases. | Unknown requirements and missing prices require input. | [Crons](https://garmoth.com/cron-stones-cost) |

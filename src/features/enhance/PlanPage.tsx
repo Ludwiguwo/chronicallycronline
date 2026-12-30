@@ -25,6 +25,7 @@ import { Figure, Metric, Notes, NumberField, cumulativeText } from './shared'
 import { initialSession, MAX_STACK, type Preset, type Settings } from './simulation'
 import { useTooltipCrons } from './tooltipCrons'
 import { Workbench } from './Workbench'
+import { RangeBudget } from './lab/Budget'
 
 type Budget = ReturnType<typeof summarizePlan>
 const options = equipment.map((piece) => ({ value: piece.id, label: piece.name }))
@@ -521,6 +522,7 @@ export function PlanPage() {
       <Workbench tab="upgrade-plan" book={book}>
         <PlanTransfer upgrades={selected} part="budget" />
       </Workbench>
+      <RangeBudget />
       <Builder region={region} add={add} space={PLAN_LIMIT - plan.rows.length} />
       {!!plan.rows.length && (
         <section className="panel enh-section enh-result">

@@ -1,8 +1,15 @@
+import { streamPreferences } from '@/companion/workshop'
+import { journalSchema, journalKey } from './lab/journal'
 import { z } from 'zod'
 import { equipmentById } from './equipment'
 import { materials, MAX_PRICE } from './prices'
 import { MAX_ATTEMPTS, MAX_STACK, HISTORY_LIMIT } from './simulation'
 import { origins, stackItems } from './stack'
+import { pricingModes, manualMarkets, resources } from './lab/resources'
+import { types } from './lab/alchemy'
+import { byChoice } from './lab/catalog'
+import { itemById } from './lab/items'
+import { polishing } from './lab/polishing'
 import { pieces, grades } from './caphras'
 import { regions } from '@/features/grind/session'
 import { planSchema, settingsSchema } from './planning'
@@ -79,9 +86,51 @@ export const enhanceEntries: Record<string, z.ZodType> = {
     .object({ id: gearId, rank, owned: count(99999999), attempts: count(1000).min(1) })
     .refine((v) => knownStage({ gear: v.id, rank: v.rank })),
   'enhance.outfit': z.object({ cost: count(99999999999), count: count(99999).min(1) }),
+  [journalKey]: journalSchema,
+  'enhance.lab.community': z.boolean(),
+  'enhance.lab.stream': streamPreferences,
+  'enhance.lab.mode': z.enum(pricingModes),
+  'enhance.lab.assumptions': z.object({
+    valks: z.int().min(10).max(13),
+    permanent: count(5),
+    free: z.boolean(),
+    costume: z.boolean(),
+    yield: count(99999).min(1),
+    outfit: count(99999999999),
+  }),
+  'enhance.lab.sources': z.object({
+    source: z
+      .partialRecord(z.enum(['origin', 'refined', 'resplendent']), z.enum(['cheapest', 'essences', 'whole']))
+      .optional(),
+    limits: z.partialRecord(z.enum(['faint', 'origin', 'refined']), count(200)).optional(),
+    forceResplendent: z.boolean().optional(),
+    dimCount: count(200).optional(),
+    useDim: z.boolean().optional(),
+    skip: z.array(z.enum(stackItems)).max(stackItems.length).optional(),
+  }),
+  'enhance.lab.edits': z.record(
+    z
+      .string()
+      .regex(/^[a-z0-9-]+:(?:[A-Z]+|[+]\d{1,2})$/)
+      .max(75),
+    z.object({
+      fs: count(538).optional(),
+      method: z.enum(['raw', 'cron', 'origin']).optional(),
+      valks: z.boolean().optional(),
+      clicks: count(1001).min(1).optional(),
+      pity: z.boolean().optional(),
+    }),
+  ),
+  'enhance.lab.growth': z.object({
+    pity: z.record(z.string().regex(/^(?:destruction|protection|life):[0-4]$/), z.boolean()).optional(),
+    materials: z
+      .partialRecord(z.enum(types), z.int().positive())
+      .refine((o) => Object.entries(o).every(([k, n]) => polishing[k].some((p) => p[0] === n)))
+      .optional(),
+  }),
   'enhance.optimizer': z.object({
-    from: count(350),
-    to: count(350),
+    from: count(520),
+    to: count(520),
     exact: z.boolean(),
     stock: z.record(material, count(99999)),
     strategy: z.enum(['silver', 'actions']).optional(),
@@ -112,7 +161,34 @@ export const enhanceEntries: Record<string, z.ZodType> = {
 }
 for (const skill of ['gathering', 'fishing', 'cooking', 'alchemy', 'processing', 'hunting', 'sailing', 'training'])
   enhanceEntries['enhance.mastery.' + skill] = bracket
+for (const group of ['edana', 'stillness', 'resonance', 'awakening'])
+  enhanceEntries['enhance.lab.week.' + group] = count(99999)
+for (const mode of [...regions, ...manualMarkets, 'example']) {
+  const resource = key.refine((s) => Object.hasOwn(resources, s))
+  enhanceEntries['enhance.lab.prices.' + mode] = z.record(resource, count(MAX_PRICE))
+  enhanceEntries['enhance.lab.tax.' + mode] = z.record(resource, z.boolean())
+}
 for (const region of regions) {
+  enhanceEntries['enhance.lab.ranges.' + region] = z
+    .array(
+      z
+        .object({
+          id: key,
+          choice: key,
+          from: count(18),
+          to: count(18),
+          item: key.optional(),
+          selected: z.boolean(),
+          copies: count(99).min(1).optional(),
+        })
+        .refine(
+          (r) =>
+            r.from < r.to &&
+            r.to <= (byChoice.get(r.choice)?.steps.length ?? 0) &&
+            (!r.item || itemById(r.item)?.choice?.id === r.choice),
+        ),
+    )
+    .max(32)
   enhanceEntries['enhance.plan.' + region] = planSchema
   enhanceEntries['enhance.inventory.' + region] = inventorySchema
   enhanceEntries['enhance.prices.' + region] = z.record(material, count(MAX_PRICE))

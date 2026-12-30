@@ -1,3 +1,4 @@
+import { UtilityLinks as EnhancementLinks } from './LabLinks'
 import { useMemo, useState, type CSSProperties, type ReactNode } from 'react'
 import { Tabs, Tooltip } from 'radix-ui'
 import { Check as CheckIcon, Copy } from 'lucide-react'
@@ -296,6 +297,7 @@ export function LifeEditor({slot,socket,autoOpen=true}:{slot:LifeSlot;socket?:nu
           </Tip>)}
         </div>
       </Section>}
+      <EnhancementLinks source={{ name: item.name, id: item.id, level: piece.level }} context={{ slot }} />
       {item.max>0&&<LifeLevels item={item} level={piece.level} onChange={n=>save(item,n)}/>}
       {isArtifactSlot(slot)?
         <LifeArtifactSlots side={slot==='artifact1'?0:1} socket={socket}>

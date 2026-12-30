@@ -6,6 +6,8 @@
 
 The 75 original PNGs document the public interface and visible access limits. A separate [Gear Planner study](gear.md#public-observations) records detailed workflows, catalog checks and responsive layouts. The screenshots remain in the private research archive. The links below open the public source pages. No Garmoth login, paid access, client installation or private API was used.
 
+A separate review on 30 December 2026 covered [BDO Workshop’s journal](https://bdoworkshop.com/enhancement-workshop), [upgrade costs](https://bdoworkshop.com/enhancement), [failstack routes](https://bdoworkshop.com/fs-cost) and [alchemy stones](https://bdoworkshop.com/alchemy-stones). The [enhancement notes](enhance.md#enhancement-workshop) explain the EU comparison inputs, checked results and known limits. The calculators run locally. Regional prices come from our existing market service, and community entries come from players who publish here.
+
 ## What the public evidence establishes
 
 | Area | Observation | Confidence boundary |
@@ -27,7 +29,7 @@ The [website changelog](https://garmoth.com/changelog) mentions site surveys. Th
 
 ## Tool coverage and provenance
 
-The [feature map](coverage.md) links all 31 primary tools in the [directory](../src/data/tools.ts) to the application, the public source pages and each workflow’s data limits. Detailed notes below pair the captured pages with their implemented routes, formulas, sources and limitations.
+The [feature map](coverage.md) links all 35 primary tools in the [directory](../src/data/tools.ts) to the application, the public source pages and each workflow’s data limits. Detailed notes below pair the captured pages with their implemented routes, formulas, sources and limitations.
 
 | Feature notes | Source used here | What comes from the player or an estimate |
 | --- | --- | --- |
@@ -89,7 +91,7 @@ An optional [service worker](../server/offline-worker.js) downloads the producti
 Black Desert Online, its characters, items and artwork belong to Pearl Abyss. See the [fan content guidelines](https://www.naeu.playblackdesert.com/en-US/Policy?policyNo=84). This is an independent noncommercial fan project.
 
 - [40 wallpaper sources](sources/wallpapers.json), [14 boss and 17 reward image sources](sources/portraits-rewards.json), [official class page](https://www.naeu.playblackdesert.com/en-US/GameInfo/Class/Main) and [32 local class IDs](../src/lib/classes.ts). Crops and compressed web images are stored locally. Item icons and some announcement images load separately.
-- The [planner artwork audit](gear.md#artwork-verification) covers the 5,328 local images in the equipment and Lifeskill builders and the shared catalog of zone drops. The [item sources](sources/item-sources.json) and [other planner images](sources/planner-artwork.json) list individual URLs and digests, including game sprites served by Garmoth, Pearl Abyss and BDO Codex. The [skill image audit](sources/gear-patch-skills.json) records the class tables and translation checks. The offline download includes these files.
+- The [planner artwork audit](gear.md#artwork-verification) covers the 5,443 local images in the equipment and Lifeskill builders, enhancement calculators and the shared catalog of zone drops. The [item sources](sources/item-sources.json) and [other planner images](sources/planner-artwork.json) list individual URLs and digests, including game sprites served by Garmoth, Pearl Abyss and BDO Codex. The [skill image audit](sources/gear-patch-skills.json) records the class tables and translation checks. The offline download includes these files.
 - The crest, wardrobe geometry, presets, layouts and calculation code were made for this implementation. The 3D editor uses [Three.js](https://threejs.org/).
 - Shortcut icons from [Game-icons.net](https://game-icons.net/) through React Icons are scaled and recolored under [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/). Lorc created [Scales](https://game-icons.net/1x1/lorc/scales.html), [Crossed Swords](https://game-icons.net/1x1/lorc/crossed-swords.html), [Visored Helm](https://game-icons.net/1x1/lorc/visored-helm.html), [Anvil Impact](https://game-icons.net/1x1/lorc/anvil-impact.html) and [Crystal Cluster](https://game-icons.net/1x1/lorc/crystal-cluster.html). Delapouite created [Scroll Quill](https://game-icons.net/1x1/delapouite/scroll-quill.html).
 - [Inter](https://rsms.me/inter/), [Manrope](https://github.com/sharanda/manrope) and [Poppins](https://fonts.google.com/specimen/Poppins) are self-hosted through Fontsource. [Lucide](https://lucide.dev/) supplies interface icons.

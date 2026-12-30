@@ -884,3 +884,144 @@ test('competitive reports paginate equal posting times, isolate regions and reje
  const all=(await guest('board/grind?region=EU')).body.entries
  assert.ok(!all.find(e=>e.data.key==='unranked').data.league)
 })
+
+test('Workshop publishes only visible, selected grades and revokes removed items atomically', async (t) => {
+  const { client, db } = await harness(t),
+    owner = client(),
+    visitor = client(),
+    other = client()
+  const userId = (await owner('register', user)).body.profile.id
+  const otherId = (await other('register', { ...user, name: 'Reader' })).body.profile.id
+  const first = crypto.randomUUID(),
+    second = crypto.randomUUID()
+  const clip = 'https://youtu.be/abcde12345_'
+  const result = { state: 'success', failures: 1, successes: 1, pities: 0, fs: 320, clip }
+  const sword = { id: first, item: 'sovereign-longsword', start: 'SEP', levels: { OCT: result } }
+  sword.levels.TET = { ...result, fs: 157 }
+  const privateItem = { id: second, item: 'stone-life', start: 'Polished', levels: {} }
+  const journalKey = 'enhance.lab.journal'
+  const write = (key, value, version = 0) => owner('records', { userId, key, value, version }, 'PUT')
+  const store = (entries, version) => write(journalKey, { version: 1, entries }, version)
+  assert.equal((await store([sword, privateItem], 0)).code, 200)
+  await write('enhance.lab.edits', {
+    'sovereign:OCT': { method: 'cron', fs: 315, excluded: 'hidden' },
+    'sovereign:TET': { fs: 157 },
+  })
+  await write('enhance.lab.prices.EU', { memory: 17777711 })
+  const body = { userId, revision: null, ids: [first], listed: false, clips: false }
+  const put = (config) => owner('account/workshop', config, 'PUT')
+  assert.equal((await visitor('account/workshop', body, 'PUT')).code, 401)
+  assert.equal((await other('account/workshop', body, 'PUT')).code, 401)
+  assert.equal((await other('account/workshop', { ...body, userId: otherId }, 'PUT')).code, 409)
+  assert.equal((await put({ ...body, ids: [first, first] })).code, 400)
+  const initial = await put(body)
+  assert.equal(initial.code, 201)
+  const p = initial.body.publication
+  const path = 'workshops/' + p.id
+  assert.equal((await visitor('workshops')).body.count, 0)
+  const page = (await visitor(path)).body
+  assert.equal(page.entries.length, 1)
+  assert.equal(page.entries[0].levels.OCT.fs, 320)
+  assert.equal(page.edits['sovereign:OCT'].fs, 315)
+  for (const key of [userId, first, second, 'stone-life', '17777711', 'hidden', 'clip', 'TET', p.revision])
+    assert.equal(JSON.stringify(page).includes(key), false, key)
+  assert.equal((await put(body)).code, 409)
+  const listed = await put({ ...body, revision: p.revision, listed: true, clips: true })
+  const revision = listed.body.publication.revision
+  assert.equal(listed.body.publication.id, p.id)
+  assert.equal((await visitor(path)).body.entries[0].levels.OCT.clip, clip)
+  const directory = (await visitor('workshops?order=random&limit=5&seed=2')).body
+  assert.deepEqual(
+    directory.cards.map((c) => [c.count, c.attempts, c.levels, c.luck]),
+    [[1, 2, 1, 'Top 7%']],
+  )
+  assert.equal((await visitor('workshops?order=asc')).body.count, 1)
+  assert.equal((await visitor('workshops?order=desc&offset=1')).body.cards.length, 0)
+  assert.equal((await visitor('workshops?limit=500')).code, 400)
+  assert.equal((await other('account/workshop', { userId, revision }, 'DELETE')).code, 401)
+  const edit = { ...sword, archived: 123456789, levels: { OCT: { ...result, failures: 3 } } }
+  assert.equal((await store([edit, privateItem], 1)).code, 200)
+  assert.equal((await visitor('workshops')).body.cards[0].attempts, 4)
+  assert.equal(JSON.stringify((await visitor(path)).body).includes('123456789'), false)
+  const update = await put({ ...body, revision, rotate: true, listed: true })
+  const next = update.body.publication
+  assert.notEqual(next.id, p.id)
+  assert.equal((await visitor(path)).code, 404)
+  assert.equal((await owner('account/workshop', { userId, revision }, 'DELETE')).code, 409)
+  assert.equal((await store([privateItem], 2)).code, 200)
+  assert.equal((await visitor('workshops/' + next.id)).code, 404)
+  assert.equal((await store([sword, privateItem], 3)).code, 200)
+  assert.equal((await owner('account/workshop')).body.publication, null)
+  const pub = (await put(body)).body.publication
+  assert.equal((await owner('account/workshop', { userId, revision: pub.revision }, 'DELETE')).code, 200)
+  assert.equal((await visitor('workshops/' + pub.id)).code, 404)
+  assert.equal(db.prepare('SELECT COUNT(*) AS n FROM workshops').get().n, 0)
+  const last = (await put(body)).body.publication
+  assert.equal((await owner('account', { confirm: 'DELETE' }, 'DELETE')).code, 204)
+  assert.equal((await visitor('workshops/' + last.id)).code, 404)
+})
+
+test('Workshop OBS frames are independently revocable, time limited and require the starting account for updates', async (t) => {
+  const { client } = await harness(t),
+    first = client(),
+    second = client(),
+    guest = client()
+  const userId = (await first('register', user)).body.profile.id
+  await second('register', { ...user, name: 'Reader' })
+  const prefix = 'workshop-broadcast'
+  const frame = {
+    item: 'Sovereign Longsword',
+    grade: 'OCT',
+    accent: '#f2bb64',
+    transparent: false,
+    compact: false,
+    fullSilver: false,
+    attempts: { count: 2, state: 'success' },
+    pity: { failed: 1, limit: 75 },
+    stack: 320,
+    odds: 0.035475,
+    spend: 13640000000,
+    luck: 'Top 7%',
+  }
+  assert.equal((await guest(prefix + '/start', { frame, userId })).code, 401)
+  assert.equal((await second(prefix + '/start', { frame, userId })).code, 401)
+  for (const extra of [
+    { userId },
+    { clip: 'https://example.com' },
+    { inventory: [] },
+    { pity: { failed: 75, limit: 1 } },
+    { grade: '<script>' },
+  ])
+    assert.equal((await first(prefix + '/start', { frame: { ...frame, ...extra }, userId })).code, 400)
+  const result = await first(prefix + '/start', { frame, userId })
+  assert.equal(result.code, 201)
+  const { id, write, expires } = result.body
+  assert.ok(expires > Date.now() && expires <= Date.now() + 12 * 3600 * 1000)
+  const read = (key = id) => guest(prefix, null, 'GET', { 'x-overlay-source': key })
+  assert.deepEqual((await read()).body.frame, frame)
+  assert.equal((await guest('broadcast', null, 'GET', { 'x-overlay-source': id })).code, 404)
+  assert.equal((await read(write)).code, 404)
+  const edit = { id, write, sequence: 2, frame: { ...frame, stack: 343 } }
+  assert.equal((await second(prefix + '/update', edit)).code, 404)
+  assert.equal((await first(prefix + '/update', { ...edit, write: id })).code, 404)
+  assert.equal((await first(prefix + '/update', edit)).code, 204)
+  assert.equal((await first(prefix + '/update', { ...edit, sequence: 1, frame })).code, 204)
+  assert.equal((await read()).body.frame.stack, 343)
+  assert.equal((await first(prefix + '/stop', { id, write })).code, 204)
+  assert.equal((await read()).code, 404)
+  const sibling = client()
+  assert.equal((await sibling('login', user)).code, 200)
+  const another = await first(prefix + '/start', { frame, userId })
+  const otherSession = await sibling(prefix + '/start', { frame, userId })
+  assert.equal((await sibling(prefix + '/update', { ...edit, ...another.body })).code, 404)
+  assert.equal((await first('account/logout-others', {})).code, 200)
+  assert.equal((await read(otherSession.body.id)).code, 404)
+  assert.equal((await read(another.body.id)).code, 200)
+  assert.equal((await first('logout', {})).code, 204)
+  assert.equal((await read(another.body.id)).code, 404)
+  assert.equal((await first('login', user)).code, 200)
+  assert.equal((await first(prefix + '/update', { ...edit, ...another.body })).code, 404)
+  const next = await first(prefix + '/start', { frame, userId })
+  assert.equal((await first('account', { confirm: 'DELETE' }, 'DELETE')).code, 204)
+  assert.equal((await read(next.body.id)).code, 404)
+})

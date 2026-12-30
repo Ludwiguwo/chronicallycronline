@@ -1,5 +1,6 @@
 import { useState } from 'react'
-import { useSearchParams } from 'react-router-dom'
+import { simulationPaths } from './lab/bridge'
+import { Link, useSearchParams } from 'react-router-dom'
 import NumberFlow from '@number-flow/react'
 import {
   Anvil,
@@ -72,6 +73,19 @@ function incoming(settings: Settings, search: URLSearchParams): Settings | undef
       cron: true,
       stack: step.fixed ? settings.stack : step.reference,
     })
+  }
+  if (selected && (search.get('protection') === 'raw' || search.get('protection') === 'cron')) {
+    result.cron = search.get('protection') === 'cron' && !!(selected.step.cron || selected.step.manualCron)
+    for (const [key, field, limit] of [
+      ['gain', 'failGain', 50],
+      ['repair', 'durability', 200],
+      ['limit', 'limit', 1001],
+      ['crons', 'cronCount', 99999],
+    ] as const) {
+      const raw = search.get(key)
+      if (raw && /^\d+$/.test(raw) && (field !== 'cronCount' || result.cron))
+        result[field] = bounded(+raw, limit, field === 'limit' ? 1 : 0)
+    }
   }
   if (hasStack) result.stack = bounded(Number(stack), MAX_STACK)
   return result
@@ -222,6 +236,7 @@ export function Simulator() {
   const preview = incoming(session.settings, search)
   const settings = preview ?? session.settings
   const piece = getEquipment(settings.gear)
+  const links = simulationPaths(piece.id, settings.rank, search.get('item'))
   const baseStep = stepFor(piece, settings.rank)
   const rank = baseStep.target
   const weapon = weaponInfo(piece)
@@ -352,6 +367,16 @@ export function Simulator() {
   return (
     <>
       <Workbench tab="simulator" book={book}>
+        {links && (
+          <>
+            <Button asChild>
+              <Link to={links.cost}>Enhancement costs</Link>
+            </Button>
+            <Button asChild>
+              <Link to={links.track}>Track this item</Link>
+            </Button>
+          </>
+        )}
         <PlanTransfer upgrades={[upgrade]} part="upgrade" />
       </Workbench>
       {preview && (

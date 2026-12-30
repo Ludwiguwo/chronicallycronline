@@ -1,3 +1,4 @@
+import { UtilityLinks as EnhancementLinks } from './LabLinks'
 import { Link } from 'react-router-dom'
 import { PackageOpen } from 'lucide-react'
 import { ItemIcon, Select } from '@/components/ui'
@@ -133,6 +134,7 @@ export function UtilityPicker({
             onChange={(level) => part && onPick({ id: part.id, level })}
           />
         </div>
+        {part && <EnhancementLinks source={{ ...part, name: label ?? '' }} context={{ slot: group }} />}
       </div>
     </div>
   )

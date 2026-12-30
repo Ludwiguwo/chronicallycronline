@@ -12,7 +12,7 @@ import { parseFeed } from '../server/feed.mjs'
 const { classNames, classImage } = await import('../src/lib/classes.ts')
 
 test('all tool links, guide shortcuts and reference topics are valid and unique', () => {
-  assert.equal(allTools.length, 31)
+  assert.equal(allTools.length, 35)
   assert.equal(new Set(pages.map((t) => t.path)).size, pages.length)
   assert.ok(defaultShortcuts.every((p) => pageFor(p)))
   assert.equal(new Set(guides.map((g) => g.slug)).size, guides.length)

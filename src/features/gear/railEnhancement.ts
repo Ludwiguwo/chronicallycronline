@@ -129,7 +129,9 @@ export function enhancementPaths(g: Gear | undefined, p: Piece, cls: string): Pa
 
 // The observed Silver estimates use the exchange grades and ten-stack
 // intervals above them. In particular 45 is a real Black Stone exchange.
-const exchangeGrades = new Set(stackExchanges.map(({ stack }) => stack))
+// The Gear Planner valuation samples the original 20+ exchanges only.
+const minExchange = 20
+const exchangeGrades = new Set(stackExchanges.filter((r) => r.stack >= minExchange).map(({ stack }) => stack))
 const lastExchange = Math.max(...exchangeGrades)
 const interval = 10
 type StackQuote = { stack: number; cost: number }
@@ -144,7 +146,7 @@ function startingStacks(book: QuoteBook) {
     const { value } = quote(key, book.manual ?? {}, book.prices)
     if (value !== undefined) prices[key] = value
   }
-  const costs = stackPurchaseCosts(prices)
+  const costs = stackPurchaseCosts(prices, minExchange)
   const options: StackQuote[] = []
   const samples: StackQuote[] = []
   let lowest = Infinity

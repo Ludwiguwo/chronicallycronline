@@ -1,3 +1,4 @@
+import { GearLinks } from './LabLinks'
 import { Fragment, useMemo, useState, type ReactNode } from 'react'
 import { Collapsible } from 'radix-ui'
 import { Link, useLocation, useSearchParams } from 'react-router-dom'
@@ -92,6 +93,7 @@ function NextUpgrades({ next, prices }: { next: ReturnType<typeof possibleEnhanc
                           <span>
                             <b>{slotNames[row.slot]}</b>
                             <small>{row.name}</small>
+                            <GearLinks from={b.gear[row.slot]} to={row.to} cls={b.cls} slot={row.slot} compact />
                           </span>
                         </div>
                       </td>
@@ -189,6 +191,7 @@ function RouteTable({steps,quotes,mode,guided}:{steps:UpgradeStep[];quotes:StepP
                   <div className="ga-upgrade-description">
                     <b data-rarity={gearGrade(item,b.cls)}>{name}</b>
                     {(tag||subtitle)&&<small>{tag&&<em>{tag}</em>}{subtitle}</small>}
+                    <GearLinks from={from} to={to} cls={b.cls} slot={slot} compact />
                     <small className="ga-phone-delta">{grade} {gain>0&&' +'+gain+' AP'} {delta.dp>0&&' +'+delta.dp+' DP'}</small>
                   </div>
                 </div>

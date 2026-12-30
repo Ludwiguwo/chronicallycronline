@@ -22,7 +22,16 @@ test('the public coverage map links to each primary tool and every public source
     assert.ok(map.includes(local), tool.name)
     if (allTools.includes(tool)) {
       const row = map.split('\n').find((line) => line.includes(local))
-      assert.ok(row.includes('(https://garmoth.com/'), tool.name + ' needs a public reference')
+      const workshop = {
+        'Enhancement Workshop': 'enhancement-workshop',
+        'Enhancement Costs': 'enhancement',
+        'Failstack Cost': 'fs-cost',
+        'Alchemy Stones': 'alchemy-stones',
+      }[tool.name]
+      assert.ok(
+        row.includes(workshop ? '(https://bdoworkshop.com/' + workshop + ')' : '(https://garmoth.com/'),
+        tool.name + ' needs a public reference',
+      )
       assert.equal(row.split('|').length, 6, tool.name + ' needs a workflow and limit')
     }
   }

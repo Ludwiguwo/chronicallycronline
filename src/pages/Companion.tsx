@@ -431,6 +431,12 @@ function Workspace({
               My journal
             </Link>
           </Button>
+          <Button asChild>
+            <Link to="/enhancing-simulator/workshop/overlay">
+              <Monitor size={16} />
+              Enhancement overlay
+            </Link>
+          </Button>
           {!otherTimer && (
             <StreamControls
               key={base.id}

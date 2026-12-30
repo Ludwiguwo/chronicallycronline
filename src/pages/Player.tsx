@@ -79,6 +79,11 @@ function PublishedPlayer({ handle }: { handle: string }) {
             <Copy size={15} />
             Copy profile link
           </Button>
+          {player.workshop && (
+            <Button asChild size="sm">
+              <Link to={'/enhancing-simulator/workshop/shared/' + player.workshop}>Enhancement Workshop</Link>
+            </Button>
+          )}
           {player.mine && (
             <Button asChild size="sm">
               <Link to="/settings?tab=profile">

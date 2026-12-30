@@ -1,3 +1,4 @@
+import { simulationPaths } from './lab/bridge'
 import { useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { ArrowUpRight, Coins, Gem, Search, Shirt } from 'lucide-react'
@@ -69,6 +70,12 @@ export function CronPage() {
     const target = p.steps.find((s) => s.target === rank && protectable(s)) ?? p.steps.find(protectable)!
     set({ id: p.id, rank: target.target })
   }
+  const quote = simulationPaths(
+    piece.id,
+    step.target,
+    search.get('item'),
+    '/cron-stones-cost?gear=' + piece.id + '&target=' + step.target,
+  )
   const link = '/enhancing-simulator?gear=' + piece.id + '&target=' + step.target
   return (
     <>
@@ -77,6 +84,14 @@ export function CronPage() {
         description="Budget protection for a target tier and compare equipment."
         actions={
           <>
+            {quote && (
+              <Button asChild>
+                <Link to={quote.cost}>
+                  Enhancement costs
+                  <ArrowUpRight size={16} />
+                </Link>
+              </Button>
+            )}
             <AddToPlan upgrade={planned} disabled={!crons} />
             <Button asChild>
               <Link to={link}>

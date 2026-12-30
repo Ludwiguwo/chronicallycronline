@@ -1,3 +1,4 @@
+import { GearLinks, UtilityLinks as EnhancementLinks } from './LabLinks'
 import { SilverDetails } from './RailFlyout'
 import { Fragment, useMemo } from 'react'
 import { Settings } from 'lucide-react'
@@ -92,6 +93,7 @@ function TotalValue({ value, preset, planned }: { value: string; preset: SilverG
 }
 
 function SilverRow({ item, loading }: { item: SilverItem; loading: boolean }) {
+  const { b } = usePlanner()
   if (item.empty)
     return (
       <div className="gear-rail-cost" data-empty>
@@ -122,6 +124,8 @@ function SilverRow({ item, loading }: { item: SilverItem; loading: boolean }) {
         <span>{item.name}</span>
       </header>
       <CostLines item={item} loading={loading} />
+      {item.equipment && <GearLinks from={item.equipment} cls={b.cls} slot={item.key} />}
+      {item.life && <EnhancementLinks source={item.life} />}
       <footer>
         <span>{item.missing ? 'Known cost' : 'Total Cost'}</span>
         <strong>{known ? compactSilver(item.total) : '—'}</strong>

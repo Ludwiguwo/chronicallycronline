@@ -173,11 +173,39 @@ export const groups: Group[] = [
     name: 'Enhancing',
     tools: [
       tool(
+        'Enhancement Workshop',
+        '/enhancing-simulator/workshop',
+        ClipboardCheck,
+        'Record upgrades and compare your results.',
+        'enhancing journal tap log luck pity anvil history OBS',
+      ),
+      tool(
+        'Enhancement Costs',
+        '/enhancing-simulator/costs',
+        Coins,
+        'Estimate an upgrade range and compare buying.',
+        'enhancing cost calculator failstacks FS pity cron weekly',
+      ),
+      tool(
         'Enhancing Simulator',
         '/enhancing-simulator',
         Anvil,
         'Try enhancement attempts and estimate costs.',
         'failstack enhancement simulator success chance pity',
+      ),
+      tool(
+        'Failstack Cost',
+        '/enhancing-simulator/failstack-optimizer',
+        ListChecks,
+        'Build a stack and price every step.',
+        'FS cost failstack optimizer origins hunger Blackstar',
+      ),
+      tool(
+        'Alchemy Stones',
+        '/enhancing-simulator/alchemy-stones',
+        Gem,
+        'Compare growth and polishing materials.',
+        'alchemy stone growth brimming essence polish life',
       ),
       tool(
         'Caphras Calculator',
@@ -471,10 +499,11 @@ export const subpages = [
   tool('Monster zone caps', '/character/default/pve/caps', Target, 'Compare your equipped AP to monster zone limits.'),
   tool('Enhancement plan', '/enhancing-simulator?tool=upgrade-plan', Anvil, 'Plan and share a sequence of upgrades.'),
   tool(
-    'Failstack optimizer',
-    '/enhancing-simulator/failstack-optimizer',
-    Anvil,
-    'Compare the cost of building enhancement stacks.',
+    'Workshop overlay',
+    '/enhancing-simulator/workshop/overlay',
+    MonitorPlay,
+    'Set up a browser source for your attempts.',
+    'obs stream enhancement',
   ),
   tool('Dark Hunger', '/enhancing-simulator/dark-hunger', Flame, 'Plan Origin of Dark Hunger usage.'),
   ...['Fishing', 'Cooking', 'Alchemy', 'Processing', 'Hunting', 'Sailing', 'Training'].map((name) =>

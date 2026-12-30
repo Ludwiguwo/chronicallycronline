@@ -1,3 +1,4 @@
+import { GearLinks } from './LabLinks'
 import {CloneEquipment} from './CloneEquipment'
 import {useMemo,useState} from 'react'
 import {Link} from 'react-router-dom'
@@ -114,6 +115,7 @@ export function EquipmentEditor({slot,close,autoOpen=true}:EditorProps){
     {piece&&mainSlot&&<div className="gp-edit-actions">
       <Button size="sm" variant="ghost" onClick={()=>setAdjust({newItem:false})}><Pencil size={14}/>Edit stats & price</Button>
       <Button size="sm" variant="ghost" onClick={()=>setAdjust({newItem:true})}><Plus size={14}/>Custom item</Button>
+      <GearLinks from={piece} cls={b.cls} slot={slot} />
       {sim&&<Link className="gear-source" to={sim}>Enhance<ArrowUpRight size={14}/></Link>}
     </div>}
     {adjust&&mainSlot&&<Customize slot={mainSlot} existing={piece} {...adjust} close={()=>setAdjust(undefined)}/>}

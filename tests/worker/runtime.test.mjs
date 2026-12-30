@@ -167,6 +167,80 @@ test('the old D1 schema supports only receipt-based withdrawal with no new sampl
   assert.equal(await count('grind_pool_withdrawn'), 1)
 })
 
+test('Workshop links persist through a Worker restart while its independent OBS link can be stopped', async () => {
+  for (const path of [
+    '/enhancing-simulator/workshop',
+    '/enhancing-simulator/costs/sovereign-1',
+    '/enhancing-simulator/alchemy-stones/life/5505',
+    '/enhancing-simulator/failstack-optimizer?fs=520',
+  ]) {
+    const response = await site.fetch(path)
+    assert.equal(response.status, 200, path)
+    assert.match(response.headers.get('content-type'), /html/)
+    await response.arrayBuffer()
+  }
+  const session = await request('register', 'POST', {
+    name: 'Smith-' + randomUUID().slice(0, 8),
+    password: randomUUID(),
+  })
+  assert.equal(session.status, 200)
+  const cookie = session.headers.get('set-cookie').split(';')[0]
+  const userId = (await session.json()).profile.id
+  const id = randomUUID(),
+    key = 'enhance.lab.journal'
+  const value = {
+    version: 1,
+    entries: [
+      {
+        id,
+        item: 'sovereign-longsword',
+        start: 'SEP',
+        levels: {
+          OCT: { fs: 320, state: 'success', failures: 1, successes: 1, pities: 0 },
+        },
+      },
+    ],
+  }
+  const result = await request('records/batch', 'PUT', { records: [{ key, value, version: 0 }], userId }, cookie)
+  assert.equal(result.status, 200)
+  const saved = await request(
+    'account/workshop',
+    'PUT',
+    { userId, revision: null, listed: true, clips: false, ids: [id] },
+    cookie,
+  )
+  assert.equal(saved.status, 201)
+  const { publication } = await saved.json()
+  await site.getWorker().evictDurableObject('API', { name: 'community-v1' })
+  const page = await request('workshops/' + publication.id)
+  assert.equal(page.status, 200)
+  assert.match(page.headers.get('cache-control'), /no-store/)
+  const data = await page.json()
+  assert.equal(data.entries[0].levels.OCT.fs, 320)
+  assert.ok(!JSON.stringify(data).includes(userId))
+  const list = await request('workshops?seed=13')
+  assert.equal((await list.json()).cards[0].luck, 'Top 7%')
+  const frame = {
+    item: 'Sovereign Longsword',
+    grade: 'OCT',
+    accent: '#ffffff',
+    transparent: true,
+    compact: true,
+    fullSilver: false,
+  }
+  const create = await request('workshop-broadcast/start', 'POST', { userId, frame }, cookie)
+  assert.equal(create.status, 201)
+  const channel = await create.json()
+  const viewer = () => request('workshop-broadcast', 'GET', undefined, undefined, { 'x-overlay-source': channel.id })
+  assert.deepEqual((await (await viewer()).json()).frame, frame)
+  const stop = await request('workshop-broadcast/stop', 'POST', { id: channel.id, write: channel.write }, cookie)
+  assert.ok(stop.ok)
+  assert.equal((await viewer()).status, 404)
+  assert.equal((await request('workshops/' + publication.id)).status, 200)
+  assert.equal((await request('account', 'DELETE', { confirm: 'DELETE' }, cookie)).status, 204)
+  assert.equal((await request('workshops/' + publication.id)).status, 404)
+})
+
 test('sign-in rate limits survive a cold start and do not trust forwarded addresses', async () => {
   for (let i = 0; i < 31; i++) {
     const res = await request('login', 'POST', {}, null, { 'X-Forwarded-For': '192.0.2.' + (i + 1) })

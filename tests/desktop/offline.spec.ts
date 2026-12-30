@@ -94,6 +94,13 @@ test('offline download is opt-in, keeps public tools available and never caches 
     }, catalog)
     expect(failures).toEqual([])
     // Visit each split planner bundle for the first time with the network disabled.
+    await go(page, '/enhancing-simulator/workshop?item=sovereign-longsword&start=SEP')
+    await button(page, 'Add Sovereign Longsword').click()
+    await button(page, 'OCT +Fail').click()
+    await page.reload()
+    await expect(page.getByRole('textbox', { name: 'OCT attempts' })).toHaveValue('1')
+    await go(page, '/enhancing-simulator/alchemy-stones/destruction/4082')
+    await expect(main(page)).toContainText('Titanium Ingot')
     await go(page, '/character/default/compare/stats')
     await expect(main(page)).toContainText('Include enabled buffs')
     await go(page, '/character/default/upgrade-path')

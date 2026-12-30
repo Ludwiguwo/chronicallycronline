@@ -84,7 +84,7 @@ export type StackMove = {
 export type StackPath = { moves: StackMove[]; cost: number; stack: number }
 
 export const stackExchanges: { item: StackPriceId; stack: number; count: number }[] = [
-  ...[33, 53, 84, 136, 230, 406].map((count, i) => ({ item: 'black' as const, stack: 20 + i * 5, count })),
+  ...[12, 21, 33, 53, 84, 136, 230, 406].map((count, i) => ({ item: 'black' as const, stack: 10 + i * 5, count })),
   ...[4, 8, 15, 25, 35, 50].map((count, i) => ({ item: 'despair' as const, stack: 50 + i * 10, count })),
   ...[25, 35, 45, 60, 75, 90, 105, 125, 145, 170].map((count, i) => ({
     item: 'primordial' as const,
@@ -96,10 +96,11 @@ export const stackExchanges: { item: StackPriceId; stack: number; count: number 
 /** Price every attainable starting stack in one forward pass. As in
  * stackPath(0, n, prices, true), overshoots, stock and unquoted steps
  * are excluded. The replacement calculator compares all 351 goals. */
-export function stackPurchaseCosts(prices: StackPrices) {
+export function stackPurchaseCosts(prices: StackPrices, minExchange = 0) {
   const cost = Array<number>(351).fill(Infinity)
   cost[0] = 0
   for (const { item, stack, count } of stackExchanges) {
+    if (stack < minExchange) continue
     const price = prices[item]
     if (price != null && price >= 0) cost[stack] = Math.min(cost[stack], price * count)
   }
@@ -136,13 +137,17 @@ export function stackPath(
   exact = false,
   owned: StackPrices = {},
   objective: StackObjective = 'silver',
+  limits: StackPrices = {},
+  fewerTies = false,
+  quotes?: number[],
 ): StackPath | undefined {
   if (!Number.isInteger(start) || !Number.isInteger(goal) || start < 0 || goal > 350 || start > goal) return undefined
   // A stock greater than every possible continuation need no longer be
   // distinguished. This keeps large inventories just as cheap as empty ones.
   const budgeted = origins.flatMap(({ id }, index) => {
     const cap = Math.max(0, Math.floor(owned[id] ?? 0))
-    if (!cap) return []
+    const allowance = limits[id] ?? Infinity
+    if (!cap && !Number.isFinite(allowance)) return []
     const maxUses = new Uint16Array(351)
     for (let n = goal - 1; n >= 100; n--) {
       for (const rule of origins) {
@@ -150,7 +155,7 @@ export function stackPath(
         if (gain) maxUses[n] = Math.max(maxUses[n], maxUses[n + gain] + Number(id === rule.id))
       }
     }
-    return [{ cap, maxUses, unit: 256 ** index }]
+    return [{ cap, allowance, maxUses, unit: 256 ** index }]
   })
   const paths = new Map<number, Map<number, Candidate>>()
   paths.set(start, new Map([[0, { stack: start, cost: 0, length: 0, usage: 0 }]]))
@@ -158,20 +163,30 @@ export function stackPath(
     const byCost = cost - other.cost,
       byLength = length - other.length,
       byLevel = stack - other.stack
+    if (fewerTies && objective === 'silver') return (byCost || byLength || byLevel) < 0
     return (objective === 'actions' ? byLength || byCost || byLevel : byCost || byLevel || byLength) < 0
   }
   function advance(path: Candidate, item: StackPriceId, count: number, to: number, unit = 0) {
     if (to <= path.stack || (exact && to > goal)) return
     const price = prices[item]
     const used = unit ? Math.floor(path.usage / unit) % 256 : 0
+    const limit = limits[item]
+    if (limit != null && used + count > limit) return
     const free = Math.max(0, Math.min(count, (owned[item] ?? 0) - used))
     if (free < count && (price == null || !Number.isFinite(price) || price < 0)) return
     const amount = free === count ? 0 : (count - free) * (price ?? 0)
     const cost = path.cost + amount
-    let usage = path.usage + unit * free
+    // A single traversal supplies all lower price targets for the weekly planner.
+    if (quotes && cost < quotes[to]) quotes[to] = cost
+    // Capped purchases consume per-stack allowance even after free inventory runs out.
+    let usage = path.usage + unit * (limit == null ? free : count)
     for (const stock of budgeted) {
       const consumed = Math.floor(usage / stock.unit) % 256
-      if (stock.cap - consumed >= stock.maxUses[to]) usage -= consumed * stock.unit
+      // Collapse identical continuations once neither stock nor the per-path
+      // allowance can distinguish them. Partly used free items still matter.
+      const need = stock.maxUses[to]
+      if ((!stock.cap || stock.cap - consumed >= need) && stock.allowance - consumed >= need)
+        usage -= consumed * stock.unit
     }
     const candidates = paths.get(to) ?? new Map<number, Candidate>()
     const prior = candidates.get(usage)

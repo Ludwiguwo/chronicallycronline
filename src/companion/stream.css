@@ -1,3 +1,4 @@
+@import './workshop.css';
 .cr-stream-active.ui-btn {
   color: var(--green);
   border-color: #3e795f;

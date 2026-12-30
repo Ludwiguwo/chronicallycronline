@@ -1,3 +1,6 @@
+@import '../../companion/workshop.css';
+@import './lab/lab.css';
+@import './lab/workshop.css';
 .enh-root {
   --enh-pad: clamp(16px, 1.7vw, 23px);
   --enh-edge: color-mix(in srgb, var(--gold) 28%, var(--border));

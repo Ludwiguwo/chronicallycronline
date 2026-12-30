@@ -1,3 +1,4 @@
+import { purchasePath } from '@/features/enhance/lab/bridge'
 import { useEffect, useMemo } from 'react'
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 import { ArrowLeft, BellPlus, Calculator, CalendarClock, Link2, RefreshCw, Star } from 'lucide-react'
@@ -235,6 +236,7 @@ export function ItemDetails({
     )
   const item = { id, sid, name },
     star = starred.has(keyFor(item))
+  const compare = purchasePath(id, selected?.minEnhance ?? sid, selected?.maxEnhance ?? sid, sid)
   const price = quote.basePrice
   const last = details?.history?.data.at(-1)
   const weekly = last && view?.previousWeek ? changePct(last.price, view.previousWeek) : null
@@ -277,6 +279,11 @@ export function ItemDetails({
             <Button onClick={() => alert(item, undefined, quote.currentStock === 0 ? 'restock' : undefined)}>
               <BellPlus size={16} /> {quote.currentStock === 0 ? 'Restock alert' : 'Alert'}
             </Button>
+            {compare && (
+              <Button asChild>
+                <Link to={compare.url}>{compare.label}</Link>
+              </Button>
+            )}
             <Button variant="primary" onClick={() => tax({ price, name })}>
               <Calculator size={16} /> Calculate profit
             </Button>

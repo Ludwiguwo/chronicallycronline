@@ -80,5 +80,6 @@ export function limits(storage) {
     views: new OnDemandStore(),
     icons: new OnDemandStore(),
     broadcast: new OnDemandStore(),
+    workshop: new OnDemandStore(),
   }
 }

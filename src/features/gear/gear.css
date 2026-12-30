@@ -763,3 +763,31 @@
     min-height: 32px;
   }
 }
+.gear-lab-links {
+  display: flex;
+  align-items: center;
+  gap: 6px 13px;
+  flex-wrap: wrap;
+  font-size: 12px;
+  line-height: 1.5;
+}
+.gear-lab-links .gear-source {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--gold);
+  font-size: inherit;
+}
+.gear-lab-links .gear-source:hover {
+  text-decoration: underline;
+}
+.ga-route-table .gear-lab-links {
+  margin-top: 4px;
+  font-size: 11px;
+}
+.gear-rail-quote .gear-lab-links {
+  padding: 8px 0;
+}
+.gear-utility-select .gear-lab-links {
+  margin-top: 6px;
+}

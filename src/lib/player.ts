@@ -10,7 +10,7 @@ export type Showcase = {
   ids: string[]
   choices: FeaturedPost[]
 }
-export type PlayerPage = PlayerFields & { family: string; posts: FeaturedPost[]; mine: boolean }
+export type PlayerPage = PlayerFields & { family: string; posts: FeaturedPost[]; mine: boolean; workshop?: string }
 
 export const playerPath = (handle: string) => '/player/' + encodeURIComponent(handle)
 export function featuredPath({ kind, id }: { kind: string; id: string }) {

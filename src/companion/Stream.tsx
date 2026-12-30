@@ -17,6 +17,8 @@ import { goalProgress, goalNumber } from './goals'
 import { summarize, summaryWindow, type JournalView } from './summary'
 import { accents, defaultOverlay, overlaySchema } from './overlay'
 import { frameSchema, readId, maxAge } from './broadcast.mjs'
+import { workshopFrame, streamApi, type WorkshopFrame } from './workshop'
+import { WorkshopReadout } from './WorkshopReadout'
 import './stream.css'
 
 type Frame = z.infer<typeof frameSchema>
@@ -356,7 +358,7 @@ export function StreamControls({ seconds, running, draft, net, journal }: Props)
     </>
   )
 }
-type State = { frame: Frame; received: number; age: number }
+type State = { frame: Frame | WorkshopFrame; received: number; age: number }
 export function BrowserSource() {
   const [data, setData] = useState<State>()
   const [offline, setOffline] = useState(false)
@@ -364,6 +366,7 @@ export function BrowserSource() {
   const now = useNow()
   useEffect(() => {
     document.title = 'ChronicallyCronline · OBS'
+    const workshop = new URLSearchParams(location.search).get('widget') === 'workshop'
     const key = location.hash.slice(1)
     if (!readId.test(key)) {
       setEnded(true)
@@ -373,14 +376,18 @@ export function BrowserSource() {
     let timer = 0
     async function update() {
       try {
-        const result = await api<{ frame: unknown; age: number }>('/api/broadcast', {
+        const result = await api<{ frame: unknown; age: number }>(workshop ? streamApi : '/api/broadcast', {
           credentials: 'omit',
           headers: { 'x-overlay-source': key },
           cache: 'no-store',
           signal: AbortSignal.timeout(7000),
         })
         if (!active) return
-        setData({ frame: frameSchema.parse(result.frame), age: result.age, received: Date.now() })
+        setData({
+          frame: workshop ? workshopFrame.parse(result.frame) : frameSchema.parse(result.frame),
+          age: result.age,
+          received: Date.now(),
+        })
         setOffline(false)
       } catch (error) {
         if (!active) return
@@ -413,6 +420,7 @@ export function BrowserSource() {
       </span>
     )
   const v = data.frame
+  if (!('elapsed' in v)) return <WorkshopReadout frame={v} />
   const params = new URLSearchParams(location.search)
   const widget = params.get('widget') ?? 'all'
   const show = (key: Display) => widget === 'all' || widget === key

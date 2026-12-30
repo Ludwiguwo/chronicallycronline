@@ -90,7 +90,17 @@
     "Sharing & posts": "Freigaben & Beiträge",
     "Publisher language": "Sprache der Neuigkeiten",
     "Diagnostics": "Diagnose",
-    "Public profile": "Öffentliches Profil"
+    "Public profile": "Öffentliches Profil",
+    "Enhancement Workshop": "Verstärkungswerkstatt",
+    "Enhancement Costs": "Verstärkungskosten",
+    "Failstack Cost": "Failstack-Kosten",
+    "Alchemy Stones": "Alchemiesteine",
+    "Workshop": "Werkstatt",
+    "Costs": "Kosten",
+    "Simulator": "Simulator",
+    "Upgrade plan": "Verstärkungsplan",
+    "Failstacks": "Failstacks",
+    "Workshop overlay": "Werkstatt-Overlay"
   },
   "fr-FR": {
     "Home": "Accueil",
@@ -183,7 +193,17 @@
     "Sharing & posts": "Partages et publications",
     "Publisher language": "Langue des actualités",
     "Diagnostics": "Diagnostic",
-    "Public profile": "Profil public"
+    "Public profile": "Profil public",
+    "Enhancement Workshop": "Atelier d’optimisation",
+    "Enhancement Costs": "Coûts d’optimisation",
+    "Failstack Cost": "Coût des échecs cumulés",
+    "Alchemy Stones": "Pierres d’alchimie",
+    "Workshop": "Atelier",
+    "Costs": "Coûts",
+    "Simulator": "Simulateur",
+    "Upgrade plan": "Plan d’optimisation",
+    "Failstacks": "Échecs cumulés",
+    "Workshop overlay": "Overlay de l’atelier"
   },
   "es-ES": {
     "Home": "Inicio",
@@ -276,7 +296,17 @@
     "Sharing & posts": "Enlaces y publicaciones",
     "Publisher language": "Idioma de las noticias",
     "Diagnostics": "Diagnóstico",
-    "Public profile": "Perfil público"
+    "Public profile": "Perfil público",
+    "Enhancement Workshop": "Taller de mejora",
+    "Enhancement Costs": "Costes de mejora",
+    "Failstack Cost": "Coste de acumulación de fallos",
+    "Alchemy Stones": "Piedras alquímicas",
+    "Workshop": "Taller",
+    "Costs": "Costes",
+    "Simulator": "Simulador",
+    "Upgrade plan": "Plan de mejora",
+    "Failstacks": "Fallos acumulados",
+    "Workshop overlay": "Superposición del taller"
   },
   "ru-RU": {
     "Home": "Главная",
@@ -369,7 +399,17 @@
     "Sharing & posts": "Ссылки и публикации",
     "Publisher language": "Язык новостей",
     "Diagnostics": "Диагностика",
-    "Public profile": "Публичный профиль"
+    "Public profile": "Публичный профиль",
+    "Enhancement Workshop": "Мастерская усиления",
+    "Enhancement Costs": "Стоимость усиления",
+    "Failstack Cost": "Стоимость накопления шансов",
+    "Alchemy Stones": "Алхимические камни",
+    "Workshop": "Мастерская",
+    "Costs": "Стоимость",
+    "Simulator": "Симулятор",
+    "Upgrade plan": "План усиления",
+    "Failstacks": "Шансы усиления",
+    "Workshop overlay": "Оверлей мастерской"
   },
   "pt-BR": {
     "Home": "Início",
@@ -462,7 +502,17 @@
     "Sharing & posts": "Links e publicações",
     "Publisher language": "Idioma das notícias",
     "Diagnostics": "Diagnóstico",
-    "Public profile": "Perfil público"
+    "Public profile": "Perfil público",
+    "Enhancement Workshop": "Oficina de aprimoramento",
+    "Enhancement Costs": "Custos de aprimoramento",
+    "Failstack Cost": "Custo de acúmulos de falha",
+    "Alchemy Stones": "Pedras de alquimia",
+    "Workshop": "Oficina",
+    "Costs": "Custos",
+    "Simulator": "Simulador",
+    "Upgrade plan": "Plano de aprimoramento",
+    "Failstacks": "Acúmulos de falha",
+    "Workshop overlay": "Sobreposição da oficina"
   },
   "ja-JP": {
     "Home": "ホーム",
@@ -555,7 +605,17 @@
     "Sharing & posts": "共有と投稿",
     "Publisher language": "ニュースの言語",
     "Diagnostics": "診断",
-    "Public profile": "公開プロフィール"
+    "Public profile": "公開プロフィール",
+    "Enhancement Workshop": "強化工房",
+    "Enhancement Costs": "強化費用",
+    "Failstack Cost": "スタック費用",
+    "Alchemy Stones": "錬金石",
+    "Workshop": "工房",
+    "Costs": "費用",
+    "Simulator": "シミュレーター",
+    "Upgrade plan": "強化計画",
+    "Failstacks": "スタック",
+    "Workshop overlay": "工房オーバーレイ"
   },
   "ko-KR": {
     "Home": "홈",
@@ -648,7 +708,17 @@
     "Sharing & posts": "공유 및 게시물",
     "Publisher language": "소식 언어",
     "Diagnostics": "진단",
-    "Public profile": "공개 프로필"
+    "Public profile": "공개 프로필",
+    "Enhancement Workshop": "강화 공방",
+    "Enhancement Costs": "강화 비용",
+    "Failstack Cost": "스택 비용",
+    "Alchemy Stones": "연금석",
+    "Workshop": "공방",
+    "Costs": "비용",
+    "Simulator": "시뮬레이터",
+    "Upgrade plan": "강화 계획",
+    "Failstacks": "스택",
+    "Workshop overlay": "공방 오버레이"
   },
   "th-TH": {
     "Home": "หน้าหลัก",
@@ -741,7 +811,17 @@
     "Sharing & posts": "การแชร์และโพสต์",
     "Publisher language": "ภาษาข่าวสาร",
     "Diagnostics": "การวินิจฉัย",
-    "Public profile": "โปรไฟล์สาธารณะ"
+    "Public profile": "โปรไฟล์สาธารณะ",
+    "Enhancement Workshop": "โรงงานเสริมประสิทธิภาพ",
+    "Enhancement Costs": "ค่าใช้จ่ายเสริมประสิทธิภาพ",
+    "Failstack Cost": "ค่าใช้จ่ายสะสมสแต็ค",
+    "Alchemy Stones": "หินแปรธาตุ",
+    "Workshop": "โรงงาน",
+    "Costs": "ค่าใช้จ่าย",
+    "Simulator": "จำลอง",
+    "Upgrade plan": "แผนเสริมประสิทธิภาพ",
+    "Failstacks": "สแต็ค",
+    "Workshop overlay": "โอเวอร์เลย์โรงงาน"
   },
   "zh-CN": {
     "Home": "首页",
@@ -834,7 +914,17 @@
     "Sharing & posts": "分享与帖子",
     "Publisher language": "公告语言",
     "Diagnostics": "诊断",
-    "Public profile": "公开个人资料"
+    "Public profile": "公开个人资料",
+    "Enhancement Workshop": "强化工坊",
+    "Enhancement Costs": "强化费用",
+    "Failstack Cost": "叠层费用",
+    "Alchemy Stones": "炼金石",
+    "Workshop": "工坊",
+    "Costs": "费用",
+    "Simulator": "模拟器",
+    "Upgrade plan": "强化计划",
+    "Failstacks": "强化层数",
+    "Workshop overlay": "工坊叠加层"
   },
   "zh-TW": {
     "Home": "首頁",
@@ -927,7 +1017,17 @@
     "Sharing & posts": "分享與貼文",
     "Publisher language": "公告語言",
     "Diagnostics": "診斷",
-    "Public profile": "公開個人檔案"
+    "Public profile": "公開個人檔案",
+    "Enhancement Workshop": "強化工坊",
+    "Enhancement Costs": "強化費用",
+    "Failstack Cost": "疊層費用",
+    "Alchemy Stones": "煉金石",
+    "Workshop": "工坊",
+    "Costs": "費用",
+    "Simulator": "模擬器",
+    "Upgrade plan": "強化計畫",
+    "Failstacks": "強化層數",
+    "Workshop overlay": "工坊浮動視窗"
   },
   "tr-TR": {
     "Home": "Ana sayfa",
@@ -1020,6 +1120,16 @@
     "Sharing & posts": "Paylaşımlar",
     "Publisher language": "Haber dili",
     "Diagnostics": "Tanılama",
-    "Public profile": "Herkese açık profil"
+    "Public profile": "Herkese açık profil",
+    "Enhancement Workshop": "Yükseltme Atölyesi",
+    "Enhancement Costs": "Yükseltme Maliyeti",
+    "Failstack Cost": "Başarısızlık Yükü Maliyeti",
+    "Alchemy Stones": "Kimya Taşları",
+    "Workshop": "Atölye",
+    "Costs": "Maliyet",
+    "Simulator": "Simülatör",
+    "Upgrade plan": "Yükseltme Planı",
+    "Failstacks": "Başarısızlık Yükü",
+    "Workshop overlay": "Atölye Yayın Ekranı"
   }
 }

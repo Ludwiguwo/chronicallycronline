@@ -5,6 +5,9 @@ import { join } from 'node:path'
 import { Router } from 'express'
 import { ipKeyGenerator, rateLimit } from 'express-rate-limit'
 import { z } from 'zod'
+import { broadcastRouter } from './broadcast.mjs'
+import { workshopFrame } from '../src/companion/workshop.ts'
+import { attachWorkshops, initWorkshops } from './workshops.mjs'
 import { attachRecords } from './records.mjs'
 import { acceptReport } from './grind-reports.mjs'
 import { seasonEpoch } from '../src/features/grind/rounds.ts'
@@ -111,6 +114,7 @@ export function initializeDatabase(db) {
   `)
   initGuideTables(db)
   initPlayerTables(db)
+  initWorkshops(db)
   return db
 }
 export function accountRouter(db, delivery, limits) {
@@ -310,7 +314,20 @@ export function accountRouter(db, delivery, limits) {
     db.prepare('DELETE FROM users WHERE id=?').run(req.account.id)
     res.clearCookie(sessionCookie, sessionOpts(req)).sendStatus(204)
   })
-  attachRecords(router, db, signedIn, delivery?.store.recordSaved)
+  const workshopSession = db.prepare('SELECT 1 FROM sessions WHERE id=? AND expires>?')
+  router.use(
+    '/workshop-broadcast',
+    broadcastRouter(Date.now, limits?.workshop, {
+      schema: workshopFrame,
+      session: (req) => digest(req.cookies[sessionCookie]),
+      active: (id) => !!workshopSession.get(id, Date.now()),
+    }),
+  )
+  const refreshWorkshop = attachWorkshops(router, db, { signedIn, postLimit })
+  attachRecords(router, db, signedIn, (user, key) => {
+    delivery?.store.recordSaved(user, key)
+    refreshWorkshop(user, key)
+  })
   router.post('/share', postLimit, (req, res) => {
     const { kind, data } = req.body ?? {}
     if (typeof kind !== 'string' || !/^[a-zA-Z0-9.:_-]{1,72}$/.test(kind) || tooBig(data, 450))

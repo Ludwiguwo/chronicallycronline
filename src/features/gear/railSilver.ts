@@ -26,6 +26,8 @@ import { itemName } from './railSources'
 
 type Badge = 'MKT' | 'ENH' | 'RFM' | 'SET' | 'REF'
 export type SilverItem = {
+  equipment?: Piece
+  life?: { id?: number; name: string; level: number }
   key: string
   name: string
   icon?: number
@@ -244,6 +246,7 @@ function lifeValuation(b: Build, book: QuoteBook) {
     const items = bySkill.get(name) ?? []
     items.push({
       key: name + '-' + slot,
+      life: { id: entry.id, name: entry.name, level: entry.level ?? 0 },
       grade,
       icon,
       image,
@@ -328,6 +331,7 @@ export function railSilver(b: Build, book: QuoteBook) {
     return {
       key,
       name: itemName(p, b.cls),
+      equipment: p,
       icon: pieceIcon(p, b.cls),
       grade: gearGrade(gear,b.cls),
       mark: enhanceMark(p),
