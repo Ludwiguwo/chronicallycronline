@@ -560,3 +560,47 @@ test('repeating a crystal fills the first available slot and keeps dated EU pric
   await expect(page.locator('.gl-stat-table')).toContainText('Additional Counter Attack Damage10%')
   expect(issues).toEqual([])
 })
+
+test('changing a preset style clears only unavailable skills while retaining the other rows in place', async ({
+  page,
+}) => {
+  const issues = await openExample(page, 'Addons')
+  const changeClass = async (name: string) => {
+    await page.locator('.gl-addon-class').getByRole('combobox', { name: 'Class', exact: true }).click()
+    await page.getByRole('option', { name, exact: true }).click()
+    await button(page, 'Switch and clear').click()
+  }
+  await changeClass('Ranger')
+  const style = page.locator('.gl-addon-class').getByRole('combobox', { name: 'Specialization' })
+  await expect(style).toContainText('Awakening')
+  const rotation = page.locator('.gl-rotation-choice')
+  const picker = page.locator('.gl-addon-picker')
+  const fill = async (i: number, name: string, main: boolean) => {
+    await rotation.nth(i).click()
+    if (main) await picker.getByRole('tab', { name: 'Main', exact: true }).click()
+    await picker.getByRole('option').filter({ hasText: name }).first().click()
+    await picker.getByRole('option', { name: /All Accuracy \+20/ }).click()
+    await picker.getByRole('option', { name: /Attack\/Casting Speed \+10%/ }).click()
+    await expect(picker).toHaveCount(0)
+  }
+  await fill(0, 'Binding Arrow', true)
+  await fill(1, 'Waltz of Wind I', false)
+  await fill(2, 'Blasting Gust I', true)
+  const first = await rotation.nth(0).innerText(),
+    third = await rotation.nth(2).innerText()
+  await style.click()
+  await page.getByRole('option', { name: 'Succession', exact: true }).click()
+  await expect(rotation.nth(1)).toContainText('Skill Add-on Available')
+  await expect(rotation.nth(0)).toHaveText(first, { useInnerText: true })
+  await expect(rotation.nth(2)).toHaveText(third, { useInnerText: true })
+  await fill(1, 'Prime: Regeneration', false)
+  await style.click()
+  await page.getByRole('option', { name: 'Awakening', exact: true }).click()
+  await expect(rotation.nth(1)).toContainText('Skill Add-on Available')
+  await expect(rotation.nth(0)).toHaveText(first, { useInnerText: true })
+  await expect(rotation.nth(2)).toHaveText(third, { useInnerText: true })
+  await changeClass('Shai')
+  await expect(style).toHaveCount(0)
+  await expect(rotation.filter({ hasText: 'Skill Add-on Available' })).toHaveCount(6)
+  expect(issues).toEqual([])
+})

@@ -11,5 +11,15 @@
   "crystals": "0071e6696c783702e088d5b24815cb09e5953ce60ddd7f65550e80c471235863",
   "consumables": "471f2503feb65ffc78582b3670a0af2fd9674aa6b1ab0989122cbe40b0997173",
   "skills": "8ecf273bd36a0a29813f4b98ff90298baf05894aa4ad4e97a26192b631e1d61d",
-  "effects": "381de17531302e773877e4d6b362d2c3dcdd61808f85b34be47734d2600ec911"
+  "effects": "381de17531302e773877e4d6b362d2c3dcdd61808f85b34be47734d2600ec911",
+  "addonEffects": {
+    "method": "Read all twenty skill effect choices on Waltz of Wind I, Binding Arrow and Flow: Ancient Wave in T3 Preview. Text in tier then picker order.",
+    "labels": "4651ea23e8b0eac59a31e1e1abad718281d9d17e08515f3e6d10fd7f84e89e79"
+  },
+  "addonTransitions": {
+    "method": "Switch specialization in a Ranger add-on preset. Binding Arrow and Blasting Gust I remain in place. Prime: Regeneration and Waltz of Wind I clear when incompatible. Check the same rule across classes by public export ID.",
+    "tested": 1267,
+    "retained": 886,
+    "labels": "08a5562e1501573bad8f958b64d374830c09bed4da856959b2589a61515f1b5b"
+  }
 }

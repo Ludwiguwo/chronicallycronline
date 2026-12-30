@@ -222,3 +222,57 @@ test('invalid exports fail as one unit and custom entries remain available in th
   const custom = readPlannerInput(publicDocumentFor(b, 'addons'), blank())
   assert.equal(custom.build.addons[1].skill, 'Custom strike')
 })
+
+test('all 60 effect labels agree with the picker in tier and display order', async () => {
+  const { effectText } = await gear('addonEffects')
+  const labels = [1, 2, 3].map((tier) => addonEffectKeys.map((key) => effectText(key, tier)))
+  assert.equal(digest(labels), fixture.addonEffects.labels)
+})
+
+test('changing preset specialization retains exactly the shared choices and does not compact the six slots', async () => {
+  const { specializationAddons } = await gear('loadoutArtwork')
+  const { blankAddon } = await gear('addons')
+  const { skills: codes } = JSON.parse(readFileSync('src/features/gear/catalog/presetCodes.json', 'utf8'))
+  const sample = [],
+    unchanged = []
+  for (const cls of plannerClassOrder) {
+    if (!codes[cls].Succession || !codes[cls].Main) continue
+    for (const spec of ['Awakening', 'Succession']) {
+      const target = spec === 'Succession' ? 'Awakening' : 'Succession'
+      for (const { style, skills } of skillGroups(cls, spec)) {
+        const rows = addonChoices(cls, style, skills).map(({ name, tier, variant }) => ({
+          skill: name,
+          tier,
+          variant,
+          effects: ['speed', 'dr'],
+          note: 'After block',
+        }))
+        const next = specializationAddons(cls, target, rows)
+        for (const [index, row] of rows.entries()) {
+          const code = codes[cls][style][index],
+            kept = next[index] === row
+          if (kept) unchanged.push(row)
+          else assert.deepEqual(next[index], blankAddon())
+          sample.push([cls, spec, code, row.skill, kept])
+        }
+      }
+    }
+  }
+  assert.equal(sample.length, fixture.addonTransitions.tested)
+  assert.equal(unchanged.length, fixture.addonTransitions.retained)
+  assert.equal(digest(sample), fixture.addonTransitions.labels)
+  const shared = {
+    skill: 'Binding Arrow',
+    tier: 2,
+    effects: ['speed', 'targetSpeed'],
+    effectTiers: [1, 3],
+    note: 'Hold the position',
+  }
+  const manual = { ...shared, skill: 'A manually entered skill' }
+  const extra = { ...shared, skill: 'Waltz of Wind I' }
+  assert.deepEqual(specializationAddons('Ranger', 'Succession', [shared, extra, manual]), [
+    shared,
+    blankAddon(),
+    manual,
+  ])
+})

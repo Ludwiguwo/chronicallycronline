@@ -659,6 +659,7 @@
 .gl-command .gl-preview-empty {display:block; text-align:center; padding:28px 8px}
  .gl-addon-editor {container:gl-addons / inline-size; gap:10px}
 .gl-addon-class {display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:10px; align-items:center}
+.gl-addon-class:not(:has(.ui-select ~ .ui-select)) .ui-select {grid-column:1/-1}
 .gl-addon-class>img,.gl-addon-class>.muted {display:none}
 .gl-addon-class .ui-select {background:var(--bg); min-height:32px; padding:4px 7px; font-size:13px}
 .gl-rotation {gap:6px}

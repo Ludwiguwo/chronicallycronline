@@ -1,7 +1,8 @@
 import { addonSkills, type AddonSkill, type AddonSkillStyle } from './loadoutSkills'
 import type { Spec } from './character'
 import { gearItemUrl } from './itemArtwork'
-import { skillKey } from './addons'
+import { addonKey, blankAddon, skillKey, type Addon } from './addons'
+import { addonChoices } from './addonPopularity'
 export { skillKey }
 
 // Only known, local basenames are used. Build names and typed skill names
@@ -229,4 +230,17 @@ export const skillForName = (cls: string, name: string) => indexed.get(cls)?.get
 export function skillIconUrl(cls: string, name: string) {
   const skill = skillForName(cls, name)
   return skill ? '/gear/skills/' + skill[2] + '.webp' : undefined
+}
+
+// Changing the preset's specialization keeps shared skills in place. A
+// character switching weapon style can still use a preset unchanged.
+export function specializationAddons(cls:string, spec:Spec, rows:Addon[]) {
+  const available=new Set(skillGroups(cls,spec).flatMap(({style,skills})=>
+    addonChoices(cls,style,skills).map(({name,variant})=>addonKey({skill:name,variant}))))
+  return rows.map(row=>{
+    const skill=skillForName(cls,row.skill)
+    // Keep custom rotation notes and legacy names with no catalog entry.
+    if(!skill||available.has(addonKey({skill:skill[0],variant:row.variant})))return row
+    return blankAddon()
+  })
 }

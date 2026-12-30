@@ -57,6 +57,7 @@ import { SkillIcon } from './LoadoutIcons'
 import { AddonPicker, AddonEffect, effectText } from './AddonPicker'
 import { withClass, withSpecialization } from './build'
 import { classEmblemUrl } from './itemArtwork'
+import { specializationAddons } from './loadoutArtwork'
 const rowIds = ['row-1', 'row-2', 'row-3', 'row-4', 'row-5', 'row-6']
 function SkillRow({ index }: { index: number }) {
   const { b, change } = usePlanner()
@@ -484,15 +485,20 @@ export function AddonEditor() {
     if (!over || active.id === over.id) return
     change({ addons: arrayMove(b.addons, rowIds.indexOf(String(active.id)), rowIds.indexOf(String(over.id))) })
   }
-  const updateStyle = (cls: string, spec: Spec) => {
-    const next = cls !== b.cls ? withClass(b, cls) : b
-    change({ ...withSpecialization(next, spec), addons: b.addons.map(() => blankAddon()), addonsOn: b.addonsOn })
-    setTarget(undefined)
+  const styles = characterOptions(b.cls,b.spec)
+  const updateStyle = (spec: Spec) => {
+    if (b.spec===spec) return
+    change({...withSpecialization(b,spec),addons:specializationAddons(b.cls,spec,b.addons)})
   }
-  const request = (cls: string, spec: Spec) => {
-    if (b.cls === cls && b.spec === spec) return
-    if (b.addons.some((r) => r.skill || r.effects.some(Boolean) || r.note) || b.cls !== cls) setTarget({ cls, spec })
-    else updateStyle(cls, spec)
+  const chooseClass=(cls:string)=>{
+    if (cls===b.cls)return
+    const preferred=preferredSpec(cls)
+    const spec=characterOptions(cls,preferred).length===1?preferred:b.spec
+    setTarget({cls,spec})
+  }
+  const updateClass = (cls: string, spec: Spec) => {
+    change({ ...withSpecialization(withClass(b,cls), spec), addonsOn: b.addonsOn })
+    setTarget(undefined)
   }
   return (
     <div className="gl-addon-editor">
@@ -501,15 +507,15 @@ export function AddonEditor() {
         <Select
           aria-label="Class"
           value={b.cls}
-          onChange={(cls) => request(cls, cls===b.cls?b.spec:preferredSpec(cls))}
+          onChange={chooseClass}
           options={options(plannerClassOrder)}
         />
-        <Select
+        {styles.length>1&&<Select
           aria-label="Specialization"
           value={b.spec}
-          onChange={(spec) => request(b.cls, spec as Spec)}
-          options={characterOptions(b.cls,b.spec)}
-        />
+          onChange={(spec) => updateStyle(spec as Spec)}
+          options={styles}
+        />}
         <small className="muted">Lv. {b.level}</small>
       </div>
       <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={move}>
@@ -547,11 +553,11 @@ export function AddonEditor() {
           open
           onOpenChange={(v) => !v && setTarget(undefined)}
           title={'Switch to ' + target.cls + ' · ' + specLabel(target.cls, target.spec) + '?'}
-          description="Changing the class or specialization clears these six skills, their effects and timing notes. A class change also removes incompatible weapons from the current draft."
+          description="Changing class clears this preset’s six skills, effects and timing notes. The equipped character stays the same."
         >
           <div className="gear-actions">
             <Button onClick={() => setTarget(undefined)}>Cancel</Button>
-            <Button variant="danger" onClick={() => updateStyle(target.cls, target.spec)}>
+            <Button variant="danger" onClick={() => updateClass(target.cls, target.spec)}>
               Switch and clear
             </Button>
           </div>
