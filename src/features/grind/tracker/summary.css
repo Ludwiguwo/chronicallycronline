@@ -24,67 +24,82 @@
 .gt-summary-body:focus-visible {
   outline: none;
 }
+.gt-page.gt-summary {
+  gap: 16px;
+}
+.gt-summary > .ui-page-title {
+  margin-bottom: 0;
+}
+.gt-summary .gr-toolbar {
+  align-items: center;
+}
 .gt-tabs {
   display: flex;
   gap: 4px;
+  max-width: 100%;
   overflow-x: auto;
-  border-bottom: 1px solid var(--surface);
   scrollbar-width: none;
-  min-height: 37px;
+  border-bottom: 1px solid var(--border);
 }
 .gt-tabs > button {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-  flex: none;
-  padding: 7px 16px 8px;
-  line-height: 20px;
-  font-size: 14px;
-  font-weight: 500;
   white-space: nowrap;
+  min-height: 38px;
+  padding: 8px 14px;
   color: var(--muted);
-  background: none;
-  border: 0;
   border-bottom: 2px solid transparent;
-  margin-bottom: -1px;
+  font-size: 13px;
+  font-weight: 580;
 }
 .gt-tabs > button:hover {
-  color: var(--ink);
+  color: var(--text);
 }
 .gt-tabs > button[aria-selected='true'] {
-  color: var(--text);
-  border-color: var(--blue);
+  color: var(--gold);
+  border-color: var(--gold);
 }
 .gt-tabs > button:focus-visible {
   outline-offset: -3px;
 }
 .gt-period-buttons {
   display: flex;
-  gap: 8px;
-  flex-wrap: wrap;
-}
-.gt-skin .gt-period-buttons .gt-action {
   gap: 6px;
-  color: var(--muted);
-  height: 34px;
-  background: var(--surface-2);
-  border: 1px solid var(--surface-2);
-  padding: 6px 12px;
-  font-size: 14px;
-  font-weight: 400;
+  flex-wrap: wrap;
+  align-items: center;
 }
-.gt-skin .gt-period-buttons .gt-action:is([aria-pressed='true'], [aria-checked='true']) {
-  color: white;
-  background: var(--blue);
-  border-color: var(--blue);
+.gt-period-short {
+  display: none;
+}
+@media (max-width: 500px) {
+  .gt-period-full {
+    display: none;
+  }
+  .gt-period-short {
+    display: inline;
+  }
+  .gt-summary .gt-period-buttons {
+    width: 100%;
+  }
+  .gt-summary .gt-period-buttons .gt-action[aria-pressed] {
+    flex: 1;
+    min-width: 0;
+  }
+}
+.gt-skin .gt-period-buttons .gt-action[aria-pressed] {
+  background: transparent;
+  color: var(--muted);
+  border: 1px solid transparent;
+}
+.gt-skin .gt-period-buttons .gt-action[aria-pressed]:hover {
+  background: var(--surface-2);
+  color: var(--text);
+}
+.gt-skin .gt-period-buttons .gt-action[aria-pressed='true'] {
+  color: var(--gold);
+  background: var(--gold-soft);
+  border-color: color-mix(in srgb, var(--gold) 32%, transparent);
 }
 .gt-skin .gt-period-buttons .gt-action.is-quiet {
-  color: var(--red);
-}
-.gt-skin .gt-period-buttons .gt-action svg {
-  width: 12px;
-  height: 12px;
+  color: var(--muted);
 }
 .gt-hero,
 .gt-metrics,
@@ -98,9 +113,6 @@
 }
 .gt-hero {
   grid-template-columns: repeat(5, minmax(0, 1fr));
-  border-radius: 6px;
-  background: var(--surface);
-  padding: 12px;
   font-variant-numeric: tabular-nums;
 }
 .gt-metrics,
@@ -117,14 +129,15 @@
   flex-direction: column;
   min-width: 0;
   overflow: hidden;
-  border-radius: 6px;
-  background: var(--dark);
+  border-radius: var(--radius);
+  background: var(--surface);
+  border: 1px solid var(--border);
 }
 .gt-earned {
   min-height: 240px;
 }
 .gt-earned-copy {
-  padding: 12px 12px 0;
+  padding: 16px 18px 0;
 }
 .gt-earned-copy > div:first-child {
   text-transform: uppercase;
@@ -142,9 +155,10 @@
   margin-top: 4px;
 }
 .gt-earned-copy strong {
-  font: 700 36px/40px var(--font);
+  font: 760 34px/1.2 var(--heading);
+  color: var(--gold);
   overflow-wrap: anywhere;
-  letter-spacing: normal;
+  letter-spacing: -0.025em;
 }
 .gt-earned-copy > div:nth-child(2) > span {
   font-size: 18px;
@@ -218,7 +232,7 @@
   display: flex;
   flex-direction: column;
   gap: 4px;
-  padding: 12px 12px 8px;
+  padding: 14px 16px 8px;
 }
 .gt-metric small {
   color: var(--muted);
@@ -227,9 +241,7 @@
   text-overflow: ellipsis;
 }
 .gt-metric strong {
-  font-size: 20px;
-  font-weight: 600;
-  line-height: 28px;
+  font: 730 22px/28px var(--heading);
 }
 .gt-bars .gt-tip {
   font-size: 10px;
@@ -609,7 +621,8 @@
   max-width: 100%;
 }
 .gt-old-link {
-  align-self: center;
+  font-size: 13px;
+  align-self: flex-end;
   color: var(--dim);
   padding: 8px;
 }
@@ -928,6 +941,9 @@
   border: 0;
   height: 30px;
 }
+.gt-pair button:is([aria-pressed='true'], [aria-checked='true']) {
+  color: var(--bg);
+}
 .gt-pair button:first-child:is([aria-pressed='true'], [aria-checked='true']) {
   background: var(--green);
 }
@@ -1036,6 +1052,42 @@
   }
 }
 @media (max-width: 639px) {
+  .gt-summary > .ui-page-title {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 6px 8px;
+    margin-bottom: 0;
+  }
+  .gt-summary > .ui-page-title > div:first-child {
+    display: contents;
+  }
+  .gt-summary > .ui-page-title .ui-page-description {
+    grid-row: 2;
+    grid-column: 1 / -1;
+    margin: 0;
+  }
+  .gt-summary > .ui-page-title .gt-import {
+    width: 38px;
+    padding-inline: 0;
+  }
+  .gt-summary .gt-import > span {
+    display: none;
+  }
+  .gt-summary .gr-toolbar {
+    gap: 12px;
+  }
+  .gt-period-buttons {
+    gap: 4px;
+  }
+  .gt-skin .gt-period-buttons .gt-action[aria-pressed] {
+    padding-inline: 8px;
+  }
+  .gt-metric > div:first-child {
+    padding: 12px 10px 6px;
+  }
+  .gt-metric strong {
+    font-size: 18px;
+  }
   .gt-earned-copy strong {
     font-size: clamp(23px, 7.7vw, 30px);
     line-height: 36px;
@@ -1049,7 +1101,7 @@
   }
   .gt-tabs > button {
     flex: auto;
-    padding-inline: clamp(6px, 3vw, 16px);
+    padding-inline: clamp(6px, 2.5vw, 16px);
   }
   .gt-records strong {
     font-size: 15px;
@@ -1240,8 +1292,8 @@
   border-radius: 4px;
 }
 .gt-chart-units button[data-state='on'] {
-  color: white;
-  background: var(--blue);
+  color: var(--gold);
+  background: var(--gold-soft);
 }
 .gt-week-grid > small {
   font-size: 12px;

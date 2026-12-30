@@ -419,7 +419,7 @@
   .gr-nav {
     gap: 1px;
   }
-  .gr-nav a {
+  .gr-nav :is(a, .gr-nav-more) {
     padding-inline: 10px;
     font-size: 12.5px;
     gap: 6px;

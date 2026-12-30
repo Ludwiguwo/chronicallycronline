@@ -1,3 +1,4 @@
+import Nav from '../Nav'
 import { useEffect, useState, type MouseEvent, type ReactNode } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { Collapsible, ToggleGroup } from 'radix-ui'
@@ -76,6 +77,7 @@ export function PickCard({ pick, active, rank }: { pick: FeaturedList; active: b
   )
 }
 function ListIndex({ liked }: { liked: string[] }) {
+  const { pathname } = useLocation()
   return (
     <div className="gt-page gt-picks">
       <header>
@@ -97,6 +99,7 @@ function ListIndex({ liked }: { liked: string[] }) {
           </Action>
         </div>
       </header>
+      {pathname.startsWith(tierPath) && <Nav active="tiers" />}
       <section aria-label="Featured rankings">
         <h2>Picked by Garmoth</h2>
         {tierPicks.map((pick) => (
@@ -268,6 +271,7 @@ function TierDetail({ entry, liked, toggle }: { entry: FeaturedList; liked: bool
           </div>
         </div>
       </header>
+      {!directory && <Nav active="tiers" />}
       <div className="gt-list-layout">
         <Owner entry={entry} />
         <div className="gt-list-tiers">

@@ -19,7 +19,7 @@ import { PublishReport } from './LeagueShare'
 import ClassesPage from './Classes'
 import TimerPage from './TimerPage'
 import './grind.css'
-import { TrackerNavigation, TrackerShell, useLibrary } from './tracker/Navigation'
+import { TrackerNavigation, useLibrary } from './tracker/Navigation'
 import { bySpotId, runMode } from './tracker/locations'
 import Summary from './tracker/Summary'
 import './tracker/tracker.css'
@@ -144,7 +144,15 @@ function Tool() {
   }
   return (
     <GrindContext.Provider value={{ ...ledger, edit: (request = {}) => edit(request), publish, remove }}>
-      {tracker ? <TrackerShell>{tracker}</TrackerShell> : <div className="gr-tool">{journalPage(page)}</div>}
+      <div className="gr-tool">
+        {tracker ? (
+          <Tooltip.Provider skipDelayDuration={100}>
+            <div className="gt-skin gt-scroll">{tracker}</div>
+          </Tooltip.Provider>
+        ) : (
+          journalPage(page)
+        )}
+      </div>
       {customLife && (
         <Suspense
           fallback={

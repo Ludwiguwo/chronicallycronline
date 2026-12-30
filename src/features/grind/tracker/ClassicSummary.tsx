@@ -1,3 +1,4 @@
+import Nav from '../Nav'
 import { useId, useMemo, useState, type ReactNode } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import {
@@ -371,6 +372,7 @@ export default function ClassicSummary({ mode }: { mode: Activity }) {
           <AddButton mode={mode} rows={rows} />
         </div>
       </header>
+      <Nav active="summary" />
       <PeriodButtons filter={filter} apply={apply} />
       {overtime ? (
         <Overtime data={data} select={(day) => apply({ ...filter, days: 'custom', from: day, until: day })} />

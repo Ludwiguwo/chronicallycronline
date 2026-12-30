@@ -149,6 +149,9 @@
 .gr-performance dd {
   font-size: 15px;
 }
+.gr-history .table-scroll {
+  position: relative;
+}
 .gr-history .gr-table td:first-child {
   min-width: 205px;
 }

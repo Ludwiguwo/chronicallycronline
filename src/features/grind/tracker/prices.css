@@ -9,7 +9,8 @@
 }
 .gt-price-overview,
 .gt-formula-list {
-  border-radius: 8px;
+  border-radius: var(--radius);
+  border: 1px solid var(--border);
   overflow: hidden;
   background: var(--surface);
 }

@@ -1,3 +1,5 @@
+import Nav from '../Nav'
+import type { Activity } from '../session'
 import { useState } from 'react'
 import {
   DndContext,
@@ -17,9 +19,10 @@ import {
 } from '@dnd-kit/sortable'
 import { CSS } from '@dnd-kit/utilities'
 import { RadioGroup, Tooltip, Progress } from 'radix-ui'
-import { FaPlay, FaGear, FaPause, FaRotateRight, FaPlus, FaGripVertical, FaXmark } from 'react-icons/fa6'
+import { FaPlay, FaPause, FaRotateRight, FaGripVertical, FaXmark } from 'react-icons/fa6'
 import { toast } from 'sonner'
-import { Input } from '@/components/ui'
+import { Button, Input, PageTitle } from '@/components/ui'
+import { Plus, Volume2 } from 'lucide-react'
 import { alignReminder, elapsedMs, reminderStatus, timerSounds, type GrindClock, type Reminder } from '../clock'
 import { chime, enableChime } from '../alarms'
 import { timeLabel } from '../insights'
@@ -204,6 +207,7 @@ function Countdown({
   )
 }
 type Props = {
+  activity: Activity
   clock: GrindClock
   elapsed: number
   blocked: boolean
@@ -212,7 +216,7 @@ type Props = {
   remove: (r: Reminder) => void
   change: (fields: Partial<GrindClock>) => void
 }
-export default function Stopwatch({ clock, elapsed, blocked, toggle, reset, remove, change }: Props) {
+export default function Stopwatch({ activity, clock, elapsed, blocked, toggle, reset, remove, change }: Props) {
   const [modal, open] = useState<'new' | 'volume'>()
   const seconds = Math.floor(elapsed / 1000)
   const active = clock.startedAt !== null
@@ -229,55 +233,45 @@ export default function Stopwatch({ clock, elapsed, blocked, toggle, reset, remo
   return (
     <Tooltip.Provider>
       <div className="gt-stopwatch">
-        <div className="gt-timer-top">
-          <h1>Grind Timer</h1>
-          <div>
-            <Tip text="Volume">
-              <Action tone="blue" square aria-label="Volume" onClick={() => open('volume')}>
-                <FaGear />
-              </Action>
-            </Tip>
-            <Tip text="New Timer">
-              <Action
-                tone="green"
-                aria-label="New Timer"
-                square
-                disabled={timers.length >= 24}
-                onClick={() => open('new')}
-              >
-                <FaPlus />
-              </Action>
-            </Tip>
+        <PageTitle title="Grind Timer" description="Time your session and set reminders for buffs and consumables.">
+          <Button onClick={() => open('volume')}>
+            <Volume2 size={16} /> Volume
+          </Button>
+          <Button variant="primary" disabled={timers.length >= 24} onClick={() => open('new')}>
+            <Plus size={16} /> New Timer
+          </Button>
+        </PageTitle>
+        <Nav active="timer" activity={activity} />
+        <div className="panel gt-clock-panel">
+          <div className="gt-main-clock" role="timer" aria-label={timeLabel(seconds, true)}>
+            {[...digits(seconds), '000'].map((value, i) => (
+              <div key={i} aria-hidden="true">
+                <span>{value}</span>
+                <p>{['HOURS', 'MINUTES', 'SECONDS', 'MILLISECS'][i]}</p>
+              </div>
+            ))}
           </div>
-        </div>
-        <div className="gt-main-clock" role="timer" aria-label={timeLabel(seconds, true)}>
-          {[...digits(seconds), '000'].map((value, i) => (
-            <div key={i} aria-hidden="true">
-              <span>{value}</span>
-              <p>{['HOURS', 'MINUTES', 'SECONDS', 'MILLISECS'][i]}</p>
-            </div>
-          ))}
-        </div>
-        <div className="gt-timer-buttons">
-          <button
-            type="button"
-            aria-label={active ? 'Pause' : elapsed ? 'Resume' : 'Start timer'}
-            disabled={blocked}
-            data-active={active}
-            onClick={toggle}
-          >
-            {active ? <FaPause /> : <FaPlay />}
-          </button>
-          <button
-            type="button"
-            aria-label="Reset timer"
-            disabled={blocked}
-            onClick={() => {
-              if (active || elapsed) reset()
-            }}
-          >
-            <FaRotateRight />
-          </button>
+          <div className="gt-timer-buttons">
+            <button
+              type="button"
+              aria-label={active ? 'Pause' : elapsed ? 'Resume' : 'Start timer'}
+              disabled={blocked}
+              data-active={active}
+              onClick={toggle}
+            >
+              {active ? <FaPause /> : <FaPlay />}
+            </button>
+            <button
+              type="button"
+              aria-label="Reset timer"
+              disabled={blocked}
+              onClick={() => {
+                if (active || elapsed) reset()
+              }}
+            >
+              <FaRotateRight />
+            </button>
+          </div>
         </div>
         <DndContext
           sensors={dragging}
@@ -297,15 +291,16 @@ export default function Stopwatch({ clock, elapsed, blocked, toggle, reset, remo
             </div>
           </SortableContext>
         </DndContext>
-        <button
+        <Button
+          variant="ghost"
           aria-label="Add timer"
           className="gt-stopwatch-add"
           type="button"
           disabled={timers.length >= 24}
           onClick={() => open('new')}
         >
-          <FaPlus />
-        </button>
+          <Plus size={16} /> Add timer
+        </Button>
         {modal === 'new' && (
           <NewTimer
             volume={clock.volume ?? 50}

@@ -1,3 +1,4 @@
+import Nav from '../Nav'
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { FaArrowDownWideShort, FaArrowUpShortWide, FaRegStar, FaStar } from 'react-icons/fa6'
@@ -23,8 +24,9 @@ export default function MonsterCaps() {
         <PiArrowLineUpBold />
         <h1>Monster Zone AP Caps</h1>
       </div>
+      <Nav active="spots" />
       <Link className="gt-caps-planner" to="/character/default/pve/caps">
-        Checkout the Gear Planner version of Monster Zone AP Caps!
+        View AP caps in Gear Planner →
       </Link>
       <div className="gt-caps-tools">
         <Input

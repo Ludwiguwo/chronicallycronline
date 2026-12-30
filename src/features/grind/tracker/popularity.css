@@ -1,15 +1,3 @@
-.gt-pop {
-  min-width: 0;
-  padding: 12px 4px;
-  max-width: 1280px;
-  font-size: 16px;
-  line-height: 24px;
-}
-@media (min-width: 1536px) {
-  .gt-pop {
-    max-width: 1536px;
-  }
-}
 .gt-pop small,
 .gt-pop-heading small {
   color: var(--dim);
@@ -42,14 +30,8 @@
   gap: 12px;
 }
 .gt-pop-title svg {
-  color: var(--blue);
+  color: var(--gold);
   font-size: 24px;
-}
-.gt-pop-title h1 {
-  font-size: 20px;
-  line-height: 28px;
-  letter-spacing: 0.025em;
-  text-transform: uppercase;
 }
 .gt-pop-title [role='radiogroup'] {
   display: flex;
@@ -71,9 +53,9 @@
   background: #282b2e;
 }
 .gt-pop-title button[data-state='on'] {
-  color: #fff;
-  background: var(--blue);
-  border-color: #63b3ed;
+  color: var(--gold);
+  background: var(--gold-soft);
+  border-color: var(--gold);
 }
 .gt-pop-five {
   display: grid;

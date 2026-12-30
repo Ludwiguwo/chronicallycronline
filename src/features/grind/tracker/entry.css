@@ -10,6 +10,8 @@
   flex-direction: column;
   gap: 12px;
   background: none;
+  border: none;
+  box-shadow: none;
 }
 .gt-entry-dialog .gt-dismiss.ui-btn {
   top: -25px;
@@ -21,7 +23,7 @@
   max-height: 42%;
   flex: none;
   min-width: 0;
-  background: #202226;
+  background: var(--surface);
   border: 1px solid var(--border);
   border-radius: 6px;
   overflow: hidden;
@@ -52,7 +54,7 @@
   line-height: 24px;
 }
 .gt-duration-cell {
-  border-right: 4px solid #36393f;
+  border-right: 4px solid var(--border);
   width: 156px;
 }
 .gt-duration-cell > div {
@@ -64,7 +66,7 @@
 .gt-loot-cell > div:first-child,
 .gt-agris-cell > button,
 .gt-qty-options > button:first-child {
-  border-bottom: 1px solid #34373b;
+  border-bottom: 1px solid var(--border);
 }
 .gt-duration-cell > div:first-child {
   font-weight: 700;
@@ -73,7 +75,7 @@
   height: 40px;
   border: 0;
   border-radius: 0;
-  background: #1f2125;
+  background: var(--surface);
   box-shadow: none;
 }
 .gt-skin .gt-qty-bar .gt-figure input {
@@ -82,16 +84,16 @@
   font-size: 16px;
   padding: 0 2px;
   font-family: var(--font);
-  font-variant-numeric: normal;
+  font-variant-numeric: tabular-nums;
   background: transparent;
 }
 .gt-qty-bar .gt-figure input:focus {
-  box-shadow: inset 0 0 0 1px var(--blue);
-  background: #25282c;
+  box-shadow: inset 0 0 0 1px var(--gold);
+  background: var(--surface-2);
   border-radius: 0;
 }
 .gt-qty-bar .gt-figure input::placeholder {
-  color: #7a7c7e;
+  color: var(--muted);
 }
 .gt-loot-cell {
   width: 66px;
@@ -116,7 +118,7 @@
   margin-left: auto;
   position: sticky;
   right: 0;
-  background: #202226;
+  background: var(--surface);
   z-index: 2;
 }
 .gt-qty-options button:hover,
@@ -124,18 +126,18 @@
   background: #ffffff0b;
 }
 .gt-qty-options button[aria-pressed='true'] {
-  color: var(--green);
+  color: var(--gold);
 }
 .gt-loot-cell.gt-agris-cell {
   width: 74px;
-  border-right: 4px solid #36393f;
+  border-right: 4px solid var(--border);
   max-width: 74px;
 }
 .gt-agris-cell > button {
   padding-bottom: 7px;
 }
 .gt-agris-cell > button svg {
-  color: #34373b;
+  color: var(--border);
   width: 22px;
   height: 22px;
 }
@@ -168,7 +170,6 @@
   overflow-y: auto;
   overscroll-behavior: contain;
   scrollbar-width: thin;
-  scrollbar-color: #55585c #141618;
 }
 .gt-entry-column > * {
   flex: none;
@@ -187,7 +188,7 @@
   padding: 8px;
 }
 .gt-entry-column .gt-fold {
-  border-color: #303338;
+  border-color: var(--border);
 }
 .gt-preset {
   width: 100%;
@@ -196,7 +197,7 @@
   line-height: 20px;
   text-align: center;
   border-radius: 6px;
-  border: 2px solid #373a3f;
+  border: 2px solid var(--border);
   background: var(--surface);
   padding: 4px 7px;
   transition:
@@ -206,12 +207,12 @@
 .gt-preset:hover,
 .gt-char-line:hover,
 .gt-simple-classes button:hover {
-  background: #2c2f34;
+  background: var(--surface-3);
 }
 .gt-preset[aria-pressed='true'],
 .gt-char-line[data-active='true'],
 .gt-simple-classes button[aria-pressed='true'] {
-  border-color: #37c580;
+  border-color: var(--gold);
 }
 .gt-entry-crystals .gt-fold-body {
   display: flex;
@@ -223,7 +224,7 @@
   padding: 4px;
 }
 .gt-entry-crystals .gt-preset[aria-pressed='true'] {
-  background: #212428;
+  background: var(--gold-soft);
 }
 .gt-entry-crystals .gt-preset > span:first-child {
   display: block;
@@ -279,7 +280,7 @@
 .gt-planner-link {
   display: block;
   padding: 8px;
-  color: #75b9f1;
+  color: var(--gold);
   text-align: center;
   font-size: 13px;
   border-radius: 6px;
@@ -289,7 +290,7 @@
 }
 .gt-entry-prices .gt-fold-body {
   padding: 0 3px 4px;
-  background: #1f2125;
+  background: var(--surface);
 }
 .gt-price-labels,
 .gt-price-line {
@@ -317,7 +318,7 @@
   position: relative;
 }
 .gt-price-line > button:not(.ui-btn) > .gt-art {
-  background: #282a2d;
+  background: var(--surface-2);
 }
 .gt-price-line > button > .gt-art + svg {
   position: absolute;
@@ -327,17 +328,17 @@
   width: 12px;
 }
 .gt-price-line .gt-figure {
-  background: #202226;
+  background: var(--surface);
   height: 32px;
 }
 .gt-price-line .gt-figure input {
   height: 30px;
   font-family: var(--font);
   padding-inline: 8px;
-  font-variant-numeric: normal;
+  font-variant-numeric: tabular-nums;
 }
 .gt-price-line .gt-check {
-  border-color: #45494f;
+  border-color: var(--border);
 }
 .gt-price-line[data-cost] .gt-figure:before {
   content: '−';
@@ -446,9 +447,9 @@
   filter: brightness(1.2);
 }
 .gt-spec-buttons button[data-state='on'] {
-  background: #3e9b65;
-  box-shadow: inset 0 0 0 1px var(--green);
-  border-color: #48bb78;
+  background: var(--gold-soft);
+  color: var(--gold);
+  border-color: var(--gold);
 }
 .gt-char-stats {
   position: relative;
@@ -477,7 +478,7 @@
   min-height: 32px;
 }
 .gt-builds button[aria-pressed='true'] {
-  color: var(--green);
+  color: var(--gold);
 }
 .gt-builds button:hover {
   background: var(--surface);
@@ -493,12 +494,12 @@
   min-height: 40px;
   min-width: 0;
   aspect-ratio: 1/1;
-  border: 2px solid #373a3f;
+  border: 2px solid var(--border);
   border-radius: 6px;
   background: var(--surface);
 }
 .gt-simple-classes button[aria-pressed='true'] {
-  background: #48bb7824;
+  background: var(--gold-soft);
 }
 .gt-simple-config {
   display: grid;
@@ -598,8 +599,8 @@
   flex-direction: column;
   padding: 4px;
   gap: 8px;
-  border: 1px solid #33363c;
-  background: #1d1f23;
+  border: 1px solid var(--border);
+  background: var(--surface);
   border-radius: 6px;
 }
 .gt-buff-grid > div {
@@ -617,7 +618,7 @@
   place-items: center;
   min-width: 0;
   height: 44px;
-  background: #222429;
+  background: var(--surface-2);
   border: 1px solid var(--border);
   border-radius: 4px;
   font-size: 20px;
@@ -625,10 +626,11 @@
   overflow: hidden;
 }
 .gt-buff-grid button:hover {
-  background: #32353a;
+  background: var(--surface-3);
 }
 .gt-buff-grid button[aria-pressed='true'] {
-  background: #494d51;
+  background: var(--gold-soft);
+  border-color: var(--gold);
 }
 .gt-buff-art {
   position: relative;
@@ -648,10 +650,7 @@
   inset: 0;
   display: grid;
   place-items: center;
-  font:
-    600 18px/10px Lato,
-    Roboto,
-    serif;
+  font: 600 18px/10px var(--font);
   -webkit-text-stroke: 1px #f56565;
   color: #fdfdfd;
   letter-spacing: normal;
@@ -733,9 +732,9 @@
 }
 .gt-entry-save .ui-btn.gt-action {
   width: 100%;
-  height: 48px;
-  font-size: 20px;
-  font-weight: 400;
+  min-height: 44px;
+  font-size: 15px;
+  font-weight: 700;
 }
 .gt-custom-buff {
   display: flex;
@@ -857,7 +856,7 @@
     position: sticky;
     bottom: 2px;
     box-shadow: 0 6px 16px #000a;
-    background: #111;
+    background: var(--bg);
     z-index: 3;
   }
   .gt-calculations {
@@ -962,8 +961,8 @@
   }
 }
 .gt-simple-classes button[aria-checked='true'] {
-  border-color: #37c580;
-  background: #48bb7824;
+  border-color: var(--gold);
+  background: var(--gold-soft);
 }
 .gt-char-line .gt-emblem,
 .gt-simple-classes .gt-emblem {
@@ -1002,8 +1001,8 @@
   border-radius: 5px;
 }
 .gt-pin-tabs button[data-state='active'] {
-  background: var(--blue);
-  color: white;
+  background: var(--gold-soft);
+  color: var(--gold);
 }
 .gt-session-buffs [role='tabpanel'] > .gt-entry-hint {
   margin: 12px;

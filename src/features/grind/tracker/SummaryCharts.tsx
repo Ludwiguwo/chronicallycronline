@@ -95,7 +95,7 @@ export function DailyChart({ days }: { days: ActivityBuckets }) {
             domain={['dataMin', 'dataMax']}
             dataKey="date"
             tickLine={false}
-            tick={{ fontSize: 11, fill: '#86888c' }}
+            tick={{ fontSize: 11, fill: 'var(--muted)' }}
             axisLine={false}
             height={22}
             ticks={ticks}
@@ -107,7 +107,7 @@ export function DailyChart({ days }: { days: ActivityBuckets }) {
             tickLine={false}
             axisLine={false}
             width={49}
-            tick={{ fontSize: 11, fill: '#86888c' }}
+            tick={{ fontSize: 11, fill: 'var(--muted)' }}
             tickFormatter={(v) => abbreviated(v)}
             ticks={axis}
             domain={[axis[0], axis.at(-1)!]}
@@ -173,7 +173,9 @@ function MiniMetric({
       y={y}
       width={width}
       height={height}
-      fill={index === series.length - 1 || isActive ? 'var(--mode)' : '#36393f'}
+      fill={
+        index === series.length - 1 || isActive ? 'var(--mode)' : 'color-mix(in srgb, var(--gold) 32%, var(--surface))'
+      }
     />
   )
   return (
@@ -219,7 +221,7 @@ export function Hero({ data }: { data: SummaryStats & { previous?: Stats } }) {
           <div>Total Silver</div>
           <div>
             <strong title={number(total.net)}>{number(total.net)}</strong>
-            <span>{abbreviated(total.net)}</span>
+            {Math.abs(total.net) >= 1000 && <span>{abbreviated(total.net)}</span>}
           </div>
           <Comparison delta={changeLabel(total.net, previous?.net)} full />
         </div>

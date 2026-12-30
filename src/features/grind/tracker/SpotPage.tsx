@@ -1,3 +1,4 @@
+import Nav from '../Nav'
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { ContextMenu, Popover } from 'radix-ui'
@@ -205,6 +206,7 @@ export default function SpotPage({ id }: { id: string }) {
   ) : (
     <div className="gt-page">
       <h1>Spot unavailable</h1>
+      <Nav active="sessions" />
       <p>This spot isn’t in your current region or library.</p>
       <Action asChild>
         <Link to={modePath('pve')}>Summary</Link>
@@ -447,13 +449,13 @@ export function SpotRoom({ spot, history, personal, shared }: RoomProps) {
                   to={'/grind-timer?location=' + encodeURIComponent(spot.id)}
                 >
                   <FaClock />
-                  {stats.seconds ? Math.floor(stats.seconds / 3600) : '—'} hrs
+                  {runTime(stats.seconds)}
                 </Link>
               </Tip>
             )}
             <span>
               <FaList />
-              {runs.length || ''} sessions
+              {runs.length} {runs.length === 1 ? 'session' : 'sessions'}
             </span>
             {spot.species && (
               <Tip text="Monster type">
@@ -514,7 +516,7 @@ export function SpotRoom({ spot, history, personal, shared }: RoomProps) {
               </Action>
             </Tip>
             {personal && (
-              <Action tone="green" onClick={add}>
+              <Action title="Add session" tone="green" onClick={add}>
                 <FaPlus />
                 Add
               </Action>
@@ -522,6 +524,7 @@ export function SpotRoom({ spot, history, personal, shared }: RoomProps) {
           </div>
         </div>
       </div>
+      <Nav active={shared ? 'league' : 'sessions'} />
       <div className="gt-room-summary">
         {list.map(([name, value, field]) => (
           <RunCard

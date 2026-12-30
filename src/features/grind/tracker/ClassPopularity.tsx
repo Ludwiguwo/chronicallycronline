@@ -1,3 +1,4 @@
+import Nav from '../Nav'
 import { useState, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import { Dialog, ToggleGroup } from 'radix-ui'
@@ -409,6 +410,7 @@ export default function ClassPopularity() {
           </ToggleGroup.Root>
         </div>
       </div>
+      <Nav active="classes" />
       <section className="gt-pop-five" aria-label="Top five">
         {data.ranked.slice(0, 5).map((r) => (
           <article key={r.key}>

@@ -37,11 +37,11 @@ function render(path) {
 
 test('all public grind routes render without saved records or account context', () => {
   for (const [path, title] of [
-    ['/grind-tracker', 'Summary'],
-    ['/grind-tracker/user/summary', 'Summary'],
+    ['/grind-tracker', 'Grind Tracker'],
+    ['/grind-tracker/user/summary', 'Grind Tracker'],
     ['/grind-tracker/user/summary?view=journal', 'Grind tracker'],
     ['/grind-tracker/user/spot/194', 'Zephyros Castle'],
-    ['/grind-tracker/user/life/summary', 'Summary'],
+    ['/grind-tracker/user/life/summary', 'Grind Tracker'],
     ['/grind-tracker/user/sessions', 'Grind sessions'],
     ['/grind-tracker/sessions', 'Grind sessions'],
     ['/grind-tracker/best-grind-spots', 'Best Grind Spots'],
@@ -238,7 +238,7 @@ test('saved records render across journal, summaries, tiers, XP and the zone gui
     assert.match(overview, /Where your silver comes from/)
     assert.match(overview, /Centaurus Herd/)
     assert.doesNotMatch(overview, /Fir sap route|Northern route/)
-    assert.match(render('/grind-tracker/user/life/summary'),/Fir sap route/)
+    assert.match(render('/grind-tracker/user/life/summary'), /Fir sap route/)
     const journal = render('/grind-tracker/user/summary?view=journal')
     for (const text of ['Daily performance', 'Top earners', 'Centaurus Herd', 'Sylvia', 'Fir sap route'])
       assert.ok(journal.includes(text), text)
@@ -333,7 +333,15 @@ test('custom price workspace and the standalone companion hook respect regional 
     assert.equal(renderToStaticMarkup(createElement(Viewer, { region: 'EU' })), 'EU')
     assert.equal(renderToStaticMarkup(createElement(Viewer, { region: 'NA' })), 'NA')
     const trackerPrices = render('/grind-tracker/custom-prices')
-    for (const text of ['My custom drop','20,489','Garmoth price formulas','Advanced prices','Edit price for My custom drop','Ancient Ash Halfmoon Kagtunak']) assert.ok(trackerPrices.includes(text),text)
+    for (const text of [
+      'My custom drop',
+      '20,489',
+      'Garmoth price formulas',
+      'Advanced prices',
+      'Edit price for My custom drop',
+      'Ancient Ash Halfmoon Kagtunak',
+    ])
+      assert.ok(trackerPrices.includes(text), text)
     const page = render('/grind-tracker/custom-prices?view=recipes')
     for (const text of [
       'My custom drop',

@@ -30,8 +30,8 @@
   color: var(--ink);
 }
 .gt-classic-nav a[aria-current='page'] {
-  background: var(--blue);
-  color: white;
+  background: var(--gold-soft);
+  color: var(--gold);
 }
 .gt-classic .gt-run-card:not(:has(.gt-run-trend)) {
   padding-bottom: 8px;

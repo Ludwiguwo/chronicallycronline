@@ -1,3 +1,4 @@
+import Nav from '../Nav'
 import { useMemo, useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { Tabs, ToggleGroup } from 'radix-ui'
@@ -349,6 +350,7 @@ export function PublicJournal({ user, records, loading }: { user: string; record
           </Action>
         </div>
       </header>
+      <Nav active="league" />
       {!posts.length ? (
         <p role="status">{loading ? 'Loading public reports…' : 'No public ranked reports in this region.'}</p>
       ) : (

@@ -393,6 +393,7 @@ export default function TimerPage() {
     <>
       <div className="gt-skin gt-timer">
         <Stopwatch
+          activity={modeName}
           clock={clock}
           elapsed={elapsed}
           toggle={toggle}

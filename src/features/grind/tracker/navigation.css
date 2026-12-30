@@ -1,40 +1,8 @@
-.gt-shell {
-  --side-width: 320px;
-  --workspace-height: calc(100dvh - var(--nav-height) - 1px);
-  display: grid;
-  grid-template-columns: var(--side-width) minmax(0, 1fr);
-  background: var(--bg);
-  height: var(--workspace-height);
-  min-width: 0;
-  position: relative;
-}
-.gt-scroll {
-  grid-column: 2;
-  height: 100%;
-  min-width: 0;
-  overflow: auto;
-  overscroll-behavior: contain;
-  padding: 12px;
-  scrollbar-width: thin;
-}
-.gt-sidebar {
-  position: absolute;
-  inset: 0 auto 0 0;
-  width: var(--side-width);
-  height: 100%;
-  overflow: hidden;
-  z-index: 28;
-  transition:
-    width 0.18s ease,
-    box-shadow 0.18s;
-}
 .gt-sidebar-inner {
-  width: 320px;
-  max-width: 100vw;
+  min-height: 0;
+  flex: 1;
   background: var(--surface);
   display: flex;
-  border-right: 1px solid var(--border);
-  height: 100%;
 }
 .gt-rail {
   flex: none;
@@ -64,12 +32,11 @@
   background: var(--surface-2);
   color: var(--text);
 }
-.gt-rail .gt-mode[aria-current],
-.gt-mode-switch svg {
-  color: var(--mode);
+.gt-rail .gt-mode[aria-current] {
+  color: var(--gold);
+  background: var(--gold-soft);
 }
 .gt-rail .gt-mode[aria-current]:before,
-.gt-side-links a[aria-current]:before,
 .gt-side-spot[aria-current]:before {
   content: '';
   position: absolute;
@@ -83,21 +50,32 @@
 .gt-mode-switch {
   display: flex;
   align-items: center;
-  gap: 4px;
-  padding: 4px;
-  border-radius: 8px;
+  gap: 3px;
+  padding: 3px;
+  border: 1px solid var(--border);
+  border-radius: 9px;
   background: var(--surface);
-  user-select: none;
   max-width: 100%;
+  overflow-x: auto;
+  scrollbar-width: none;
 }
 .gt-mode-switch a {
-  font-size: 14px;
-  line-height: 20px;
-  gap: 6px;
-  white-space: nowrap;
+  font-size: 13px;
+  line-height: 18px;
+  gap: 7px;
   min-height: 32px;
   padding: 6px 12px;
-  font-weight: 500;
+  font-weight: 570;
+  white-space: nowrap;
+}
+.gt-mode-switch a[aria-current] {
+  background: var(--surface-3);
+}
+.gt-mode-switch a[aria-current] svg {
+  color: var(--gold);
+}
+.gt-mode-switch a:focus-visible {
+  outline-offset: -2px;
 }
 .gt-sidebar-scroll {
   display: flex;
@@ -130,19 +108,6 @@
   color: var(--text);
   font-size: 16px;
 }
-.gt-sidebar-head .ui-btn {
-  margin-left: auto;
-  width: 28px;
-  min-width: 28px;
-  height: 28px;
-}
-.gt-side-links {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  padding: 0 4px;
-}
-.gt-side-links a,
 .gt-side-spot {
   display: flex;
   align-items: center;
@@ -155,7 +120,6 @@
   font-size: 14px;
   line-height: 20px;
 }
-.gt-side-links a > span:first-of-type,
 .gt-side-spot span,
 .gt-group-title span {
   flex: 1;
@@ -163,23 +127,14 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.gt-side-links a > svg {
-  color: var(--muted);
-  width: 16px;
-  height: 16px;
-}
-.gt-side-links a[aria-current],
 .gt-side-spot[aria-current],
-.gt-side-links a:hover,
 .gt-side-spot:hover {
   background: var(--surface-2);
   color: var(--text);
 }
-.gt-side-links a[aria-current],
 .gt-side-spot[aria-current] {
   font-weight: 500;
 }
-.gt-side-links a[aria-current]:before,
 .gt-side-spot[aria-current]:before {
   left: 0;
   top: 8px;
@@ -213,7 +168,7 @@
   color: var(--muted);
 }
 .gt-group {
-  border-top: 1px solid #2a2d31;
+  border-top: 1px solid var(--border);
 }
 .gt-group-title {
   width: 100%;
@@ -226,7 +181,7 @@
   letter-spacing: 0.3px;
   padding: 0 8px;
   min-height: 40px;
-  background: #202226;
+  background: var(--surface);
   border-radius: 0 6px 6px 0;
   color: var(--muted);
   text-align: left;
@@ -267,9 +222,9 @@
   width: 28px;
   height: 28px;
   border-radius: 50%;
-  border: 2px solid #36393f;
+  border: 2px solid var(--border);
   object-fit: cover;
-  background: #151617;
+  background: var(--dark);
   flex: none;
 }
 .gt-side-spot .gt-flag {
@@ -289,16 +244,6 @@
   color: var(--text);
   background: var(--surface-2);
 }
-.gt-sidebar-head .gt-action {
-  background: none;
-  border: none;
-  color: var(--dim);
-}
-.gt-sidebar-head .gt-action:hover,
-.gt-sidebar-head .gt-action[data-state='open'] {
-  background: var(--surface-2);
-  color: white;
-}
 .gt-life-nav {
   display: grid;
   grid-template-columns: auto 1fr;
@@ -310,22 +255,15 @@
   text-align: center;
   color: var(--muted);
 }
-.gt-mobile-toggle {
-  display: none;
-}
 .gt-drawer-bg {
-  position: fixed;
-  inset: 0;
   z-index: 280;
-  background: #000a;
 }
 .gt-drawer {
-  position: fixed;
-  inset: 0 auto 0 0;
-  width: 320px;
-  max-width: calc(100vw - 20px);
-  background: var(--surface);
+  width: min(390px, 94vw);
   z-index: 281;
+}
+.gt-drawer .cc-drawer-top {
+  padding: 11px 16px;
 }
 .gt-drawer .gt-sidebar-inner {
   width: 100%;
@@ -397,102 +335,32 @@
 .gt-pick-list [cmdk-item]:hover {
   background: var(--surface-3);
 }
-@media (max-width: 1599px) {
-  .gt-shell {
-    --side-width: 48px;
+@media (max-width: 640px) {
+  .gt-mode-switch {
+    width: 100%;
   }
-  .gt-sidebar:is(:hover, :focus-within) {
-    width: 320px;
-    box-shadow: 6px 0 24px #0005;
+  .gt-mode-switch a {
+    flex: 1;
+    min-height: 36px;
+    padding-inline: 8px;
+    font-size: 12px;
   }
-}
-@media (max-width: 1023px) {
-  .gt-shell {
-    --side-width: 0px;
-  }
-  .gt-scroll {
-    padding: 56px 8px 8px;
-  }
-  .gt-sidebar {
+  .gt-mode-switch svg {
     display: none;
   }
-  .gt-mobile-toggle {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    height: 40px;
-    width: 56px;
-    position: absolute;
-    top: 8px;
-    left: -1px;
-    z-index: 24;
-    background: var(--surface);
-    color: var(--text);
-    border: 1px solid var(--border);
-    border-radius: 0 6px 6px 0;
-  }
-}
-@media (max-width: 767px) {
-  .gt-mode-switch a {
-    padding: 6px 12px;
-  }
-  .gt-mode-switch span {
-    display: none;
-  }
-}
-@media (max-width: 365px) {
-  .gt-mode-switch a {
-    padding: 6px 9px;
-  }
-}
-.gt-skin .gt-action.is-green svg {
-  width: 12px;
-}
-.gt-skin .gt-pick-command input:focus {
-  border-color: var(--border);
-}
-.gt-overlay:has(.gt-picker) {
-  padding-block: 30px;
-}
-.gt-picker .gt-pick-list [cmdk-item][aria-selected='true']:not(:hover) {
-  background: #282b2f;
-}
-@media (max-width: 1023px) {
-  .gt-skin .gt-mode-switch a {
-    min-height: 26px;
-  }
-  .gt-drawer-bg {
-    top: calc(var(--nav-height) + 1px);
-    background: #000b;
-  }
-  .gt-drawer {
-    top: calc(var(--nav-height) + 1px);
-    max-width: calc(100vw - 56px);
-    overflow: visible;
-  }
-  .gt-drawer > .gt-mobile-toggle {
-    left: 100%;
-    margin-left: -1px;
-  }
-  .gt-shell .gt-summary h1 {
-    font-size: 24px;
-  }
-}
-@media (max-width: 639px) {
   .gt-overlay:has(.gt-picker) {
-    padding-inline: 4px;
-    padding-block: 4px;
+    padding: 8px;
   }
   .gt-sheet.gt-picker .gt-dismiss.ui-btn {
-    top: 2px;
-    right: 2px;
+    top: 6px;
+    right: 6px;
+  }
+  .gt-picker .gt-sheet-title {
+    padding-right: 40px;
   }
 }
-@media (max-width: 330px) {
-  .gt-skin .gt-tabs > button {
-    padding-inline: 6px;
-  }
+@media (max-width: 400px) {
   .gt-mode-switch a {
-    padding: 6px 6px;
+    padding-inline: clamp(2px, calc(5vw - 14px), 5px);
   }
 }

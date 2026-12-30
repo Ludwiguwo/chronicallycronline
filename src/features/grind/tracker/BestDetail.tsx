@@ -1,3 +1,4 @@
+import Nav from '../Nav'
 import { useMemo, useState, type ReactNode } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import { Popover, ToggleGroup } from 'radix-ui'
@@ -437,6 +438,7 @@ export default function BestDetail({
           <DropControls model={m} />
         </div>
       </header>
+      <Nav active="spots" />
       {!observed && (
         <div className="gt-off-period">
           <p>
@@ -546,6 +548,7 @@ export function UnratedDetail({
           <DropControls model={m} />
         </div>
       </header>
+      <Nav active="spots" />
       {!!local.length && (
         <p className="gt-off-period">
           No public snapshot for this spot. Showing your saved sessions at their recorded prices.

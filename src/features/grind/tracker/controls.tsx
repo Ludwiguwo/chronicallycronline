@@ -26,6 +26,8 @@ export const Action = forwardRef<
   return (
     <Button
       ref={ref}
+      variant={tone === 'green' ? 'primary' : tone === 'red' ? 'danger' : tone === 'quiet' ? 'ghost' : 'secondary'}
+      size={small ? 'sm' : square ? 'icon' : 'md'}
       {...props}
       className={clsx('gt-action', tone && 'is-' + tone, square && 'is-square', small && 'is-small', className)}
     />
@@ -204,7 +206,7 @@ export function Choice({
       onValueChange={(v) => onChange(v === '__empty' ? '' : v)}
       disabled={disabled}
     >
-      <Select.Trigger className={clsx('gt-choice', className)} aria-label={label}>
+      <Select.Trigger className={clsx('ui-select gt-choice', className)} aria-label={label}>
         <Select.Value />
         <Select.Icon asChild>
           <FaChevronDown size={13} />

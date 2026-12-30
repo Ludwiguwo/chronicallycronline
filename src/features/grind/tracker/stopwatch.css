@@ -1,58 +1,36 @@
-body:has(.gt-timer) {
-  background: #161719;
-}
-.gt-timer {
-  min-height: 580px;
-  background: var(--bg);
-  padding: 12px 4px 44px;
-}
-.gt-stopwatch,
-.gt-timer-tools {
-  max-width: 1016px;
-  margin-inline: auto;
-}
-.gt-stopwatch {
-  display: flex;
-  flex-direction: column;
+.gt-clock-panel {
+  display: grid;
+  justify-items: center;
+  gap: 24px;
+  padding: clamp(24px, 4vw, 48px) 8px;
   text-align: center;
-  gap: 40px;
-  font-size: 16px;
-  line-height: 24px;
-}
-.gt-timer-top,
-.gt-timer-top > div {
-  display: flex;
-  justify-content: space-between;
-  gap: 12px;
-}
-.gt-timer-top .gt-action.is-square svg {
-  width: 20px;
-  height: 20px;
 }
 .gt-main-clock {
   display: flex;
-  gap: 12px;
+  gap: clamp(6px, 1.1vw, 16px);
   justify-content: center;
   align-items: flex-end;
+  width: 100%;
 }
 .gt-main-clock > div {
-  width: 96px;
+  width: min(20%, 104px);
   min-width: 0;
 }
 .gt-main-clock > div:last-child {
-  opacity: 0.5;
+  opacity: 0.8;
 }
 .gt-main-clock span {
   display: block;
-  font: 400 60px/60px var(--font);
-  color: white;
+  font: 720 clamp(34px, 11vw, 60px)/1.1 var(--heading);
+  font-variant-numeric: tabular-nums;
+  color: var(--gold);
 }
 .gt-main-clock > div:last-child span {
-  font-size: 36px;
-  line-height: 40px;
+  font-size: clamp(20px, 7.6vw, 36px);
+  color: var(--text);
 }
 .gt-main-clock p {
-  font: 400 16px/24px var(--font);
+  font: 550 clamp(10px, 2.5vw, 12px)/24px var(--font);
   color: var(--dim);
 }
 .gt-timer-buttons {
@@ -75,12 +53,13 @@ body:has(.gt-timer) {
 }
 .gt-timer-buttons button:first-child {
   grid-column: 2;
-  background: var(--green);
+  background: var(--gold);
   font-size: 24px;
-  color: var(--text);
+  color: #231b0f;
 }
 .gt-timer-buttons button[data-active='true'] {
-  background: var(--purple);
+  background: var(--surface-3);
+  color: var(--gold);
 }
 .gt-timer-buttons button:hover {
   transform: scale(1.05);
@@ -89,6 +68,7 @@ body:has(.gt-timer) {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 12px;
+  margin-top: 16px;
 }
 .gt-countdown {
   position: relative;
@@ -102,7 +82,8 @@ body:has(.gt-timer) {
   flex-direction: column;
   gap: 16px;
   width: 100%;
-  border-radius: 6px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
   min-width: 0;
   background: var(--surface);
   padding: 12px;
@@ -208,23 +189,9 @@ body:has(.gt-timer) {
   opacity: 0.25;
 }
 .gt-stopwatch-add {
-  align-self: center;
-  display: grid;
-  place-items: center;
-  background: var(--surface);
-  color: var(--dim);
-  font-size: 36px;
-  width: 56px;
-  height: 60px;
-  border-radius: 6px;
-  opacity: 0.5;
-  transition:
-    opacity 0.15s,
-    color 0.15s;
-}
-.gt-stopwatch-add:hover {
-  opacity: 1;
-  color: var(--green);
+  display: flex;
+  margin: 12px auto 0;
+  color: var(--muted);
 }
 .gt-sheet.gt-timer-dialog {
   width: 524px;
@@ -338,8 +305,9 @@ body:has(.gt-timer) {
   justify-content: center;
   gap: 8px;
   padding: 14px;
-  background: var(--dark);
-  border-radius: 6px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
 }
 .gt-clock-rail > strong {
   padding-right: 10px;
@@ -413,29 +381,12 @@ body:has(.gt-timer) {
   }
 }
 @media (max-width: 500px) {
-  .gt-stopwatch .gt-timer-top h1 {
-    font-size: 20px;
-    line-height: 28px;
-  }
   .gt-clock-grid {
     grid-template-columns: 1fr;
   }
   .gt-countdown-body strong {
     font-size: 16px;
     line-height: 24px;
-  }
-  .gt-main-clock > div:last-child {
-    flex-shrink: 0;
-    width: min(24vw, 96px);
-  }
-  .gt-main-clock span {
-    font-size: min(15.3vw, 60px);
-  }
-  .gt-main-clock > div:last-child span {
-    font-size: min(9vw, 36px);
-  }
-  .gt-main-clock p {
-    font-size: min(4vw, 16px);
   }
   .gt-overlay.gt-clock-overlay {
     padding: 8px 4px;

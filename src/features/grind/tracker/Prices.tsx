@@ -1,3 +1,4 @@
+import Nav from '../Nav'
 import { useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { FaArrowRight, FaPenToSquare, FaPlus, FaTags } from 'react-icons/fa6'
@@ -95,6 +96,7 @@ export default function Prices() {
         </div>
         {add('Add')}
       </header>
+      <Nav active="prices" />
       {prices.corrupt ? (
         <p role="alert" className="gt-bad">
           Your custom prices could not be read. Back up your journal before making changes.

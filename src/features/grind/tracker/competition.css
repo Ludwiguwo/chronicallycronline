@@ -1,6 +1,4 @@
-@import '@fontsource/poppins/latin-800.css';
 .gt-tournament {
-  font: 400 16px/24px var(--font);
   padding-bottom: 36px;
 }
 .gt-tournament :is(ol, ul),
@@ -12,8 +10,10 @@
 }
 .gt-stage {
   position: relative;
-  margin: -12px -12px 0;
-  padding: 0 12px;
+  border-radius: var(--radius);
+  padding: 0 clamp(12px, 2.5vw, 36px);
+  border: 1px solid var(--border);
+  margin-bottom: 16px;
   isolation: isolate;
   overflow: hidden;
 }
@@ -79,11 +79,8 @@
   inset: 0;
   background:
     linear-gradient(90deg, #0b0c0f94, #0b0c0f66 45%, transparent 65%),
-    linear-gradient(transparent 45%, #1617198c 72%, #161719);
+    linear-gradient(transparent 45%, color-mix(in srgb, var(--bg) 55%, transparent) 72%, var(--bg));
 }
-.gt-league-head,
-.gt-league-head nav,
-.gt-league-head > button,
 .gt-league-intro > div > ol,
 .gt-league-intro > div > ol > li,
 .gt-league-intro > div > div,
@@ -103,53 +100,9 @@
   display: flex;
   align-items: center;
 }
-.gt-league-head {
-  gap: 12px 24px;
-  flex-wrap: wrap;
-  padding-top: 20px;
-  position: relative;
-  z-index: 2;
-}
-.gt-league-head h1 {
-  font: 700 20px/28px var(--font);
-}
-.gt-league-head nav {
-  gap: 2px;
-  background: #0b0c0fb8;
-  border: 1px solid #ffffff1f;
-  border-radius: 12px;
-  padding: 4px;
-}
-.gt-league-head nav a,
-.gt-league-head > button {
-  background: transparent;
-  color: #fff;
-  font: 600 14px/21px var(--font);
-  padding: 6px 16px;
-  border-radius: 8px;
-  white-space: nowrap;
-}
-.gt-league-head nav a:hover,
-.gt-league-head > button:hover {
-  background: #ffffff19;
-}
-.gt-league-head nav a[aria-current='page'] {
-  background: #4e5156;
-  box-shadow: inset 0 0 0 1px #ffffff12;
-}
-.gt-gold-stage .gt-league-head nav a[aria-current='page'] {
-  background: #786339;
-}
-.gt-league-head > button {
-  margin-left: auto;
-  background: #0b0c0f73;
-  padding: 6px 12px;
-  gap: 6px;
-  font-size: 13px;
-}
-.gt-league-head > button svg {
-  width: 16px;
-  height: 16px;
+.gt-league-switch {
+  width: fit-content;
+  margin-bottom: 16px;
 }
 .gt-league-intro,
 .gt-league-active > div:first-child {
@@ -157,11 +110,11 @@
   grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
   align-items: center;
   gap: 40px;
-  padding: 56px 0 96px;
+  padding: 52px 0 64px;
 }
 .gt-league-intro h2,
 .gt-league-active h2 {
-  font: 700 clamp(42px, 5vw, 68px)/1.02 var(--font);
+  font: 740 clamp(36px, 4vw, 56px)/1.08 var(--heading);
   letter-spacing: -0.04em;
   text-wrap: balance;
   color: white;
@@ -204,10 +157,10 @@
   gap: 8px;
   height: 48px;
   min-width: 48px;
-  background: var(--red);
-  border-radius: 6px;
-  border: 1px solid var(--red);
-  color: #000;
+  background: var(--gold);
+  border-radius: 8px;
+  border: 1px solid var(--gold);
+  color: #231b0f;
   font-weight: 500;
   line-height: 24px;
   padding: 0 20px;
@@ -309,7 +262,7 @@
   justify-content: center;
   width: 22px;
   height: 22px;
-  background: #25282c;
+  background: var(--surface-2);
   border: 1px solid #fff1;
   border-radius: 4px;
   color: var(--ink);
@@ -332,7 +285,7 @@
   grid-template-columns: minmax(0, 1fr) minmax(0, 1.45fr);
   gap: 48px;
   align-items: center;
-  padding: 80px 0 24px;
+  padding: 48px 0 32px;
 }
 .gt-ranking-hero h2 {
   color: white;
@@ -1165,17 +1118,10 @@
   .gt-podium-open b {
     font-size: 23px;
   }
-  .gt-league-head {
-    gap: 12px;
-  }
 }
 @media (max-width: 1023px) {
   .gt-stage {
-    margin: -56px -8px 0;
-    padding: 56px 8px 0;
-  }
-  .gt-league-head {
-    padding-top: 16px;
+    padding: 0 8px;
   }
   .gt-league-intro,
   .gt-ranking-hero,
@@ -1189,7 +1135,7 @@
     padding: 32px 0 16px;
   }
   .gt-scene:after {
-    background: linear-gradient(transparent 45%, #1617198c 72%, #161719);
+    background: linear-gradient(transparent 45%, color-mix(in srgb, var(--bg) 55%, transparent) 72%, var(--bg));
   }
   .gt-league-intro > div > p,
   .gt-board-intro {
@@ -1220,25 +1166,6 @@
   }
 }
 @media (max-width: 690px) {
-  .gt-league-head {
-    gap: 10px 6px;
-  }
-  .gt-league-head h1 {
-    font-size: 18px;
-  }
-  .gt-league-head nav {
-    order: 4;
-    width: 100%;
-  }
-  .gt-league-head nav a {
-    text-align: center;
-    flex: auto;
-    padding-inline: 6px;
-    line-height: 20px;
-  }
-  .gt-league-head > button {
-    padding: 6px 10px;
-  }
   .gt-league-intro > div > ol {
     width: fit-content;
     margin-inline: auto;
@@ -1401,9 +1328,6 @@
   }
 }
 @media (max-width: 380px) {
-  .gt-league-head nav a {
-    font-size: 12px;
-  }
   .gt-cycle button {
     font-size: 12px;
     padding-inline: 6px;

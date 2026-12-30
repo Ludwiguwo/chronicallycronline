@@ -1,3 +1,4 @@
+import Nav from '../Nav'
 import { useMemo, useState } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import { FaCirclePlay, FaCircleQuestion, FaFilter } from 'react-icons/fa6'
@@ -191,6 +192,7 @@ function BestList({ model: m, list }: { model: Benchmarks; list: BestRow[] }) {
           </Action>
         </div>
       </header>
+      <Nav active="spots" />
       <BestSearch model={m} filter={filter} />
       {rows.length ? (
         <div className="gt-best-wrap">
@@ -272,6 +274,7 @@ function BestItem({ id, model: m, list }: { id: string; model: Benchmarks; list:
         </div>
         <DropControls model={m} />
       </header>
+      <Nav active="spots" />
       <div className="gt-best-wrap">
         <table className="gt-bench gt-item-rates">
           <thead>
@@ -316,6 +319,7 @@ function Missing() {
   return (
     <div className="gt-page">
       <h1>Spot or item unavailable</h1>
+      <Nav active="spots" />
       <p>This entry is outside the captured spot catalog.</p>
       <div>
         <ReturnToList />

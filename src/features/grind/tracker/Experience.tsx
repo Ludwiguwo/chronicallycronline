@@ -1,3 +1,4 @@
+import Nav from '../Nav'
 import { Fragment, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { FaCaretUp, FaCaretDown, FaChevronRight, FaListOl, FaRotateLeft, FaUsers, FaXmark } from 'react-icons/fa6'
@@ -292,6 +293,7 @@ export default function Experience() {
           </Action>
         </div>
       </header>
+      <Nav active="exp" />
       <div className="gt-exp-fields">
         <div>
           <Choice

@@ -12,7 +12,7 @@
 }
 .gt-best > header {
   justify-content: space-between;
-  gap: 0;
+  gap: 12px;
 }
 .gt-best > header > div {
   justify-content: center;
@@ -31,7 +31,7 @@
   border-color: var(--surface);
 }
 .gt-best > header .is-small svg {
-  color: var(--red);
+  color: var(--gold);
 }
 .gt-best-tier {
   color: var(--muted);
@@ -65,8 +65,8 @@
 }
 .gt-best-tier button[data-state='on'],
 .gt-best-classes :is([role='group'], [role='radiogroup']) button[data-state='on'] {
-  color: white;
-  background: var(--red);
+  color: var(--gold);
+  background: var(--gold-soft);
 }
 .gt-best-amount {
   flex-wrap: nowrap;
@@ -272,7 +272,7 @@
   border: 0;
   border-collapse: separate;
   border-spacing: 0;
-  background: #1d1f23;
+  background: var(--surface);
   white-space: nowrap;
   font: 400 14px/21px var(--font);
 }
@@ -414,7 +414,7 @@
   min-width: 134px;
 }
 .gt-best-list td:is(:nth-child(7), :nth-child(8), :nth-child(9), :nth-child(10)) {
-  font-family: Lato, Roboto, sans-serif;
+  font-family: var(--font);
 }
 .gt-best-list td:nth-child(7) > span {
   color: var(--muted);
@@ -434,7 +434,7 @@
   text-underline-offset: 3px;
 }
 .gt-best-title > a:hover {
-  color: var(--red);
+  color: var(--gold);
 }
 .gt-best-title > div {
   display: flex;
@@ -446,7 +446,7 @@
 }
 .gt-best-title img,
 .gt-best-cc img {
-  background: #25282c;
+  background: var(--surface-2);
   border: 1px solid #3c3e42;
   border-radius: 4px;
 }
@@ -457,7 +457,7 @@
   line-height: 16px;
   padding: 2px 6px;
   border-radius: 6px;
-  background: #1d1f23;
+  background: var(--surface);
 }
 .gt-best-cc {
   display: flex;
@@ -551,10 +551,7 @@
   border-radius: 6px;
   justify-content: space-between;
   padding: 0 8px;
-  font:
-    400 14px/21px Lato,
-    Roboto,
-    sans-serif;
+  font: 400 14px/21px var(--font);
 }
 .gt-bench [data-custom='true'],
 .gt-bench .ui-btn[data-custom='true'] {
@@ -865,7 +862,7 @@
 }
 .gt-drop-rates td {
   height: 40px;
-  font-family: Lato, Roboto, sans-serif;
+  font-family: var(--font);
 }
 .gt-drop-rates :is(td, th):nth-child(1) {
   width: 76px;
@@ -1001,7 +998,7 @@
   padding: 8px 10px;
   gap: 6px;
   min-height: 40px;
-  font-family: Lato, Roboto, sans-serif;
+  font-family: var(--font);
 }
 .gt-best-breakdown > div:nth-child(even) {
   background: var(--surface-2);
@@ -1098,7 +1095,7 @@
   height: 32px;
 }
 .gt-item-rates tr td:not(:nth-child(3)) {
-  font-family: Lato, Roboto, sans-serif;
+  font-family: var(--font);
 }
 .gt-item-rates tr td:nth-child(3) {
   min-width: 150px;

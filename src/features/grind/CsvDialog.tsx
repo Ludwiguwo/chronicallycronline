@@ -137,7 +137,7 @@ export default function CsvDialog({ visible, close }: { visible: Session[]; clos
         <div className="row">
           <Button onClick={apply} loading={busy} disabled={!preview?.sessions.length} variant="primary">
             <Upload size={15} />
-            Import {preview?.sessions.length ?? ''} valid sessions
+            Import {preview?.sessions.length ?? ''} valid {preview?.sessions.length === 1 ? 'session' : 'sessions'}
           </Button>
           <Button variant="ghost" onClick={close}>
             Cancel

@@ -1,12 +1,10 @@
+import Nav from '../Nav'
 import { useMemo, useState, type ReactNode } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { Tabs } from 'radix-ui'
 import {
   FaCaretUp,
   FaCaretDown,
-  FaFilter,
-  FaPlus,
-  FaXmark,
   FaCopy,
   FaPenToSquare,
   FaTrash,
@@ -15,11 +13,15 @@ import {
   FaVideo,
   FaClockRotateLeft,
 } from 'react-icons/fa6'
+import { FileSpreadsheet, Filter, Plus, X } from 'lucide-react'
+import { Button, Empty, PageTitle } from '@/components/ui'
+import FirstRun from '../FirstRun'
+import CsvDialog from '../CsvDialog'
 import { useGrind } from '../state'
 import { dateLabel } from '../common'
 import { totals, type Activity, type Session } from '../session'
 import { Action, ClassArt, MenuItem, Pager, RowMenu, Tip } from './controls'
-import { modePath, routeFor, spotPath, trackerRoot, type TrackerSpot } from './locations'
+import { modePath, routeFor, spotPath, trackerRoot, favoriteKey, spotOrder, type TrackerSpot } from './locations'
 import { ModeSelector, PickSpot, useLibrary } from './Navigation'
 import {
   abbreviated,
@@ -114,11 +116,13 @@ export function PeriodButtons({
       ).map(([label, days]) => (
         <Action
           key={label}
+          aria-label={label}
           aria-pressed={filter.days === days}
           small
           onClick={() => apply({ ...filter, ...periodChange(days) })}
         >
-          {label}
+          <span className="gt-period-full">{label}</span>
+          <span className="gt-period-short">{days ? days + 'd' : label}</span>
         </Action>
       ))}
       {children}
@@ -130,10 +134,10 @@ export function AddButton({ mode, rows }: { mode: Activity; rows: Session[] }) {
   const navigate = useNavigate()
   return (
     <>
-      <Action tone="green" onClick={() => setPicking(true)}>
-        <FaPlus size={12} />
+      <Button variant="primary" title="Add session" onClick={() => setPicking(true)}>
+        <Plus size={16} />
         Add
-      </Action>
+      </Button>
       {picking && (
         <PickSpot
           mode={mode}
@@ -360,6 +364,36 @@ export function SummaryRows({
     </Panel>
   )
 }
+// Use a real spot for each shortcut so the session opens with the correct loot and prices.
+const quickSpots: Record<Activity, string[]> = {
+  pve: ['22', '90', '3'],
+  life: ['54', '46', '140'],
+  scrolls: ['125', '126', '127'],
+  dungeon: ['130', '133', '139'],
+  bosses: ['231', '241', '243'],
+}
+function QuickLog({ mode, custom, openCSV }: { mode: Activity; custom: TrackerSpot[]; openCSV: () => void }) {
+  const { favorites } = useGrind()
+  const spots = [...custom.filter((s) => s.mode === mode), ...spotOrder[mode]]
+  const pinned = favorites.flatMap((id) => spots.filter((s) => favoriteKey(s) === id)).slice(0, 3)
+  const choices = pinned.length ? pinned : quickSpots[mode].flatMap((id) => spots.filter((s) => s.id === id))
+  return (
+    <FirstRun mode={mode} pinned={!!pinned.length} openCSV={openCSV}>
+      {choices.map((spot) => (
+        <Button key={spot.id} variant="ghost" asChild>
+          <Link to={spotPath(spot.id) + '?add=1'}>
+            <img src={spot.icon} alt="" width={36} height={36} />
+            <span>
+              {spot.name}
+              <small>{spot.ap ? spot.ap + ' AP · ' + spot.dr + ' DR' : spot.group}</small>
+            </span>
+            <Plus size={15} />
+          </Link>
+        </Button>
+      ))}
+    </FirstRun>
+  )
+}
 const tabs = ['overview', 'spots', 'classes', 'sessions']
 export default function Summary({ mode }: { mode: Activity }) {
   const [params, setParams] = useSearchParams()
@@ -367,7 +401,8 @@ export default function Summary({ mode }: { mode: Activity }) {
     active = tabs.includes(tab) ? tab : 'overview'
   const [filter, apply] = useState(allRuns),
     [filters, setFilters] = useState(false)
-  const { regional, corrupt } = useGrind()
+  const { regional, corrupt, region } = useGrind()
+  const [csv, showCSV] = useState(false)
   const rows = useMemo(() => regional.filter((row) => row.mode === mode), [regional, mode])
   const custom = useLibrary()
   const data = useMemo(() => filteredSummary(rows, filter), [rows, filter])
@@ -384,65 +419,88 @@ export default function Summary({ mode }: { mode: Activity }) {
   }
   return (
     <div className="gt-page gt-summary">
-      <header className="gt-summary-title">
-        <div>
-          <h1>Summary</h1>
-          <p>Where your silver comes from, which spots pay off, and how your grinding changes over time.</p>
-        </div>
-        <div>
-          <ModeSelector mode={mode} />
-          <AddButton mode={mode} rows={rows} />
-        </div>
-      </header>
+      <PageTitle title="Grind Tracker" description={'Compare runs and earnings in ' + region + '.'}>
+        {rows.length > 0 && (
+          <Button
+            className="gt-import"
+            aria-label="Import / export"
+            title="Import / export"
+            onClick={() => showCSV(true)}
+          >
+            <FileSpreadsheet size={16} />
+            <span>Import / export</span>
+          </Button>
+        )}
+        <AddButton mode={mode} rows={rows} />
+      </PageTitle>
+      <Nav active="summary" />
       {corrupt && (
         <p className="gt-bad" role="alert">
           Some sessions could not be read. Back up your journal in Settings before making changes.
         </p>
       )}
-      <Tabs.Root value={active} onValueChange={choose} className="gt-summary-tabs">
-        <Tabs.List className="gt-tabs" aria-label="Summary tabs">
-          {tabs.map((key) => (
-            <Tabs.Trigger key={key} value={key}>
-              {key[0].toUpperCase() + key.slice(1)}
-            </Tabs.Trigger>
-          ))}
-        </Tabs.List>
-        <PeriodButtons filter={filter} apply={apply}>
-          <Action small onClick={() => setFilters(true)}>
-            <FaFilter size={12} />
-            Filters
-          </Action>
-          {hasFilters(filter) && (
-            <Action small tone="quiet" onClick={() => apply(allRuns())}>
-              <FaXmark />
-              Clear filters
+      <div className="gr-toolbar">
+        <ModeSelector mode={mode} />
+        {rows.length > 0 && (
+          <PeriodButtons filter={filter} apply={apply}>
+            <Action small onClick={() => setFilters(true)}>
+              <Filter size={15} />
+              Filters
             </Action>
-          )}
-        </PeriodButtons>
-        <Hero data={data} />
-        {tabs.map((key) => (
-          <Tabs.Content className="gt-summary-body" key={key} value={key}>
-            {key === 'overview' ? (
-              <Overview
-                data={data}
-                custom={custom}
-                onTab={choose}
-                onDate={(day) => {
-                  apply({ ...filter, days: 'custom', from: day, until: day })
-                  choose('sessions')
-                }}
-                onClass={onClass}
-                go={(run) => navigate(rowPath(run, custom))}
-              />
-            ) : (
-              <SummaryRows tab={key as keyof typeof descriptions} data={data} custom={custom} onClass={onClass} />
+            {hasFilters(filter) && data.rows.length > 0 && (
+              <Action small tone="quiet" onClick={() => apply(allRuns())}>
+                <X size={15} />
+                Clear filters
+              </Action>
             )}
-          </Tabs.Content>
-        ))}
-      </Tabs.Root>
+          </PeriodButtons>
+        )}
+      </div>
+      {!rows.length ? (
+        <QuickLog mode={mode} custom={custom} openCSV={() => showCSV(true)} />
+      ) : !data.rows.length ? (
+        <Empty
+          className="panel"
+          title="No matching sessions"
+          description="Try a different date range or clear your filters."
+        >
+          <Button onClick={() => apply(allRuns())}>Clear filters</Button>
+        </Empty>
+      ) : (
+        <Tabs.Root value={active} onValueChange={choose} className="gt-summary-tabs">
+          <Tabs.List className="gt-tabs" aria-label="Summary tabs">
+            {tabs.map((key) => (
+              <Tabs.Trigger key={key} value={key}>
+                {key[0].toUpperCase() + key.slice(1)}
+              </Tabs.Trigger>
+            ))}
+          </Tabs.List>
+          <Hero data={data} />
+          {tabs.map((key) => (
+            <Tabs.Content className="gt-summary-body" key={key} value={key}>
+              {key === 'overview' ? (
+                <Overview
+                  data={data}
+                  custom={custom}
+                  onTab={choose}
+                  onDate={(day) => {
+                    apply({ ...filter, days: 'custom', from: day, until: day })
+                    choose('sessions')
+                  }}
+                  onClass={onClass}
+                  go={(run) => navigate(rowPath(run, custom))}
+                />
+              ) : (
+                <SummaryRows tab={key as keyof typeof descriptions} data={data} custom={custom} onClass={onClass} />
+              )}
+            </Tabs.Content>
+          ))}
+        </Tabs.Root>
+      )}
       <Link className="gt-old-link" to={modePath(mode) + '/old'}>
-        Go to the old summary
+        Classic summary
       </Link>
+      {csv && <CsvDialog visible={data.rows} close={() => showCSV(false)} />}
       {filters && <Filters value={filter} apply={apply} close={() => setFilters(false)} />}
     </div>
   )

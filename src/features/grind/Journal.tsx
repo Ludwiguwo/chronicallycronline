@@ -4,7 +4,6 @@ import { Popover } from 'radix-ui'
 import { Area, AreaChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 import {
   ArrowDownUp,
-  ArrowRight,
   CalendarRange,
   ChartNoAxesCombined,
   ChevronRight,
@@ -16,7 +15,6 @@ import {
   MapPinned,
   Plus,
   Search,
-  Timer,
   TrendingUp,
 } from 'lucide-react'
 import { Button, Empty, Input, ItemIcon, PageTitle, Select, Tabs } from '@/components/ui'
@@ -34,6 +32,7 @@ import { historyFilters } from './historyFilters'
 import { LifeShortcuts } from './LifeSetup'
 import CsvDialog from './CsvDialog'
 import Nav from './Nav'
+import FirstRun from './FirstRun'
 
 const activityOptions = [
   { label: 'All activities', value: 'all' },
@@ -46,14 +45,6 @@ const metricOptions = [
   { value: 'trash', label: 'Trash' },
 ]
 type Metric = 'net' | 'hourly' | 'hours' | 'trash'
-const art: Record<string, string> = {
-  life: 'meals',
-  scrolls: 'scroll',
-  dungeon: 'dungeon',
-  bosses: 'dragon',
-  pve: 'grind',
-  all: 'grind',
-}
 const starterSpots: Record<string, Array<[string, number, string]>> = {
   pve: [
     ['Blood Wolf Settlement', 12060, 'Potion materials'],
@@ -81,72 +72,31 @@ const starterSpots: Record<string, Array<[string, number, string]>> = {
     ['Vell', 721003, 'World boss'],
   ],
 }
-function FirstRun({ mode, openCSV }: { mode: string; openCSV: () => void }) {
+function JournalStart({ mode, openCSV }: { mode: string; openCSV: () => void }) {
   const { edit, favorites } = useGrind()
   const actual = mode === 'all' ? 'pve' : (mode as Session['mode'])
   const pinned = actual === 'pve' ? favorites.filter((s) => spotIndex.has(s)).slice(0, 3) : []
   return (
-    <div className="gr-first-run">
-      <div
-        className="panel gr-first-art"
-        style={{
-          backgroundImage:
-            "linear-gradient(90deg, #12151bf7 0%, #13161cdb 33%, #11141a57 70%, #11141a20),url('/images/art/" +
-            art[mode] +
-            ".webp')",
-        }}
-      >
-        <div>
-          <h2>{actual === 'life' ? 'Track your next life skill session' : 'Record your first run'}</h2>
-          <p>
-            Time a session or enter a past run. See your earnings after fees and compare routes as your journal grows.
-          </p>
-          <div className="row">
-            <Button variant="primary" asChild>
-              <Link to={'/grind-timer?mode=' + actual}>
-                <Timer size={16} />
-                Open timer
-              </Link>
+    <FirstRun mode={actual} openCSV={openCSV} pinned={!!pinned.length}>
+      {pinned.length > 0
+        ? pinned.map((name) => (
+            <Button variant="ghost" key={name} onClick={() => edit({ spot: name })}>
+              <MapPinned size={20} />
+              <span>{name}</span>
+              <Plus size={16} />
             </Button>
-            <Button onClick={openCSV}>
-              <FileSpreadsheet size={16} />
-              Import CSV
+          ))
+        : starterSpots[actual].map(([name, id, note]) => (
+            <Button key={name} variant="ghost" onClick={() => edit({ mode: actual, spot: name })}>
+              <ItemIcon id={id} size={36} />
+              <span>
+                {name}
+                <small>{note}</small>
+              </span>
+              <Plus size={15} />
             </Button>
-          </div>
-        </div>
-      </div>
-      <section className="panel gr-quick-log">
-        <div className="gr-between">
-          <h3>{pinned.length ? 'Favorite spots' : 'Quick log'}</h3>
-          {actual === 'pve' && (
-            <Button asChild size="sm" variant="ghost">
-              <Link to={tracker + '/best-grind-spots'}>
-                Browse spots
-                <ArrowRight size={14} />
-              </Link>
-            </Button>
-          )}
-        </div>
-        {pinned.length > 0
-          ? pinned.map((name) => (
-              <Button variant="ghost" key={name} onClick={() => edit({ spot: name })}>
-                <MapPinned size={20} />
-                <span>{name}</span>
-                <Plus size={16} />
-              </Button>
-            ))
-          : starterSpots[actual].map(([name, id, note]) => (
-              <Button key={name} variant="ghost" onClick={() => edit({ mode: actual, spot: name })}>
-                <ItemIcon id={id} size={36} />
-                <span>
-                  {name}
-                  <small>{note}</small>
-                </span>
-                <Plus size={15} />
-              </Button>
-            ))}
-      </section>
-    </div>
+          ))}
+    </FirstRun>
   )
 }
 
@@ -531,7 +481,10 @@ export default function Journal({ sessionsPage }: { sessionsPage: boolean }) {
           </>
         }
       />
-      <Nav active={sessionsPage ? 'sessions' : 'summary'} />
+      <Nav
+        active={sessionsPage ? 'sessions' : 'summary'}
+        activity={mode === 'all' ? undefined : (mode as Session['mode'])}
+      />
       <div className="stack">
         {corrupt && (
           <p role="alert" className="gr-warning">
@@ -689,7 +642,7 @@ export default function Journal({ sessionsPage }: { sessionsPage: boolean }) {
         {!rows.length ? (
           !regional.length && !sessionsPage ? (
             <>
-              <FirstRun mode={mode} openCSV={() => showCsv(true)} />
+              <JournalStart mode={mode} openCSV={() => showCsv(true)} />
               {sessions.length > 0 && (
                 <p className="gr-caption">
                   Your {sessions.length} saved sessions are in other regions. Switch the app region to see them.

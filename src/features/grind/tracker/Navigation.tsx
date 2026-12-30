@@ -1,54 +1,34 @@
-import { createContext, useContext, useMemo, useState, type CSSProperties, type ReactNode } from 'react'
+import { createContext, useContext, useMemo, useState, type ReactNode } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { Collapsible, Tooltip } from 'radix-ui'
 import { Drawer } from 'vaul'
 import { Command } from 'cmdk'
 import { type IconType } from 'react-icons'
+import { PiKnifeFill } from 'react-icons/pi'
 import {
-  PiAxeBold,
-  PiSwordBold,
-  PiScrollBold,
-  PiCastleTurretBold,
-  PiSkullBold,
-  PiArrowLineUpBold,
-  PiListBold,
-  PiKnifeFill,
-} from 'react-icons/pi'
-import {
-  FaArrowTrendUp,
-  FaChartColumn,
-  FaChartLine,
   FaChevronDown,
-  FaChevronLeft,
   FaCow,
   FaDiamond,
   FaDroplet,
   FaEarthAmericas,
-  FaEarthEurope,
   FaFlag,
   FaLeaf,
-  FaListOl,
   FaLocationDot,
   FaMagnifyingGlass,
   FaMountain,
   FaPersonRifle,
   FaPlus,
-  FaRankingStar,
-  FaSackDollar,
   FaScroll,
   FaShip,
   FaStar,
   FaSyringe,
   FaTree,
-  FaTrophy,
   FaXmark,
-  FaClock,
-  FaList,
-  FaChartPie,
   FaCompass,
   FaBox,
 } from 'react-icons/fa6'
-import { Input } from '@/components/ui'
+import { Axe, Castle, MapPinned, ScrollText, Skull, Swords, X } from 'lucide-react'
+import { Button, Input } from '@/components/ui'
 import { useCustomSpots, useGrind } from '../state'
 import type { Activity, Session } from '../session'
 import {
@@ -61,7 +41,6 @@ import {
   modePath,
   modes,
   recentSpots,
-  runMode,
   spotGroups,
   spotOrder,
   spotPath,
@@ -69,25 +48,9 @@ import {
   type TrackerGroup,
   type TrackerSpot,
 } from './locations'
-import { Action, MenuItem, NewBadge, RowMenu, Sheet, Tip } from './controls'
+import { Action, Sheet, Tip } from './controls'
 
-const modesArt = {
-  pve: PiSwordBold,
-  life: PiAxeBold,
-  scrolls: PiScrollBold,
-  dungeon: PiCastleTurretBold,
-  bosses: PiSkullBold,
-}
-export const accents = { pve: '#f56565', life: '#48bb78', scrolls: '#4299e1', dungeon: '#9f7aea', bosses: '#ed8936' }
-const links: [string, string, IconType, boolean?][] = [
-  ['Best Grind Spots', '/best-grind-spots', FaEarthEurope],
-  ['Combat EXP', '/combat-exp', FaArrowTrendUp],
-  ['Grind League', '/league', FaTrophy, true],
-  ['Grind Leaderboard', '/leaderboard', FaListOl, true],
-  ['Grind Tier Lists', '/tier-list', FaRankingStar],
-  ['Class Popularity', '/class-popularity', FaChartLine],
-  ['Monster Zone AP Caps', '/monster-ap-caps', PiArrowLineUpBold],
-]
+const modesArt = { pve: Swords, life: Axe, scrolls: ScrollText, dungeon: Castle, bosses: Skull }
 const groupArt: Record<string, IconType> = {
   cow: FaCow,
   tree: FaTree,
@@ -142,9 +105,8 @@ export function ModeSelector({
             aria-current={m === mode ? 'page' : undefined}
             aria-label={label}
             key={m}
-            style={{ '--mode': accents[m] } as CSSProperties}
           >
-            <Icon size={vertical ? 20 : 14} />
+            <Icon size={vertical ? 19 : 15} />
             {!vertical && <span>{label}</span>}
           </Link>
         )
@@ -187,7 +149,10 @@ function Group({
   const memory = useContext(OpenGroups)
   const key = mode + '/' + group.label
   const defaultOpen =
-    group.glyph === 'star' || group.glyph === 'custom' || ['scrolls', 'dungeon', 'bosses'].includes(mode)
+    group.spots.some((spot) => spot.id === selected) ||
+    group.glyph === 'star' ||
+    group.glyph === 'custom' ||
+    ['scrolls', 'dungeon', 'bosses'].includes(mode)
   return (
     <Collapsible.Root
       className="gt-group"
@@ -238,11 +203,6 @@ function SideContents({ mode, custom, close }: { mode: Activity; custom: Tracker
   const groups = spotGroups[mode]
   const list = [...saved, ...groups.flatMap((g) => g.spots)]
   const starred = favorites.map((key) => list.find((s) => favoriteKey(s) === key)).filter(Boolean) as TrackerSpot[]
-  const entries: [string, string, IconType, boolean?][] = [
-    ['Summary', modePath(mode).slice(root.length), FaChartColumn],
-    ...(mode === 'pve' ? links : []),
-    ['Custom prices', '/custom-prices', FaSackDollar],
-  ]
   const visible = [
     ...(starred.length && !query ? [{ label: 'FAVORITES', image: '', glyph: 'star', spots: starred }] : []),
     ...(saved.length ? [{ label: 'MY SPOTS', image: '', glyph: 'custom', spots: saved }] : []),
@@ -257,38 +217,7 @@ function SideContents({ mode, custom, close }: { mode: Activity; custom: Tracker
         <div className="gt-sidebar-head">
           <strong>{modeLabels[mode]}</strong>
           <span>{spotOrder[mode].length + saved.length} spots</span>
-          <RowMenu label="More tracker tools">
-            {(
-              [
-                ['/grind-timer', 'Grind Timer', FaClock],
-                [root + '/user/sessions', 'Session history', FaList],
-                [root + '/insights', 'Insights', FaChartPie],
-                [root + '/discover', 'Custom spots', FaCompass],
-              ] as const
-            ).map(([to, label, Icon]) => (
-              <MenuItem asChild key={to}>
-                <Link to={to} onClick={close}>
-                  <Icon />
-                  {label}
-                </Link>
-              </MenuItem>
-            ))}
-          </RowMenu>
         </div>
-        <nav className="gt-side-links" aria-label="Grind Tracker">
-          {entries.map(([label, route, Icon, badge]) => (
-            <Link
-              to={root + route}
-              key={route}
-              onClick={close}
-              aria-current={pathname === root + route || pathname.startsWith(root + route + '/') ? 'page' : undefined}
-            >
-              <Icon size={16} />
-              <span>{label}</span>
-              {badge && <NewBadge />}
-            </Link>
-          ))}
-        </nav>
         <div className="gt-side-search">
           <FaMagnifyingGlass size={14} />
           <Input
@@ -344,41 +273,34 @@ function SideContents({ mode, custom, close }: { mode: Activity; custom: Tracker
     </div>
   )
 }
-export function TrackerShell({ children }: { children: ReactNode }) {
-  const custom = useLibrary()
-  const { pathname } = useLocation()
-  const mode = runMode(pathname, custom)
-  const [mobile, setMobile] = useState(false)
+export function BrowseSpots({ mode, custom }: { mode: Activity; custom: TrackerSpot[] }) {
+  const [open, setOpen] = useState(false)
   return (
-    <Tooltip.Provider skipDelayDuration={100}>
-      <div className="gt-skin gt-shell" style={{ '--mode': accents[mode] } as CSSProperties}>
-        <aside className="gt-sidebar" aria-label="Tracker navigation">
-          <SideContents key={mode} mode={mode} custom={custom} />
-        </aside>
-        <Drawer.Root direction="left" open={mobile} onOpenChange={setMobile}>
-          <Drawer.Trigger className="gt-mobile-toggle" aria-label="Open tracker navigation">
-            <PiListBold size={21} />
-          </Drawer.Trigger>
-          <Drawer.Portal>
-            <Drawer.Overlay className="gt-drawer-bg" />
-            <Drawer.Content
-              className="gt-skin gt-drawer"
-              aria-describedby={undefined}
-              style={{ '--mode': accents[mode] } as CSSProperties}
-            >
-              <Drawer.Title className="gt-sr">Tracker navigation</Drawer.Title>
-              <Drawer.Close className="gt-mobile-toggle" aria-label="Close tracker navigation">
-                <FaChevronLeft size={16} />
-              </Drawer.Close>
-              <SideContents mode={mode} custom={custom} close={() => setMobile(false)} />
-            </Drawer.Content>
-          </Drawer.Portal>
-        </Drawer.Root>
-        <div className="gt-scroll" key={pathname}>
-          {children}
-        </div>
-      </div>
-    </Tooltip.Provider>
+    <Drawer.Root direction="left" open={open} onOpenChange={setOpen}>
+      <Drawer.Trigger asChild>
+        <Button size="sm" className="gt-browse" title="Browse spots">
+          <MapPinned size={16} />
+          <span>Browse spots</span>
+          <span className="sr-only">Open tracker navigation</span>
+        </Button>
+      </Drawer.Trigger>
+      <Drawer.Portal>
+        <Drawer.Overlay className="ui-overlay gt-drawer-bg" />
+        <Drawer.Content className="cc-drawer gt-skin gt-drawer" aria-describedby={undefined}>
+          <div className="cc-drawer-top">
+            <Drawer.Title>Browse spots</Drawer.Title>
+            <Drawer.Close asChild>
+              <Button variant="ghost" size="icon" aria-label="Close tracker navigation">
+                <X size={20} />
+              </Button>
+            </Drawer.Close>
+          </div>
+          <Tooltip.Provider skipDelayDuration={100}>
+            <SideContents mode={mode} custom={custom} close={() => setOpen(false)} />
+          </Tooltip.Provider>
+        </Drawer.Content>
+      </Drawer.Portal>
+    </Drawer.Root>
   )
 }
 export function PickSpot({

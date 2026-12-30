@@ -1,3 +1,4 @@
+import Nav from '../Nav'
 import { useMemo, useState } from 'react'
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 import { RadioGroup } from 'radix-ui'
@@ -20,6 +21,7 @@ import {
 import { FaSackDollar, FaXmark } from 'react-icons/fa6'
 import { useProfile, useSaved } from '@/lib/state'
 import { Auth } from '@/components/Auth'
+import { Button, PageTitle } from '@/components/ui'
 import { useDifference } from '@/lib/siteClock'
 import { useNow } from '@/lib/time'
 import { useGrind } from '../state'
@@ -371,27 +373,28 @@ export default function GrindLeague({ publicId }: { publicId?: string }) {
     )
   return (
     <div className="gt-tournament">
-      <header className={'gt-stage' + (leaderboard ? ' gt-gold-stage' : '')} style={tierStyle(rank)}>
+      <PageTitle title="Grind League" description="Follow your weekly group and compare scores across the season.">
+        <Button onClick={() => open('guide')}>
+          <PiQuestionBold />
+          How it works
+        </Button>
+      </PageTitle>
+      <Nav active="league" />
+      <nav className="gt-mode-switch gt-league-switch" aria-label="League">
+        {stageLinks.map(([label, path]) => (
+          <Link
+            className="gt-mode"
+            aria-current={activePath === trackerRoot + path ? 'page' : undefined}
+            key={path}
+            to={trackerRoot + path}
+          >
+            {label}
+          </Link>
+        ))}
+      </nav>
+      <header className="gt-stage" style={tierStyle(rank)}>
         <LeagueBackground gold={leaderboard} />
         <div className="gt-league-wrap">
-          <div className="gt-league-head">
-            <h1>Grind League</h1>
-            <nav aria-label="League">
-              {stageLinks.map(([label, path]) => (
-                <Link
-                  aria-current={activePath === trackerRoot + path ? 'page' : undefined}
-                  key={path}
-                  to={trackerRoot + path}
-                >
-                  {label}
-                </Link>
-              ))}
-            </nav>
-            <button onClick={() => open('guide')}>
-              <PiQuestionBold />
-              How it works
-            </button>
-          </div>
           {leaderboard ? (
             <div className="gt-ranking-hero">
               <div>
