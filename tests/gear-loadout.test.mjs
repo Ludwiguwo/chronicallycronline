@@ -31,6 +31,9 @@ const { loadoutImageRows } = await gear('loadoutImage')
 const {
   currentId,
   activeLoadout,
+  applyShelf,
+  linkedLoadout,
+  reconcileLinks,
   exampleLoadout,
   blankLoadout,
   filledLoadout,
@@ -229,14 +232,67 @@ test('examples and empty presets round-trip as the advertised part on every clas
         assert.equal(restored.entries.length, 1)
         assert.ok(sameLoadout(first.build, restored.entries[0].build, kind))
         const equipped = { ...b, ...loadoutPatch(b, first.build, kind) }
-        if(kind==='crystals'){
-          assert.equal(activeLoadout(restored,equipped,kind),undefined)
-          restored.links[b.id]=first.id
-        }
+        assert.equal(activeLoadout(restored,equipped,kind)?.id,kind==='crystals'?undefined:currentId)
+        restored.links[b.id]=first.id
         assert.equal(activeLoadout(restored, equipped, kind).id, first.id)
         assert.ok(!filledLoadout(blankLoadout(equipped, kind), kind))
       }
   }
+})
+
+test('only explicit links receive saved edits, preserving build-specific controls and private data',()=>{
+ for(const kind of ['crystals','consumables','addons']){
+   const preset=exampleLoadout(blank(),kind)
+   const original=blankLoadout(preset,kind)
+   if(kind==='crystals')preset.crystals[0]=crystals.find(x=>x.name==='Rebellious Spirit Crystal').id
+   const entries=[{id:'one',build:original},{id:'two',build:structuredClone(original)}]
+   const before={entries,links:{a:'one',b:'one',c:'two',stale:'one'}}
+   const builds=['a','b','c','noLink','stale'].map(id=>({...structuredClone(original),id}))
+   const other=builds[1]
+   other.unlocks={heart:2,quest:1,outfit:true}
+   other.notes='My private data'
+   other.session.inventory={795:12}
+   other.session.prices={795:55555}
+   other.addonsOn=false
+   other.buffsOn=false
+   const stale=builds[4]
+   if(kind==='crystals')stale.crystals[1]=preset.crystals[0]
+   if(kind==='consumables')stale.session.ids=[795]
+   if(kind==='addons')stale.addons[0].note='Temporary change'
+   const prior=structuredClone(builds)
+   const library={builds,active:'a'}
+   const after=applyShelf(library,kind,before,upsertLoadout(before,'one',preset),loadoutPatch(builds[0],preset,kind,true))
+   const [a,b,c,noLink,unrelated]=after.library.builds
+   assert.deepEqual(builds,prior)
+   assert.equal(sameLoadout(a,preset,kind),true)
+   assert.equal(sameLoadout(b,preset,kind),true)
+   assert.deepEqual([b.buffsOn,b.addonsOn,b.unlocks,b.session.inventory,b.session.prices,b.notes],[false,false,other.unlocks,other.session.inventory,other.session.prices,other.notes])
+   assert.equal(linkedLoadout(after.shelf,b,kind).id,'one')
+   assert.deepEqual(after.shelf.links,{a:'one',b:'one',c:'two'})
+   assert.equal(c,builds[2])
+   assert.equal(noLink,builds[3])
+   assert.equal(unrelated,stale)
+   const removed=applyShelf(after.library,kind,after.shelf,removeLoadout(after.shelf,'one'))
+   assert.deepEqual(removed.shelf.links,{c:'two'})
+   assert.ok(removed.library.builds.slice(0,2).every(x=>!filledLoadout(x,kind)))
+   assert.deepEqual(removed.library.builds[1].session.inventory,{795:12})
+ }
+})
+
+test('explicit clones inherit preset links, new builds and local edits stay separate',()=>{
+ const a=blank(),clone={...a,id:'clone'},fresh={...a,id:'fresh'}
+ const before={active:a.id,builds:[a]},next={active:clone.id,builds:[a,clone,fresh]}
+ for(const kind of ['crystals','consumables','addons']){
+   const links={[a.id]:'empty'}
+   assert.deepEqual(reconcileLinks(before,next,links,kind),links)
+   const copied=reconcileLinks(before,next,links,kind,a.id)
+   assert.deepEqual(copied,{...links,clone:'empty'})
+   const changed=exampleLoadout(a,kind)
+   if(kind==='crystals')changed.crystals[0]=crystals[0].id
+   const edited={...clone,...loadoutPatch(clone,changed,kind)}
+   assert.deepEqual(reconcileLinks(next,{...next,builds:[a,edited,fresh]},copied,kind),links)
+   assert.deepEqual(reconcileLinks(next,{...next,builds:[clone]},copied,kind),{clone:'empty'})
+ }
 })
 
 test('the preset shelf validates entries, caps the library, keeps manual edits, and removes stale links', () => {
@@ -292,7 +348,11 @@ test('drafts isolate gear, unlocks, exact session quantities and private fields'
   assert.equal(b.unlocks.outfit, false)
   const mismatch = { ...b, cls: 'Lahn' }
   assert.equal(loadoutPatch(b, mismatch, 'addons'), null)
-  assert.equal(loadoutPatch(b, { ...b, spec: 'Succession' }, 'addons'), null)
+  const crossStyle={...b,spec:'Succession'}
+  const onCharacter={...b,...loadoutPatch(b,crossStyle,'addons')}
+  assert.equal(onCharacter.spec,'Awakening')
+  assert.equal(draftLoadout(b,crossStyle,'addons').spec,'Succession')
+  assert.equal(sameLoadout(onCharacter,crossStyle,'addons'),true)
   assert.deepEqual(Object.keys(loadoutPatch(b, b, 'addons')).sort(), ['addons', 'addonsOn'])
   const rotation = exampleLoadout(b, 'addons')
   rotation.addons[0].note = 'Private rotation'

@@ -84,7 +84,7 @@ function Row({build,selectedId,onPick,mode}:{build:Build;mode:Display}&Props){
   const manage=(op:'rename'|'copy'|'delete')=>{
     if(op==='copy'){
       const name=/^Build #\d+$/.test(build.name)?defaultBuildName(library.builds):build.name
-      insert({...build,id:uniqueId(),name},build.id)
+      insert({...build,id:uniqueId(),name},build.id,true)
       return
     }
     if(build.id!==b.id)pick(build.id)

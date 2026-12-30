@@ -1,10 +1,12 @@
-import { blankBuild, uniqueId, type Build } from './build'
+import { blankBuild, uniqueId, type Build, type Library } from './build'
 import { blankAddon, effectTier } from './addons'
 import { skillGroups } from './loadoutArtwork'
 import { mergePreset } from './presets'
 import { publicDocumentFor, readDocument } from './validation'
 
 export type LoadoutKind = 'crystals' | 'consumables' | 'addons'
+export const loadoutKinds = ['crystals', 'consumables', 'addons'] as const
+export const loadoutKey = (kind: LoadoutKind) => 'gear.loadouts.' + kind + '.v1'
 export const loadoutLimit = 20
 export const loadoutNames = { crystals: 'Crystal', consumables: 'Consumable', addons: 'Skill add-on' }
 export type LoadoutEntry = { id: string; build: Build }
@@ -59,8 +61,8 @@ export function exampleLoadout(b: Build, kind: LoadoutKind): Build {
   return example
 }
 
-// The equipped build remains the source of truth for calculations and undo.
-// Preset links are advisory. A stale link must never overwrite a later edit.
+// The build remains self-contained for calculations, exports and undo.
+// Identity is explicit. Equality only checks that a stored link is current.
 export function sameLoadout(a: Build, b: Build, kind: LoadoutKind) {
   if (kind === 'crystals') return a.crystals.every((n, i) => n === b.crystals[i])
   if (kind === 'consumables')
@@ -71,7 +73,6 @@ export function sameLoadout(a: Build, b: Build, kind: LoadoutKind) {
     )
   return (
     a.cls === b.cls &&
-    a.spec === b.spec &&
     a.addons.every((r, i) => {
       const other = b.addons[i]
       return (
@@ -90,22 +91,69 @@ export function sameLoadout(a: Build, b: Build, kind: LoadoutKind) {
 
 export function loadoutPatch(b: Build, src: Build, kind: LoadoutKind, editing = false): Partial<Build> | null {
   if (kind === 'crystals') return { crystals: src.crystals, ...(editing ? { unlocks: src.unlocks } : {}) }
+  // The preset's specialization selects the skill catalog. The character
+  // keeps its own damage specialization when equipping that rotation.
   if (kind === 'addons')
-    return b.cls === src.cls && b.spec === src.spec ? { addons: src.addons, addonsOn: src.addonsOn } : null
+    return b.cls === src.cls ? { addons: src.addons, addonsOn: src.addonsOn } : null
   const { session, buffsOn } = mergePreset(b, src, kind).build
   return { session, buffsOn }
 }
 export function draftLoadout(b: Build, src: Build, kind: LoadoutKind, editing = false): Build {
   const patch = loadoutPatch(b, src, kind, editing)
   if (!patch) return { ...src, level: b.level }
-  return { ...b, ...patch, name: src.name }
+  return { ...b, ...patch, ...(kind==='addons'?{spec:src.spec}:{}), name: src.name }
 }
 
-export function activeLoadout(shelf: LoadoutShelf, b: Build, kind: LoadoutKind): LoadoutEntry | undefined {
+export function linkedLoadout(shelf: LoadoutShelf, b: Build, kind: LoadoutKind): LoadoutEntry | undefined {
   const linked = shelf.entries.find((e) => e.id === shelf.links[b.id])
   if (linked && sameLoadout(b, linked.build, kind)) return linked
+}
+export function activeLoadout(shelf: LoadoutShelf, b: Build, kind: LoadoutKind): LoadoutEntry | undefined {
+  const linked = linkedLoadout(shelf,b,kind)
+  if(linked) return linked
   if (!filledLoadout(b, kind)) return
-  return shelf.entries.find((e) => sameLoadout(b, e.build, kind)) ?? { id: currentId, build: b }
+  return { id: currentId, build: b }
+}
+
+// Equip explicitly on the active build. Elsewhere only update a copy that
+// still matches this exact saved preset. Unlocks, activation switches and
+// private session details belong to the receiving build.
+export function applyShelf(
+  library: Library, kind: LoadoutKind, before: LoadoutShelf, next: LoadoutShelf, activePatch?: Partial<Build>,
+) {
+  const links: Record<string,string> = {}
+  const builds = library.builds.map(b => {
+    if(b.id===library.active && activePatch){
+      const selected = {...b,...activePatch}
+      const entry = linkedLoadout(next,selected,kind)
+      if(entry) links[b.id] = entry.id
+      return selected
+    }
+    const source = linkedLoadout(before,b,kind)
+    if(!source) return b
+    const updated = next.entries.find(e => e.id === source.id)
+    if(!updated) return blankLoadout(b,kind)
+    const patch=loadoutPatch(b,updated.build,kind)
+    if(!patch) return b
+    links[b.id]=source.id
+    if(sameLoadout(b,updated.build,kind))return b
+    return {...b,...patch,buffsOn:b.buffsOn,addonsOn:b.addonsOn}
+  })
+  return { library: {...library,builds}, shelf: {...next,links} }
+}
+
+// A manual edit, incompatible style or removal detaches a build. A fresh
+// build starts independent even when an empty preset matches it exactly.
+export function reconcileLinks(
+  before: Library, next: Library, links: Record<string,string>, kind: LoadoutKind, cloneOf?: string,
+) {
+  const kept: Record<string,string> = {}
+  for(const build of next.builds){
+    const old = before.builds.find(x=>x.id===build.id) ??
+      (cloneOf && build.id===next.active ? before.builds.find(x=>x.id===cloneOf) : undefined)
+    if(old && Object.hasOwn(links,old.id) && sameLoadout(old,build,kind))kept[build.id]=links[old.id]
+  }
+  return kept
 }
 export function saveShelf(shelf: LoadoutShelf, kind: LoadoutKind) {
   // Avoid duplicating a complete build, inventory, notes or unit price history

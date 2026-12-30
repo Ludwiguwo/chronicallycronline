@@ -8,16 +8,20 @@ import { Button, Input, Select } from '@/components/ui'
 import { type Build, type Library, type Part, type Summary, partPaths, templates } from './build'
 import { amount, entries, statNames, type Stats } from './stats'
 import type { Prices } from './usePrices'
+import type { LoadoutKind, LoadoutShelf } from './loadoutPresets'
+import type { createPlannerSession } from './plannerSession'
 
 export type DialogType = 'new' | 'rename' | 'copy' | 'delete' | 'import' | 'share' | 'apply' | 'about' | 'prices' | ''
 export type PlannerContext = {
+  session?: ReturnType<typeof createPlannerSession>
   b: Build
   library: Library
   summary: Summary
   part: Part
   change: (patch: Partial<Build>, message?: string) => boolean
   changeSaved?: (id: string, patch: Partial<Build>, message?: string) => boolean
-  insert: (build: Build, characterOf?: string) => boolean
+  insert: (build: Build, characterOf?: string, clonePresets?: boolean) => boolean
+  saveLoadouts?: (kind: LoadoutKind, shelf: LoadoutShelf, patch?: Partial<Build>) => boolean
   separateCharacter?: () => void
   pick: (id: string) => void
   remove: () => void

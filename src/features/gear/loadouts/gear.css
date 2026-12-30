@@ -248,6 +248,8 @@
 .gl-edit-tools .gl-row {gap:5px}
 .gl-edit-footer {border-bottom:none; border-top:1px solid var(--border)}
 .gl-edit-footer .gl-row {margin-left:auto}
+.gl-linked-notice {color:var(--gold);font-size:12px;line-height:1.35}
+.gl-loadout .gl-resume {max-width:100%;overflow:hidden;white-space:nowrap;justify-content:flex-start;color:var(--gold);text-overflow:ellipsis}
 .gl-unlock-warning {flex:1 0 100%; color:var(--gold); gap:4px}
 .gl-unlock-warning small {font-size:12px}
 .gl-unlock-warning .ui-btn {min-height:26px; padding-block:2px; font-size:12px}

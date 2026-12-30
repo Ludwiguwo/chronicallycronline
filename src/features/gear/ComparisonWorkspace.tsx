@@ -423,7 +423,7 @@ export function ComparisonWorkspace({
   const { second, id, setChosen, choices, linked, edited, change, toggleLink, reset, library:rightLibrary } = useComparison()
   const [sharing, open] = useState(false)
   const right: PlannerContext = { ...outer, library:rightLibrary, b: second, summary: calculate(second), change,
-    pick:setChosen, updateOthers:undefined,changeSaved:undefined,separateCharacter:undefined }
+    pick:setChosen, updateOthers:undefined,changeSaved:undefined,separateCharacter:undefined,saveLoadouts:undefined }
   const full = library.builds.length >= maxBuilds
   function save() {
     const name = edited || !id.startsWith('@') || linked ? second.name.slice(0, 68) + ' · Copy' : second.name

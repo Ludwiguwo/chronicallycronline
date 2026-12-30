@@ -102,7 +102,7 @@ function Create({ mode, close }: { mode: 'new' | 'copy' } & Dismiss) {
         onSubmit={(e) => {
           e.preventDefault()
           if (!name.trim()) return
-          const saved = insert({ ...(creating ? { ...draft, kind: template === 'life' ? 'life' as const : kind } : b), id: uniqueId(), name: name.trim() },creating?undefined:b.id)
+          const saved = insert({ ...(creating ? { ...draft, kind: template === 'life' ? 'life' as const : kind } : b), id: uniqueId(), name: name.trim() },creating?undefined:b.id,!creating)
           if (saved) {
             toast.success('Build saved')
             close()

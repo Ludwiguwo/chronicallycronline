@@ -40,7 +40,7 @@ import {
   WandSparkles,
 } from 'lucide-react'
 import { Button, Input, Modal, PageTitle, Select } from '@/components/ui'
-import { useProfile, useSaved } from '@/lib/state'
+import { moveSaved, useProfile, useSaved } from '@/lib/state'
 import { classNames } from '@/lib/classes'
 import {
   calculate,
@@ -56,6 +56,8 @@ import {
 } from './build'
 import { readLibrary, sizeOf } from './validation'
 import {addBuild,characterBuilds,detachCharacter,editBuild,restoreRevision,revision,type Revision} from './characterBuilds'
+import {changedLinks,isCurrent,reverseChanges,shelfEdit,type ShelfChange} from './loadoutHistory'
+import {createPlannerSession} from './plannerSession'
 import { Menu, Numeric, Planner, Tip, options, route, usePlanner, type DialogType, type PlannerContext } from './shared'
 import { LibraryDialogs, downloadJSON } from './LibraryDialogs'
 import { PriceButton } from './MaterialPrices'
@@ -307,16 +309,18 @@ function Page({ part, view }: { part: Part; view: string }) {
   if (view) return <TargetPage view={view} />
   return <EquipmentPage />
 }
+type GearRevision = Revision & {shelves:ShelfChange[]}
 function Workspace({ library, save }: { library: Library; save: (next: Library) => void }) {
+  const [session] = useState(createPlannerSession)
   const b = library.builds.find((x) => x.id === library.active)!
   const path = useLocation().pathname.replace(/\/+$/, '')
   const [search, setSearch] = useSearchParams()
   const share = search.get('share') ?? ''
   const [dialog, open] = useState<DialogType>('')
-  const [history, historySet] = useState<{ past: Revision[]; future: Revision[] }>({ past: [], future: [] })
+  const [history, historySet] = useState<{ past: GearRevision[]; future: GearRevision[] }>({ past: [], future: [] })
   const { part, view } = routeInfo(path)
   const summary = useMemo(() => calculate(b), [b])
-  const commit = (next: Library) => {
+  const commit = (next: Library, shelves:ShelfChange[] = []) => {
     if (sizeOf(next) > 440000) {
       toast.error('The build library is full. Export a build and remove it to make room.')
       return false
@@ -325,15 +329,27 @@ function Workspace({ library, save }: { library: Library; save: (next: Library) 
       toast.error('This edit contains an invalid value. Check the selected item and bonuses.')
       return false
     }
+    if(shelves.length){
+      if(!isCurrent(shelves)){
+        toast.error('The saved presets changed elsewhere. Reload to review them before editing.')
+        return false
+      }
+      const updates:[string,unknown][] = shelves.map(({key,after})=>[key,after])
+      return moveSaved([['gear.builds.v1',next],...updates],'Unable to save builds and presets together.')
+    }
     save(next)
     return true
   }
-  const edit = (next: Library, message?: string) => {
-    if(!commit(next))return false
-    const previous=revision(library,next)
+  const edit = (next: Library, message?: string, shelves=changedLinks(library,next)) => {
+    if(!commit(next,shelves))return false
+    const previous={...revision(library,next),shelves:reverseChanges(shelves)}
     historySet(h=>({past:[...h.past.slice(-29),previous],future:[]}))
     if(message)toast.success(message)
     return true
+  }
+  const saveLoadouts:PlannerContext['saveLoadouts']=(kind,shelf,patch)=>{
+    const {next,change}=shelfEdit(library,b,kind,shelf,patch)
+    return edit(next,undefined,[change])
   }
   const changeSaved = (id: string, patch: Partial<Build>, message?: string) => {
     const original = library.builds.find(x=>x.id===id)
@@ -345,29 +361,32 @@ function Workspace({ library, save }: { library: Library; save: (next: Library) 
     const to = back ? past.at(-1) : future[0]
     if(!to)return
     const next=restoreRevision(library,to)
-    if(!commit(next))return
-    const current=revision(library,next)
+    if(!commit(next,to.shelves))return
+    const current={...revision(library,next),shelves:reverseChanges(to.shelves)}
     historySet(
       back ? { past: past.slice(0, -1), future: [current, ...future] } : { past: [...past, current], future: future.slice(1) },
     )
   }
-  const switchLibrary = (next:Library) => {
-    if (!commit(next)) return false
+  const switchLibrary = (next:Library,cloneOf?:string) => {
+    if (!commit(next,changedLinks(library,next,cloneOf))) return false
     historySet({ past: [], future: [] })
     return true
   }
   const switchTo = (active:string)=>switchLibrary({...library,active})
-  const insert:PlannerContext['insert'] = (copy,characterOf) => {
+  const insert:PlannerContext['insert'] = (copy,characterOf,clonePresets) => {
     if (library.builds.length >= maxBuilds) {
       toast.error('You can save up to ' + maxBuilds + ' builds.')
       return false
     }
-    return switchLibrary(addBuild(library,copy,characterOf))
+    return switchLibrary(addBuild(library,copy,characterOf),clonePresets?characterOf:undefined)
   }
   const remove = () => {
     const builds = library.builds.filter((o) => o.id !== b.id)
     const next=builds.length?{...detachCharacter(library,b.id),builds,active:builds[0].id}:initialLibrary
-    if(switchLibrary(next))toast.success('Build deleted')
+    if(switchLibrary(next)){
+      session.setState(state=>({drafts:state.drafts.filter(x=>x.buildId!==b.id)}))
+      toast.success('Build deleted')
+    }
   }
   const close = () => {
     open('')
@@ -393,7 +412,7 @@ function Workspace({ library, save }: { library: Library; save: (next: Library) 
   const redo=history.future.length ? () => jump(false) : undefined
   const integrated=part==='build'
   return (
-    <Planner.Provider value={{ b, library, summary, part, change, changeSaved, insert, pick: switchTo, remove, open, reorder, updateOthers, separateCharacter, undo, redo }}>
+    <Planner.Provider value={{ b, library, summary, session, part, change, changeSaved, saveLoadouts, insert, pick: switchTo, remove, open, reorder, updateOthers, separateCharacter, undo, redo }}>
       <Tooltip.Provider delayDuration={350}>
         <section className={clsx("gear-root",integrated&&'gp-shell',integrated&&!view&&'gp-builder-shell')}>
           {integrated?<PlannerNav view={view}/>:<Topbar view={view} undo={undo} redo={redo}/>}

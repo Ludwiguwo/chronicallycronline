@@ -53,12 +53,15 @@ import { fileName, download } from './imageCard'
 import { usePrices } from './usePrices'
 import { Planner, SearchBox, StatRows, Tip, usePlanner } from './shared'
 import { BuffIcon, CrystalIcon, SkillIcon } from './LoadoutIcons'
+import {useSessionField,type PresetDraft} from './plannerSession'
 import {
   activeLoadout,
   blankLoadout,
   currentId,
   draftLoadout,
   filledLoadout,
+  linkedLoadout,
+  loadoutKey,
   loadoutLimit,
   loadoutNames,
   loadoutPatch,
@@ -77,15 +80,21 @@ import './loadouts/gear.css'
 
 const DraftPreset = createContext<string|undefined>(undefined)
 const glyphs = { crystals: Gem, consumables: FlaskConical, addons: Swords }
-const storageKey = (kind: LoadoutKind) => 'gear.loadouts.' + kind + '.v1'
 const fullMessage = 'You have 20 presets. Delete a preset to make room.'
 function useShelf(kind: LoadoutKind, b: Build) {
-  const [raw, setRaw] = useSaved<unknown>(storageKey(kind), null)
+  const {saveLoadouts,change} = usePlanner()
+  const [raw, setRaw] = useSaved<unknown>(loadoutKey(kind), null)
   const shelf = useMemo(() => readShelf(raw, kind, b), [raw, kind, b])
-  return [shelf, (value: LoadoutShelf) => setRaw(saveShelf(value, kind))] as const
+  const persist=(value:LoadoutShelf,patch?:Partial<Build>)=>{
+    if(saveLoadouts)return saveLoadouts(kind,value,patch)
+    if(patch&&!change(patch))return false
+    setRaw(saveShelf(value,kind))
+    return true
+  }
+  return [shelf,persist] as const
 }
 function compatible(b: Build, other: Build, kind: LoadoutKind) {
-  return kind !== 'addons' || (b.cls === other.cls && b.spec === other.spec)
+  return kind !== 'addons' || b.cls === other.cls
 }
 function useShelfPrices(kind: LoadoutKind, shelf: LoadoutShelf, b: Build) {
   const ids =
@@ -208,22 +217,47 @@ function PresetDetails({
 
 type Props = { kind: LoadoutKind; editor: ComponentType; toolbar?: boolean }
 export function LoadoutPanel({ kind, editor, toolbar = false }: Props) {
-  const { b, change } = usePlanner()
+  const { b } = usePlanner()
   const [shelf, persist] = useShelf(kind, b)
   const selected = activeLoadout(shelf, b, kind)
-  const all = selected?.id === currentId ? [selected, ...shelf.entries] : shelf.entries
-  const [editing, setEditing] = useState<LoadoutEntry>()
+  const matching = shelf.entries.filter(e=>compatible(b,e.build,kind))
+  const all = selected?.id === currentId ? [selected, ...matching] : matching
+  const [editing, setEditing] = useState<{entry:LoadoutEntry,restored?:Build}>()
+  const [pending,setPending]=useSessionField('drafts')
+  const drafts=pending.filter(x=>x.buildId===b.id && x.kind===kind)
+  const takeDraft=(e:LoadoutEntry)=>{
+    const found=drafts.find(x=>x.entry.id===e.id)
+    if(!found)return
+    setPending(list=>list.filter(x=>x!==found))
+    return found
+  }
+  const begin=(e:LoadoutEntry)=>{
+    const saved=takeDraft(e)
+    if(!saved){setEditing({entry:e});return}
+    const original=shelf.entries.find(x=>x.id===e.id)
+    if(e.id!==newId && e.id!==currentId && (!original || original.build.name!==saved.entry.build.name ||
+      !sameLoadout(original.build,saved.entry.build,kind))){
+      toast.info('The saved preset changed. Your draft will open as a new copy.')
+      setEditing({entry:{id:newId,build:saved.draft},restored:saved.draft})
+    }else setEditing({entry:e,restored:saved.draft})
+  }
+  const suspend=(entry:LoadoutEntry,draft:Build)=>{
+    setPending(list=>[...list.filter(x=>x.buildId!==b.id||x.kind!==kind||x.entry.id!==entry.id),{buildId:b.id,kind,entry,draft}])
+    setEditing(undefined)
+    toast.info('Draft kept for this planner session.')
+  }
   const prices = useShelfPrices(kind, shelf, b)
   const Glyph = glyphs[kind]
   const fresh = () => ({
     id: newId,
     build: { ...blankLoadout(b, kind), name: 'Preset #' + (shelf.entries.length + 1) },
   })
-  const create = () => (shelf.entries.length >= loadoutLimit ? toast.error(fullMessage) : setEditing(fresh()))
-  const open = () => setEditing(selected ?? all.find((e) => compatible(b, e.build, kind)) ?? all[0] ?? fresh())
+  const create = () => (shelf.entries.length >= loadoutLimit ? toast.error(fullMessage) : begin(fresh()))
+  const open = () => begin(drafts.at(-1)?.entry ?? selected ?? all[0] ?? shelf.entries[0] ?? fresh())
   const equip = (entry?: LoadoutEntry, next = shelf, editingId?: string) => {
     if (entry?.id === currentId) return true
-    if (selected?.id === currentId && filledLoadout(b, kind) && editingId !== currentId) {
+    if (selected?.id === currentId && filledLoadout(b, kind) && editingId !== currentId &&
+      !next.entries.some(e=>sameLoadout(b,e.build,kind))) {
       const snapshot = upsertLoadout(next, currentId, b)
       if (!snapshot) {
         toast.error('Save the current build preset or make room before switching.')
@@ -233,23 +267,23 @@ export function LoadoutPanel({ kind, editor, toolbar = false }: Props) {
     }
     const patch = loadoutPatch(b, entry?.build ?? blankLoadout(b, kind), kind, !!editingId)
     if (!patch) {
-      toast.error('This skill preset needs the same class and specialization.')
+      toast.error('This skill preset needs a matching class.')
       return false
     }
     const links = { ...next.links }
     if (entry) links[b.id] = entry.id
     else delete links[b.id]
-    const unchanged = sameLoadout(b, { ...b, ...patch }, kind)
-    if ((!unchanged || editingId || kind !== 'crystals') && !change(patch)) return false
-    persist({ ...next, links })
-    return true
+    return persist({ ...next, links },patch)
   }
   const manager = editing && (
     <PresetManager
       key={b.id}
       kind={kind}
       editor={editor}
-      initial={editing}
+      initial={editing.entry}
+      restored={editing.restored}
+      takeDraft={takeDraft}
+      suspend={suspend}
       close={() => setEditing(undefined)}
       shelf={shelf}
       persist={persist}
@@ -262,7 +296,7 @@ export function LoadoutPanel({ kind, editor, toolbar = false }: Props) {
       <>
         <Button size="sm" onClick={open} aria-label={'Manage ' + loadoutNames[kind].toLowerCase() + ' presets'}>
           <Glyph size={15} />
-          Manage presets
+          {drafts.length?'Resume draft':'Manage presets'}
         </Button>
         {manager}
       </>
@@ -277,7 +311,7 @@ export function LoadoutPanel({ kind, editor, toolbar = false }: Props) {
               <strong>{selected.build.name}</strong>
             </span>
             <div className="gl-row">
-              <Button size="sm" onClick={() => setEditing(selected)}>
+              <Button size="sm" onClick={() => begin(selected)}>
                 <Pencil size={14} />
                 Edit
               </Button>
@@ -288,7 +322,7 @@ export function LoadoutPanel({ kind, editor, toolbar = false }: Props) {
               </Tip>
             </div>
           </div>
-          <PresetDetails b={b} kind={kind} quotes={prices} />
+          <PresetDetails b={kind==='addons'?selected.build:b} kind={kind} quotes={prices} />
         </div>
       ) : (
         <div className="gl-none">
@@ -297,6 +331,7 @@ export function LoadoutPanel({ kind, editor, toolbar = false }: Props) {
           <span>Pick one of your presets below, or create a new one.</span>
         </div>
       )}
+      {all.length>0&&<>
       <div className="gl-between gl-caption">
         <span>Your own presets</span>
         <span>{all.length}</span>
@@ -316,20 +351,14 @@ export function LoadoutPanel({ kind, editor, toolbar = false }: Props) {
           </RadioGroup.Item>
         </div>
         {all.map((entry) => {
-          const ready = compatible(b, entry.build, kind)
           return (
             <div key={entry.id} className={clsx('gl-radio-row', selected?.id === entry.id && 'is-selected')}>
-              <RadioGroup.Item value={entry.id} aria-label={entry.build.name} disabled={!ready}>
+              <RadioGroup.Item value={entry.id} aria-label={entry.build.name}>
                 <span className="gl-radio">
                   <RadioGroup.Indicator />
                 </span>
                 <span className="gl-choice-title">
                   <strong>{entry.build.name}</strong>
-                  {!ready && (
-                    <small>
-                      {entry.build.cls} · {specLabel(entry.build.cls, entry.build.spec)}
-                    </small>
-                  )}
                 </span>
                 <PresetDetails b={entry.build} kind={kind} small quotes={prices} />
               </RadioGroup.Item>
@@ -338,7 +367,7 @@ export function LoadoutPanel({ kind, editor, toolbar = false }: Props) {
                   variant="ghost"
                   size="icon"
                   aria-label={'Edit ' + entry.build.name}
-                  onClick={() => setEditing(entry)}
+                  onClick={() => begin(entry)}
                 >
                   <Pencil size={15} />
                 </Button>
@@ -347,6 +376,10 @@ export function LoadoutPanel({ kind, editor, toolbar = false }: Props) {
           )
         })}
       </RadioGroup.Root>
+      </>}
+      {drafts.map(x=><Button key={x.entry.id} className="gl-resume" variant="ghost" size="sm" onClick={()=>begin(x.entry)}>
+        <Pencil size={14}/> Resume draft · {x.draft.name||'Untitled preset'}
+      </Button>)}
       <div className="gl-preset-actions">
         <Button onClick={open}>Manage presets</Button>
         <Button onClick={create}>
@@ -361,9 +394,12 @@ export function LoadoutPanel({ kind, editor, toolbar = false }: Props) {
 
 type ManagerProps = Props & {
   initial: LoadoutEntry
+  restored?:Build
+  suspend:(entry:LoadoutEntry,draft:Build)=>void
+  takeDraft:(e:LoadoutEntry)=>PresetDraft|undefined
   shelf: LoadoutShelf
-  persist: (shelf: LoadoutShelf) => void
-  equip: (entry: LoadoutEntry | undefined, next: LoadoutShelf, editingId: string) => boolean
+  persist: (shelf: LoadoutShelf) => boolean
+  equip: (entry: LoadoutEntry | undefined, next: LoadoutShelf, editingId?: string) => boolean
   quotes: PriceMap
   close: () => void
 }
@@ -424,12 +460,12 @@ function SavedPresetRow({
 }
 
 type Confirm = { title: string; description: string; label: string; run: () => void }
-function PresetManager({ kind, editor: Editor, initial, shelf, persist, equip, quotes, close }: ManagerProps) {
+function PresetManager({ kind, editor: Editor, initial, restored, suspend, takeDraft, shelf, persist, equip, quotes, close }: ManagerProps) {
   const planner = usePlanner()
   const { b, library } = planner
   const [entry, select] = useState(initial)
-  const [draft, setDraft] = useState(() => draftLoadout(b, initial.build, kind, true))
-  const [dirty, setDirty] = useState(false)
+  const [draft, setDraft] = useState(() => draftLoadout(b, restored??initial.build, kind, true))
+  const [dirty, setDirty] = useState(!!restored)
   const [confirm, ask] = useState<Confirm>()
   const [exporting, setExporting] = useState(false)
   const file = useRef<HTMLInputElement>(null)
@@ -455,10 +491,10 @@ function PresetManager({ kind, editor: Editor, initial, shelf, persist, equip, q
       run,
     })
   }
-  const switchEntry = (e: LoadoutEntry, isNew = false) => {
+  const switchEntry = (e: LoadoutEntry, isNew = false, resume?:Build) => {
     select(e)
-    setDraft(draftLoadout(b, e.build, kind, true))
-    setDirty(isNew)
+    setDraft(draftLoadout(b, resume??e.build, kind, true))
+    setDirty(isNew||!!resume)
   }
   const create = (source?: Build) => {
     if (shelf.entries.length >= loadoutLimit) {
@@ -480,6 +516,10 @@ function PresetManager({ kind, editor: Editor, initial, shelf, persist, equip, q
     draft.unlocks.outfit !== b.unlocks.outfit
   )
   const isSaved = shelf.entries.some((e) => e.id === entry.id)
+  const linked = library.builds.filter(other=>linkedLoadout(shelf,other,kind)?.id===entry.id)
+  const linkedHere = linked.some(other=>other.id===b.id)
+  const targets = linked.filter(other=>other.id!==b.id && compatible(other,draft,kind))
+  const replacement = shelf.entries.find(other=>other.id!==entry.id && compatible(b,other.build,kind))
   const title = loadoutNames[kind] + ' presets'
   const icon = builderTabIcons[kind === 'crystals' ? 'Crystals' : kind === 'addons' ? 'Addons' : 'Consumables']
   const name = draft.name.trim()
@@ -504,25 +544,24 @@ function PresetManager({ kind, editor: Editor, initial, shelf, persist, equip, q
       return
     }
     const saved = next.entries.find((e) => e.id === entry.id) ?? next.entries.at(-1)!
-    if (apply) {
-      if (!equip(saved, next, entry.id)) return
-      toast.success(name + ' equipped')
-      close()
-      return
-    }
-    persist(next)
-    switchEntry(saved)
-    toast.success(name + ' saved')
+    if (ready ? !equip(saved,next,entry.id) : !persist(next)) return
+    if (apply) close()
+    else switchEntry(saved)
+    const updated=targets.length+Number(ready)
+    toast.success(updated>1 ? name + ' updated on ' + updated + ' builds' : name + (apply ? ' equipped' : ' saved'))
   }
   const remove = () =>
     ask({
       title: 'Delete ' + entry.build.name + '?',
-      description: 'The saved preset will be removed. Equipped copies stay on their builds.',
+      description: [
+        linked.length ? 'This removes the preset from '+linked.length+' linked build'+(linked.length===1?'':'s')+'.' : 'The saved preset will be removed.',
+        linkedHere && replacement ? 'This build will switch to '+replacement.build.name+'.' : '',
+      ].filter(Boolean).join(' '),
       label: 'Delete preset',
       run: () => {
         const next = removeLoadout(shelf, entry.id)
-        persist(next)
-        const other = next.entries[0]
+        if(linkedHere ? !equip(replacement,next) : !persist(next))return
+        const other = replacement ?? next.entries[0]
         if (other) switchEntry(other)
         else close()
       },
@@ -562,7 +601,7 @@ function PresetManager({ kind, editor: Editor, initial, shelf, persist, equip, q
   return (
     <Modal
       open
-      onOpenChange={(v) => !v && guard(close)}
+      onOpenChange={(v) => {if(!v){if(dirty)suspend(entry,draft);else close()}}}
       title={title}
       className={clsx('gl-manager', 'gl-manager-' + kind)}
     >
@@ -585,7 +624,10 @@ function PresetManager({ kind, editor: Editor, initial, shelf, persist, equip, q
                     quotes={quotes}
                     active={entry.id === e.id}
                     onSelect={() => {
-                      if (e.id !== entry.id) guard(() => switchEntry(e))
+                      if (e.id !== entry.id) guard(() => {
+                        if(compatible(b,e.build,kind)&&!equip(e,shelf))return
+                        switchEntry(e,false,takeDraft(e)?.draft)
+                      })
                     }}
                   />
                 ))}
@@ -675,7 +717,10 @@ function PresetManager({ kind, editor: Editor, initial, shelf, persist, equip, q
             <Button variant="ghost" size="sm" onClick={() => guard(close)}>
               Cancel
             </Button>
-            {!ready && <small className="muted">Equip on a matching class and specialization.</small>}
+            {!ready && <small className="muted">Equip on a matching class.</small>}
+            {!!targets.length && <Tip text={targets.map(x=>x.name).join(' · ')}>
+              <small tabIndex={0} className="gl-linked-notice">Also updates {targets.length} linked build{targets.length===1?'':'s'}</small>
+            </Tip>}
             <span className="gl-row">
               <Button size="sm" disabled={!name || (!dirty && isSaved)} onClick={() => save(false)}>
                 Save

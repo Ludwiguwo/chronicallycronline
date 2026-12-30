@@ -33,6 +33,7 @@ import {
   type TargetProps,
 } from './ComparisonAreas'
 import { ComparisonWorkspace, formatValue, PairedStat, useComparison } from './ComparisonWorkspace'
+import {exampleModifiers,tuning,useSessionField} from './plannerSession'
 import { ChangeNumber, Hint, Meter, Numeric, SearchBox, Source, choices, options, route, usePlanner } from './shared'
 
 export function Defender({ t, update }: TargetProps) {
@@ -169,13 +170,12 @@ const modNames: Record<Modifier, string> = {
   down: 'Additional Down Attack Damage',
   air: 'Additional Air Attack Damage',
 }
-const exampleModifiers: Partial<Record<Modifier, number>> = { back: 10 }
 function Duel() {
   const { b } = usePlanner()
   const { second } = useComparison()
-  const [inputs, setValues] = useState<Partial<DuelSettings>>(guestDuel)
-  const [magic, setMagic] = useState<Pick<DuelSettings, 'dr' | 'evasion'>>({})
-  const [bonuses, setBonuses] = useState(exampleModifiers)
+  const [inputs, setValues] = useSessionField('duel')
+  const [magic, setMagic] = useSessionField('magic')
+  const [bonuses, setBonuses] = useSessionField('modifiers')
   const type = duelProfile(b).type
   const values = {
     ...defaultDuel,
@@ -357,7 +357,6 @@ function Duel() {
   )
 }
 
-const tuning: AttackAdjustments = { critical: 100, back: 0, extraAP: 0 }
 function DamageStat({
   label,
   left,
@@ -423,10 +422,10 @@ function PveDamage({
   const d = calculate(second)
   const [params] = useSearchParams()
   const pinned = selected || params.get('zone') || ''
-  const [left, setLeft] = useState(tuning),
-    [right, setRight] = useState(tuning)
-  const [debuff, setDebuff] = useState('20'),
-    [extra, setExtra] = useState(0)
+  const [left, setLeft] = useSessionField('left'),
+    [right, setRight] = useSessionField('right')
+  const [debuff, setDebuff] = useSessionField('debuff'),
+    [extra, setExtra] = useSessionField('extraDebuff')
   const a = speciesPower(b, t, s, left.extraAP, 'damageAP'),
     c = speciesPower(second, t, d, right.extraAP, 'damageAP')
   const rows = capRows(b, t, s, left.extraAP, {
