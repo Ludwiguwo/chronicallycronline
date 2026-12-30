@@ -1,6 +1,6 @@
 import { advantage, combatProfile, type Spec } from './character'
 import { type Build, type Summary, calculate } from './build'
-import { matches, type Stat } from './stats'
+import { matches } from './stats'
 import { bandByName, comparisonBands, softcapRank, type ZoneBand } from './comparisonZones'
 
 import { magicDrAdjustment } from './railBase'
@@ -152,14 +152,15 @@ export function damageBonuses({ stats }: Summary) {
  */
 export function project(b: Build, t: Target, s = calculate(b), extraAP = 0, readout?: 'zoneAP' | 'damageAP') {
   const { stats } = s
-  const species = t.pvp || t.species === 'normal' ? 0 : stats[t.species as Stat]
+  const species = t.pvp ? 0 : stats.species + stats[t.species === 'normal' ? 'animal' : t.species]
   // Sensitivity analysis for skills which use a contribution from the other
   // weapon. Brackets still use the displayed stat of the active specialization.
   const other = b.spec === 'Awakening' ? s.ap : s.aap
   const blend = ((other - s.sheet) * clampRate(t.otherWeapon ?? 0)) / 100
   const attack = t.pvp ? s.pvp : readout ? weaponTotals(s, b.spec === 'Awakening')[readout] : s.pve
-  const raw = Math.max(0, attack + blend + species + stats.species + extraAP)
-  const effective = t.pvp ? raw : cappedAp(raw, t.cap, t.carry)
+  const adjusted = attack + blend + species + extraAP
+  const raw = readout === 'zoneAP' && !t.pvp ? adjusted : Math.max(0, adjusted)
+  const effective = t.pvp ? raw : cappedAp(Math.max(0, raw), t.cap, t.carry)
   const attacker = combatProfile(b.cls, b.spec)
   const defender = combatProfile(t.defender, t.spec)
   const classBonus = t.pvp ? advantage(attacker.role, defender.role) : 0
@@ -248,10 +249,13 @@ export function speciesPower(
 ) {
   const base = project(b, { ...t, pvp: false, species: 'normal' }, s, extraAP)
   const attack = weaponTotals(s, b.spec === 'Awakening')[readout] + base.blend + extraAP
+  // The zone worksheet is a signed AP balance. Its displayed value is
+  // rounded down, but comparisons use the full balance, including fractions.
+  const balance = (ap: number) => readout === 'zoneAP' ? ap : Math.max(0, ap)
   const power = (species: Species) =>
-    Math.max(0, attack + s.stats.species + (species === 'normal' ? 0 : s.stats[species]))
+    balance(attack + s.stats.species + s.stats[species === 'normal' ? 'animal' : species])
   return {
-    monster: Math.max(0, attack),
+    monster: balance(attack),
     human: power('human'),
     kama: power('kama'),
     normal: power('normal'),
@@ -391,10 +395,9 @@ export function duel(attacking: Build, defending: Build, settings: DuelSettings 
   const reduction = clampRate(settings.reduction ?? d.dpRate)
   const split = settings.skill === 'Absolute' ? 0 : 0.3
   const blend = split ? ((settings.skill === 'Awakening' ? main : awake).sheet - a.sheet) * split : 0
-  const attack = Math.max(
-    0,
-    (settings.skill === 'Awakening' ? pvpAAP : pvpAP) + a.stats.species + d.stats.targetPvp + blend - duelOffset,
-  )
+  // The all-species bonus (e.g. three Zereth pieces) enters each PvE
+  // species total. The public duel uses the adventurer totals alone.
+  const attack = Math.max(0, (settings.skill === 'Awakening' ? pvpAAP : pvpAP) + d.stats.targetPvp + blend - duelOffset)
   const floor = attack * 0.05
   const net = Math.max(floor, attack - Math.max(0, dr + a.stats.targetDr))
   // Evaded attacks are scaled by hit rate, with the same minimum damage
@@ -453,7 +456,7 @@ export function capRows(b: Build, t: Target, s = calculate(b), extraAP = 0, filt
         group: starred.has(a.name) ? 'Favorites' : a.region,
         gaps: a.zone ? zoneGaps(s, b.level, a.zone, raw) : undefined,
         gap: a.cap !== undefined ? a.cap - raw : undefined,
-        effective: a.cap !== undefined ? cappedAp(raw, a.cap, a.carry ?? 100) : undefined,
+        effective: a.cap !== undefined ? cappedAp(Math.max(0, raw), a.cap, a.carry ?? 100) : undefined,
         status: bandStatus(raw, a),
       }
     })

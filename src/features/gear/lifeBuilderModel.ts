@@ -31,6 +31,8 @@ export type LifeSource = {
   level?:number
   mark?:string
   grade?:number
+  setFamily?:LifeSet
+  recipe?:boolean
 }
 
 export const setRates:Record<LifeSet,number>={Manos:5,Preonne:5,Geranoa:3.5,Loggia:2}
@@ -177,21 +179,47 @@ export function lifeEquipment(b:Build):LifeSource[]{
 }
 
 export function builderSources(g:LifeGear,skill:LifeSkill):LifeSource[]{
-  const active=skillEquipment(g,skill)
+  const result:LifeSource[]=[]
+  const counts=new Map<LifeSet,number>()
+  // The wheel lists shared rings first. Unlike the Silver inventory, a
+  // contribution follows the item that completed each two-piece threshold.
+  const order:LifeSlot[]=['ring1','ring2','necklace','belt','earring1','earring2','alchemy_stone','book','orb']
+  for(const slot of order){
+    const row=equipped(g,skill,slot)
+    if(!row)continue
+    result.push(row)
+    const piece=g.shared?.[slot]
+    for(const family of (piece&&lifeItemByKey.get(piece.key)?.sets)??[]){
+      const count=(counts.get(family)??0)+1
+      counts.set(family,count)
+      if(count%2===0)result.push({
+        group:'Shared',name:family+' '+count+'-Set',stats:{lifeExp:setRates[family]},
+        setFamily:family,grade:row.grade,
+      })
+    }
+  }
+  const stones=activeBuilderStones(g,skill)
   // The six gathering tools are alternatives. Their proficiency is specific
   // to a tool, but only one drop-rate increase applies at a time.
   let hasTool=false
-  for(const row of active){
-    if(!gatheringTools.some(slot=>slot===row.slot))continue
-    if(hasTool)delete row.stats.gatherRate
-    hasTool=true
+  for(const slot of skillSlots(skill)){
+    const row=equipped(g,skill,slot)
+    if(!row)continue
+    if(gatheringTools.some(tool=>tool===slot)){
+      if(hasTool)delete row.stats.gatherRate
+      hasTool=true
+    }
+    result.push(row)
+    if(isArtifactSlot(slot)){
+      const start=slot==='artifact1'?0:2
+      for(let i=start;i<start+2;i++){
+        const stone=socketSource(stones[i],i,skill)
+        if(stone)result.push(stone)
+      }
+    }
   }
-  const result=[...sharedEquipment(g),...active]
-  for(const {family,count,rate} of lifeSets(g)){
-    for(let n=2;n<=count;n+=2)result.push({group:'Shared',name:family+' '+n+'-Set',stats:{lifeExp:rate}})
-  }
-  const set=findBuilderSet(activeBuilderStones(g,skill))
-  if(set)result.push({group:skill,name:set.name,stats:set.stats})
+  const set=findBuilderSet(stones)
+  if(set)result.push({group:skill,name:set.name,stats:set.stats,recipe:true})
   return result
 }
 

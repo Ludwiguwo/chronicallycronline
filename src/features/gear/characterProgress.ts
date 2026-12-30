@@ -66,6 +66,16 @@ export function masteryFromLevel(level: number) {
   return Math.min(800, level * 5 + 150)
 }
 
+// Only an actual rank contributes to fort repairs. A manual mastery value
+// or mastery from equipment does not establish a character's profession.
+export function fortRepairReduction(mastery: number, level?: number) {
+  if (!level || masteryFromLevel(level) !== mastery) return 0
+  if (level > 80) return -4
+  if (level > 50) return -3
+  if (level > 40) return -2
+  return level > 30 ? -1 : 0
+}
+
 const firstLevel = new Map<number, number>()
 for (let level = 0; level <= 130; level++) {
   const mastery = masteryFromLevel(level)

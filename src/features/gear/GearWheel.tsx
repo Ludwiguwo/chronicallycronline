@@ -17,6 +17,7 @@ import {
 import {
   reforgeName,
   gearGrade,
+  isTrinaAxe,
   pieceByKey,
   pieceIcon,
   pieceLabel,
@@ -31,48 +32,22 @@ import { artifactByKey, artifactGrade, stoneById, stoneIconId } from './lightsto
 import { Tip } from './shared'
 import { arenaByKey } from './solare'
 import { describe } from './stats'
-import { ArtTile } from './ArtTile'
+import { ArtTile, LightstoneMarkers } from './ArtTile'
 import { EquipmentPreview, ArtifactPreview, LifeStonePreview } from './ItemPreview'
+import {
+  extraNames,
+  layout,
+  lightstonePoint,
+  wheelSlots,
+  type ExtraSlot,
+  type Point,
+  type WheelSlot,
+} from './wheelLayout'
 import './wheel.css'
 export { ArtTile } from './ArtTile'
 
-export const extraNames = {
-  book: 'Adventurer’s tome',
-  back: 'Back',
-  outfit_armor: 'Outfit armor',
-  outfit_helmet: 'Outfit helmet',
-  outfit_gloves: 'Outfit gloves',
-  outfit_shoes: 'Outfit shoes',
-}
-export type ExtraSlot = keyof typeof extraNames
-export type WheelSlot = Slot | ExtraSlot | 'artifact1' | 'artifact2'
-type Point = [x: number, y: number, size?: number]
-// The reference equipment area is 386 by 399 at full desktop width.
-// Keep the two weapon rows and the book/back corners independent of the orbit.
-const layout: Record<WheelSlot, Point> = {
-  main: [109, 322],
-  sub: [228, 322],
-  awake: [168, 333],
-  helmet: [109, 12],
-  chest: [228, 12],
-  ring1: [287, 49],
-  ring2: [324, 108],
-  gloves: [324, 227],
-  necklace: [287, 285],
-  belt: [51, 285],
-  shoes: [14, 227],
-  ear1: [51, 49],
-  ear2: [14, 108],
-  alchemy: [169, 154],
-  book: [0, 341],
-  back: [337, 341],
-  artifact1: [3, 167],
-  artifact2: [334, 167],
-  outfit_armor: [205, 93, 44],
-  outfit_helmet: [136, 93, 44],
-  outfit_gloves: [251, 144, 44],
-  outfit_shoes: [90, 144, 44],
-}
+export { extraNames, type ExtraSlot, type WheelSlot } from './wheelLayout'
+
 const position = ([x, y, size = 48]: Point): CSSProperties => ({
   left: (x / 386) * 100 + '%',
   top: (y / 399) * 100 + '%',
@@ -168,6 +143,7 @@ export function GearWheel({
     // The full outfit is a single item. Its three silhouettes repeat its art.
     const decorative = slot.startsWith('outfit_') && slot !== 'outfit_armor'
     const p = equipped ? b.gear[slot as Slot] : b.extras?.[decorative ? 'outfit_armor' : slot]
+    const twoHanded = slot === 'sub' && !p && isTrinaAxe(b.gear.main)
     const g = pieceByKey.get(p?.key ?? '')
     const name =
       artifact !== undefined
@@ -176,7 +152,7 @@ export function GearWheel({
           ? slotNames[slot as Slot]
           : extraNames[slot as ExtraSlot]
     const id = p ? pieceIcon(p, b.cls) : (a?.icon ?? a?.id)
-    const label = a?.name ?? pieceLabel(p, b.cls)
+    const label = twoHanded ? 'Occupied by Trina Demolition Axe' : (a?.name ?? pieceLabel(p, b.cls))
     const action =
       artifact !== undefined
         ? onArtifact && (() => onArtifact(artifact))
@@ -204,9 +180,10 @@ export function GearWheel({
             <>
               <b>
                 {name}
-                {p ? ' · ' + label : ''}
+                {p || twoHanded ? ' · ' + label : ''}
               </b>
               {detail && <div>{detail}</div>}
+              {twoHanded && <small>Equipping a sub-weapon removes the axe.</small>}
               {onUnequip && p && <small>Right-click to remove</small>}
             </>
           )
@@ -236,13 +213,15 @@ export function GearWheel({
         >
           <ArtTile
             id={id}
+            silhouette={twoHanded ? pieceIcon(b.gear.main!, b.cls) : undefined}
             name={label}
             slot={slot}
             piece={p}
             grade={gearGrade(g, b.cls) ?? (a ? artifactGrade(a) : undefined)}
           >
+            {artifact !== undefined && <LightstoneMarkers artifact={artifact} stones={b.stones} />}
             {sockets.length > 0 && (
-              <span className="gp-reforges">
+              <span className="gp-socket-marks gp-reforges">
                 {sockets.map(({ name, socket }) => (
                   <i key={socket} data-socket={socket + 1} aria-label={'Crystal Slot ' + (socket + 1) + ' · ' + name} />
                 ))}
@@ -288,7 +267,7 @@ export function GearWheel({
             )
           })}
         </div>
-        {(Object.keys(layout) as WheelSlot[]).map(tile)}
+        {wheelSlots.map(tile)}
         {b.stones.map((id, i) => {
           const stone = stoneById[id]
           if (!stone) return null
@@ -296,7 +275,7 @@ export function GearWheel({
             <Tip key={i} item text={<LifeStonePreview id={id} inactive={!b.artifacts[Math.floor(i / 2)]} />}>
               <Button
                 className="gp-stone"
-                style={position([i < 2 ? 55 : 309, 167 + (i % 2) * 25, 21])}
+                style={position(lightstonePoint(i))}
                 variant="ghost"
                 disabled={!onStone}
                 onContextMenu={(e) => {

@@ -182,6 +182,13 @@ test('character edits, arrow navigation, modal checklists and the inline tab sha
   assert.equal(await button('Enable all Class Passives').isDisabled(), true)
   await page.locator('.char-fame-row').last().click()
   assert.equal((await current()).b.fame, 900000)
+  const fame = page.locator('.char-fame-row')
+  for (const [index, count] of [[9, 0], [7, 8], [5, 6], [0, 1], [0, 0], [6, 7], [6, 0], [8, 9], [8, 0]]) {
+    await fame.nth(index).click()
+    assert.equal(await page.locator('.char-fame-row[aria-pressed="true"]').count(), count)
+  }
+  await fame.last().click()
+  assert.equal((await current()).b.fame, 900000)
   await show('character-info', '.char-info')
   await button('Class').click()
   await page.getByPlaceholder('Search classes').fill('Witch')

@@ -1,6 +1,6 @@
 import { z } from 'zod'
 import { presets } from './clock'
-import { regions, skills, type Loot, type Region, type Session } from './session'
+import { regions, runDetailsSchema, skills, type Loot, type Region, type Session } from './session'
 
 const itemId = z.int().min(0).max(999_999_999)
 const recordId = z.string().regex(/^[A-Za-z0-9_-]{1,80}$/)
@@ -60,6 +60,8 @@ const ruleFields = {
   id: itemId,
   item: itemName,
   enabled: z.boolean(),
+  tax: z.boolean().optional(),
+  taxOnly: z.boolean().optional(),
   updatedAt: timestamp,
 }
 export const priceRuleSchema = z
@@ -107,7 +109,7 @@ export function priceTools(rules: PriceRule[], region: Region) {
   function lookup(id: number, name: string) {
     // An exact catalog ID wins. A name match must never substitute a different positive ID.
     const row = (id && byId.get(id)) || byName.get(normalizedItem(name))
-    if (!row || (id && row.id && row.id !== id)) return undefined
+    if (!row || row.taxOnly || (id && row.id && row.id !== id)) return undefined
     const price = prices.get(row) ?? ruleValue(row)
     prices.set(row, price)
     if (!price) return undefined
@@ -115,6 +117,9 @@ export function priceTools(rules: PriceRule[], region: Region) {
   }
   function apply(line: Loot): Loot {
     if (line.channel === 'cost') return line
+    const rule = (line.id && byId.get(line.id)) || byName.get(normalizedItem(line.item))
+    if (rule?.tax !== undefined && (!line.id || !rule.id || line.id === rule.id) && line.channel !== 'keep')
+      line = { ...line, channel: rule.tax ? 'market' : 'vendor' }
     const replacement = lookup(line.id, line.item)
     if (!replacement) return line
     const { price, asOf, source } = replacement
@@ -134,6 +139,20 @@ export const lifePresetSchema = z.object({
   className: label(32),
   seconds: z.int().min(1).max(604800),
   mastery: z.int().min(0).max(9999),
+  // Only details about equipment belong in a reusable life setup. Exclude
+  // prices for individual drops, quantities, notes, videos and session IDs.
+  equipment: runDetailsSchema
+    .pick({
+      spotId: true,
+      gearId: true,
+      gearName: true,
+      gearScore: true,
+      crystalId: true,
+      crystalName: true,
+      crystals: true,
+      crystalRate: true,
+    })
+    .optional(),
   price: z.int().min(0).max(maxPrice),
   drops: z
     .array(itemName)

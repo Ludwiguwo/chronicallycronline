@@ -3,6 +3,7 @@ import { choicesFor } from './catalog'
 import { activities, regions, skills, type Activity, type Region, type Session } from './session'
 
 export const customSpotsKey = 'grind.customSpots'
+export const customDropLimit = 80
 export const rivalsKey = 'grind.rivals'
 export const postId = z.string().regex(/^[A-Za-z0-9_-]{1,80}$/)
 const timestamp = z
@@ -44,7 +45,7 @@ export const definitionSchema = z
     price: z.int().min(0).max(10_000_000_000_000),
     drops: z
       .array(label(96).min(1))
-      .max(12)
+      .max(customDropLimit)
       .refine((names) => unique(names.map(normalized)), 'Remove duplicate drops.'),
     description: label(480),
   })
@@ -61,6 +62,10 @@ export const customSpotSchema = definitionSchema.safeExtend({
   updatedAt: timestamp,
   sourceId: postId.optional(),
   publicationId: postId.optional(),
+  // Tracker item identities distinguish different map pieces with the same
+  // translated name. Only the displayed names are part of a public template.
+  trackerColumns: z.array(postId).max(customDropLimit).refine(unique).optional(),
+  offerDiscovery: z.boolean().optional(),
 })
 export type CustomSpot = z.infer<typeof customSpotSchema>
 const nameKey = (row: Pick<CustomSpot, 'region' | 'mode' | 'name'>) =>
@@ -194,7 +199,13 @@ export function planSpot(
   spots: CustomSpot[],
   region: Region,
   draft: Definition,
-  options: { edit?: CustomSpot; from?: SpotPost } = {},
+  options: {
+    edit?: CustomSpot
+    from?: SpotPost
+    trackerColumns?: string[]
+    offerDiscovery?: boolean
+    templateId?: string
+  } = {},
 ): { ok: true; spots: CustomSpot[]; item: CustomSpot } | { ok: false; error: string } {
   const { edit, from } = options
   const parsed = definitionSchema.safeParse(draft)
@@ -213,8 +224,12 @@ export function planSpot(
     region,
     id: edit?.id ?? crypto.randomUUID(),
     updatedAt: Date.now(),
-    sourceId: from && !from.mine ? from.id : edit?.sourceId,
+    sourceId: from && !from.mine ? from.id : (edit?.sourceId ?? options.templateId),
     publicationId: from?.mine ? from.id : edit?.publicationId,
+    trackerColumns:
+      options.trackerColumns ??
+      (edit && JSON.stringify(row.drops) === JSON.stringify(edit.drops) ? edit.trackerColumns : undefined),
+    offerDiscovery: options.offerDiscovery ?? edit?.offerDiscovery,
   }
   const next = customSpotsSchema.safeParse([item, ...spots.filter((s) => s.id !== edit?.id)])
   if (!next.success) return { ok: false, error: next.error.issues[0].message }

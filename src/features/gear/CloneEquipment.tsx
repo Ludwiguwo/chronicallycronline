@@ -26,6 +26,7 @@ function CloneDialog({slot,close}:{slot:WheelSlot;close:()=>void}){
   const [picked,setPicked]=useState<string[]>([])
   const candidates=library.builds.filter(other=>canCopyEquipment(b,other,slot))
   const {title,grade,name,art}=presentation(b,slot)
+  const isWeapon=slot==='main'||slot==='awake'||slot==='sub'
   const selected=candidates.filter(other=>picked.includes(other.id))
   const all=selected.length===candidates.length
   const confirm=()=>{
@@ -48,9 +49,11 @@ function CloneDialog({slot,close}:{slot:WheelSlot;close:()=>void}){
       {candidates.map(other=>{
         const current=presentation(other,slot)
         const {ap,aap,dp,score}=calculate(other)
+        const receiving=isWeapon&&b.cls!==other.cls?pieceLabel(copyEquipment(b,other,slot).gear[slot],other.cls):''
         return <Check key={other.id} checked={selected.includes(other)} aria-label={other.name}
           label={<span>{current.art}<span className="gp-copy-summary">
             <strong>{other.name}</strong>
+            {receiving&&<small>{other.cls} · {receiving}</small>}
             <span>{ap}</span><span>{aap}</span><span>{dp}</span><span>{score}</span>
           </span></span>}
           onChange={on=>setPicked(on?[...picked,other.id]:picked.filter(id=>id!==other.id))}/>

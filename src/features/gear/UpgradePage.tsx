@@ -1,4 +1,4 @@
-import { Fragment, useMemo, useState } from 'react'
+import { Fragment, useMemo, useState, type ReactNode } from 'react'
 import { Collapsible } from 'radix-ui'
 import { Link, useLocation, useSearchParams } from 'react-router-dom'
 import { Check, ChevronRight, CopyPlus, SlidersHorizontal, TriangleAlert, ArrowRight } from 'lucide-react'
@@ -16,7 +16,7 @@ import {
   pieceIcon,
   pieceLabel,
   slotNames,
-  stages,
+  pieceGrade,
   type Piece,
 } from './equipment'
 import { possibleEnhancements } from './optimizer'
@@ -44,6 +44,7 @@ import { planProgression, progressionProgress, projectedAttack, progressionMarke
 import { progressionRequests,priceRoute,type PriceMethod,type StepPrice } from './progressionCosts'
 import { AnalysisLoadout } from './ComparisonWorkspace'
 import { ComparisonBrackets } from './ComparisonBrackets'
+import { useSingleColumn } from './plannerViewport'
 import {
   attackFor,
   exactAttack,
@@ -129,7 +130,7 @@ function NextUpgrades({ next, prices }: { next: ReturnType<typeof possibleEnhanc
   )
 }
 
-const level = (p: Piece) => (p.level < 0 ? enhanceMark(p) : (stages[p.level] ?? enhanceMark(p)))
+const level = (p: Piece) => p.listing ? enhanceMark(p) : (pieceGrade(p) || 'Base')
 const money=(n?:number)=>n===undefined?'—':n===0?'Free':compactSilver(n)
 function RouteIcon({piece,cls}:{piece:Piece;cls:string}){
   return <ArtTile id={pieceIcon(piece,cls)} name={pieceLabel(piece,cls)} piece={piece} grade={gearGrade(pieceByKey.get(piece.key),cls)}/>
@@ -216,19 +217,44 @@ function RouteTable({steps,quotes,mode,guided}:{steps:UpgradeStep[];quotes:StepP
   )
 }
 
-function UnavailablePath({mode,changeMode}:{mode:WeaponMode;changeMode:(v:WeaponMode)=>void}){
-  const life=usePlanner().b.kind==='life'
-  const hint=life?'No curated loadout for this bracket yet.':'Loadout data unavailable'
+type WeaponSelection = {mode:WeaponMode;changeMode:(v:WeaponMode)=>void}
+
+function UpgradeLayout({mode,changeMode,settings,children}:WeaponSelection & {settings?:ReactNode;children:ReactNode}){
+  const compact=useSingleColumn()
+  const loadout=<aside className="ga-stack ga-progress-side" aria-label="Upgrade build">
+    <AnalysisLoadout compact equipmentOnly heading={
+      <Tabs value={mode} aria-label="Upgrade weapons" onChange={v=>changeMode(v as WeaponMode)}
+        options={options(['Both','Awakening','Succession'])}/>
+    }/>
+  </aside>
   return <div className="ga-analysis">
     <div className="ga-planner ga-progress">
-      <aside className="ga-stack ga-progress-side">
-        <AnalysisLoadout compact equipmentOnly heading={
-          <Tabs value={mode} aria-label="Upgrade weapons" onChange={v=>changeMode(v as WeaponMode)}
-            options={options(['Both','Awakening','Succession'])}/>
-        }/>
-      </aside>
+      {!compact&&loadout}
       <div className="ga-stack ga-path-results">
-        <header className="ga-page-heading"><h2>Upgrade Path</h2></header>
+        <Collapsible.Root>
+          <header className="ga-page-heading">
+            <h2>Upgrade Path</h2>
+            {(compact||settings)&&<Collapsible.Trigger asChild>
+              <Button size="icon" variant="ghost" aria-label="Upgrade options" title="Upgrade options">
+                <SlidersHorizontal size={17}/>
+              </Button>
+            </Collapsible.Trigger>}
+          </header>
+          <Collapsible.Content className="ga-upgrade-controls" forceMount>
+            {compact&&loadout}
+            {settings&&<div className="ga-settings panel">{settings}</div>}
+          </Collapsible.Content>
+        </Collapsible.Root>
+        {children}
+      </div>
+    </div>
+  </div>
+}
+
+function UnavailablePath({mode,changeMode}:WeaponSelection){
+  const life=usePlanner().b.kind==='life'
+  const hint=life?'No curated loadout for this bracket yet.':'Loadout data unavailable'
+  return <UpgradeLayout mode={mode} changeMode={changeMode}>
         <div className="ga-milestones" role="group" aria-label="Upgrade goals">
           {milestones.map(({name})=><Button key={name} disabled size="sm" variant="ghost" title={hint}>
             <span>{name}</span><Meter value={0} label={name+' progress'}/>
@@ -236,9 +262,7 @@ function UnavailablePath({mode,changeMode}:{mode:WeaponMode;changeMode:(v:Weapon
           </Button>)}
         </div>
         <Empty title="No upgradeable endgame pieces equipped." description={life?"Choose a combat build to plan AP and DP upgrades.":"Choose Succession to plan upgrades for Shai."}/>
-      </div>
-    </div>
-  </div>
+  </UpgradeLayout>
 }
 
 function UpgradePath(){
@@ -314,25 +338,7 @@ function CombatProgression({mode,setMode}:{mode:WeaponMode;setMode:(value:Weapon
   const checkLogs=(plan.gap.ap>0&&rewards.ap>0)||(plan.gap.dp>0&&rewards.dp>0)
   const low=!meetsGoal(s,milestones[0],mode)
   return (
-    <div className="ga-analysis">
-      <div className="ga-planner ga-progress">
-        <aside className="ga-stack ga-progress-side">
-          <AnalysisLoadout compact equipmentOnly heading={
-            <Tabs value={mode} aria-label="Upgrade weapons" onChange={v=>setMode(v as WeaponMode)}
-              options={options(['Both','Awakening','Succession'])}/>
-          }/>
-        </aside>
-        <div className="ga-stack ga-path-results">
-          <Collapsible.Root>
-            <header className="ga-page-heading">
-              <h2>Upgrade Path</h2>
-              <Collapsible.Trigger asChild>
-                <Button size="icon" variant="ghost" aria-label="Upgrade options" title="Upgrade options">
-                  <SlidersHorizontal size={17}/>
-                </Button>
-              </Collapsible.Trigger>
-            </header>
-            <Collapsible.Content className="ga-settings panel" forceMount>
+    <UpgradeLayout mode={mode} changeMode={setMode} settings={<>
           <section className="ga-stack">
             <TitleRow>Target stats</TitleRow>
             <Select
@@ -392,8 +398,7 @@ function CombatProgression({mode,setMode}:{mode:WeaponMode;setMode:(value:Weapon
               <div className="gear-between"><PriceButton/><Source id={262}>Gear progression</Source></div>
               <AttemptBreakdown stages={upgradeMaterials(b)} prices={prices}/>
              </section>
-            </Collapsible.Content>
-          </Collapsible.Root>
+    </>}>
           <div className="ga-milestones" role="group" aria-label="Upgrade goals">
             {milestones.map((g,i)=>{
               const done=meetsGoal(s,g,mode)
@@ -448,9 +453,7 @@ function CombatProgression({mode,setMode}:{mode:WeaponMode;setMode:(value:Weapon
             </div>
           </>}
           <NextUpgrades next={next} prices={prices}/>
-        </div>
-      </div>
-    </div>
+    </UpgradeLayout>
   )
 }
 

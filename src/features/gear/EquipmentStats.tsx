@@ -2,9 +2,9 @@ import {type ReactNode} from 'react'
 import clsx from 'clsx'
 import {armorSets, familyCount, profileFor, type Gear,type Piece} from './equipment'
 import {caphrasDetails} from './enhancing'
-import {add,amount,entries,statNames, type Stat,type Stats} from './stats'
+import {add,entries, type Stats} from './stats'
 import {usePlanner} from './shared'
-import {labels, expanded} from './itemEffects'
+import {equipmentLines} from './itemEffects'
 export {equipmentLines} from './itemEffects'
 
 export function Section({title,right,children,className}:{title:string;right?:ReactNode;children:ReactNode;className?:string}){
@@ -13,19 +13,11 @@ export function Section({title,right,children,className}:{title:string;right?:Re
   </section>
 }
 
-function difference(current:number,next:number|undefined,key?:Stat) {
-  if(next===undefined||current===next)return null
-  const d=next-current
-  return <em className={d>0?'gp-rise':'gp-drop'}>{key?amount(key,d):(d>0?'+':'')+d}</em>
-}
-export function Effects({stats,preview}:{stats:Stats;preview?:Stats}){
-  const shown=expanded(stats)
-  const other=preview&&expanded(preview)
-  const keys=[...new Set([...Object.keys(shown),...Object.keys(other??{})])] as Stat[]
+export function Effects({stats}:{stats:Stats}){
   return <div className="gp-effects">
-    {keys.map(k=><div key={k}>
-      <span>{labels[k]??statNames[k]}</span>
-      <b>{amount(k,shown[k]??0)}{difference(shown[k]??0,other?(other[k]??0):undefined,k)}</b>
+    {equipmentLines(stats).map(({key,label,amount})=><div key={key}>
+      <span>{label}</span>
+      <b>{amount}</b>
     </div>)}
   </div>
 }
@@ -42,7 +34,13 @@ export function displayStats(data:Stats,range?:number[]){
 export function equipmentDetails(g:Gear,p:Piece,cls:string,includeActive=false){
   const profile=profileFor(g,cls)
   const cap=caphrasDetails(g,p)?.stats
-  const data=add(profile.levels[p.level],cap,includeActive?profile.active:undefined)
+  let data=add(profile.levels[p.level],cap,includeActive?profile.active:undefined)
+  // The combined stone tooltip interleaves its active and passive effects.
+  // The editor keeps the two groups separate.
+  if(includeActive&&g.type==='alchemy'&&profile.levels[p.level].monsterReduction){
+    const {monsterReduction,ap,...rest}=data
+    data={...rest,monsterReduction,...(ap?{ap}:{})}
+  }
   const range=profile.ranges?.[p.level]
   const added=cap?.main??cap?.awake??cap?.sheet??0
   return {
@@ -71,31 +69,27 @@ function CaphrasStats({stats}:{stats:Stats}){
     </div>}
   </Section>
 }
-export function ItemDetails({item,piece,preview}:{item:Gear;piece:Piece;preview?:Piece}){
+export function ItemDetails({item,piece}:{item:Gear;piece:Piece}){
   const {b}=usePlanner()
   const current=equipmentDetails(item,piece,b.cls)
-  const next=preview&&equipmentDetails(item,preview,b.cls)
   const labels=mainLabels
-  const visible=(Object.keys(labels) as Array<keyof typeof labels>).filter(k=>current.main[k]!=null||next?.main[k]!=null)
+  const visible=(Object.keys(labels) as Array<keyof typeof labels>).filter(k=>current.main[k]!=null)
   return <>
     {!!visible.length&&<Section title="Main Stats">
       <div className="gp-main-stats">
         {visible.map(k=>{
           const hidden=k==='dr'||k==='eva'?current.hidden[k]??0:0
-          const nextHidden=k==='dr'||k==='eva'?next?.hidden[k]??0:0
           const val=current.main[k]??0
           return <div key={k}>
             <span>{labels[k]}</span>
             <div><b>{k==='ap'&&current.range?current.range.join(' ~ '):val}</b>
               {hidden>0&&<small>+{hidden} hidden</small>}
-              {difference(val,next?next.main[k]??0:undefined)}
-              {next&&hidden!==nextHidden&&<span>{difference(hidden,nextHidden)} hidden</span>}
             </div>
           </div>
         })}
       </div>
     </Section>}
-    {(entries(current.rest).length>0||next&&entries(next.rest).length>0)&&<Section title="Item Effect"><Effects stats={current.rest} preview={next?.rest}/></Section>}
+    {entries(current.rest).length>0&&<Section title="Item Effect"><Effects stats={current.rest}/></Section>}
     {current.active&&<Section title="Alchemy Stone Effect"><Effects stats={current.active}/></Section>}
     {piece.custom&&entries(piece.custom).length>0&&<Section title="Adjustments"><Effects stats={piece.custom}/></Section>}
     {item.sets?.length?<Section title="Set Effects">

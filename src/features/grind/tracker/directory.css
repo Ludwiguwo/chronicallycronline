@@ -1,0 +1,304 @@
+.cc-main:has(.gt-library) {
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  max-width: none;
+}
+.gt-library {
+  background: var(--bg);
+  min-height: calc(100dvh - var(--nav-height));
+}
+.gt-library .gt-tier-reading {
+  padding: 12px;
+}
+.gt-page.gt-picks.gt-directory {
+  gap: 16px;
+}
+.gt-directory-tabs,
+.gt-directory-private > div,
+.gt-directory-search,
+.gt-directory-search > div,
+.gt-listed-picks > header,
+.gt-own-list,
+.gt-own-list > div:first-child {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.gt-directory-tabs {
+  gap: 4px;
+  flex-wrap: wrap;
+  border-bottom: 1px solid var(--surface-2);
+  margin-bottom: 16px;
+}
+.gt-directory-tabs :is(button, a) {
+  display: flex;
+  align-items: center;
+  min-height: 36px;
+  font-size: 14px;
+  line-height: 20px;
+  padding: 8px 16px;
+  border-bottom: 2px solid transparent;
+  color: var(--muted);
+}
+.gt-directory-tabs :is(button, a):hover {
+  color: white;
+}
+.gt-directory-tabs a:first-of-type {
+  margin-left: auto;
+}
+.gt-directory-tabs [data-state='active'] {
+  border-color: var(--blue);
+  color: white;
+}
+.gt-directory-grid {
+  display: grid;
+  grid-template-columns: 250px minmax(0, 1fr);
+  grid-template-rows: auto 1fr;
+  gap: 12px 16px;
+}
+.gt-directory-search {
+  grid-column: 2;
+  min-width: 0;
+  gap: 10px;
+}
+.gt-directory-search > div {
+  flex: 1;
+  min-width: 0;
+  position: relative;
+}
+.gt-directory-search > div > svg,
+.gt-directory-search > div > .ui-btn {
+  position: absolute;
+  left: 16px;
+  flex: none;
+  color: var(--dim);
+  font-size: 14px;
+}
+.gt-directory-search > div > .ui-btn {
+  left: auto;
+  right: 4px;
+  width: 32px;
+  height: 32px;
+}
+.gt-library .gt-directory-search input.ui-input {
+  padding-left: 48px;
+  padding-right: 36px;
+  font-size: 16px;
+}
+.gt-directory-search input::-webkit-search-cancel-button {
+  appearance: none;
+}
+.gt-directory-search > .gt-choice,
+.gt-listed-picks > header .gt-choice {
+  width: 192px;
+  flex: none;
+  font-size: 16px;
+}
+.gt-directory-search .gt-choice svg,
+.gt-listed-picks .gt-choice svg,
+.gt-directory-grid aside .gt-choice svg {
+  transform: rotate(180deg);
+}
+.gt-directory-grid aside {
+  grid-column: 1;
+  grid-row: 1 / span 2;
+  display: flex;
+  flex-direction: column;
+  align-self: start;
+  gap: 20px;
+  padding: 10px;
+  border: 1px solid var(--surface-2);
+  border-radius: 8px;
+  background: var(--surface);
+  position: sticky;
+  top: 96px;
+}
+.gt-directory-grid aside [role='radiogroup'] {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+.gt-directory-grid aside p {
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--muted);
+  padding: 0 12px 6px;
+}
+.gt-directory-grid aside [role='radiogroup'] button {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  width: 100%;
+  height: 36px;
+  padding: 0 12px;
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--ink);
+  border-radius: 6px;
+}
+.gt-directory-grid aside [role='radiogroup'] button:hover {
+  background: #ffffff09;
+}
+.gt-directory-grid aside [role='radiogroup'] button[data-state='on'] {
+  color: #fff;
+  font-weight: 600;
+  background: #36393f;
+}
+.gt-directory-grid aside button > span {
+  font-size: 12px;
+  color: var(--muted);
+  font-weight: 400;
+}
+.gt-directory-grid aside .gt-choice {
+  width: 100%;
+  background: var(--dark);
+  border-color: var(--surface-2);
+}
+.gt-directory-grid aside .gt-choice span {
+  font-size: 16px;
+  color: #fff;
+}
+.gt-listed-picks,
+.gt-directory-private {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  grid-column: 2;
+  min-width: 0;
+}
+.gt-listed-picks > div[role='status'] {
+  padding: 40px 8px;
+  color: var(--dim);
+  text-align: center;
+}
+.gt-listed-picks > div[role='status'] p {
+  margin-bottom: 12px;
+}
+.gt-directory .gt-listed-picks > header,
+.gt-skin .gt-directory-search > .gt-action {
+  display: none;
+}
+.gt-list-tiers p span[data-kind='Other'] {
+  color: var(--blue);
+}
+.gt-pick-card[data-kind='Other'] > span:nth-child(3) {
+  background: #4299e133;
+  border-color: #4299e180;
+  color: var(--blue);
+}
+.gt-list-tiers p span[data-kind='PvP'] {
+  color: var(--red);
+}
+.gt-pick-card[data-kind='PvP'] > span:nth-child(3) {
+  background: #f5656533;
+  border-color: #f5656580;
+  color: var(--red);
+}
+.gt-pick-card[data-rank]::before {
+  content: attr(data-rank);
+  width: 28px;
+  flex: none;
+  text-align: center;
+  font-size: 18px;
+  font-weight: 700;
+  color: var(--dim);
+  font-variant-numeric: tabular-nums;
+}
+.gt-pick-card[data-rank]:nth-of-type(-n + 3)::before {
+  color: var(--yellow);
+}
+.gt-own-list,
+.gt-directory-private > div,
+.gt-directory-private > p {
+  padding: 12px 16px;
+  min-height: 64px;
+  background: var(--surface);
+  border-radius: 6px;
+}
+.gt-own-list {
+  gap: 16px;
+}
+.gt-own-list:hover {
+  background: var(--surface-2);
+}
+.gt-own-list b {
+  overflow-wrap: anywhere;
+}
+.gt-directory-private > div {
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+.gt-own-list p,
+.gt-directory-private > p {
+  font-size: 14px;
+  color: var(--muted);
+}
+@media (max-width: 1023px) {
+  .gt-directory-grid {
+    display: flex;
+    flex-direction: column;
+  }
+  .gt-directory-grid aside {
+    position: static;
+    width: 100%;
+  }
+  .gt-directory-grid aside[data-open='false'],
+  .gt-directory-search > .gt-choice {
+    display: none;
+  }
+  .gt-directory .gt-listed-picks > header {
+    display: flex;
+    justify-content: space-between;
+    margin-bottom: 4px;
+    font-size: 14px;
+  }
+  .gt-skin .gt-directory-search > .gt-action {
+    display: flex;
+    font-size: 14px;
+  }
+  .gt-directory-tabs a:nth-of-type(2) {
+    display: none;
+  }
+  .gt-directory-tabs :is(button, a) {
+    padding-inline: 10px;
+  }
+}
+@media (max-width: 639px) {
+  .gt-directory .gt-pick-actions {
+    width: auto;
+  }
+  .gt-library .gt-directory-search input.ui-input {
+    padding-right: 30px;
+  }
+  .gt-directory .gt-pick-actions .gt-action {
+    padding: 0 16px;
+  }
+  .gt-pick-card[data-rank]::before {
+    display: none;
+  }
+  .gt-directory-tabs :is(button, a) {
+    padding-inline: 8px;
+  }
+  .gt-own-list > div:first-child img:not(:first-child) {
+    display: none;
+  }
+}
+@media (max-width: 389px) {
+  .gt-directory-search > div > svg {
+    left: 10px;
+  }
+  .gt-library .gt-directory-search input.ui-input {
+    font-size: 13px;
+    padding-left: 28px;
+    padding-right: 20px;
+  }
+  .gt-listed-picks > header .gt-choice {
+    width: 158px;
+    font-size: 14px;
+  }
+  .gt-directory-tabs :is(button, a) {
+    padding-inline: 5px;
+    font-size: 13px;
+  }
+}

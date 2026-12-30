@@ -1,0 +1,23 @@
+{
+  "source": "https://garmoth.com/character/default/pve/caps",
+  "checked": "2026-12-30",
+  "setup": "Signed-out PC EU, Warrior Awakening level 60, empty build, 53 Monster AP, Protty Cave",
+  "fields": ["Additional AP", "Displayed AP", "Difference from cap", "Readiness"],
+  "observations": [
+    [-999, -946, -1226, "low"],
+    [-53.01, -1, -281, "low"],
+    [-52.25, 0, -280, "low"],
+    [-0.01, 52, -228, "low"],
+    [0, 53, -227, "low"],
+    [180.01, 233, -47, "low"],
+    [181.999, 234, -46, "low"],
+    [182, 235, -45, "doable"],
+    [182.01, 235, -45, "doable"],
+    [226.999, 279, -1, "doable"],
+    [227, 280, 0, "doable"],
+    [227.001, 280, 0, "achieved"],
+    [227.999, 280, 0, "achieved"],
+    [228.1, 281, 1, "achieved"],
+    [999, 1052, 772, "achieved"]
+  ]
+}

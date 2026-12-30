@@ -34,10 +34,10 @@ const blackstar = weapons.map((w) => w.piece)
 
 test('verified weapon models keep the existing equipment profile IDs and exact slot rules', () => {
   assert.equal(gear.length, 46)
-  assert.equal(equipment.length, 121)
+  assert.equal(equipment.length, 122)
   assert.equal(equipmentById.size, equipment.length)
-  assert.equal(blackstar.length, 79)
-  assert.equal(new Set(blackstar.map((v) => v.icon)).size, 79)
+  assert.equal(blackstar.length, 80)
+  assert.equal(new Set(blackstar.map((v) => v.icon)).size, 80)
   for (const original of gear) assert.equal(getEquipment(original.id), original)
   for (const weapon of blackstar) {
     const profile = gear.find((g) => g.key === 'blackstar' && g.part === weapon.part)
@@ -75,13 +75,13 @@ test('all supported equipment links keep the requested model and tier without ch
       assert.equal(linkedEquipment(new URLSearchParams({ gear: piece.id, target })), undefined)
     }
   }
-  assert.equal(total, 623)
+  assert.equal(total, 625)
 })
 
 test('verified class switches follow the hand and never invent an awakening listing', () => {
   for (const cls of classNames) {
     const choices = weaponsFor(cls)
-    assert.equal(choices.length, ['Agent', 'Shai'].includes(cls) ? 2 : 3)
+    assert.equal(choices.length, cls === 'Shai' ? 2 : 3)
     assert.equal(new Set(choices.map((c) => c.slot)).size, choices.length)
     for (const row of choices) assert.equal(weaponForClass(row.piece, cls), row.piece)
   }
@@ -92,33 +92,35 @@ test('verified class switches follow the hand and never invent an awakening list
   assert.equal(weaponForClass(gauntlet, 'Mystic'), gauntlet)
   assert.equal(weaponForClass(gardbrace, 'Mystic').name, 'Blackstar Cestus')
   assert.equal(weaponForClass(getEquipment('blackstar-3'), 'Striker').name, 'Blackstar Vambrace')
-  for (const cls of ['Shai', 'Agent']) {
-    assert.equal(
-      weaponsFor(cls).some((w) => w.slot === 'Awakening weapon'),
-      false,
-    )
-    assert.equal(weaponInfo(weaponForClass(gardbrace, cls)).slot, 'Main weapon')
-  }
+  assert.equal(weaponsFor('Shai').some((w) => w.slot === 'Awakening weapon'), false)
+  assert.equal(weaponInfo(weaponForClass(gardbrace, 'Shai')).slot, 'Main weapon')
+  const scythe = weaponForClass(gardbrace, 'Agent')
+  assert.equal(scythe.name, 'Blackstar Wraith Scythe')
+  assert.equal(listingId(scythe), 731131)
+  assert.equal(weaponInfo(scythe).slot, 'Awakening weapon')
 })
 
-test('market-backed identities and categories match all seven bundled regional Arsha catalogs', () => {
+test('market-backed identities match the seven bundled Arsha catalogs and supplemental listings', () => {
   const listed = equipment.filter((p) => listingId(p))
-  assert.equal(listed.length, 99)
+  assert.equal(listed.length, 100)
   for (const region of regions) {
     const data = snapshot(region)
     const byId = new Map(data.items.map((item) => [item.id, item]))
+    const scythe = snapshot(region + '-equipment').variants.filter((row) => row.id === 731131)
+    assert.deepEqual(scythe.map((row) => row.sid), [0, 8, 11, 13, 14, 15, 16, 17, 18, 19, 20])
+    assert.ok(scythe.every((row) => row.name === 'Blackstar Wraith Scythe' && row.basePrice > 0))
     assert.equal(data.region, region)
     for (const piece of listed) {
-      const row = byId.get(listingId(piece))
+      const row = byId.get(listingId(piece)) ?? scythe.find((row) => row.id === listingId(piece))
       assert.equal(row?.name, piece.name.replaceAll('’', "'"), piece.name + ' in ' + region)
       const weapon = weaponInfo(piece)
-      if (weapon)
+      if (weapon && byId.has(row.id))
         assert.equal(row.mainCategory, { 'Main weapon': 1, 'Awakening weapon': 10, 'Sub-weapon': 5 }[weapon.slot])
     }
     const ids = data.items
       .filter((v) => [1, 5, 10].includes(v.mainCategory) && v.name.startsWith('Blackstar '))
       .map((v) => v.id)
-    assert.deepEqual(new Set(blackstar.map((p) => p.icon)), new Set(ids))
+    assert.deepEqual(new Set(blackstar.map((p) => p.icon)), new Set([...ids, scythe[0].id]))
   }
 })
 

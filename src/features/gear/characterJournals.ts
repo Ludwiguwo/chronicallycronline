@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import { add, type Stats } from './stats'
+import type { Stats } from './stats'
 
 // Keep the published full-series rewards of pre-page builds unchanged. These
 // builds may already include health, accuracy etc. in manual adjustments.
@@ -33,6 +33,26 @@ export const journals: { key: string; name: string; stats: Stats; source: string
 export type JournalReward = Stats & { inventory?: number }
 export type JournalPage = { key: string; series: string; reward: JournalReward }
 export type JournalRow = { name: string; pages: JournalPage[] }
+
+const rewardLabels: Partial<Record<keyof JournalReward, string>> = {
+  hp: 'Health Points',
+  stamina: 'Stamina',
+  sheet: 'AP',
+  accuracy: 'All Accuracy',
+  inventory: 'Inventory Slots',
+  dp: 'DP',
+  dr: 'Damage Reduction',
+  eva: 'Evasion',
+  weight: 'Weight Limit',
+}
+
+export function journalRewardRows(stats: JournalReward) {
+  return (Object.keys(stats) as (keyof JournalReward)[]).flatMap((key) => {
+    const label = rewardLabels[key]
+    const value = stats[key]
+    return label && value ? [{ label, value }] : []
+  })
+}
 
 const hp = (hp: number): JournalReward => ({ hp })
 const stamina = (stamina: number): JournalReward => ({ stamina })
@@ -73,7 +93,7 @@ export const questRows = [
   row('main', 'papu', 'A Gift for Papu', [dp()]),
   row('main', 'mother', 'Mother’s Warning', [ap()]),
   row('main', 'taebaek', '[LoML] Ruler of Taebaek', [ap()]),
-  row('main', 'dokkebi', '[LoML] Dokkebi’s Gift', [dp()]),
+  row('main', 'dokkebi', '[LoML] Dokkebi’s Gift', [{ dr: 1, dp: 1 }]),
   row('anniversary', 'ann', '10th Anniversary', [hp(103), ap(), dp()]),
 ]
 export const bartaliPages = bartaliChapters.flatMap((c) => c.pages)
@@ -114,21 +134,24 @@ export function selectJournalPages(keys: string[], pages: JournalPage[], checked
   return [...active]
 }
 
-export function journalBonuses(keys: string[]): Stats {
+export function journalTotals(keys: string[]): JournalReward {
+  if (!keys.length) return {}
   const active = new Set(keys)
-  const rewards = journals.filter((j) => active.has(j.key)).map((j) => j.stats)
-  for (const key of active) {
-    const page = pageIndex.get(key)
-    if (page && !active.has(page.series) && !page.reward.inventory) rewards.push(page.reward)
+  const total: JournalReward = {}
+  function collect(reward: JournalReward) {
+    for (const key of Object.keys(reward) as (keyof JournalReward)[]) {
+      total[key] = (total[key] ?? 0) + (reward[key] ?? 0)
+    }
   }
-  return add(...rewards)
+  // Show each reward at its first selected page in chapter order, regardless
+  // of the order in which the user chose those pages.
+  for (const series of journals) if (active.has(series.key)) collect(series.stats)
+  for (const page of journalPages) if (active.has(page.key) && !active.has(page.series)) collect(page.reward)
+  return total
 }
 
-export function journalTotals(keys: string[]): JournalReward {
-  const active = new Set(keys)
-  const inventory = journalPages.reduce(
-    (n, p) => n + (active.has(p.key) && !active.has(p.series) ? (p.reward.inventory ?? 0) : 0),
-    0,
-  )
-  return { ...journalBonuses(keys), ...(inventory ? { inventory } : {}) }
+export function journalBonuses(keys: string[]): Stats {
+  const total = journalTotals(keys)
+  delete total.inventory
+  return total
 }

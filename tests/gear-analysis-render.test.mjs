@@ -1,8 +1,9 @@
-import { test } from 'node:test'
+import { after, test } from 'node:test'
 import assert from 'node:assert/strict'
 import { registerHooks } from 'node:module'
 import { createElement as h } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
+import { prerender } from 'react-dom/static'
 import { MemoryRouter } from 'react-router-dom'
 import 'tsx/esm'
 
@@ -21,10 +22,12 @@ const { pieceIcon } = await import('../src/features/gear/equipment.ts')
 const { initialLibrary, templateBuild } = await import('../src/features/gear/build.ts')
 const { initialTarget } = await import('../src/features/gear/combat.ts')
 const { setSaved } = await import('../src/lib/state.ts')
-css.deregister()
+after(() => css.deregister())
 
-function render(view) {
-  const html = renderToStaticMarkup(h(MemoryRouter, { initialEntries: ['/character/default/' + view] }, h(Planner)))
+async function render(view) {
+  const { prelude } = await prerender(h(MemoryRouter, { initialEntries: ['/character/default/' + view] }, h(Planner)))
+  // Prerender waits for the lazy routes and separates adjacent text nodes.
+  const html = (await new Response(prelude).text()).replaceAll('<!-- -->', '')
   assert.ok(!/NaN|undefined|(?<!of )Infinity|Recover gear builds/.test(html), view)
   assert.equal((html.match(/<h1\b/g) ?? []).length, 1, view)
   return html
@@ -43,7 +46,7 @@ function saved(t) {
     else delete globalThis.localStorage
   })
 }
-test('all four comparison routes expose two wheels and comparison controls, including when both are blank', () => {
+test('all four comparison routes expose two wheels and comparison controls, including when both are blank', async () => {
   const routes = {
     stats: ['Include enabled buffs', 'Differences only', 'Compare an example', 'Equipment', 'Sources', 'Find a stat'],
     silver: ['Include enhancement estimates', 'Total cost', 'Caphras amount', 'Buffs / hour', 'Silver by category'],
@@ -73,7 +76,7 @@ test('all four comparison routes expose two wheels and comparison controls, incl
     ],
   }
   for (const [suffix, labels] of Object.entries(routes)) {
-    const page = render('compare/' + suffix)
+    const page = await render('compare/' + suffix)
     includes(page, [
       'Change character',
       'Compare with build',
@@ -91,10 +94,10 @@ test('all four comparison routes expose two wheels and comparison controls, incl
     assert.equal((page.match(/aria-label="Edit skill add-ons · /g) ?? []).length, 2)
   }
 })
-test('caps and PvE direct links leave saved favorites and the existing target intact during preview', (t) => {
+test('caps and PvE direct links leave saved favorites and the existing target intact during preview', async (t) => {
   saved(t)
   setSaved('gear.target.pve', { ...initialTarget(), favorites: ['Honglim Base'] })
-  const caps = render('pve/caps')
+  const caps = await render('pve/caps')
   includes(caps, [
     'Monster zones',
     'Monster zone',
@@ -109,7 +112,7 @@ test('caps and PvE direct links leave saved favorites and the existing target in
     '/gear/zones/44266_d.webp',
     '/gear/zones/edania.png',
   ])
-  const preview = render('pve/caps?zone=Event%20Horizon')
+  const preview = await render('pve/caps?zone=Event%20Horizon')
   includes(preview, [
     'Exit preview',
     'Save target',
@@ -119,7 +122,7 @@ test('caps and PvE direct links leave saved favorites and the existing target in
     'Compare with this target',
     '/character/default/compare/pve-damage?zone=Event%20Horizon',
   ])
-  const pve = render('compare/pve-damage?zone=Event%20Horizon')
+  const pve = await render('compare/pve-damage?zone=Event%20Horizon')
   includes(pve, [
     'Exit preview',
     'Save target',
@@ -127,11 +130,11 @@ test('caps and PvE direct links leave saved favorites and the existing target in
     'Monster zone',
     'aria-label="Favorite Honglim Base" aria-pressed="true"',
   ])
-  assert.ok(!render('pve/caps').includes('Exit preview'))
-  assert.ok(!render('pve/caps?zone=Honglim%20Base').includes('Exit preview'))
+  assert.ok(!(await render('pve/caps')).includes('Exit preview'))
+  assert.ok(!(await render('pve/caps?zone=Honglim%20Base')).includes('Exit preview'))
 })
-test('blank upgrades, brackets and optimizer each have useful actions with no prefilled gear', () => {
-  const path = render('upgrade-path')
+test('blank upgrades, brackets and optimizer each have useful actions with no prefilled gear', async () => {
+  const path = await render('upgrade-path')
   includes(path, [
     'Enhancement route',
     'Target stats',
@@ -148,7 +151,7 @@ test('blank upgrades, brackets and optimizer each have useful actions with no pr
     'Next level by slot',
     'Apply through 2',
   ])
-  const brackets = render('brackets')
+  const brackets = await render('brackets')
   includes(brackets, [
     'Current loadout',
     'Full brackets',
@@ -160,7 +163,7 @@ test('blank upgrades, brackets and optimizer each have useful actions with no pr
     'Total Attack AP',
     'Set goal to 499 AP',
   ])
-  const optimizer = render('gear-optimizer')
+  const optimizer = await render('gear-optimizer')
   includes(optimizer, [
     'Suggested changes',
     'Optimize preset',
@@ -173,15 +176,15 @@ test('blank upgrades, brackets and optimizer each have useful actions with no pr
     'Reforge stones',
   ])
 })
-test('brackets preserve price provenance and comparison wheels render the exact active class weapon artwork', (t) => {
+test('brackets preserve price provenance and comparison wheels render the exact active class weapon artwork', async (t) => {
   saved(t)
   const b = templateBuild('sovereign')
   setSaved('gear.builds.v1', { active: b.id, builds: [b] })
   setSaved('enhance.prices.EU', { primordial: 472017, cron: 0 })
-  includes(render('brackets'), ['One enhancement attempt', 'Shared price', '472,017'])
+  includes(await render('brackets'), ['One enhancement attempt', 'Shared price', '472,017'])
   const icon = gearItemUrl(pieceIcon(b.gear.main, b.cls))
-  assert.ok(!render('compare/pve-damage').includes('Try +1,000 vs +1,050 AP'))
-  assert.ok(!render('pve/caps').includes('enter extra AP to test zone limits'))
+  assert.ok(!(await render('compare/pve-damage')).includes('Try +1,000 vs +1,050 AP'))
+  assert.ok(!(await render('pve/caps')).includes('enter extra AP to test zone limits'))
   for (const view of [
     'compare/stats',
     'compare/silver',
@@ -191,21 +194,21 @@ test('brackets preserve price provenance and comparison wheels render the exact 
     'gear-optimizer',
     'pve/caps',
   ])
-    includes(render(view), [icon])
+    includes(await render(view), [icon])
 })
-test('both enhancement panels link to +1 from base, and the upgrade table labels the matching stage', (t) => {
+test('both enhancement panels link to +1 from base, and the upgrade table labels the matching stage', async (t) => {
   saved(t)
   const b = templateBuild('empty')
   b.gear.awake = { key: 'tv-awake', level: 0 }
   setSaved('gear.builds.v1', { active: b.id, builds: [b] })
   for (const view of ['brackets', 'upgrade-path']) {
-    const page = render(view)
+    const page = await render(view)
     includes(page, ['One enhancement attempt', '/enhancing-simulator?gear=tuvala-weapon-1&amp;target=-14'])
     if (view === 'upgrade-path') {
       // The public bracket replaces Tuvala with a starter. A custom goal
       // follows the equipped weapon through every intermediate + level.
       includes(page, ['Hyperboost', 'Sovereign Greatsword', 'Tuvala Greatsword'])
-      includes(render('upgrade-path?ap=350&dp=427'), ['Base → +1', '+15 → PRI'])
+      includes(await render('upgrade-path?ap=350&dp=427'), ['Base → +1', '+15 → PRI'])
     }
   }
 })

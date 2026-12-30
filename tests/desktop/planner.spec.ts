@@ -65,6 +65,48 @@ test('character wheel selects by keyboard and preserves bracket gaps, total mode
   expect(failures).toEqual([])
 })
 
+test('passive icons train one available rank, show cumulative effects and respect level and style locks', async ({
+  page,
+}) => {
+  const failures = problems(page)
+  await go(page, '/character/default/skill-passives')
+  const card = (name: string) => page.getByRole('article', { name, exact: true })
+  const training = card('Fitness Training')
+  const art = training.locator('.char-passive-art')
+  const tip = page.locator('.gear-tooltip > .char-passive-tip')
+  await art.hover()
+  await expect(tip).toHaveText('None')
+  await art.click()
+  await expect(training.locator('h3 small')).toHaveText('1 / 20')
+  await art.press('Enter')
+  await expect(training.locator('h3 small')).toHaveText('2 / 20')
+  await training.locator('.char-rank').nth(1).hover()
+  await expect(tip.locator('div')).toHaveText(['Lv. Required:6', 'Damage Reduction:2', 'Health Points:15'])
+  await art.hover()
+  await expect(tip.locator('div')).toHaveText(['Health Points:30', 'Damage Reduction:2'])
+  const ultimate = card('Unyielding Might')
+  const prime = card('Prime: Fitness Training')
+  for (const blocked of [ultimate, prime]) {
+    const locked = blocked.locator('.char-passive-art')
+    await expect(locked).toHaveAttribute('aria-disabled', 'true')
+    await locked.focus()
+    await page.keyboard.press('Space')
+    await expect(blocked.locator('h3 small')).toHaveText(/^0 \//)
+  }
+  await page.getByRole('tab', { name: 'Succession' }).click()
+  await prime.locator('.char-passive-art').click()
+  await expect(prime.locator('h3 small')).toHaveText('1 / 5')
+  await button(page, 'Enable all Class Passives').click()
+  await expect(art).toHaveAttribute('aria-disabled', 'true')
+  await art.press('Space')
+  await expect(training.locator('h3 small')).toHaveText('20 / 20')
+  await page.reload()
+  await art.hover()
+  await expect(tip.locator('div')).toHaveText(['Health Points:300', 'Damage Reduction:20'])
+  await expect(ultimate.locator('h3 small')).toHaveText('0 / 1')
+  expect(failures).toEqual([])
+})
+
 test('compact desktop navigation shows labels on hover and keyboard focus without moving the equipment', async ({
   page,
 }) => {
@@ -185,6 +227,72 @@ test('linked comparison saves to the chosen build and unlinked changes remain is
   expect(failures).toEqual([])
 })
 
+test('Bartering keeps its rank, fort repair bonus and separate mastery through a reload and export', async ({
+  page,
+}) => {
+  const failures = problems(page)
+  await go(page, '/character/default/character-info')
+  const ranks = page.getByRole('combobox', { name: 'Bartering rank' })
+  await ranks.click()
+  await option(page, 'Guru').click()
+  const level = page.getByRole('spinbutton', { name: 'Bartering level' })
+  await level.fill('100')
+  await level.blur()
+  await expect(page.getByTitle('Base mastery 800 · Total with this build 800')).toBeVisible()
+  await go(page, '/character/default')
+  await button(page, 'Create New Build').click()
+  await page.getByRole('button', { name: /Lifeskill A separate/i }).click()
+  await page.getByRole('combobox', { name: 'Life skill', exact: true }).click()
+  await option(page, 'Bartering').click()
+  await slot(page, 'back').click()
+  await option(page, "Lil' Otter Fishing Carrier").click()
+  await slot(page, 'ring1').click()
+  await option(page, 'Preonne Ring').click()
+  await page.getByLabel('Enhancement level X', { exact: true }).click()
+  await slot(page, 'artifact1').click()
+  await option(page, "Sethra's Artifact - Life Skill Mastery").click()
+  await expect(page.locator('.gp-life-scores')).toHaveText('800')
+  await page.reload()
+  const stat = (name: string) => page.locator('.gear-rail-stat').filter({ hasText: name })
+  await expect(stat('All Mastery')).toContainText('232')
+  await expect(stat('Bartering Mastery')).toContainText('800')
+  const repair = stat('Fort Repair Time Reduction')
+  await expect(repair).toContainText('-4')
+  await repair.hover()
+  const flyout = page.locator('.gear-rail-flyout')
+  await expect(flyout).toContainText('Bartering Level')
+  await expect(flyout.locator('img')).toHaveAttribute('src', '/gear/mastery/mastbart.png')
+  await go(page, '/character/default/character-info')
+  await expect(ranks).toHaveText('Guru')
+  await expect(level).toHaveValue('100')
+  await expect(page.getByTitle('Base mastery 800 · Total with this build 800')).toBeVisible()
+  await go(page, '/character/default/screenshot')
+  await expect(page.getByRole('group', { name: 'Masteries' }).getByRole('checkbox')).toHaveCount(24)
+  await expect(page.locator('.gear-shot-figure')).toContainText('Bartering Mastery 800')
+  expect(failures).toEqual([])
+})
+
+test('Gathering shows the raw tool adjustment and the one-second minimum together', async ({ page }) => {
+  const failures = problems(page)
+  await go(page, '/character/default')
+  await button(page, 'Create New Build').click()
+  await page.getByRole('button', { name: /Lifeskill A separate/i }).click()
+  await option(page, "Manos Gatherer's Clothes").click()
+  await slot(page, 'lumberingaxe').click()
+  await option(page, 'Manos Lumbering Axe').click()
+  const row = page.locator('.gear-rail-stat').filter({ hasText: 'Gathering Time' }).first()
+  await expect(row).toContainText('1 sec')
+  await row.hover()
+  const flyout = page.locator('.gear-rail-breakdown')
+  await expect(flyout.locator(':scope > header')).toContainText('-8 sec')
+  await expect(flyout.locator(':scope > .gear-rail-parts .gear-rail-source')).toHaveText([
+    'Base Gathering Time',
+    'Manos Lumbering Axe',
+  ])
+  await expect(flyout.locator(':scope > footer')).toContainText('1 sec')
+  expect(failures).toEqual([])
+})
+
 test('life equipment stays editable on both comparison wheels and exports skill-specific mastery to a PNG', async ({
   page,
 }) => {
@@ -223,9 +331,19 @@ test('life equipment stays editable on both comparison wheels and exports skill-
   await button(page, 'Previous lifeskill').click()
   await page.getByRole('checkbox', { name: 'Pickaxe Mastery', exact: true }).click()
   await expect(preview).toContainText('Pickaxe Mastery 510')
+  const name = page.getByRole('checkbox', { name: 'Name', exact: true })
+  const silver = page.getByRole('checkbox', { name: 'Silver', exact: true })
+  await expect(name).toBeChecked()
+  await expect(silver).toBeChecked()
+  await name.click()
+  await silver.click()
   await button(page, 'Previous build').click()
   await expect(page.getByRole('group', { name: 'Masteries' })).toHaveCount(0)
+  await expect(name).not.toBeChecked()
+  await expect(silver).not.toBeChecked()
   await button(page, 'Next build').click()
+  await expect(name).not.toBeChecked()
+  await expect(silver).not.toBeChecked()
   await expect(preview).toContainText('Pickaxe Mastery 510')
   await button(page, 'Next lifeskill').click()
   await expect(preview).toContainText('Gathering Mastery 110')
@@ -267,6 +385,13 @@ test('bracket inputs and goals are independent across modes and work with the cu
   await button(page, 'Current loadout and bracket options').click()
   await button(page, 'Use current loadout').click()
   await expect(current).toHaveValue('2')
+  await page.reload()
+  await expect(current).toHaveValue('2')
+  await expect(goal).toHaveValue('273')
+  await byMode('DP').click()
+  await expect(goal).toHaveValue('321')
+  await byMode('DR').click()
+  await expect(goal).toHaveValue('320')
 })
 
 test('cap filters combine, a starred spot stays pinned, and the guide expands on demand', async ({ page }) => {
@@ -300,6 +425,40 @@ test('cap filters combine, a starred spot stays pinned, and the guide expands on
   await expect(rows).toHaveCount(123)
   await page.reload()
   await expect(rows.first()).toContainText('Orc Camp')
+  expect(failures).toEqual([])
+})
+
+test('zone AP retains signed fractional adjustments during navigation and keeps each phone row readable', async ({
+  page,
+}) => {
+  const failures = problems(page)
+  await go(page, '/character/default/pve/caps')
+  const extra = page.getByRole('spinbutton', { name: 'Additional AP' })
+  const rows = page.locator('.ga-zone-table tbody tr[data-readiness]')
+  await extra.fill('-999')
+  await expect(rows.first()).toContainText('-946 AP')
+  await extra.fill('227.001')
+  await expect(rows.first()).toHaveAttribute('data-readiness', 'achieved')
+  await expect(rows.first().locator('td').nth(3)).toHaveText('280 AP')
+  await expect(rows.first().locator('td').nth(3)).toHaveAttribute('title', /280\.001 AP/)
+  await page.locator('a[href="/character/default/brackets"]').first().click()
+  await expect(page.locator('.ga-bracket-card')).toBeVisible()
+  await page.locator('a[href="/character/default/pve/caps"]').first().click()
+  await expect(extra).toHaveValue('227.001')
+  for (const width of [1440, 1024, 768, 390, 320]) {
+    await page.setViewportSize({ width, height: 844 })
+    await expect(rows).toHaveCount(105)
+    const metrics = await page.locator('.ga-zone-scroll').evaluate((el) => ({
+      overflow: el.scrollWidth - el.clientWidth,
+      clipped: [...el.querySelectorAll('tbody td')].filter((cell) => cell.scrollWidth > cell.clientWidth + 1).length,
+    }))
+    expect(metrics).toEqual({ overflow: 0, clipped: 0 })
+  }
+  await page.getByPlaceholder('Search for spot').fill('Protty')
+  await expect(rows).toHaveCount(1)
+  await expect(rows.first()).toContainText('Balenos')
+  await page.reload()
+  await expect(extra).toHaveValue('0')
   expect(failures).toEqual([])
 })
 
@@ -382,6 +541,47 @@ test('PvP preserves separate Melee and Magic overrides when switching attacker b
   await expect(input('Magic Evasion')).toHaveValue('')
   await attackers.first().click()
   await expect(input('Melee Evasion')).toHaveValue('')
+})
+
+test('phone upgrade route puts steps first and keeps weapon and goal selections across resizing', async ({ page }) => {
+  const failures = problems(page)
+  await page.setViewportSize({ width: 390, height: 844 })
+  await go(page, '/character/default/upgrade-path')
+  const side = page.getByRole('complementary', { name: 'Upgrade build', includeHidden: true })
+  const rows = page.locator('.ga-upgrades tbody tr[data-kind]')
+  const steps = page.getByRole('table', { name: 'Enhancement route' })
+  const goals = page.getByRole('group', { name: 'Upgrade goals' })
+  const options = button(page, 'Upgrade options')
+  await expect(steps).toBeInViewport()
+  await expect(side).toBeHidden()
+  await expect(rows).toHaveCount(38)
+  await expect(rows.first().locator('.ga-phone-delta')).toContainText('48 AP')
+  await expect(rows.first().locator('td').nth(2)).toBeHidden()
+  expect(
+    await goals
+      .locator('button small')
+      .evaluateAll((spans) => spans.every((el) => el.scrollWidth <= el.clientWidth + 1)),
+  ).toBe(true)
+  await options.click()
+  await expect(side).toBeVisible()
+  const both = page.getByRole('tab', { name: 'Both', exact: true })
+  await both.click()
+  await expect(rows).toHaveCount(45)
+  await options.click()
+  await goals.getByRole('button', { name: /Aal/ }).click()
+  await expect(rows).toHaveCount(154)
+  for (const width of [320, 639, 640, 767, 768, 1023, 1024, 1366, 390]) {
+    await page.setViewportSize({ width, height: 844 })
+    await expect(page.locator('.ga-progress-side')).toBeVisible({ visible: width >= 1024 })
+    await expect(rows.first().locator('td').nth(2)).toBeVisible({ visible: width >= 640 })
+    await expect(rows.first().locator('td').nth(7)).toBeVisible({ visible: width >= 768 })
+    await expect(rows).toHaveCount(154)
+    if (width >= 1024) await expect(both).toHaveAttribute('aria-selected', 'true')
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width)
+  }
+  await options.click()
+  await expect(both).toHaveAttribute('aria-selected', 'true')
+  expect(failures).toEqual([])
 })
 
 test('bracket routes change weapons, show net costs and cumulative changes, recover through undo and preserve copies', async ({
@@ -522,6 +722,7 @@ test('Silver prices a grouped weapon listing from its entry stage and explains a
   const tip = page.locator('.gear-rail-quote')
   await expect(tip).toContainText('+8 Blackstar Longsword')
   await expect(tip).toContainText('Starting stacks40')
+  await expect(tip).toHaveCSS('pointer-events', 'none')
   await select(page, '+11').click()
   await expect(row.locator('[data-source]')).toHaveText('MKT')
   await expect(row).toContainText('450.0 M')
@@ -530,7 +731,48 @@ test('Silver prices a grouped weapon listing from its entry stage and explains a
   await row.hover()
   await expect(tip).toContainText('Buy at this grade1.86 B')
   await expect(tip).toContainText('Flawless Magical Black Stone')
+  await expect.poll(() => tip.evaluate((el) => el.scrollWidth - el.clientWidth)).toBe(0)
+  await page.setViewportSize({ width: 1440, height: 214 })
+  await row.hover()
+  await expect(tip).toHaveCSS('pointer-events', 'auto')
+  await tip.hover()
+  await page.mouse.wheel(0, 200)
+  await expect.poll(() => tip.evaluate((el) => el.scrollTop)).toBeGreaterThan(0)
+  await row.focus()
+  await page.keyboard.press('Enter')
+  const pinned = page.getByRole('dialog', { name: 'Blackstar Longsword cost breakdown' })
+  await expect(pinned).toContainText('Buy at this grade1.86 B')
+  await expect(tip).toHaveCount(1)
+  await page.keyboard.press('End')
+  await expect.poll(() => pinned.evaluate((el) => el.scrollTop)).toBeGreaterThan(0)
+  await page.keyboard.press('Escape')
+  await expect(pinned).toHaveCount(0)
+  await expect(row).toBeFocused()
   expect(failures).toEqual([])
+})
+
+test.describe('Silver on touch screens', () => {
+  test.use({ hasTouch: true, viewport: { width: 320, height: 640 } })
+  test('tapping an item pins the breakdown within the screen and tapping outside dismisses it', async ({ page }) => {
+    const failures = problems(page)
+    await go(page, '/character/default')
+    await slot(page, 'main').tap()
+    await option(page, 'Sovereign Longsword').tap()
+    await select(page, 'DEC (X)').tap()
+    await page.locator('.gp-mobile-tabs button').filter({ hasText: 'Stats' }).tap()
+    await page.getByRole('tab', { name: 'Silver', exact: true }).tap()
+    const row = page.getByRole('button', { name: /Sovereign Longsword/ }).last()
+    await row.tap()
+    const pinned = page.getByRole('dialog', { name: 'Sovereign Longsword cost breakdown' })
+    await expect(pinned).toContainText('Base item cost')
+    await expect(row).toHaveAttribute('aria-expanded', 'true')
+    await expect(pinned).toBeInViewport({ ratio: 1 })
+    await expect.poll(() => pinned.evaluate((el) => el.scrollWidth - el.clientWidth)).toBe(0)
+    await page.touchscreen.tap(5, 5)
+    await expect(pinned).toHaveCount(0)
+    await expect(row).toHaveAttribute('aria-expanded', 'false')
+    expect(failures).toEqual([])
+  })
 })
 
 test('PvE damage includes All Special Attack in both displayed bonuses after gear changes', async ({ page }) => {
@@ -546,5 +788,75 @@ test('PvE damage includes All Special Attack in both displayed bonuses after gea
   await expect(values('All Special Attack Extra Damage')).toHaveText(['10 %', '10 %'])
   await expect(values('Critical Hit Damage')).toHaveText(['12 %', '12 %'])
   await expect(values('Additional Back Attack Damage')).toHaveText(['10 %', '10 %'])
+  expect(failures).toEqual([])
+})
+
+test('material price groups show all 19 icons, reset without clearing extended settings and keep manual zero', async ({
+  page,
+}) => {
+  const failures = problems(page)
+  const region = page.getByRole('dialog', { name: 'Material prices' })
+  const input = (name: string) => region.getByRole('textbox', { name: name + ' price in silver', exact: true })
+  const control = (name: string) => region.getByRole('button', { name, exact: true })
+  const count = region.getByRole('status')
+  await go(page, '/character/default')
+  await button(page, 'Material prices').click()
+  await expect(region.getByRole('textbox')).toHaveCount(19)
+  await expect(region.getByRole('heading', { level: 3 })).toHaveText([
+    'Enhancement',
+    'Other',
+    'Origins',
+    'Fragment Stone of Causality',
+  ])
+  await expect(control('Reset to market prices')).toBeDisabled()
+  const art = await region.locator('img').evaluateAll(async (images: HTMLImageElement[]) =>
+    Promise.all(
+      images.map(async (img) => {
+        img.loading = 'eager'
+        await img.decode()
+        return img.naturalWidth ? img.getAttribute('src') : null
+      }),
+    ),
+  )
+  expect(art).toEqual(
+    [
+      16080, 17643, 16001, 8411, 820934, 44195, 44405, 721003, 4918, 820979, 65319, 767102, 760738, 767337, 767346,
+      821421, 821422, 821423, 821424,
+    ].map((id) => '/gear/items/' + id + '.webp'),
+  )
+  await expect(input("Valks' Cry")).toHaveAttribute('placeholder', '7,000,000')
+  await expect(input('Clear Blackstar Crystal')).toHaveAttribute('placeholder', '10,000,000,000')
+  await input("Valks' Cry").fill('1.700.000')
+  await input('Cron Stone').fill('0')
+  await expect(input("Valks' Cry")).toHaveValue('1,700,000')
+  await expect(count).toHaveText('2 custom prices')
+  await control('All materials').click()
+  await region.getByPlaceholder('Find material or item ID').fill('752023')
+  await input('Mass of Pure Magic').fill('457')
+  await control('Planner prices').click()
+  await control('Reset to market prices').click()
+  await expect(count).toHaveText('No custom prices')
+  await expect(input('Cron Stone')).toHaveValue('')
+  await input("Valks' Cry").fill('229')
+  await control('Undo reset').click()
+  await expect(input("Valks' Cry")).toHaveValue('229')
+  await expect(input('Cron Stone')).toHaveValue('0')
+  await control("Reset Valks' Cry price").click()
+  await expect(count).toHaveText('1 custom price')
+  await control('All materials').click()
+  await region.getByRole('tab', { name: 'Edited · 2' }).click()
+  await expect(input('Mass of Pure Magic')).toHaveValue('457')
+  await control('Close material prices').click()
+  await page.reload()
+  await button(page, 'Material prices').click()
+  await expect(input('Cron Stone')).toHaveValue('0')
+  for (const width of [768, 390, 320]) {
+    await page.setViewportSize({ width, height: 760 })
+    await input('Twilight of the End · Belt').fill('0')
+    await expect(control('Close material prices')).toBeInViewport()
+    expect(await region.evaluate((el) => el.scrollWidth - el.clientWidth)).toBe(0)
+    expect(await region.locator('.gear-price-groups').evaluate((el) => el.scrollWidth - el.clientWidth)).toBe(0)
+  }
+  await control('Close material prices').click()
   expect(failures).toEqual([])
 })

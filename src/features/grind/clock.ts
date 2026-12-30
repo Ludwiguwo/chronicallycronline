@@ -1,6 +1,29 @@
 import { z } from 'zod'
 import type { Activity, Region } from './session'
 
+// Names in the public picker. Each maps to a local, synthesized alert.
+export const timerSounds = [
+  'draught.mp3',
+  'loot-scroll.mp3',
+  'one-hour.mp3',
+  'perfume.mp3',
+  'Boing Boing',
+  'Tuturu',
+  'Spongebob disappointed',
+  'Among us Roundstart',
+  'BOING',
+  'Screaming Sheep',
+  'Nya Button',
+  'yippee tbh',
+  'YAAAAAAAAY',
+  'FREEDOM',
+  'Minecraft Hurt',
+  'Doge bonk',
+  'nope',
+  'Ara Ara',
+  'Nani what!?',
+] as const
+
 export type Reminder = {
   id: string
   name: string
@@ -9,8 +32,9 @@ export type Reminder = {
   repeat: boolean
   enabled: boolean
   itemId: number
+  tone?: number
 }
-export type RunContext = { mode: Activity; spot?: string; date: number; region?: Region }
+export type RunContext = { mode: Activity; spot?: string; trackerSpot?: string; date: number; region?: Region }
 export type GrindClock = {
   context?: RunContext
   runId: string
@@ -18,6 +42,7 @@ export type GrindClock = {
   elapsed: number
   target: number
   sound: boolean
+  volume?: number
   notify: boolean
   reminders: Reminder[]
 }
@@ -43,6 +68,7 @@ const clockSchema = z.object({
     .object({
       mode: z.enum(['pve', 'life', 'scrolls', 'dungeon', 'bosses']),
       spot: z.string().min(1).max(90).optional(),
+      trackerSpot: key.optional(),
       region: z.enum(['EU', 'NA', 'SEA', 'MENA', 'SA', 'KR', 'JP', 'TW', 'RU', 'TH']).optional(),
       date: safeInt,
     })
@@ -52,6 +78,7 @@ const clockSchema = z.object({
   elapsed: safeInt,
   target: safeInt.max(604800),
   sound: z.boolean(),
+  volume: safeInt.max(100).optional(),
   notify: z.boolean(),
   reminders: z
     .array(
@@ -63,6 +90,7 @@ const clockSchema = z.object({
         repeat: z.boolean(),
         enabled: z.boolean(),
         itemId: safeInt.max(999999999),
+        tone: safeInt.max(timerSounds.length - 1).optional(),
       }),
     )
     .max(24),
@@ -114,7 +142,17 @@ export function reminderStatus(reminder: Reminder, elapsed: number) {
   const remain = reminder.repeat ? duration - (age % duration) : Math.max(0, duration - age)
   return { cycle, remain, fraction: 1 - remain / duration, done: !reminder.repeat && cycle === 1 }
 }
-export type DueAlarm = { key: string; cycle: number; label: string }
+/** A timer added or re-enabled partway through a run follows the stopwatch.
+ * Start at the most recent boundary, so previous intervals never sound. */
+export function alignReminder(reminder: Reminder, elapsed: number): Reminder {
+  const age = Math.max(0, elapsed - reminder.offset)
+  return {
+    ...reminder,
+    enabled: true,
+    offset: reminder.repeat ? elapsed - (age % (reminder.period * 1000)) : elapsed,
+  }
+}
+export type DueAlarm = { key: string; cycle: number; label: string; tone?: number }
 export function dueAlarms(clock: GrindClock, elapsed: number, delivered: Record<string, number>) {
   const due: DueAlarm[] = []
   if (clock.target > 0 && elapsed >= clock.target * 1000) {
@@ -125,7 +163,8 @@ export function dueAlarms(clock: GrindClock, elapsed: number, delivered: Record<
     if (!reminder.enabled) continue
     const { cycle } = reminderStatus(reminder, elapsed)
     const key = reminder.id + '-' + reminder.offset + '-' + reminder.period
-    if (cycle > (delivered[key] ?? 0)) due.push({ key, cycle, label: reminder.name })
+    if (cycle > (delivered[key] ?? 0))
+      due.push({ key, cycle, label: reminder.name, ...(reminder.tone !== undefined ? { tone: reminder.tone } : {}) })
   }
   return due
 }

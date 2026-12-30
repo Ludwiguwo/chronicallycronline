@@ -108,7 +108,7 @@ test('changing class resets rotation, handles Shai Sol and leaves original intac
   assert.equal(shai.gear.awake.key, 'psol')
   assert.deepEqual(shai.addons[0], blankAddon())
   assert.equal(shai.addonsOn, false)
-  assert.equal(withClass(shai, 'Witch').gear.awake, undefined)
+  assert.deepEqual(withClass(shai, 'Witch').gear.awake, b.gear.awake)
   assert.equal(b.gear.awake.key, 'sov-awake')
   assert.equal(b.addons[0].skill, 'Solar Flare')
 })
@@ -535,7 +535,8 @@ test('each class has suggestions, exact style labels and an appropriate weapon m
   assert.equal(specLabel('Wukong', 'Succession'), 'Ascension · AP')
   assert.equal(specLabel('Ranger', 'Succession'), 'Succession')
   assert.equal(weaponModels.Agent.names[1], 'Wraith Scythe')
-  assert.equal(marketId(pieceByKey.get('bs-awake'), 'Agent'), undefined)
+  assert.equal(marketId(pieceByKey.get('bs-awake'), 'Agent'), 731131)
+  assert.equal(marketId(pieceByKey.get('dandelion'), 'Agent'), 933202)
 })
 
 test('market detail links use the actual variant SID, including grouped levels', async () => {
@@ -625,7 +626,11 @@ test('offline equipment index covers the EU snapshot without mixing weapon class
     }
   }
   assert.equal(manual.intersection(calculated).size, 0)
-  assert.deepEqual(new Set(listingById.keys()), manual.union(calculated))
+  const known = new Set(listingById.keys())
+  // Two independently verified Agent weapons have ladders but are absent
+  // from the category list used to generate the manual listing picker.
+  assert.deepEqual(calculated.difference(known), new Set([731131, 933202]))
+  assert.deepEqual(known, manual.union(calculated.intersection(known)))
   assert.ok(extraListings('main', 'Berserker').every(([, name]) => !name.includes('Battle Axe')))
   assert.ok(extraListings('main', 'Guardian').some(([, name]) => name.includes('Battle Axe')))
   assert.equal(extraListings('awake', 'Shai').length, 0)

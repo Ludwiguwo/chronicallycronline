@@ -31,7 +31,7 @@ import { statNames } from './stats'
 import { totalHuntingMastery } from './hunting'
 
 export function enhancePiece(piece: Piece, level: number): Piece {
-  const { price: oldQuote, caphras: oldLevel, ...rest } = piece
+  const { price: oldQuote, caphras: oldLevel, returnEnhancement, ...rest } = piece
   return { ...rest, level }
 }
 // An editor can leave gaps between reforges. Retain every existing socket

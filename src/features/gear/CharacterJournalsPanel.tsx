@@ -7,6 +7,7 @@ import {
   bartaliChapters,
   bartaliPages,
   journalPages,
+  journalRewardRows,
   journalTotals,
   journals,
   questPages,
@@ -18,26 +19,8 @@ import {
 } from './characterJournals'
 import { Source, Tip, route, usePlanner } from './shared'
 
-const rewardLabels = [
-  ['hp', 'Health Points'],
-  ['stamina', 'Stamina'],
-  ['sheet', 'AP'],
-  ['accuracy', 'All Accuracy'],
-  ['inventory', 'Inventory Slots'],
-  ['dp', 'DP'],
-  ['dr', 'Damage Reduction'],
-  ['eva', 'Evasion'],
-  ['weight', 'Weight Limit'],
-] as const
-
-function rewards(stats: JournalReward) {
-  return rewardLabels.flatMap(([key, label]) => {
-    const value = stats[key]
-    return value ? [{ label, value }] : []
-  })
-}
 function rewardText(stats: JournalReward) {
-  return rewards(stats)
+  return journalRewardRows(stats)
     .map(({ label, value }) => label + ' +' + value)
     .join(' · ')
 }
@@ -154,7 +137,7 @@ export function JournalPanel() {
   const { b, change } = usePlanner()
   const active = activeJournalPages(b.journal)
   const legacy = journals.filter((j) => b.journal.includes(j.key))
-  const totals = rewards(journalTotals(b.journal))
+  const totals = journalRewardRows(journalTotals(b.journal))
   const select = (pages: JournalPage[], checked: boolean) =>
     change({ journal: selectJournalPages(b.journal, pages, checked) })
   return (

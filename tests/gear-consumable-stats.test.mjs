@@ -200,3 +200,51 @@ test('multi-use furniture purchases, effective time, and prorated hourly values 
   assert.equal(bait.hourly, 53790)
   assert.equal(bait.total, bait.hourly)
 })
+
+test('the public replacement sequences preserve the same selections after every click', async () => {
+  const { selectBuff } = await gear('consumables')
+  const { selectPresetBuff, garmothPresetCode } = await gear('presetCodes')
+  const fixture = JSON.parse(readFileSync(new URL('../docs/sources/gear-consumable-switches.json', import.meta.url)))
+  const index = new Map(buffs.map((v, i) => [v.id, i]))
+  const sort = (ids) => ids.toSorted((a, b) => index.get(a) - index.get(b))
+  const choices = new Set()
+  let peak = 0,
+    steps = 0
+  for (const [initial, actions, expected] of fixture.sequences) {
+    let active = initial,
+      editor = initial
+    const observed = []
+    for (const id of actions) {
+      const prior = new Set(active)
+      active = selectBuff(active, id)
+      editor = selectPresetBuff(editor, id)
+      const now = new Set(active)
+      assert.ok(compatibleBuffs(active), buffById.get(id)?.name)
+      assert.deepEqual(sort(editor), sort(active), buffById.get(id)?.name)
+      observed.push([sort([...prior].filter((x) => !now.has(x))), sort(active.filter((x) => !prior.has(x)))])
+      peak = Math.max(peak, active.length)
+      choices.add(id)
+      steps++
+    }
+    assert.equal(hash(observed), expected)
+  }
+  assert.deepEqual([peak, choices.size, steps], [344, 902, fixture.steps])
+  const restored = readGarmothPreset(fixture.largePreset, blankBuild('Empty', 'target'))
+  assert.equal(restored.build.session.ids.length, 274)
+  assert.equal(restored.build.session.ids.filter((id) => buffById.get(id).section === 'Food').length, 273)
+  assert.deepEqual(JSON.parse(garmothPresetCode(restored.build, 'consumables')), fixture.largePreset)
+})
+
+test('fixed, manual and reference costs never masquerade as a complete quote while market prices load', async () => {
+  const { pendingBuffPrices } = await gear('consumables')
+  const plan = blankBuild('Session', 'fixture').session
+  const pending = (ids, prices = {}, quotes = {}, loading = true) =>
+    pendingBuffPrices(shopping({ ...plan, ids, prices }, quotes, 'EU').rows, loading)
+  assert.equal(pending([-17, -112]), false)
+  assert.equal(pending([-17, 9692]), true)
+  assert.equal(pending([-17, 9692], { 9692: 0 }), false)
+  assert.equal(pending([-17, 9692], {}, { 9692: 400000 }), false)
+  assert.equal(pending([-17, -73]), true)
+  assert.equal(pending([-17, -73], {}, { 793: 500000 }), false)
+  assert.equal(pending([-17, 9692], {}, {}, false), false)
+})

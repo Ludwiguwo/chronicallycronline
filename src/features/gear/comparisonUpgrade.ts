@@ -1,7 +1,6 @@
 import {
   AP_LIMIT,
   DP_LIMIT,
-  apBrackets,
   dpBrackets,
   drBrackets,
   bracketAt,
@@ -10,6 +9,7 @@ import {
   type Bracket,
 } from '@/features/enhance/brackets'
 import { calculate, withPiece, type Build, type Summary } from './build'
+import { comparisonLimits, displayedApBrackets } from './bracketInputs'
 import { activeJournalPages, journalPages } from './characterJournals'
 import { available, levelChoices, pieceByKey, profileFor, slotType, type Piece, type Slot } from './equipment'
 import { attemptMaterials, upgradeMaterials, marketIds, type MaterialStage } from './materialCosts'
@@ -265,20 +265,14 @@ export function stepQuote(
 }
 
 export type BracketMode = 'AP' | 'DP' | 'DR'
-// The public AP comparison includes +2 every two AP through 499–500.
-// Entries above the publisher's documented range are comparison-only.
-const extendedAp: Bracket[] = [
-  ...apBrackets,
-  ...Array.from({ length: 25 }, (_, i): Bracket => [451 + i * 2, 299 + i * 2]),
-]
 // The public comparison continues past the last documented flat DR bracket.
 // Keep those values local to this reference calculator, like extended AP.
 const extendedDr: Bracket[] = [
   ...drBrackets,
   ...Array.from({ length: 33 }, (_,i): Bracket => [536+i*5,102+i]),
 ]
-export const comparisonLimits={AP:500,DP:999,DR:700}
-const comparisonBands={AP:extendedAp,DP:dpBrackets,DR:extendedDr}
+export { comparisonLimits }
+const comparisonBands={AP:displayedApBrackets,DP:dpBrackets,DR:extendedDr}
 export function bracketTable(mode: BracketMode) {
   const bands = comparisonBands[mode]
   const limit = comparisonLimits[mode]

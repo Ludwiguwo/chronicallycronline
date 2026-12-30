@@ -45,7 +45,15 @@ export function lifeDeltas(item:LifeItem,level:number,preview:number){
   const next:Record<string,number>={...b.stats,...b.effects}
   current.eva=(current.eva??0)-(current.hiddenEva??0)
   next.eva=(next.eva??0)-(next.hiddenEva??0)
-  return (Object.keys(item.profile) as LifeEffect[]).flatMap(key=>{
+  // Unlike the item description, a clothing preview places hidden
+  // evasion after the movement, gathering, fishing and weight changes.
+  const keys=Object.keys(item.profile) as LifeEffect[]
+  if(keys.includes('hiddenEva')){
+    keys.splice(keys.indexOf('hiddenEva'),1)
+    const position=keys.findLastIndex(key=>['eva','fishing','gather','moveLevel','weight'].includes(key))
+    keys.splice(position+1,0,'hiddenEva')
+  }
+  return keys.flatMap(key=>{
     const delta=Number(((next[key]??0)-(current[key]??0)).toFixed(2))
     if(!delta)return []
     return [{key,label:key==='dr'?'Damage Reduction':lifeLabel(key),delta,amount:lifeAmount(key,delta),
@@ -56,6 +64,13 @@ export function lifeType(item:LifeItem){
   const category:Partial<Record<LifeSlot,string>>={artifact1:'Artifact',earring1:'Earring',ring1:'Ring',float:'Floating'}
   return [category[item.slot]??lifeSlots[item.slot],...item.sets].join(' · ')
 }
+// Use the planner's tooltip categories except for translation keys and
+// the mismatched outfit and artifact labels in the public picker.
+const previewTypes:Partial<Record<LifeSlot,string>>={
+  book:'Tome',float:'Float',sniperrifle:'Rifle',matchlock:'Rifle',fishingchair:'Tool',
+  ladle:'Tool',flask:'Tool',huntingbag:'Tool',processingstone:'Tool',sailinglog:'Tool',ridingcrop:'Tool',
+}
+export const lifePreviewType=(item:LifeItem)=>previewTypes[item.slot]??lifeType(item).split(' · ')[0]
 
 // The reference supplies empty silhouettes for the six gathering tools.
 // Other tool cells intentionally have no artwork until the first selection.

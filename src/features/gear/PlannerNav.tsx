@@ -209,13 +209,15 @@ export function PlannerNav({ view }: { view: string }) {
         </div>
         <div className="gp-transfer">
           <Tip text="Material prices">
-            <Button size="icon" aria-label="Material prices" onClick={() => open('prices')}>
+            <Button size={compact ? 'sm' : 'icon'} aria-label="Material prices" onClick={() => open('prices')}>
               <Settings2 size={17} />
+              {compact && <span>Prices</span>}
             </Button>
           </Tip>
           <Tip text="Import">
-            <Button size="icon" aria-label="Import" onClick={() => open('import')}>
+            <Button size={compact ? 'sm' : 'icon'} aria-label="Import" onClick={() => open('import')}>
               <ArrowUpFromLine size={17} />
+              {compact && <span>Import</span>}
             </Button>
           </Tip>
           <small aria-hidden>Prices / Import</small>

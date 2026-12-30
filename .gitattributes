@@ -1,2 +1,6 @@
 # Preserve the supplied class illustrations byte for byte.
 public/gear/classes/*.svg -text whitespace=cr-at-eol
+# These local reference files have byte-level checks in the tracker register.
+public/tracker/league/*.svg text eol=lf
+src/features/grind/tracker/data/*.json text eol=lf
+docs/sources/tracker-*.json text eol=lf

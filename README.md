@@ -33,7 +33,7 @@ For local development or self-hosting, keep the Node server running. The app use
 | Workspace | First actions | Details |
 | --- | --- | --- |
 | [Central Market](http://localhost:5173/market) | Look up Black Stone, inspect bids and history, save a favorite or create an alert. The [item directory](http://localhost:5173/market/directory) also works without regional quotes. Check Pearl activity, Imperial Delivery and exchanges. | [Market data and formulas](docs/market.md) |
-| [Grind Tracker](http://localhost:5173/grind-tracker/user/summary) | Log loot and costs, compare [zone earnings](http://localhost:5173/grind-tracker/best-grind-spots), estimate Agris usage, preview gear or follow a rival. | [Journal and league](docs/grind.md) |
+| [Grind Tracker](http://localhost:5173/grind-tracker/user/summary) | Log sessions across five activities, use the [timer](http://localhost:5173/grind-timer), compare [94 zones](http://localhost:5173/grind-tracker/best-grind-spots), inspect loot and EXP or join the weekly league. | [Tracker guide](docs/grind.md) · [Data sources](docs/sources/grind-tracker.json) |
 | [Gear Planner](http://localhost:5173/character/default) | Equip combat or Lifeskill gear, inspect stats and costs, plan upgrades, compare builds and export a PNG. | [Equipment and calculations](docs/gear.md) |
 | [Enhancing](http://localhost:5173/enhancing-simulator) | Try a stack, plan upgrades, price materials with the Gear Planner, then check Caphras, Crons and mastery. | [Rates and evidence](docs/enhance.md) |
 | [Boss Timer](http://localhost:5173/boss-timer) | Pick bosses, export a calendar, set alerts, review community reports and track recurring tasks. | [Schedules and report windows](docs/boss.md) |

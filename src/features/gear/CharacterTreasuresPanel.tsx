@@ -143,7 +143,7 @@ function TreasureDetails({ card, close }: { card: Card; close: () => void }) {
             key={part.key}
             item={part.item}
             token={part.key}
-            label={partLabel(card, part, i)}
+            label={partLabel(card, part, i, true)}
             toggle={toggle}
           />
         ))}
@@ -284,10 +284,15 @@ function TreasureTile({ card, inspect, price }: { card: Card; inspect: () => voi
             return (
               <Tip
                 text={
-                  <>
-                    {label}
-                    <br />#{part.item.id}
-                  </>
+                  part.location ? (
+                    <>
+                      {part.item.name}
+                      <br />
+                      <span className="muted">{part.location}</span>
+                    </>
+                  ) : (
+                    label
+                  )
                 }
                 key={part.key}
               >

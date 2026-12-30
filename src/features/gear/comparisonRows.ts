@@ -18,8 +18,8 @@ import { crystalById, crystalSlotLabel, lockReason, crystalIconId } from './crys
 import { artifactByKey, stoneById, stoneIconId } from './lightstones'
 import type { QuoteBook } from './pricing'
 import { lifeEquipment } from './lifeGear'
+import { plannedLightstones } from './plannedStones'
 import { lifeItemKey, lifeSlotName, valuationRows, valueSubtotal, type ValueRow } from './valuation'
-import { caphrasDetails } from './enhancing'
 import { shopping, buffById, buffGroups, buffLabel } from './consumables'
 import { describe, groupKey, statKeys, statNames, unit, type Stat } from './stats'
 import { availableSkills, byEffect } from './addons'
@@ -206,7 +206,10 @@ export function equipmentRows(b: Build, groups = activeGroups(b)): ItemLine[] {
       id: o.icon,
       art: o.image,
     }))
-    return [...life, ...rows.filter((row) => row.group === 'Crystals' || row.group === 'Consumables')]
+    const planned = plannedLightstones(b).map(({ key, name, icon, index, skill }) => ({
+      key, name, id: icon, inactive: true, group: skill + ' gear', label: skill + ' · Lightstone ' + (index + 1),
+    }))
+    return [...life, ...planned, ...rows.filter((row) => row.group === 'Crystals' || row.group === 'Consumables')]
   }
   return rows
 }
@@ -258,13 +261,7 @@ function priceGroup(r: ValueRow): PriceGroup {
 }
 export function buildCosts(b: Build, book: QuoteBook, estimates = false) {
   const rows = valuationRows(b, book, estimates, extraLabels)
-  const caphras =
-    b.kind === 'life'
-      ? 0
-      : Object.values(b.gear).reduce(
-          (sum, p) => sum + (p.caphras ? (caphrasDetails(pieceByKey.get(p.key), p)?.stones ?? 0) : 0),
-          0,
-        )
+  const caphras = rows.reduce((sum, row) => sum + (row.caphrasStones ?? 0), 0)
   const costs = priceGroups.map((group) => ({ group, ...valueSubtotal(rows.filter((r) => priceGroup(r) === group)) }))
   // Hourly consumables are a running cost, separate from the acquisition
   // total. A disabled session keeps its selection without consuming it.

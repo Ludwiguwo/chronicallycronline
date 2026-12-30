@@ -622,7 +622,236 @@
 /* The shared enhancement controls also mount in the gear modal, before
    the dedicated enhancement route has loaded its stylesheet. */
 .gear-material-modal.ui-modal {
-  width: min(625px, calc(100% - 32px));
+  --font: 'Poppins', 'Inter Variable', sans-serif;
+  --heading: var(--font);
+  --text: #f2f2f3;
+  --muted: #9c9da2;
+  --border: #333539;
+  --surface: #1e2024;
+  --surface-2: #25272b;
+  --heading-bg: #151718;
+  font: 400 14px/1.5 var(--font);
+  color: var(--text);
+  width: 832px;
+  max-width: calc(100vw - 12px);
+  max-height: calc(100dvh - 32px);
+  padding: 0;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  border-radius: 6px;
+}
+.gear-material-modal .ui-modal-head {
+  min-height: 34px;
+  margin: 0;
+  padding: 9px 10px 0 50px;
+  background: var(--heading-bg);
+}
+.gear-material-modal .ui-modal-head h2 {
+  font: 600 15px/1.5 var(--font);
+}
+.gear-material-modal .ui-modal-head .ui-btn {
+  position: absolute;
+  top: 11px;
+  right: 7px;
+  margin: 0;
+}
+.gear-material-modal .ui-modal-description {
+  flex: none;
+  padding: 0 16px 10px 50px;
+  margin: 0;
+  font: 400 12px/1.35 var(--font);
+  background: var(--heading-bg);
+}
+.gear-price-emblem {
+  position: absolute;
+  left: 12px;
+  top: 15px;
+  width: 28px;
+  height: 28px;
+  display: grid;
+  place-items: center;
+  background: var(--surface-2);
+  color: var(--text);
+  border-radius: 4px;
+}
+.gear-material-modal .ui-btn.gear-price-browse {
+  position: absolute;
+  top: 13px;
+  right: 50px;
+  height: 32px;
+  font: 500 12px var(--font);
+}
+.gear-price-expanded,
+.gear-price-groups {
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  padding: 12px;
+}
+.gear-price-expanded {
+  padding: 18px;
+}
+.gear-price-expanded .gear-material-list {
+  flex: 1 0 auto;
+}
+.gear-price-groups {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: start;
+  gap: 12px;
+}
+.gear-price-groups > div {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+}
+.gear-price-groups section {
+  border-radius: 6px;
+  border: 1px solid var(--border);
+  overflow: hidden;
+  background: #191b1e;
+}
+.gear-price-heading {
+  min-height: 32px;
+  padding: 6px 10px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  background: var(--heading-bg);
+  gap: 4px;
+}
+.gear-price-heading h3 {
+  font: 600 10.5px/1.35 var(--font);
+  letter-spacing: .045em;
+  text-transform: uppercase;
+}
+.gear-price-heading span,
+.gear-price-footer [data-active] {
+  color: #e7c160;
+}
+.gear-price-heading span {
+  font-size: 10px;
+  flex: none;
+}
+.gear-material-modal .gear-price-groups section .enh-price-input {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 162px;
+  gap: 10px;
+  min-height: 59.8px;
+  align-items: center;
+  padding: 6px 10px;
+  border-top: 1px solid #ffffff0a;
+  min-width: 0;
+}
+.gear-price-groups .enh-item-name,
+.gear-price-groups .enh-price-input .enh-money-input {
+  display: flex;
+  min-width: 0;
+  gap: 10px;
+  align-items: center;
+}
+.gear-price-groups .ui-item {
+  flex: none;
+  border: 1px solid #ffffff10;
+  border-radius: 4px;
+}
+.gear-price-groups .enh-item-name > div {
+  min-width: 0;
+}
+.gear-price-groups .enh-item-name strong {
+  display: block;
+  font: 400 14px/20px var(--font);
+  overflow-wrap: anywhere;
+}
+.gear-price-groups .enh-item-name small {
+  display: block;
+  margin-top: 3px;
+  font: 400 10.6px/15px var(--font);
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+.gear-price-groups .enh-money-input .ui-input {
+  min-width: 0;
+  height: 32px;
+  padding: 0 8px;
+  background: var(--heading-bg);
+  border: 1px solid var(--border);
+  border-radius: 5px;
+  width: 100%;
+  color: var(--text);
+  font: 400 13px/1 var(--font);
+  text-align: left;
+}
+.gear-price-groups .ui-input::placeholder { color: #82848a }
+.gear-price-groups [data-custom] .ui-input { border-color: #dbb14490 }
+.gear-price-groups .enh-money-input .ui-input:focus {
+  outline: 1px solid #e6c46f;
+  box-shadow: none;
+}
+.gear-price-groups .enh-money-input .ui-btn {
+  min-height: 28px;
+  height: 28px;
+  width: 28px;
+  flex: none;
+}
+.gear-price-groups .enh-money-input .ui-btn:disabled { visibility: hidden }
+.gear-price-footer {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  border-top: 1px solid #ffffff0a;
+  flex: none;
+  min-height: 54px;
+  padding: 9px 12px;
+  flex-wrap: wrap;
+}
+.gear-price-footer span {
+  margin-right: auto;
+  color: var(--muted);
+  font-size: 12px;
+}
+.gear-price-footer .ui-btn {
+  font: 500 14px/1.25 var(--font);
+  height: 34px;
+  padding-inline: 12px;
+  border-radius: 4px;
+  border: 1px solid var(--border);
+  color: var(--text);
+}
+.gear-price-footer .ui-btn:disabled { opacity: .38 }
+@media (max-width: 767px) {
+  .gear-price-groups { grid-template-columns: minmax(0,1fr) }
+  .gear-price-footer { gap: 5px; padding: 6px 10px }
+  .gear-price-footer .ui-btn { padding: 6px 9px; font-size: 12px }
+  .gear-price-footer span { font-size: 11px }
+  .gear-material-modal .ui-modal-description { font-size: 11px; padding-right: 8px }
+  .gear-material-modal .ui-btn.gear-price-browse { top: 4px; right: 40px; font-size: 11px; gap: 5px }
+  .gear-material-modal .ui-modal-head .ui-btn { top: 3px; right: 3px }
+}
+@media (max-width: 400px) {
+  .gear-material-modal .gear-price-groups section .enh-price-input {
+    grid-template-columns: minmax(0,1fr) min(48%, 162px);
+    gap: 5px;
+    padding-inline: 8px;
+  }
+  .gear-price-groups .enh-price-input .enh-money-input { gap: 4px }
+  .gear-price-groups .enh-item-name { gap: 7px }
+  .gear-price-groups .enh-item-name strong { font-size: 13px }
+  .gear-price-groups .enh-money-input .ui-input { font-size: 12px; padding-inline: 6px }
+}
+@media (max-width: 365px) {
+  .gear-price-groups { padding: 8px }
+  .gear-price-groups .enh-item-name .ui-item { width: 26px !important; height: 26px !important }
+  .gear-price-groups .enh-item-name small { font-size: 10px }
+  .gear-price-groups .enh-price-input:not([data-custom]) .ui-btn { display: none }
+  .gear-material-modal .ui-modal-head h2 { font-size: 14px }
+  .gear-material-modal .ui-btn.gear-price-browse { padding: 3px 4px }
+  .gear-price-footer span { width: 100% }
+  .gear-price-footer { justify-content: flex-end }
 }
 .gear-material-list {
   max-height: 43dvh;
@@ -1665,7 +1894,8 @@
   .ga-zones .ga-zone-table{min-width:620px}
 }
 @container analysis (max-width:735px){
-  .ga-zones .ga-zones-side {max-height:580px;overflow:auto;scrollbar-width:thin}
+  .ga-zones .ga-zones-side {width:min(100%,407px);margin-inline:auto}
+  .ga-zones .gp-builds {max-height:235px;overflow:auto;scrollbar-width:thin}
   .ga-zones .ga-zones-side>*{flex-shrink:0}
 }
 @container analysis (max-width:515px){
@@ -1731,12 +1961,46 @@
 .ga-analysis .ga-zone-scroll {
   max-height: clamp(410px, 66dvh, 1000px);
   scrollbar-width: thin;
+  container: cap-table / inline-size;
 }
 .ga-zone-scroll thead {
   position: sticky;
   top: 0;
   z-index: 2;
   background: var(--surface);
+}
+@container cap-table (max-width:720px){
+  .ga-zones .ga-zone-table{min-width:0;font-size:12px}
+  .ga-zone-table thead th:first-child{width:37%}
+  .ga-zone-table thead th:nth-child(3){width:20%}
+  .ga-zone-table .ga-cap-value > span > span{font-size:11px}
+  .ga-zones .ga-zone-line .ui-btn-sm{font-size:12px;gap:4px}
+}
+/* Keep the zone name, both ranges and the complete AP balance in view
+   together when the table occupies only part of a tablet or phone. */
+@container cap-table (max-width:619px){
+  .ga-zones .ga-zone-table,.ga-zone-table :is(thead,tbody){display:block;width:100%}
+  .ga-zones .ga-zone-table tr{
+    display:grid;grid-template-columns:1fr 1.65fr 1fr 1.3fr;
+  }
+  .ga-zone-table thead th:first-child{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+  .ga-zone-table tr.ga-region th,.ga-zone-table tbody td:first-child{grid-column:1/-1}
+  .ga-zones .ga-zone-table tr :is(td,th):not(:first-child) {
+    display:flex;align-items:center;justify-content:center;flex-wrap:wrap;
+    column-gap:3px;width:auto;min-width:0;border-top:none;line-height:1.2;font-family:Lato,Roboto,Arial,sans-serif;
+  }
+  .ga-zone-table thead th:not(:first-child){height:28px}
+  .ga-zone-table tr.ga-region th{padding:7px 10px 5px}
+  .ga-zones .ga-zone-table td:first-child{height:auto;min-height:36px;padding:2px 3px 0}
+  .ga-zones .ga-zone-line .ui-btn-sm{font-size:13px;gap:7px;line-height:1.35;white-space:normal}
+  .ga-zones .ga-zone-line .ga-star{width:32px;min-height:32px}
+  .ga-zone-table .ga-cap-value{width:100%;margin-right:4px}
+  .ga-zone-table .ga-cap-value > span{white-space:nowrap;letter-spacing:-.02em}
+}
+@container cap-table (max-width:330px){
+  .ga-zones .ga-zone-table tr{grid-template-columns:.94fr 1.4fr 1fr 1.24fr}
+  .ga-zones .ga-zone-table tr :is(td,th):not(:first-child){font-size:11.5px}
+  .ga-zones .ga-cap-value > span > span{font-size:10px}
 }
 .ga-analysis .ga-middle {
   max-height: clamp(645px, calc(100dvh - 153px), 1120px);
@@ -2241,8 +2505,8 @@
   .ga-bracket-page > header .ui-btn span {display:none}
   .ga-bracket-card {padding:8px}
   .ga-bracket-layout .ga-bracket-inputs{gap:8px}
-  .ga-bracket-layout .ga-bracket-table th {width:20%;font-size:11px;overflow-wrap:anywhere}
-  .ga-bracket-layout .ga-bracket-table {font-size:12px}
+  .ga-bracket-layout .ga-bracket-table th {width:20%;font-size:clamp(12px,3.8cqi,14px);padding-block:7px;overflow-wrap:anywhere}
+  .ga-bracket-layout .ga-bracket-table {font-size:clamp(12px,3.8cqi,14px)}
   .ga-bracket-table :is([data-current=true],[data-goal=true]) {font-size:15px}
   .ga-stepper .ui-btn-icon {width:30px}
   .ga-stepper .ui-btn-icon svg {width:20px}
@@ -2386,7 +2650,6 @@
 .ga-compact .ga-consumable-icons{max-height:85px;overflow:auto;scrollbar-width:thin}
 .ga-compact .gp-score.gear-score{margin:0;background:var(--surface);overflow:hidden}
 .ga-compact .gp-wheel{margin-top:0;max-width:396px;aspect-ratio:396/410;--gp-edge:#393c42}
-.ga-compact .gp-wheel .gp-slot .gp-art{background:var(--gp-face)}
 .ga-analysis .ga-result{padding:0;gap:8px}
 .ga-result .ga-list{background:transparent}
 .ga-result .ga-list .ga-divider{background:var(--surface);text-align:center;margin:10px 0 1px;padding:4px 6px;font-size:14px;letter-spacing:0;font-weight:500;line-height:20px;border-radius:5px 5px 0 0}
@@ -2465,7 +2728,7 @@
 .ga-silver-totals .ga-pair.ga-value{
   min-height:24px;padding:0;gap:8px;border:none;font-size:16px;line-height:24px
 }
-.ga-silver-totals .ga-numbers > :is(:first-child,:last-child){justify-content:start;gap:0 6px}
+.ga-silver-totals .ga-numbers > :is(:first-child,:last-child){justify-content:flex-start;gap:0 6px}
 .ga-silver-totals .ga-value small{font-size:15px}
 .ga-silver-totals .ga-value b{min-width:64px;text-align:left;font-weight:400}
 .ga-silver-totals .ga-value > :last-child b{text-align:right}
@@ -2483,7 +2746,7 @@
   border:8px solid #25282c;border-radius:5px;background:var(--surface);padding:8px;
   grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);font-size:16px
 }
-.ga-caphras-amount.ga-numbers > :is(:first-child,:last-child){justify-content:start;gap:0 8px}
+.ga-caphras-amount.ga-numbers > :is(:first-child,:last-child){justify-content:flex-start;gap:0 8px}
 .ga-caphras-amount.ga-numbers b{min-width:64px;font-weight:400}
 .ga-caphras-amount.ga-numbers small{font-size:15px}
 .ga-value-icon.gp-art{width:36px;height:36px;flex-shrink:0;display:grid;place-items:center;border-width:2px}
@@ -2678,13 +2941,13 @@
 .ga-path-results {min-width:0;gap:12px;padding-inline:4px}
 .ga-path-results>* {flex-shrink:0}
 .ga-path-results .ga-page-heading {margin:0}
-.ga-path-results .ga-settings[data-state=closed]{display:none}
+.ga-path-results .ga-upgrade-controls[data-state=closed]{display:none}
 .ga-path-results .ga-settings{margin:8px 0 0;align-items:start;grid-template-columns:repeat(2,minmax(0,1fr))}
 .ga-path-results .ga-settings .ui-tabs{max-width:100%; overflow-x:auto}
 .ga-progress .ga-milestones {display:flex;gap:6px;max-width:100%;overflow-x:auto;padding-bottom:7px;scrollbar-width:thin}
-.ga-progress .ga-milestones .ui-btn{min-width:76px;flex:1;background:var(--surface);padding:7px 6px;gap:7px;font-size:11px;font-weight:500;min-height:71px}
+.ga-progress .ga-milestones .ui-btn{min-width:86px;flex:1;background:var(--surface);padding:7px 6px;gap:7px;font-size:11px;font-weight:500;min-height:71px}
 .ga-progress .ga-milestones .ui-btn[aria-pressed=true]{background:var(--surface-2);border-color:#67676b}
-.ga-progress .ga-milestones .ui-btn small{display:flex;flex-wrap:nowrap;justify-content:space-between;font-size:10px;gap:1px;color:#c0bfc5}
+.ga-progress .ga-milestones .ui-btn small{display:flex;flex-wrap:nowrap;justify-content:space-between;font:400 10px/20px Lato,Roboto,Arial,sans-serif;gap:4px;color:#c0bfc5}
 .ga-progress .ga-milestones .gear-meter{height:6px;border-radius:2px;background:#151519}
 .ga-progress .ga-milestones [data-reached=false] .gear-meter > div{background:#ffcf42}
 .ga-route-warning{display:flex;align-items:center;gap:6px;background:#facc1514;border-radius:5px;color:#fcce48;padding:7px 9px;font-size:11.5px}
@@ -2742,23 +3005,31 @@
 }
 @media(max-width:1023px){
   .ga-progress{grid-template-columns:1fr}
-  .ga-progress-side{width:min(100%,407px);margin:auto}
+  .ga-progress-side{width:min(100%,407px);margin:10px auto 0}
   .ga-progress-side .gp-builds{max-height:184px;overflow:auto;scrollbar-width:thin}
-  .ga-path-results .ga-steps{max-height:72dvh;overflow:auto}
+  .ga-progress .ga-milestones .ui-btn{gap:8px}
+  .ga-progress .ga-route-warning{align-items:flex-start;padding:8px;font-size:12px;line-height:1.55}
+  .ga-progress .ga-route-warning>svg{margin-top:2px}
+  .ga-progress .ga-upgrades thead th{top:var(--nav-height)}
 }
 @container analysis (max-width:1080px){
   .ga-path-results .ga-settings {grid-template-columns:1fr}
   .ga-progress-side .ui-tab-list>.ui-tab {font-size:12px}
 }
-@media(max-width:680px){
-  .ga-upgrades tr:not(.ga-path-goal)>:is(:nth-child(3),:nth-child(4),:nth-child(5),:nth-child(8)){display:none}
-  .ga-upgrades .ga-phone-delta{display:block;font-size:10px;color:#a6e5c4}
+@media(max-width:767px){
+  .ga-upgrades tr:not(.ga-path-goal)>:nth-child(8){display:none}
+}
+@media(max-width:639px){
+  .ga-upgrades tr:not(.ga-path-goal)>:is(:nth-child(3),:nth-child(4),:nth-child(5)){display:none}
+  .ga-upgrades .ga-phone-delta{display:block;font-size:10.5px;color:#a6e5c4}
   .ga-progress .ga-upgrades td{padding-inline:3px}
   .ga-progress .ga-upgrades :is(td,th):first-child {padding-left:6px}
   .ga-progress .ga-upgrades .ga-upgrade-item{gap:4px}
-  .ga-upgrades .gp-art{width:27px;height:27px}
-  .ga-upgrades td:nth-child(7){font-size:11px}
-  .ga-upgrades .ga-upgrade-description b{font-size:11.5px}
+  .ga-upgrades .gp-art{width:32px;height:32px}
+  .ga-upgrades td:nth-child(7){font-size:13px}
+  .ga-upgrades .ga-upgrade-description b{font-size:12.5px}
+  .ga-upgrades tr[data-reform=true] .ga-upgrade-description b{white-space:normal;overflow-wrap:anywhere}
+  .ga-upgrades .ui-btn-icon{width:26px;min-height:34px}
   .ga-route-total{gap:8px 14px}
 }
 

@@ -170,6 +170,7 @@ test('custom prices, private receipt, compact filters, insights and a shared lea
 }, info) => {
   const player = await register(page)
   await go(page, '/grind-tracker/custom-prices')
+  await page.getByRole('link',{ name: 'Advanced prices & recipes' }).click()
   await button(page, 'Add price').click()
   await dialog(page).getByLabel('Drop name', { exact: true }).fill('Misty Quartz')
   await dialog(page).getByLabel('Silver per unit').fill('2400000')

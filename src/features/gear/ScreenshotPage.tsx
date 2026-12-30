@@ -61,7 +61,7 @@ function usePng(data: ScreenshotData) {
   }
 }
 
-function ScreenshotArea({ data, preview }: { data: ScreenshotData; preview?: Preview }) {
+function ScreenshotArea({ data, preview, waiting }: { data: ScreenshotData; preview?: Preview; waiting: boolean }) {
   // On phones, stack two crops of the PNG instead of scaling its text down to half size.
   const column = (x: number, width: number, height: number) => (
     <div className="gear-shot-column" style={{ maxWidth: width, aspectRatio: width + ' / ' + height }}>
@@ -80,7 +80,7 @@ function ScreenshotArea({ data, preview }: { data: ScreenshotData; preview?: Pre
       className={clsx('gear-shot-figure', data.gear && data.rightHeight && 'gear-shot-pair')}
       style={{ maxWidth: data.width }}
       aria-label="Screenshot preview"
-      aria-busy={!preview}
+      aria-busy={waiting || !preview}
     >
       {data.gear && column(0, 399, data.gearHeight)}
       {data.rightHeight > 0 && column(data.rightX, 384, data.rightHeight)}
@@ -144,8 +144,16 @@ function BuildPicker() {
 
 export default function ScreenshotPage() {
   const { b } = usePlanner()
-  // A new build needs its own explicit permission to include a name or silver.
-  return <ScreenshotEditor key={b.id} />
+  // The section switches apply to the whole screenshot session, including
+  // hidden fields. Selecting another build clears the old PNG and dialog.
+  const [options, setOptions] = useState(screenshotDefaults)
+  return (
+    <ScreenshotEditor
+      key={b.id}
+      options={options}
+      toggle={(key, checked) => setOptions((prev) => ({ ...prev, [key]: checked }))}
+    />
+  )
 }
 
 function LifePicker({ skill, choose }: { skill: LifeSkill; choose: (value: LifeSkill) => void }) {
@@ -176,7 +184,13 @@ function LifePicker({ skill, choose }: { skill: LifeSkill; choose: (value: LifeS
   )
 }
 
-function ScreenshotEditor() {
+function ScreenshotEditor({
+  options,
+  toggle,
+}: {
+  options: ScreenshotOptions
+  toggle: (key: keyof ScreenshotOptions, checked: boolean) => void
+}) {
   const { b: original, summary: current } = usePlanner()
   const life = original.kind === 'life'
   const [skill, choose] = useState(() => lifeSkill(original))
@@ -193,7 +207,6 @@ function ScreenshotEditor() {
   const [selections, select] = useSessionField('screenshotMasteries')
   const selected = selections.get(b.id)
   const checkedRows = selected ?? masteries.slice(0, 5).map((row) => row.name)
-  const [options, setOptions] = useState(screenshotDefaults)
   const [opened, open] = useState<string>()
   const showSilver = options.gear && options.silver
   const prices = usePrices(showSilver ? screenshotPriceRequests(b) : { basic: '', variants: '' })
@@ -231,7 +244,7 @@ function ScreenshotEditor() {
               </Button>
             </Empty>
           ) : (
-            <ScreenshotArea data={data} preview={preview} />
+            <ScreenshotArea data={data} preview={preview} waiting={waiting} />
           )}
         </section>
         <section className="gear-shot-panel" aria-label="Screenshot options">
@@ -245,8 +258,7 @@ function ScreenshotEditor() {
                   key={key}
                   label={screenshotSections[key]}
                   checked={options[key]}
-                  disabled={!options.gear && !['gear', 'details', 'crystals'].includes(key)}
-                  onChange={(checked) => setOptions((prev) => ({ ...prev, [key]: checked }))}
+                  onChange={(checked) => toggle(key, checked)}
                 />
               ))}
           </div>
@@ -257,6 +269,11 @@ function ScreenshotEditor() {
               crystals count toward stats.
             </small>
           )}
+          {!!data.gear?.plannedStones.length && (
+            <small className="gear-shot-inactive">
+              Lightstones beside empty artifact slots appear on the wheel. They count toward silver but add no stats.
+            </small>
+          )}
           {life && masteries.length > 0 && (
             <div className="gear-shot-masteries">
               <span>Masteries</span>
@@ -265,7 +282,6 @@ function ScreenshotEditor() {
                   <Check
                     key={row.name}
                     label={row.name}
-                    disabled={!options.gear || !options.stats}
                     checked={checkedRows.includes(row.name)}
                     onChange={(on) =>
                       select((prev) =>
@@ -294,7 +310,7 @@ function ScreenshotEditor() {
             >
               Take Screenshot
             </Button>
-            <small>{copy ? 'Copies a PNG and opens a preview.' : 'Opens a PNG you can download.'}</small>
+            <small>{copy ? 'Copies the preview as a PNG.' : 'Opens a PNG you can download.'}</small>
             {waiting && <small role="status">Loading silver prices…</small>}
             {showSilver && prices.error && (
               <Button size="sm" variant="ghost" onClick={prices.refresh}>

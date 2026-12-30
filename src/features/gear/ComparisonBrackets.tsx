@@ -3,6 +3,8 @@ import { Collapsible } from 'radix-ui'
 import { Link } from 'react-router-dom'
 import { ChevronRight, Minus, Plus, SlidersHorizontal } from 'lucide-react'
 import { Button, Tabs } from '@/components/ui'
+import { useSaved } from '@/lib/state'
+import { bracketDefaults, bracketInputs, bracketKey } from './bracketInputs'
 import { AP_LIMIT, DP_LIMIT, apBrackets, nextBracket } from '@/features/enhance/brackets'
 import { defenseMilestones } from './enhancing'
 import { bracketPreview, bracketTable, comparisonLimits, type BracketMode } from './comparisonUpgrade'
@@ -45,19 +47,17 @@ function StatStepper({
 }
 
 const modes = ['AP', 'DP', 'DR'] as const
-const initialValues = {
-  AP: { current: 260, goal: 270 },
-  DP: { current: 300, goal: 320 },
-  DR: { current: 300, goal: 320 },
-}
-
 export function ComparisonBrackets() {
   const { b, summary: s } = usePlanner()
   const [mode, setMode] = useState<BracketMode>('AP')
-  const [inputs, setInputs] = useState(initialValues)
+  const [saved, setInputs] = useSaved(bracketKey, bracketDefaults)
+  const inputs = bracketInputs(saved)
   const { current, goal } = inputs[mode]
   const change = (patch: Partial<typeof inputs.AP>) =>
-    setInputs((prev) => ({ ...prev, [mode]: { ...prev[mode], ...patch } }))
+    setInputs((prev) => {
+      const current = bracketInputs(prev)
+      return { ...current, [mode]: { ...current[mode], ...patch } }
+    })
   const stages = upgradeMaterials(b)
   const prices = usePrices(priceRequests([b], marketIds(stages.flatMap((r) => r.keys))))
   const apNext = nextBracket(apBrackets, s.sheet)?.[0]
@@ -127,6 +127,9 @@ export function ComparisonBrackets() {
                 </Button>
                 <Button size="sm" variant="ghost" onClick={jump}>
                   Show current bracket
+                </Button>
+                <Button size="sm" variant="ghost" onClick={() => change(bracketDefaults[mode])}>
+                  Reset {mode} inputs
                 </Button>
               </div>
               <div className="gear-between">

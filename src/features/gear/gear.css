@@ -176,7 +176,12 @@
   z-index: 240;
   border-radius: 10px;
   padding: 5px;
-  max-width: calc(100vw - 20px);
+  max-width: min(360px, var(--radix-dropdown-menu-content-available-width, calc(100vw - 24px)));
+  max-height: var(--radix-dropdown-menu-content-available-height, calc(100dvh - 24px));
+  scroll-padding-block: 5px;
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
   background: var(--surface-2);
   box-shadow:
     0 10px 24px #0007,
@@ -196,6 +201,8 @@
 }
 .gear-menu [role='menuitem'] span {
   flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 .gear-menu [data-disabled] {
   color: var(--muted);

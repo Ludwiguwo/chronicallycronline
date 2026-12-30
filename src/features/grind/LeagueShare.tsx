@@ -25,6 +25,12 @@ import {
 import { timeLabel } from './insights'
 import { AddSession, Portrait, dateLabel, percent } from './common'
 import { useGrind } from './state'
+import { competitionValue } from './tracker/competition'
+import { useTrackerPrices } from './tracker/usePrices'
+import { duringGrace, round, weekMs } from './rounds'
+import { dropForKey } from './tracker/locations'
+import { sharedBonuses } from './tracker/sharedSpot'
+import { buffMap } from './tracker/rate'
 
 type Publication = { id: string; sessionId: string; region: string; spot: string; at: number }
 const none: Publication[] = []
@@ -57,6 +63,28 @@ export const SignIn = () => (
   </Button>
 )
 
+export function BonusDetails({ league }: { league: Report['league'] }) {
+  const values = league?.bonuses
+  if (!values) return null
+  return (
+    <div className="gr-caption">
+      <strong>Shared bonuses</strong>
+      <div>
+        Drop rate {percent(values.rate, 4)}
+        {values.amount !== undefined && <> · Drop amount {percent(values.amount, 4)}</>} · Agris{' '}
+        {values.agris ? silver(values.agris) : values.agrisOn ? 'On' : 'Off'}
+      </div>
+      {!!values.buffs.length && (
+        <div>
+          {values.buffs
+            .map((key) => buffMap.get(key)?.name)
+            .filter(Boolean)
+            .join(' · ')}
+        </div>
+      )}
+    </div>
+  )
+}
 function Snapshot({ data, region }: { data: Report; region: Region }) {
   return (
     <>
@@ -78,6 +106,12 @@ function Snapshot({ data, region }: { data: Report; region: Region }) {
           <dt>Net silver</dt>
           <dd>{silver(data.net)}</dd>
         </div>
+        {data.league && (
+          <div>
+            <dt>Grind silver</dt>
+            <dd>{silver(data.league.silver)}</dd>
+          </div>
+        )}
         <div>
           <dt>Trash</dt>
           <dd>{silver(data.trash)}</dd>
@@ -97,7 +131,20 @@ function Snapshot({ data, region }: { data: Report; region: Region }) {
           <dd>{percent(data.expBonus)}</dd>
         </div>
       </dl>
-
+      <BonusDetails league={data.league} />
+      {!!data.league?.drops?.length && (
+        <details className="gr-caption">
+          <summary>Shared drops ({data.league.drops.length})</summary>
+          <ul>
+            {data.league.drops.map((row, index) => (
+              <li key={index}>
+                {dropForKey(row.key)?.name ?? 'Unknown item'} × {row.quantity.toLocaleString('en-US')} ·{' '}
+                {silver(row.value)}
+              </li>
+            ))}
+          </ul>
+        </details>
+      )}
       <CreatorLink value={data.creator} />
     </>
   )
@@ -187,11 +234,30 @@ export function PublishReport({ session, close }: { session: Session; close: () 
   const destination = unranked ? 'unranked' : 'ranked'
   const confirmed = consent === destination
   const t = totals(session)
+  const { book } = useTrackerPrices('EU')
+  const [detail, showDetails] = useState(false)
+  const [bonuses, includeBonuses] = useState(false)
+  const [reviewed, setReviewed] = useState<Report['league']>()
+  const now = Date.now() - (delta ?? 0)
+  const boundary = round('week', now).start
+  const previous = duringGrace(now) && session.date < boundary && session.date >= boundary - weekMs
+  const [carry, applyCarry] = useState(true)
+  const points = unranked ? undefined : competitionValue(session, book)
+  const proposed: Report['league'] = points
+    ? {
+        silver: points.silver,
+        ...(detail ? { drops: points.drops } : {}),
+        ...(bonuses ? { bonuses: sharedBonuses(session) } : {}),
+        ...(previous && carry ? { priorWeek: true as const } : {}),
+      }
+    : undefined
+  const league = confirmed ? reviewed : proposed
   async function submit() {
     if (!profile || old || !confirmed || invalid || busy || t.unpriced || checking) return
     setBusy(true)
     try {
       const data = reportSnapshot(session, key, link)
+      if (!unranked && league) data.league = league
       const id = await publishPost('grind', session.region, data, profile.id, unranked)
       if (profile.id !== useAuth.getState().profile?.id) return
       const entry = { id, sessionId: session.id, region: session.region, spot: session.spot, at: Date.now() }
@@ -221,10 +287,11 @@ export function PublishReport({ session, close }: { session: Session; close: () 
       className="gr-dialog gr-detail"
     >
       <div className="stack">
-        <Snapshot data={toReport(session)} region={session.region} />
+        <Snapshot data={{ ...toReport(session), league }} region={session.region} />
         <p className="gr-caption">
           <LockKeyhole size={14} /> This publishes the details above with your account name, account and report IDs, and
-          posting time. Character names, private notes, actual session dates, gear and itemized loot stay private.
+          posting time. Character names, private notes, actual session dates and gear stay private.
+          {league?.drops ? ' Your listed drops and quantities will be public.' : ' Itemized loot stays private.'}
         </p>
         {!profile ? (
           <SignIn />
@@ -255,6 +322,53 @@ export function PublishReport({ session, close }: { session: Session; close: () 
           </div>
         ) : (
           <>
+            {league && (
+              <div className="gr-field-note">
+                <p className="gr-caption">
+                  Grind silver uses EU prices with Value Pack tax. Only listed drops worth up to 200M each count.
+                </p>
+                <Check
+                  label="Include eligible drop names, quantities and values in my public report"
+                  checked={detail}
+                  disabled={busy}
+                  onChange={(value) => {
+                    showDetails(value)
+                    setConsent(undefined)
+                  }}
+                />
+                <Check
+                  label="Include drop rate, drop amount, standard buffs and Agris in my public report"
+                  checked={bonuses}
+                  disabled={busy}
+                  onChange={(value) => {
+                    includeBonuses(value)
+                    setConsent(undefined)
+                  }}
+                />
+                {bonuses && (
+                  <p className="gr-caption">
+                    The totals include any custom bonuses. Custom effect names and presets stay private.
+                  </p>
+                )}
+                {previous && (
+                  <Check
+                    label="Count toward the previous league week"
+                    checked={carry}
+                    disabled={busy}
+                    onChange={(value) => {
+                      applyCarry(value)
+                      setConsent(undefined)
+                    }}
+                  />
+                )}
+              </div>
+            )}
+            {!unranked && !league && (
+              <p className="gr-caption">
+                This run has no eligible Grind silver. It can still appear in Reports and the regional net silver
+                standings.
+              </p>
+            )}
             <div className="gr-field-note">
               <Input
                 label="Creator channel (optional)"
@@ -313,7 +427,10 @@ export function PublishReport({ session, close }: { session: Session; close: () 
             <Check
               disabled={invalid || busy || checking}
               checked={confirmed}
-              onChange={(v) => setConsent(v ? destination : undefined)}
+              onChange={(v) => {
+                setReviewed(v ? proposed : undefined)
+                setConsent(v ? destination : undefined)
+              }}
               label={
                 (unranked ? 'Publish this unranked report' : 'Publish this report') +
                 (channel ? ' and channel' : '') +

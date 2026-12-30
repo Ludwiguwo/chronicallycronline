@@ -1,0 +1,183 @@
+.gt-caps-title,
+.gt-caps-tools,
+.gt-cap-row > div,
+.gt-cap-region {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.gt-caps-title {
+  font-size: 24px;
+  color: #fff;
+}
+.gt-caps-planner {
+  position: relative;
+  overflow: hidden;
+  padding: 8px 12px;
+  border: 2px solid var(--green);
+  border-radius: 6px;
+  color: var(--text);
+  background: #48bb7880;
+  font-size: 16px;
+  line-height: 24px;
+  font-weight: 600;
+  text-decoration: underline;
+}
+.gt-caps-planner:hover {
+  filter: brightness(1.25);
+}
+.gt-caps-planner::after {
+  position: absolute;
+  content: '';
+  inset: -60% auto -60% -120px;
+  width: 80px;
+  background: linear-gradient(to right, transparent, #ffffff17, transparent);
+  transform: skewX(-22deg);
+  pointer-events: none;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .gt-caps-planner:hover::after {
+    left: 105%;
+    transition: left 800ms;
+  }
+}
+.gt-caps-tools {
+  flex-wrap: wrap;
+}
+.gt-caps-tools .ui-input {
+  min-width: 192px;
+  flex: 1;
+  font-size: 16px;
+}
+.gt-caps-tools .gt-choice {
+  width: 176px;
+  font-size: 16px;
+  padding-right: 8px;
+}
+.gt-caps-tools .gt-choice[aria-expanded='false'] > svg {
+  transform: rotate(180deg);
+}
+.gt-cap-list {
+  overflow: auto;
+  scrollbar-width: thin;
+}
+.gt-cap-list section {
+  min-width: 900px;
+  overflow: hidden;
+  border-radius: 6px;
+  background: var(--surface);
+  margin-bottom: 8px;
+}
+.gt-cap-grid {
+  display: grid;
+  grid-template-columns: 32px minmax(0, 3fr) repeat(3, minmax(0, 1fr));
+  align-items: center;
+}
+.gt-cap-head {
+  min-width: 900px;
+  background: var(--surface-2);
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  text-align: center;
+  padding: 4px 0;
+  margin-bottom: 8px;
+  border-radius: 6px;
+  font-size: 12px;
+  line-height: 16px;
+}
+.gt-cap-head > span:first-child {
+  grid-column: span 2;
+}
+.gt-cap-grid.gt-cap-region {
+  display: flex;
+  gap: 8px;
+  padding: 4px 0 4px 32px;
+  font-weight: 700;
+}
+.gt-cap-region svg,
+.gt-cap-row button[aria-pressed='true'] {
+  color: var(--yellow);
+}
+.gt-cap-row {
+  padding: 1px 0;
+  border-top: 1px solid var(--surface-2);
+  background: var(--surface-2);
+  transition: background 0.15s;
+}
+.gt-cap-row:hover {
+  background: var(--surface-3);
+}
+.gt-cap-row button {
+  display: grid;
+  place-items: center;
+  align-self: stretch;
+  background: transparent;
+  color: var(--dim);
+  padding: 0;
+}
+.gt-cap-row button:hover {
+  color: #fff;
+}
+.gt-cap-row > div {
+  padding: 2px 0 2px 2px;
+}
+.gt-cap-row img {
+  flex: none;
+}
+.gt-cap-row img[width='28'] {
+  background: var(--surface);
+  border: 1px solid #44484e80;
+  border-radius: 6px;
+}
+.gt-cap-row img[width='24'] {
+  border-radius: 50%;
+}
+.gt-cap-row a {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.gt-cap-row a:hover {
+  text-decoration: underline;
+}
+.gt-cap-row small {
+  color: var(--dim);
+}
+.gt-cap-row > span {
+  font-family: Lato, sans-serif;
+  text-align: center;
+  color: #fff;
+}
+.gt-cap-row > span:last-child {
+  font-size: 16px;
+}
+.gt-cap-row > span small {
+  font-size: 14px;
+  color: var(--muted);
+}
+.gt-cap-list > p {
+  padding: 24px;
+  text-align: center;
+  color: var(--dim);
+}
+.gt-cap-tools-link {
+  font-size: 12px;
+  color: var(--muted);
+  align-self: flex-end;
+}
+.gt-cap-tools-link:hover {
+  color: white;
+}
+@media (max-width: 1023px) {
+  .gt-caps-title,
+  .gt-caps-title h1 {
+    font-size: 18px;
+    line-height: 28px;
+  }
+}
+@media (max-width: 485px) {
+  .gt-caps-tools .gt-choice {
+    flex: 1;
+  }
+}

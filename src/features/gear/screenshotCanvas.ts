@@ -89,10 +89,13 @@ export function screenshotSources(data: ScreenshotData) {
     }
     if (data.gear.silver) sources.add(gearItemUrl(1))
     data.iconBuffs.forEach(add)
+    data.gear.plannedStones.forEach(add)
   }
   for (const item of data.items) {
     add(item)
-    if (data.details.length || item.slot.startsWith('artifact')) item.children.forEach(add)
+    for (const child of item.children) {
+      if (child.kind === 'stone' || (data.details.length && child.kind !== 'cup')) add(child)
+    }
   }
   data.crystals.forEach(add)
   return [...sources]
@@ -177,6 +180,16 @@ function drawRing({ ctx, box, text, image, itemIcon }: Pen, data: ScreenshotData
   image(data.gear!.life?.emblem ?? classEmblemUrl(data.gear!.cls), 89.5, 79, 220, 0.05)
   for (const { slot, item, x, y, size, empty, mirror } of positions(data)) {
     const middle = x + size / 2
+    let marks = 0
+    const socketMark = (color: string) => {
+      const left = x + 4 + marks++ * 6
+      box(left - 1, y + 3, 6.5, 6.5, '#000a', 3.25)
+      box(left, y + 4, 4.5, 4.5, color, 2.25)
+    }
+    const lightstone = (stone: ScreenshotItem, socket: number) => {
+      socketMark(blue)
+      itemIcon(stone, slot === 'artifact1' ? 58 : 319, y + socket * 26, 22, blue)
+    }
     ctx.save()
     if (mirror) {
       ctx.globalAlpha = 0.5
@@ -187,11 +200,16 @@ function drawRing({ ctx, box, text, image, itemIcon }: Pen, data: ScreenshotData
       box(x, y, size, size, slotBackground, 4, '#595d62')
       if (empty) image(empty, middle - 22, y + size / 2 - 22, 44, 0.5)
       ctx.restore()
+      if (slot === 'artifact1' || slot === 'artifact2') {
+        for (const stone of data.gear!.plannedStones) {
+          if (stone.index < 2 === (slot === 'artifact1')) lightstone(stone, stone.index % 2)
+        }
+      }
       continue
     }
     const color = item.color ?? muted
     const wash = ctx.createLinearGradient(x, y, x + size, y + size)
-    wash.addColorStop(0, color + '55')
+    wash.addColorStop(0, color + '4d')
     wash.addColorStop(0.75, 'transparent')
     box(x, y, size, size, slotBackground, 4, color)
     box(x, y, size, size, wash)
@@ -199,33 +217,25 @@ function drawRing({ ctx, box, text, image, itemIcon }: Pen, data: ScreenshotData
     if (!src || !image(src, middle - 22, y + size / 2 - 22, 44))
       text(item.badge ? 'No art' : '—', middle, y + (item.badge ? size - 7 : size / 2), 10, 500, muted, 'center')
     if (item.badge) {
-      ctx.font = '700 19px "Poppins", "Inter Variable", sans-serif'
-      ctx.textAlign = 'center'
-      ctx.strokeStyle = '#481516'
-      ctx.lineWidth = 2
+      text(item.badge, middle, y + size / 2, 20, 600, '#fff', 'center')
+      ctx.strokeStyle = '#f56565'
+      ctx.lineWidth = 1
       ctx.lineJoin = 'round'
       ctx.strokeText(item.badge, middle, y + size / 2)
-      ctx.shadowColor = '#e24e4e'
-      ctx.shadowBlur = 4
-      text(item.badge, middle, y + size / 2, 19, 700, white, 'center')
-      ctx.shadowBlur = 0
     }
     if (item.caphras) {
-      box(x + size - 26, y + size - 14, 25, 13, '#141617df', 3)
-      text('C' + item.caphras, x + size - 14, y + size - 7, 10, 700, '#9de3ff', 'center')
+      ctx.save()
+      ctx.fillStyle = white
+      ctx.font = '600 13px Lato, Roboto, Arial, sans-serif'
+      ctx.shadowColor = '#000'
+      ctx.shadowOffsetX = ctx.shadowOffsetY = ctx.shadowBlur = 1
+      ctx.textAlign = 'left'
+      ctx.fillText(String(item.caphras), x + 2, y + size - 7)
+      ctx.restore()
     }
-    item.children.forEach((child, i) => {
-      if (child.kind === 'stone') {
-        itemIcon(child, slot === 'artifact1' ? 58 : 319, y + child.socket * 26, 22, blue)
-      } else if (child.kind === 'cup') {
-        ctx.save()
-        ctx.translate(x + 6, y + 6)
-        ctx.rotate(Math.PI / 4)
-        box(-3, -3, 6, 6, '#8be2ff', 0)
-        ctx.restore()
-      } else {
-        box(x + 4 + i * 6, y + 4, 4.5, 4.5, '#f56565', 2.25)
-      }
+    item.children.forEach((child) => {
+      if (child.kind === 'stone') lightstone(child, child.socket)
+      else if (child.kind !== 'cup') socketMark('#f56565')
     })
     ctx.restore()
   }

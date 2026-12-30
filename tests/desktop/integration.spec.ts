@@ -15,7 +15,7 @@ test('gear prices are regional and feed enhancement, while shared plans open for
   await button(page, 'Material prices').click()
   const cron = page.getByLabel('Cron Stone price in silver', { exact: true })
   await cron.fill('1234567')
-  await button(page, 'Done').click()
+  await button(page, 'Close material prices').click()
   await go(page, '/enhancing-simulator')
   await button(page, 'Prices').click()
   await expect(cron).toHaveValue('1,234,567')

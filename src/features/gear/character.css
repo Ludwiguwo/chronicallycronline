@@ -716,15 +716,42 @@
   padding: 8px;
   color: #d6d7da;
 }
-.char-passive-art {
+.char-passive .char-passive-art {
   width: 44px;
   height: 44px;
+  padding: 0;
   display: grid;
   place-items: center;
   border-radius: 4px;
   overflow: hidden;
   border: 2px solid #585b61;
+  cursor: pointer;
+}
+.char-passive .char-passive-art[aria-disabled='true'] {
   cursor: help;
+}
+.char-passive .char-passive-art[aria-disabled='false']:hover {
+  border-color: #9c9fa6;
+}
+.gear-tooltip:has(> .char-passive-tip) {
+  background: #1e1f23;
+  border: 2px solid #33363b;
+  border-radius: 6px;
+  padding: 8px;
+  font: 400 14px/20px var(--font);
+  box-shadow: 0 8px 18px #0005;
+}
+.gear-tooltip > .char-passive-tip {
+  color: #a5a7ad;
+}
+.char-passive-tip b {
+  margin-left: 4px;
+  color: white;
+  font-weight: 700;
+}
+.char-passive-level {
+  margin-bottom: 8px;
+  color: #d6d7da;
 }
 .char-passive-art img {
   height: auto;

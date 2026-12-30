@@ -5,7 +5,7 @@ import {enhancementStage} from './enhancing'
 import {marketId,pieceByKey,slotType,type Piece} from './equipment'
 import {marketIds} from './materialCosts'
 import {baseQuote,lookupPiece,type QuoteBook} from './pricing'
-import {enhancementEstimator,enhancementPaths,planningStep} from './railEnhancement'
+import {enhancementEstimator,enhancementPaths,exchangeIds,exchangeQuote,planningStep} from './railEnhancement'
 
 export type PriceMethod='expected'|'attempt'|'purchase'
 export type StepPrice={
@@ -27,9 +27,7 @@ export function progressionRequests(steps:UpgradeStep[]){
     const g=pieceByKey.get(to.key)
     if(!g)continue
     for(const option of enhancementPaths(g,to,build.cls)){
-      const base=pieceByKey.get(option.base.key)
-      const id=base&&marketId(base,build.cls)
-      if(id)variants.add(id)
+      for(const id of exchangeIds(option.base,build.cls))variants.add(id)
       for(const id of marketIds(option.steps.flatMap(step=>[step.material,'memory'])))basic.add(id)
     }
     if(g.family==='Slumbering Origin'||g.family==='Edana'){
@@ -61,7 +59,7 @@ function replacement(to:Piece,cls:string,book:QuoteBook,estimate:ReturnType<type
   if(direct.price!==undefined)return {cost:direct.price,source:direct.source,url:direct.marketUrl,variant:'market'}
   const offers=enhancementPaths(pieceByKey.get(to.key),to,cls).map((path):StepPrice=>{
     const lines=estimate(path,cls)
-    const base=lookupPiece(path.base,cls,book)
+    const base=exchangeQuote(path.base,cls,book)
     const missing=lines.filter(line=>line.value===undefined).map(line=>line.label)
     return {
       cost:missing.length?undefined:lines.reduce((n,line)=>n+line.value!,0),

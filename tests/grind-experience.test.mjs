@@ -360,7 +360,7 @@ test('zone and gear filters handle dated AP changes, variants, custom routes and
   assert.equal(rows.toSorted((a, b) => expOrder(a, b, 'useful'))[0].zone.name, 'Centaurus Herd')
 })
 
-test('the EXP route loads the latest matching personal observation and shows editable spot and reference controls', () => {
+test('the EXP planner loads the latest matching personal observation and shows editable spot and reference controls', () => {
   const at = Date.UTC(2026, 11, 29, 6)
   const one = {
     ...newSession('EU'),
@@ -378,12 +378,17 @@ test('the EXP route loads the latest matching personal observation and shows edi
   const otherRegion = { ...one, region: 'NA', date: at + 10, id: 'other-region', spot: 'Private NA loop' }
   const otherMode = { ...newSession('EU', 'life'), date: at + 100, spot: 'Fishing session', exp: 4 }
   const zero = { ...one, id: 'empty', spot: 'Kill only', exp: 0, date: at + 100 }
-  const render = () =>
+  const render = (page = '/grind-tracker/combat-exp?view=planner') =>
     renderToStaticMarkup(
-      createElement(MemoryRouter, { initialEntries: ['/grind-tracker/combat-exp'] }, createElement(Grind)),
+      createElement(MemoryRouter, { initialEntries: [page] }, createElement(Grind)),
     )
   try {
     setSaved('grind.sessions.1', [one, otherRegion, otherMode, zero])
+    const comparison = render('/grind-tracker/combat-exp')
+    assert.match(comparison, /Plan with your sessions or custom EXP/)
+    assert.match(comparison, /href="\/grind-tracker\/combat-exp\?view=planner"/)
+    assert.equal((comparison.match(/class="gt-xp-row"/g) ?? []).length, 74)
+    assert.doesNotMatch(comparison, /Private NA loop|A private loop|Fishing session|NaN|Infinity|\[object Object\]/)
     const html = render()
     assert.doesNotMatch(html, /Private NA loop|Fishing session|NaN|Infinity|\[object Object\]/)
     for (const text of [

@@ -27,7 +27,7 @@ export type PlannerContext = {
   separateCharacter?: () => void
   pick: (id: string) => void
   remove: (id?: string) => boolean | void
-  updateOthers?: (edit:(other:Build)=>Build)=>boolean
+  updateOthers?: (edit: (other: Build) => Build) => boolean
   reorder?: (from: string, to: string) => void
   undo?: () => void
   redo?: () => void
@@ -154,9 +154,14 @@ export function PriceInput({
     />
   )
 }
-type TipProps = { children: ReactNode; text: ReactNode; item?: boolean }
-export function Tip({children,text,item}: TipProps) {
-  if(item) return <ItemTip text={text}>{children}</ItemTip>
+type TipProps = { children: ReactNode; text: ReactNode; item?: boolean; keyboard?: boolean }
+export function Tip({ children, text, item, keyboard }: TipProps) {
+  if (item)
+    return (
+      <ItemTip text={text} keyboard={keyboard}>
+        {children}
+      </ItemTip>
+    )
   return (
     <Tooltip.Root>
       <Tooltip.Trigger asChild>{children}</Tooltip.Trigger>
@@ -172,28 +177,60 @@ export function Tip({children,text,item}: TipProps) {
 
 // Use the pointer inside the row as the anchor, keeping keyboard focus
 // anchored to the control itself. Radix handles collision and dismissal.
-type TipPosition = {side:'right'|'left';sideOffset:number;alignOffset:number}
-function ItemTip({children,text}:TipProps) {
-  const pointer=useRef<TipPosition|null>(null)
-  const [position,setPosition]=useState<TipPosition|null>(null)
-  const remember=(e:PointerEvent<HTMLButtonElement>)=>{
-    if(e.pointerType==='touch')return
-    const box=e.currentTarget.getBoundingClientRect()
-    const right=e.clientX+344<=window.innerWidth
-    pointer.current={
-      side:right?'right':'left',
-      sideOffset:10+(right?e.clientX-box.right:box.left-e.clientX),
-      alignOffset:10+e.clientY-box.top,
+type TipPosition = { side: 'right' | 'left'; sideOffset: number; alignOffset: number }
+function ItemTip({ children, text, keyboard = false }: TipProps) {
+  const pointer = useRef<TipPosition | null>(null)
+  // cmdk keeps the actual focus in its search input. The highlighted
+  // option can still open the same preview used for pointer and focus.
+  const [open, setOpen] = useState(false)
+  const [position, setPosition] = useState<TipPosition | null>(null)
+  const remember = (e: PointerEvent<HTMLButtonElement>) => {
+    if (e.pointerType === 'touch') return
+    const box = e.currentTarget.getBoundingClientRect()
+    const right = e.clientX + 344 <= window.innerWidth
+    pointer.current = {
+      side: right ? 'right' : 'left',
+      sideOffset: 10 + (right ? e.clientX - box.right : box.left - e.clientX),
+      alignOffset: 10 + e.clientY - box.top,
     }
   }
-  return <Tooltip.Root disableHoverableContent delayDuration={180} onOpenChange={open=>setPosition(open?pointer.current:null)}>
-    <Tooltip.Trigger asChild onPointerMove={remember} onPointerLeave={()=>{pointer.current=null}}>{children}</Tooltip.Trigger>
-    <Tooltip.Portal>
-      <Tooltip.Content className="gear-tooltip" style={{pointerEvents:'none'}} side="right" sideOffset={7} align="start" sticky="always" collisionPadding={14} {...position}>
-        {text}
-      </Tooltip.Content>
-    </Tooltip.Portal>
-  </Tooltip.Root>
+  return (
+    <Tooltip.Root
+      disableHoverableContent
+      delayDuration={180}
+      open={keyboard || open}
+      onOpenChange={(v) => {
+        setOpen(v)
+        setPosition(v ? pointer.current : null)
+      }}
+    >
+      <Tooltip.Trigger
+        asChild
+        onPointerMove={remember}
+        onPointerLeave={() => {
+          pointer.current = null
+        }}
+      >
+        {children}
+      </Tooltip.Trigger>
+      {text != null && (
+        <Tooltip.Portal>
+          <Tooltip.Content
+            className="gear-tooltip"
+            style={{ pointerEvents: 'none' }}
+            side="right"
+            sideOffset={7}
+            align="start"
+            sticky="always"
+            collisionPadding={14}
+            {...(keyboard ? {} : position)}
+          >
+            {text}
+          </Tooltip.Content>
+        </Tooltip.Portal>
+      )}
+    </Tooltip.Root>
+  )
 }
 export function Help({ text, label = 'About this value' }: { text: ReactNode; label?: string }) {
   return (
@@ -352,7 +389,7 @@ export function Menu({
             )
             return (
               <DropdownMenu.Item
-                key={i.id??i.label}
+                key={i.id ?? i.label}
                 disabled={i.disabled}
                 className={clsx(i.active && 'gear-active', i.danger && 'gear-negative')}
                 asChild={!!i.to}

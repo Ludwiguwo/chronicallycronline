@@ -6,8 +6,9 @@ import { publisherLocales } from './publisher'
 import { allTools } from '@/data/tools'
 import { dropPricesSchema, lifePresetsSchema, pinnedBuffsSchema } from '@/features/grind/dropModel'
 import { customSpotsSchema, rivalsSchema } from '@/features/grind/community'
+import { benchmarkSchema, sessionPinsSchema } from '@/features/grind/tracker/preferences'
 import { regions, sessionSchema } from '@/features/grind/session'
-import { librarySchema, scenarioSchema } from '@/features/gear/validation'
+import { gearEntries } from '@/features/gear/backup'
 import { lookRecord, photosSchema } from '@/features/looks/lookModel'
 import { tierRecord } from '@/features/looks/tierModel'
 import { taskSchema, timerSchema, settingsSchema } from '@/features/boss/schemas'
@@ -59,8 +60,7 @@ const entries: Record<string, z.ZodType> = {
   recentSearches: strings,
   'publisher.locale': z.enum(publisherLocales),
   'navigation.locale': z.enum(navigationLocales),
-  'gear.target.pve': scenarioSchema.refine((s) => !s.pvp),
-  'gear.target.pvp': scenarioSchema.refine((s) => s.pvp),
+  ...gearEntries,
   'companion.overlay': overlaySchema,
   'companion.alerts': alertSchema,
   [soundKey]: dropSoundSchema,
@@ -101,11 +101,13 @@ const entries: Record<string, z.ZodType> = {
     customRate: z.number().min(0).max(100).nullable(),
   }),
   'grind.favorites': strings,
+  'grind.league.priceNotice': z.boolean(),
+  'grind.tierLikes': strings,
+  'grind.tierIcons': z.boolean(),
   'grind.lifePresets': lifePresetsSchema,
   'grind.pinnedBuffs': pinnedBuffsSchema,
   'grind.customSpots': customSpotsSchema,
   'grind.rivals': rivalsSchema,
-  'gear.builds.v1': librarySchema,
   'looks:closet': z.array(lookRecord),
   'looks:tiers': z.array(tierRecord),
   'looks:bookmarks': strings,
@@ -117,6 +119,8 @@ const entries: Record<string, z.ZodType> = {
   ...enhanceEntries,
 }
 for (const region of regions) {
+  entries['grind.benchmarks.' + region] = benchmarkSchema
+  entries['grind.sessionBuffs.' + region] = sessionPinsSchema
   entries['grind.dropPrices.' + region] = dropPricesSchema
   entries['companion.activity.' + region] = activitySchema
   entries[pendingKey(region)] = pendingSchema(region)

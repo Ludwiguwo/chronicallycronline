@@ -69,6 +69,7 @@ test('journal search and Companion recognize names and IDs without a regional qu
   page,
 }) => {
   await go(page, '/grind-tracker/custom-prices')
+  await page.getByRole('link',{ name: 'Advanced prices & recipes' }).click()
   await button(page, 'PC region, Europe').click()
   await page.getByRole('menuitemradio', { name: 'JP Japan' }).click()
   await expect(main(page)).toContainText('Item directory · No JP prices')

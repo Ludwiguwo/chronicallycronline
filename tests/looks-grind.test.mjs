@@ -237,7 +237,7 @@ function render(component, location, props = {}) {
 
 test('the tracker retains personal and league performance tools alongside the PvE ranking library', (t) => {
   t.after(() => setSaved('grind.sessions.1', []))
-  const path = grindPath()
+  const path = grindPath() + '?view=reports'
   const empty = render(Grind, path)
   const createButton = (page) => {
     const index = page.indexOf('Create from results')
@@ -288,7 +288,7 @@ test('the tracker retains personal and league performance tools alongside the Pv
     assert.ok(html.includes(field), field)
   assert.doesNotMatch(html, /MyPrivateName|Ninja|Lahn/)
   assert.doesNotMatch(createButton(html), /disabled/)
-  const popularity = render(Grind, '/grind-tracker/class-popularity')
+  const popularity = render(Grind, '/grind-tracker/class-popularity?view=reports')
   assert.match(popularity, /Playtime by class/)
   assert.doesNotMatch(popularity, /Grind tier lists|Create from results|Player lists/)
 })

@@ -108,6 +108,8 @@ export interface Piece {
   // Extra market items use the raw Central Market enhancement number.
   listing?: number
   level: number
+  // Source enhancement ordinal if the current class cannot equip that grade.
+  returnEnhancement?: number
   custom?: Stats
   name?: string
   reforges?: number[]
@@ -130,6 +132,11 @@ const gear: Gear[] = (catalogItems as unknown as CatalogItem[]).map(({profile,..
 }))
 export const equipment = gear
 export const pieceByKey = new Map(gear.map((g) => [g.key, g]))
+// Berserker has a separate catalog record for the same two-handed weapon.
+// The off-hand silhouette on the wheel never contributes a second item.
+export function isTrinaAxe(piece?: Pick<Piece, 'key'>) {
+  return !!piece && pieceByKey.get(piece.key)?.name === '[Combat] Trina Demolition Axe'
+}
 export const isWeapon = (type: Category) => type === 'main' || type === 'sub' || type === 'awake'
 export function available(g: Gear, cls: string) {
   return !g.models || Object.hasOwn(g.models, cls)
@@ -144,13 +151,15 @@ export function profileFor(g: Gear, cls?: string): Profile {
   const model = cls && g.models?.[cls]
   return model ? profiles[model[3]] : g
 }
-// Stats, Caps and the damage calculators use one less AP for these
-// three Sovereign awakening ranges. The sheet, bracket, and Fiery
-// variants keep their actual weapon values.
+// Stats, Caps and damage use the upper half point for Tuvala awakening
+// weapons (including Shai's Sol) and one less AP for three Sovereign ranges.
+// The sheet and bracket still use the unadjusted weapon values.
 export function awakeningOffset(piece: Piece | undefined, cls: string) {
-  if (!piece || piece.level < 8 || piece.level > 10) return 0
+  if (!piece) return 0
   const gear = pieceByKey.get(piece.key)
-  if (gear?.family !== 'Sovereign' || gear.type !== 'awake') return 0
+  if (gear?.type !== 'awake') return 0
+  if (gear.family === 'Tuvala' || (gear.family === 'Shai' && gear.name === 'Tuvala Sol')) return 0.5
+  if (gear.family !== 'Sovereign' || piece.level < 8 || piece.level > 10) return 0
   const range = profileFor(gear, cls).ranges?.[piece.level]
   return range && range[0] === 128 + 2 * piece.level && range[1] === range[0] + 11 ? -1 : 0
 }
@@ -220,6 +229,9 @@ export function gearIcon(g: Gear, cls: string): number {
 // Existing builds use levels 1…10 for PRI…DEC. Store pre-PRI +1…+15 as
 // -15…-1 so previously saved grades need no migration or change of meaning.
 export function marketLevel(g: Gear, level: number) {
+  // Legacy saves encode the fixed Primordial Sol as level 5. The public
+  // selector treats it as ungraded when switching to another weapon.
+  if (g.key === 'psol') return 0
   if (level < 0) return 16 + level
   return level > 0 && Object.hasOwn(g.levels, -1) ? level + 15 : level
 }
@@ -257,7 +269,18 @@ export const canReforge = (g: Gear) => !!g.sockets && (g.family === 'Sovereign' 
 export const canUseCup = (g: Gear) => ['Kharazad', 'Ekleta', 'Apeiron'].includes(g.family)
 export function reforgeBonus(id: number): Stats {
   const [k, v, han] = reforgeRows[id % 11]
-  return { [k]: id >= 11 ? han : v }
+  const value = id >= 11 ? han : v
+  // Equipment totals include hidden defense. The Stats breakdown separates
+  // it from ordinary DR and evasion without adding it a second time.
+  if (k === 'dr') return { dr: value, hiddenDr: value }
+  if (k === 'eva') return { eva: value, hiddenEva: value }
+  return { [k]: value }
+}
+export function reforgeEffect(id: number): Stats {
+  const bonus = reforgeBonus(id)
+  if (bonus.hiddenDr) return { hiddenDr: bonus.hiddenDr }
+  if (bonus.hiddenEva) return { hiddenEva: bonus.hiddenEva }
+  return bonus
 }
 export const cups: { type: Category; name: string; id: number; stats: Stats }[] = [
   { type: 'necklace', name: 'Cup of Destined Dawn', id: 820974, stats: { hp: 300 } },
@@ -312,7 +335,13 @@ export function pieceLabel(p: Piece | undefined, cls: string) {
   const g = pieceByKey.get(p.key)
   if (!g) return p.name || 'Custom item'
   const shown = p.cup ? cupVariant.get(g.key) ?? g : g
-  return (p.level ? (p.level<0 ? '+'+(p.level+16) : stages[p.level]) + ': ' : '') + equipmentName(shown, cls) + (p.caphras ? ' C' + p.caphras : '')
+  const grade = pieceGrade(p)
+  return (grade ? grade + ': ' : '') + equipmentName(shown, cls) + (p.caphras ? ' C' + p.caphras : '')
+}
+
+export function pieceGrade(piece:Pick<Piece,'key'|'level'>) {
+  if (!piece.level || piece.key === 'psol') return ''
+  return piece.level < 0 ? '+' + (16 + piece.level) : stages[piece.level]
 }
 
 export function enhanceMark(piece?:Piece) {

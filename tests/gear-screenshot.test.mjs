@@ -41,7 +41,7 @@ function snapshot(b, options = {}, silver) {
   return screenshotData(b, calculate(b), { ...screenshotDefaults, ...options }, silver)
 }
 
-test('the screenshot page uses the planner selection, the reference controls, and private defaults', () => {
+test('all seven screenshot sections start enabled without including build names, notes or item prices', () => {
   const b = templateBuild('blackstar', 'example', 'Active build')
   b.character = 'Private character'
   b.notes = 'Private notes'
@@ -55,12 +55,16 @@ test('the screenshot page uses the planner selection, the reference controls, an
   assert.equal($('button[role="checkbox"]').length, 7)
   for (const [i, key] of Object.keys(screenshotSections).entries()) {
     assert.equal($('label').eq(i).text(), screenshotSections[key])
-    assert.equal($('button[role="checkbox"]').eq(i).attr('aria-checked'), String(key !== 'name' && key !== 'silver'))
+    assert.equal($('button[role="checkbox"]').eq(i).attr('aria-checked'), 'true')
   }
   assert.match($('.gear-shot-actions').text(), /Take Screenshot/)
   assert.match($('figure').text(), /Blackstar Longsword/)
   assert.match($('figure').text(), /Rebellious Spirit Crystal/)
-  assert.doesNotMatch($('figure').text(), /Private|Active build|9876543|9,876,543|undefined|NaN/)
+  assert.match($('figure').text(), /Private character Lv\./)
+  assert.doesNotMatch($('figure').text(), /Private notes|Active build|9876543|9,876,543|undefined|NaN/)
+  b.character = ' '
+  assert.equal(snapshot(b).gear.header, 'User Lv. ' + b.level)
+  assert.doesNotMatch(screenshotDescription(snapshot(b)), /Active build/)
 })
 
 test('all seven switches gate their fields and a blank selection cannot generate a PNG', async () => {
@@ -153,7 +157,7 @@ test('type-specific defense, class adjustments and named resistance modifiers st
 
 test('blank gear uses the real empty slot art and the original compact and expanded dimensions', () => {
   const b = templateBuild('empty')
-  const compact = snapshot(b, { details: false, crystals: false, stats: false })
+  const compact = snapshot(b, { details: false, crystals: false, stats: false, name: false, silver: false })
   assert.deepEqual([compact.width, compact.height], [399, 486])
   const full = snapshot(b, { name: true, silver: true }, '0')
   assert.deepEqual([full.width, full.height, full.rightHeight], [795, 850, 44])
@@ -173,7 +177,7 @@ test('blank gear uses the real empty slot art and the original compact and expan
   assert.equal(screenshotSources(custom).length, 0)
 })
 
-test('planned crystals include locked sockets, while disabled buffs and empty artifacts stay out of the image', () => {
+test('the wheel shows a planned lightstone beside its empty artifact while the list shows only equipped pieces', () => {
   const b = templateBuild('empty')
   b.unlocks.quest = 0
   b.crystals[12] = 15677
@@ -191,7 +195,13 @@ test('planned crystals include locked sockets, while disabled buffs and empty ar
   assert.deepEqual(card.crystals.map(item=>item.id),[crystalIconId(-17),15677])
   assert.equal(card.inactiveCrystals,1)
   assert.equal(snapshot(b,{crystals:false}).inactiveCrystals,0)
-  assert.ok(!screenshotSources(card).some((src)=>src.includes('/-')||src.includes('758003')))
+  assert.ok(!screenshotSources(card).some((src)=>src.includes('/-')))
+  assert.ok(screenshotSources(card).includes(gearItemUrl(758003)))
+  assert.ok(screenshotSources(card).includes(emptySlotUrl('artifact1')))
+  assert.deepEqual(card.gear.plannedStones.map(o=>[o.index,o.id]),[[0,758003]])
+  assert.match(screenshotDescription(card),/Planned lightstone 1/)
+  assert.equal(card.details.length,0)
+  assert.ok(!screenshotSources(snapshot(b,{gear:false})).includes(gearItemUrl(758003)))
   b.buffsOn = false
   const lockedHP=calculate(b).stats.hp
   b.unlocks.quest = 1
@@ -246,6 +256,11 @@ test('pre-PRI badges, Caphras, reforge stones and cups match the equipped piece'
   assert.equal(rows.find((item) => item.slot === 'necklace').children[0].id, 820974)
   assert.equal(rows.find((item) => item.slot === 'necklace').id, pieceIcon(b.gear.necklace, b.cls))
   assert.equal(rows.find((item) => item.slot === 'gloves').caphras, 10)
+  const reform=snapshot(b).details.find(item=>item.slot==='necklace')
+  assert.match(reform.label,/Dawnbound/)
+  assert.deepEqual(reform.children,[])
+  assert.ok(!screenshotSources(snapshot(b)).includes(gearItemUrl(820974)))
+  assert.match(screenshotDescription(snapshot(b)),/Bheg.* C10/)
   for (let id = 0; id < 22; id++) {
     b.gear.main.reforges = [id]
     const data = snapshot(b)

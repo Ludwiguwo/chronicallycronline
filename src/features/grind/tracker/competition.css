@@ -1,0 +1,1422 @@
+@import '@fontsource/poppins/latin-800.css';
+.gt-tournament {
+  font: 400 16px/24px var(--font);
+  padding-bottom: 36px;
+}
+.gt-tournament :is(ol, ul),
+.gt-competitor :is(ol, ul),
+.gt-league-rules ol {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.gt-stage {
+  position: relative;
+  margin: -12px -12px 0;
+  padding: 0 12px;
+  isolation: isolate;
+  overflow: hidden;
+}
+.gt-league-wrap {
+  position: relative;
+  width: min(100%, 1536px);
+  margin-inline: auto;
+  padding-inline: 4px;
+}
+.gt-scene {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  z-index: -1;
+  background:
+    radial-gradient(75% 85% at 17% 60%, color-mix(in srgb, var(--rank-color) 62%, transparent), transparent 75%),
+    linear-gradient(
+      #0b0c0f,
+      color-mix(in srgb, var(--rank-color) 25%, #0b0c0f) 45%,
+      color-mix(in srgb, var(--rank-color) 60%, #0b0c0f) 85%
+    );
+}
+.gt-scene.is-gold {
+  background:
+    radial-gradient(75% 85% at 70% 60%, #d9b25a9e, transparent 75%), linear-gradient(#0b0c0f, #503b16 45%, #947535 85%);
+}
+.gt-scene .gt-sun {
+  position: absolute;
+  left: 3%;
+  top: 16%;
+  width: 384px;
+  height: 384px;
+  background: radial-gradient(circle, #e6e9ed59, transparent 62%);
+}
+.gt-scene img {
+  position: absolute;
+  width: 100%;
+  height: 100%;
+  inset: 0;
+}
+.gt-scene img:nth-of-type(1) {
+  transform: scale(1.03);
+}
+.gt-scene img:nth-of-type(2) {
+  transform: scale(1.05);
+}
+.gt-scene img:nth-of-type(3) {
+  transform: scale(1.08);
+}
+.gt-scene i {
+  position: absolute;
+  width: 4px;
+  height: 4px;
+  background: #fff9;
+  border-radius: 100%;
+  box-shadow: 0 0 8px 1px var(--rank-color);
+  opacity: 0.37;
+}
+.gt-scene:after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(90deg, #0b0c0f94, #0b0c0f66 45%, transparent 65%),
+    linear-gradient(transparent 45%, #1617198c 72%, #161719);
+}
+.gt-league-head,
+.gt-league-head nav,
+.gt-league-head > button,
+.gt-league-intro > div > ol,
+.gt-league-intro > div > ol > li,
+.gt-league-intro > div > div,
+.gt-join,
+.gt-score-notice,
+.gt-score-notice > button,
+.gt-league-tools,
+.gt-cycle,
+.gt-league-dates,
+.gt-race header,
+.gt-race header small,
+.gt-standing-pages,
+.gt-stand-class,
+.gt-stand-user,
+.gt-stand-user > button,
+.gt-score-notice > button {
+  display: flex;
+  align-items: center;
+}
+.gt-league-head {
+  gap: 12px 24px;
+  flex-wrap: wrap;
+  padding-top: 20px;
+  position: relative;
+  z-index: 2;
+}
+.gt-league-head h1 {
+  font: 700 20px/28px var(--font);
+}
+.gt-league-head nav {
+  gap: 2px;
+  background: #0b0c0fb8;
+  border: 1px solid #ffffff1f;
+  border-radius: 12px;
+  padding: 4px;
+}
+.gt-league-head nav a,
+.gt-league-head > button {
+  background: transparent;
+  color: #fff;
+  font: 600 14px/21px var(--font);
+  padding: 6px 16px;
+  border-radius: 8px;
+  white-space: nowrap;
+}
+.gt-league-head nav a:hover,
+.gt-league-head > button:hover {
+  background: #ffffff19;
+}
+.gt-league-head nav a[aria-current='page'] {
+  background: #4e5156;
+  box-shadow: inset 0 0 0 1px #ffffff12;
+}
+.gt-gold-stage .gt-league-head nav a[aria-current='page'] {
+  background: #786339;
+}
+.gt-league-head > button {
+  margin-left: auto;
+  background: #0b0c0f73;
+  padding: 6px 12px;
+  gap: 6px;
+  font-size: 13px;
+}
+.gt-league-head > button svg {
+  width: 16px;
+  height: 16px;
+}
+.gt-league-intro,
+.gt-league-active > div:first-child {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
+  align-items: center;
+  gap: 40px;
+  padding: 56px 0 96px;
+}
+.gt-league-intro h2,
+.gt-league-active h2 {
+  font: 700 clamp(42px, 5vw, 68px)/1.02 var(--font);
+  letter-spacing: -0.04em;
+  text-wrap: balance;
+  color: white;
+}
+.gt-league-intro > div > p,
+.gt-league-active p {
+  margin-top: 20px;
+  max-width: 512px;
+  color: var(--ink);
+  font: 400 18px/1.55 var(--font);
+  text-wrap: pretty;
+}
+.gt-league-intro > div > ol {
+  gap: 12px 24px;
+  flex-wrap: wrap;
+  margin-top: 28px;
+}
+.gt-league-intro > div > ol > li {
+  gap: 10px;
+  font-weight: 600;
+}
+.gt-league-intro > div > ol > li > span {
+  display: grid;
+  place-items: center;
+  background: #ffffff26;
+  width: 28px;
+  height: 28px;
+  border-radius: 100%;
+}
+.gt-league-intro > div > div {
+  margin-top: 32px;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.gt-join,
+.gt-league-intro > div > div button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  height: 48px;
+  min-width: 48px;
+  background: var(--red);
+  border-radius: 6px;
+  border: 1px solid var(--red);
+  color: #000;
+  font-weight: 500;
+  line-height: 24px;
+  padding: 0 20px;
+}
+.gt-join svg {
+  font-size: 20px;
+}
+.gt-join:hover,
+.gt-league-intro > div > div button:hover {
+  filter: brightness(1.18);
+}
+.gt-league-intro > div > div button {
+  border-color: #ffffff30;
+  background: #0b0c0fc9;
+  color: white;
+}
+.gt-league-intro > div > p:last-child {
+  font: 400 14px/20px var(--font);
+}
+.gt-ladder {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  min-height: 175px;
+}
+.gt-ladder li {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding-top: calc((7 - var(--level)) * 17.6px);
+  color: var(--rank-color);
+  text-shadow: 1px 2px 6px #000b;
+  font: 600 12px/18px var(--font);
+}
+.gt-ladder li:first-child {
+  color: var(--ink);
+}
+.gt-ladder li:nth-child(2) {
+  color: var(--green);
+}
+.gt-ladder li:nth-child(3) {
+  color: var(--blue);
+}
+.gt-ladder li:nth-child(4) {
+  color: var(--gold);
+}
+.gt-ladder li:nth-child(5) {
+  color: var(--red);
+}
+.gt-ladder li:nth-child(6) {
+  color: #ed64a6;
+}
+.gt-ladder li:nth-child(7) {
+  color: #a9cdf2;
+}
+.gt-ladder li[data-current='false'] {
+  opacity: 0.64;
+}
+.gt-ladder .gt-division {
+  width: min(calc(40px + var(--level) * 5.6px), 96%);
+  filter: drop-shadow(0 4px 12px #0009);
+}
+.gt-ladder li[data-current='true'] img {
+  filter: drop-shadow(0 0 10px var(--rank-color));
+}
+.gt-league-lower {
+  display: flex;
+  flex-direction: column;
+  gap: 32px;
+}
+.gt-score-notice {
+  align-items: flex-start;
+  gap: 10px;
+  padding: 12px;
+  position: relative;
+  border: 1px solid #4299e15c;
+  border-radius: 6px;
+  background: #1a2531;
+  font: 400 14px/20px var(--font);
+}
+.gt-score-notice > svg {
+  color: var(--blue);
+  flex: none;
+  margin-top: 2px;
+  font-size: 16px;
+}
+.gt-score-notice > div {
+  flex: 1;
+}
+.gt-score-notice strong {
+  color: white;
+  font-weight: 500;
+}
+.gt-score-notice p {
+  margin-top: 3px;
+  color: var(--ink);
+}
+.gt-score-notice > button {
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  background: #25282c;
+  border: 1px solid #fff1;
+  border-radius: 4px;
+  color: var(--ink);
+}
+.gt-league-tools {
+  justify-content: center;
+  gap: 16px;
+  flex-wrap: wrap;
+  font-size: 14px;
+  color: var(--muted);
+  background: var(--dark);
+  padding: 24px;
+  border-radius: 6px;
+}
+.gt-league-tools a:hover {
+  color: white;
+}
+.gt-ranking-hero {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.45fr);
+  gap: 48px;
+  align-items: center;
+  padding: 80px 0 24px;
+}
+.gt-ranking-hero h2 {
+  color: white;
+  text-shadow: 0 4px 12px #0004;
+  letter-spacing: -0.045em;
+  font-size: clamp(48px, 5.6vw, 76px);
+  font-weight: 800;
+  line-height: 1;
+  text-wrap: balance;
+}
+.gt-cycle {
+  display: inline-flex;
+  gap: 0;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  padding: 2px;
+  background: var(--dark);
+}
+.gt-cycle button {
+  border: 1px solid transparent;
+  white-space: nowrap;
+  border-radius: 6px;
+  color: var(--muted);
+  padding: 4px 12px;
+  font: 400 14px/20px var(--font);
+}
+.gt-cycle button:hover {
+  color: white;
+}
+.gt-cycle button:is([data-state='checked'], [data-state='on']) {
+  background: #323539;
+  border-color: #393c42;
+  color: white;
+  font-weight: 600;
+}
+.gt-ranking-hero .gt-cycle {
+  margin-top: 24px;
+}
+.gt-league-dates {
+  gap: 6px 16px;
+  margin-top: 16px;
+  font: 400 14px/20px var(--font);
+  color: var(--ink);
+  flex-wrap: wrap;
+}
+.gt-league-dates strong {
+  font-weight: 600;
+  color: white;
+}
+.gt-board-intro {
+  max-width: 448px;
+  margin-top: 32px;
+}
+.gt-board-intro h3 {
+  font: 700 20px/28px var(--font);
+  color: white;
+}
+.gt-board-intro p {
+  margin: 8px 0 18px;
+  color: var(--ink);
+  font: 400 16px/24px var(--font);
+}
+.gt-board-intro .gt-ranking-source {
+  display: inline-flex;
+  margin-left: 12px;
+  height: 48px;
+  background: #0b0c0fa0;
+  border-color: #ffffff21;
+}
+.gt-board-intro > .gt-join,
+.gt-board-intro > .gt-choice {
+  vertical-align: middle;
+}
+.gt-join span {
+  white-space: nowrap;
+}
+.gt-podium {
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  max-width: 736px;
+  width: 100%;
+  margin-inline: auto !important;
+  place-self: center;
+}
+.gt-podium li {
+  --medal: #cbd5e2;
+  --portrait: 104px;
+  --rise: 136px;
+  position: relative;
+  width: 31.25%;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  isolation: isolate;
+  text-shadow: 0 2px 8px #0009;
+}
+.gt-podium li:first-child {
+  --medal: #ecc94b;
+  --portrait: 136px;
+  --rise: 184px;
+  width: 37.5%;
+}
+.gt-podium li:nth-child(2) {
+  order: -1;
+}
+.gt-podium li:nth-child(3) {
+  --medal: #e0884a;
+  --rise: 96px;
+}
+.gt-podium-beam {
+  z-index: -1;
+  position: absolute;
+  inset: -96px -10% 0;
+  background: linear-gradient(
+    transparent,
+    color-mix(in srgb, var(--medal) 38%, transparent) 30%,
+    color-mix(in srgb, var(--medal) 14%, transparent) 70%,
+    transparent
+  );
+  clip-path: polygon(38% 0, 62% 0, 100% 100%, 0 100%);
+}
+.gt-crown {
+  font-size: 52px;
+  color: var(--yellow);
+  filter: drop-shadow(0 2px 12px #ecc94bae);
+  margin-bottom: 4px;
+}
+.gt-podium-open {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  flex-direction: column;
+  padding: 0 4px;
+  text-shadow: inherit;
+}
+.gt-athlete {
+  display: inline-flex;
+  flex: none;
+  position: relative;
+  border-radius: 50%;
+  width: var(--portrait, 36px);
+  height: var(--portrait, 36px);
+  background: #121315;
+  box-shadow:
+    0 0 0 2px var(--rank-color),
+    0 0 12px color-mix(in srgb, var(--rank-color) 45%, transparent);
+}
+.gt-athlete img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: top;
+  border-radius: 50%;
+}
+.gt-athlete i,
+.gt-race small i {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: #48bb78;
+  box-shadow: 0 0 5px #48bb7860;
+  border: 2px solid #17191c;
+}
+.gt-athlete i {
+  position: absolute;
+  left: 1%;
+  top: 2%;
+}
+.gt-podium .gt-athlete {
+  margin-bottom: 19px;
+  box-shadow:
+    0 0 0 2px var(--medal),
+    0 0 36px 8px color-mix(in srgb, var(--medal) 72%, transparent);
+}
+.gt-podium .gt-athlete i {
+  width: 15px;
+  height: 15px;
+}
+.gt-podium-open strong,
+.gt-stand-user strong {
+  text-overflow: ellipsis;
+  overflow: hidden;
+  white-space: nowrap;
+  color: color-mix(in srgb, var(--rank-color) 78%, white);
+  font: 700 18px/1.5 var(--font);
+  max-width: 100%;
+}
+.gt-podium-open:hover strong,
+.gt-stand-user button:hover strong {
+  text-decoration: underline;
+}
+.gt-podium-open b {
+  color: var(--medal);
+  font: 800 28px/1.25 var(--font);
+  letter-spacing: -0.03em;
+}
+.gt-podium li:first-child b {
+  font-size: 40px;
+}
+.gt-podium li:first-child strong {
+  font-size: 22px;
+}
+.gt-podium-open > span:last-child {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  justify-content: center;
+  color: var(--ink);
+  font: 400 14px/20px var(--font);
+}
+.gt-podium-channel {
+  height: 28px;
+}
+.gt-object-link {
+  color: #b899ff;
+  display: flex;
+  align-items: center;
+  font-size: 20px;
+}
+.gt-place-empty {
+  display: grid;
+  place-items: center;
+  height: 120px;
+  color: var(--ink);
+}
+.gt-plinth {
+  display: grid;
+  place-items: center;
+  background-size: 100% 100%;
+  width: 100%;
+  height: var(--rise);
+  color: white;
+  font: 800 calc(var(--rise) / 2)/1 var(--font);
+  text-shadow: 0 3px 12px #0009;
+}
+.gt-race header {
+  justify-content: space-between;
+  margin-bottom: 12px;
+}
+.gt-race h2,
+.gt-top-players h2,
+.gt-league-rules .gt-sheet-title h2 {
+  font: 700 24px/32px var(--font);
+  color: white;
+}
+.gt-race header small {
+  font-size: 14px;
+  gap: 8px;
+  color: var(--ink);
+}
+.gt-climb {
+  height: 400px;
+  border-radius: 16px;
+  position: relative;
+  overflow: hidden;
+  background-size: cover;
+  background-position: center bottom;
+  isolation: isolate;
+}
+.gt-climb > svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: -1;
+}
+.gt-climb-mark {
+  position: absolute;
+  bottom: 0;
+  border-left: 1px dashed #fff6;
+}
+.gt-climb-mark span {
+  position: absolute;
+  bottom: 32px;
+  left: 0;
+  transform: translateX(-50%);
+  white-space: nowrap;
+  color: white;
+  background: #0b0c0fb8;
+  border-radius: 4px;
+  padding: 0 6px;
+  font: 700 12px/18px var(--font);
+}
+.gt-climb-scale {
+  position: absolute;
+  bottom: 10px;
+  display: flex;
+  justify-content: space-between;
+  left: 10px;
+  right: 10px;
+  font: 600 12px/18px var(--font);
+  color: var(--ink);
+  text-shadow: 1px 1px 5px #000;
+  pointer-events: none;
+}
+.gt-climber {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  display: flex;
+  --portrait: 32px;
+  border-radius: 50%;
+  transition: transform 0.15s;
+}
+.gt-climber:hover,
+.gt-climber:focus-visible {
+  z-index: 3;
+  transform: translate(-50%, -50%) scale(1.25);
+}
+.gt-standings {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.gt-top-players h2 {
+  margin-bottom: 12px;
+}
+.gt-stand-row,
+.gt-table-labels {
+  display: grid;
+  align-items: center;
+  gap: 10px;
+  grid-template-columns: 32px 36px minmax(0, 1fr) 144px 136px 112px;
+  padding-inline: 12px;
+}
+.gt-table-labels {
+  color: var(--dim);
+  padding-bottom: 4px;
+  font: 500 11px/16px var(--font);
+}
+.gt-stand-row > :nth-last-child(-n + 2),
+.gt-table-labels > :nth-last-child(-n + 2) {
+  text-align: right;
+}
+.gt-stand-row {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  border-radius: 8px;
+  padding-block: 8px;
+  font-variant-numeric: tabular-nums;
+  background: #161719;
+  transition: filter 0.15s;
+}
+.gt-stand-row:hover {
+  filter: brightness(1.25);
+}
+.gt-stand-row[data-own='true'] {
+  box-shadow: inset 0 0 0 1px #ecc94b;
+}
+.gt-stand-row[data-change='1'] {
+  background: #173128;
+}
+.gt-stand-row[data-change='-1'] {
+  background: #331e24;
+}
+.gt-score-fill {
+  position: absolute;
+  inset: 0 auto 0 0;
+  z-index: -1;
+  background: linear-gradient(90deg, #ffffff08, #ffffff17);
+  border-radius: 8px 0 0 8px;
+  pointer-events: none;
+}
+.gt-stand-row > strong:first-of-type {
+  text-align: center;
+  color: var(--ink);
+  font-weight: 700;
+}
+.gt-stand-row > strong:last-of-type {
+  color: var(--gold);
+  font-weight: 600;
+}
+.gt-rank-delta {
+  font: 600 11px/24px var(--font);
+  color: var(--ink);
+}
+.gt-rank-delta[data-direction='1'] {
+  color: var(--green);
+}
+.gt-rank-delta[data-direction='-1'] {
+  color: var(--red);
+}
+.gt-stand-user,
+.gt-stand-user button,
+.gt-stand-class {
+  min-width: 0;
+  gap: 8px;
+}
+.gt-stand-user button {
+  padding: 0 3px;
+  overflow: hidden;
+  text-align: left;
+  width: fit-content;
+}
+.gt-stand-user button:after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+}
+.gt-stand-user > a {
+  position: relative;
+  z-index: 1;
+}
+.gt-stand-user strong {
+  font: 600 15px/24px var(--font);
+}
+.gt-stand-user small {
+  font-size: 10px;
+  padding: 2px 6px;
+  border-radius: 6px;
+  color: #67dc96;
+  background: #48bb7824;
+}
+.gt-stand-user small:before {
+  content: '●';
+  font-size: 8px;
+  margin-right: 4px;
+}
+.gt-stand-row > span:last-child,
+.gt-stand-class {
+  font-size: 12px;
+  color: var(--muted);
+}
+.gt-stand-row > span:last-child {
+  color: var(--dim);
+}
+.gt-stand-class > span {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.gt-standing-pages {
+  justify-content: center;
+  flex-wrap: wrap;
+  font-size: 14px;
+  color: var(--muted);
+  gap: 4px;
+}
+.gt-standing-pages > span:first-child {
+  margin-right: 8px;
+}
+.gt-sheet.gt-league-rules {
+  padding: 28px;
+  width: 608px;
+  background: var(--surface);
+  font-size: 14px;
+  line-height: 20px;
+}
+.gt-league-rules .gt-sheet-title {
+  padding: 0;
+  border: 0;
+}
+.gt-league-rules > p,
+.gt-league-rules details p {
+  color: var(--muted);
+  margin: 6px 0 22px;
+}
+.gt-league-rules ol {
+  display: grid;
+  gap: 16px;
+}
+.gt-league-rules li {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  color: var(--ink);
+}
+.gt-league-rules li svg {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  color: var(--red);
+}
+.gt-league-rules li:nth-child(2) svg,
+.gt-league-rules li:nth-child(5) svg {
+  color: var(--gold);
+}
+.gt-league-rules li:nth-child(3) svg {
+  color: var(--purple);
+}
+.gt-league-rules li:nth-child(4) svg {
+  color: var(--green);
+}
+.gt-league-rules li:nth-child(6) svg {
+  color: var(--blue);
+}
+.gt-league-rules li:nth-child(8) svg {
+  color: #ed8936;
+}
+.gt-league-rules li:last-child svg {
+  color: var(--ink);
+}
+.gt-league-rules details {
+  margin: 18px 0 0;
+  color: var(--muted);
+  font-size: 13px;
+}
+.gt-league-rules summary {
+  cursor: pointer;
+}
+.gt-league-rules table {
+  width: 100%;
+  text-align: left;
+  color: var(--ink);
+}
+.gt-league-active {
+  padding-block: 46px;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+.gt-league-active > div:first-child {
+  padding-block: 0;
+}
+.gt-league-active .gt-join {
+  margin-top: 16px;
+}
+.gt-league-active > div > div > strong {
+  display: block;
+  color: white;
+  margin-top: 8px;
+  font-size: 24px;
+}
+.gt-season-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 210px), 1fr));
+  gap: 12px;
+}
+.gt-season-grid button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-direction: column;
+  gap: 10px;
+  min-height: 220px;
+  border-radius: 12px;
+  background: #161719cc;
+  border: 1px solid var(--border);
+  padding: 16px;
+}
+.gt-season-grid img {
+  width: 72px;
+}
+.gt-season-grid p {
+  margin: 0;
+}
+.gt-season-grid button:not(:disabled):hover,
+.gt-season-grid button[data-current='true'] {
+  border-color: var(--yellow);
+}
+.gt-season-grid small {
+  font-size: 14px;
+  color: var(--ink);
+}
+.gt-sheet.gt-competitor {
+  display: flex;
+  flex-direction: column;
+  overflow: visible;
+  width: 736px;
+  max-height: calc(100dvh - 64px);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  isolation: isolate;
+}
+.gt-contender {
+  border-radius: inherit;
+  min-height: 0;
+  overflow: auto;
+  scrollbar-width: thin;
+}
+.gt-contender > header {
+  position: relative;
+  isolation: isolate;
+  padding: 32px 24px 20px;
+}
+.gt-contender > header .gt-scene img {
+  opacity: 0.5;
+}
+.gt-contender > header .gt-scene {
+  background: radial-gradient(85% 85% at 55% 52%, color-mix(in srgb, var(--rank-color) 76%, transparent), #0b0c0f);
+}
+.gt-contender > header > div:nth-child(2) {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  --portrait: 96px;
+}
+.gt-contender > header > div:nth-child(2) > div {
+  min-width: 0;
+  flex: 1;
+}
+.gt-contender > header h2 {
+  font: 700 30px/36px var(--font);
+  color: color-mix(in srgb, var(--rank-color) 86%, white);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  overflow: hidden;
+}
+.gt-contender > header strong {
+  color: var(--rank-color);
+}
+.gt-contender > header p {
+  font-size: 14px;
+  color: var(--ink);
+}
+.gt-contender > header b {
+  font: 800 64px/1 var(--font);
+  letter-spacing: -0.04em;
+  text-shadow: 0 3px 8px #0009;
+}
+.gt-contender dl {
+  margin-top: 24px;
+  display: grid;
+  grid-template-columns: 1.12fr repeat(3, minmax(0, 1fr));
+  gap: 16px;
+}
+.gt-contender dt {
+  font-size: 13px;
+  color: var(--ink);
+}
+.gt-contender dd {
+  font: 700 28px/34px var(--font);
+  letter-spacing: -0.03em;
+}
+.gt-contender dl > div:first-child dd {
+  color: var(--yellow);
+}
+.gt-contender > div {
+  display: grid;
+  gap: 28px;
+  padding: 12px 24px 24px;
+}
+.gt-contender h3 {
+  margin-bottom: 12px;
+  font: 700 18px/28px var(--font);
+}
+.gt-competition-hours,
+.gt-competition-hours > div,
+.gt-competition-hours span,
+.gt-profile-zones a,
+.gt-share-drops li > div:last-child,
+.gt-competitor > footer {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  justify-content: space-between;
+}
+.gt-competition-hours,
+.gt-competition-hours > div {
+  flex-wrap: wrap;
+}
+.gt-competition-hours h3 {
+  margin: 0;
+}
+.gt-competition-hours > div {
+  gap: 12px;
+}
+.gt-competition-hours span {
+  color: var(--ink);
+  font-size: 12px;
+  gap: 4px;
+}
+.gt-day-peaks {
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-around;
+  gap: 2px;
+  height: 136px;
+  border-bottom: 1px solid var(--rank-color);
+  margin: 4px 0 24px;
+}
+.gt-day-peaks button {
+  position: relative;
+  flex: 1;
+}
+.gt-day-peaks i {
+  display: block;
+  position: absolute;
+  inset: 0 -46%;
+  background:
+    conic-gradient(from 220deg at 50% 30%, #0004, #fff2 18%, #fff5 35%, transparent 40%, #0002 80%, #fff1),
+    var(--rank-color);
+  clip-path: polygon(0 100%, 50% 0, 100% 100%);
+  opacity: 0.88;
+}
+.gt-day-peaks button[data-full='true'] i:after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: #fff;
+  clip-path: polygon(20% 30%, 50% 0, 80% 30%, 56% 24%, 52% 32%, 45% 21%);
+}
+.gt-day-peaks small,
+.gt-day-peaks span {
+  font-size: 12px;
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  white-space: nowrap;
+}
+.gt-day-peaks span {
+  bottom: -24px;
+  color: var(--muted);
+}
+.gt-day-peaks small {
+  top: -18px;
+}
+.gt-day-peaks button:hover i {
+  filter: brightness(1.2);
+}
+.gt-competitor .gt-profile-zones {
+  display: grid;
+  gap: 6px;
+}
+.gt-profile-zones a {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  min-height: 60px;
+  background: var(--surface-2);
+  border-radius: 8px;
+  padding: 8px 12px;
+}
+.gt-profile-zones a:hover {
+  filter: brightness(1.22);
+}
+.gt-profile-zones a i {
+  position: absolute;
+  inset: 0 auto 0 0;
+  z-index: -1;
+  background: linear-gradient(
+    90deg,
+    color-mix(in srgb, var(--rank-color) 12%, transparent),
+    color-mix(in srgb, var(--rank-color) 38%, transparent)
+  );
+}
+.gt-profile-zones a > span {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.gt-profile-zones a > span:nth-last-child(2) {
+  flex: 1;
+}
+.gt-profile-zones a > span:last-child {
+  text-align: right;
+  color: var(--yellow);
+}
+.gt-profile-zones b {
+  font: 600 16px/22px var(--font);
+  overflow-wrap: anywhere;
+}
+.gt-profile-zones small {
+  color: var(--ink);
+}
+.gt-skin .gt-share-drops {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+  padding: 0;
+  list-style: none;
+}
+.gt-share-drops li {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  background: radial-gradient(ellipse at top, #ffffff33, transparent 58%), var(--surface-2);
+  border-radius: 10px;
+  padding: 14px 10px 8px;
+  text-align: center;
+  min-height: 148px;
+}
+.gt-share-drops li > div:last-child {
+  width: 100%;
+  gap: 2px;
+  flex-wrap: wrap;
+}
+.gt-share-drops small {
+  color: var(--muted);
+}
+.gt-competitor > footer {
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 12px 24px;
+  border-top: 1px solid var(--border);
+}
+.gt-competitor > footer small {
+  color: var(--muted);
+}
+.gt-competitor > footer .gt-action {
+  margin-left: auto;
+}
+.gt-shared-entry .gt-share-drops {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.gt-shared-entry p {
+  margin-bottom: 8px;
+  color: var(--muted);
+}
+.gt-shared-entry p b {
+  color: white;
+}
+@media (max-width: 1280px) {
+  .gt-ranking-hero {
+    gap: 28px;
+  }
+  .gt-ranking-hero h2 {
+    font-size: clamp(46px, 5.5vw, 68px);
+  }
+  .gt-ranking-hero .gt-join {
+    font-size: 14px;
+    padding-inline: 12px;
+  }
+  .gt-board-intro .gt-ranking-source {
+    margin-left: 8px;
+  }
+  .gt-ladder li {
+    font-size: 11px;
+  }
+  .gt-podium li:first-child b {
+    font-size: 32px;
+  }
+  .gt-podium-open b {
+    font-size: 23px;
+  }
+  .gt-league-head {
+    gap: 12px;
+  }
+}
+@media (max-width: 1023px) {
+  .gt-stage {
+    margin: -56px -8px 0;
+    padding: 56px 8px 0;
+  }
+  .gt-league-head {
+    padding-top: 16px;
+  }
+  .gt-league-intro,
+  .gt-ranking-hero,
+  .gt-league-active > div:first-child {
+    grid-template-columns: 1fr;
+    text-align: center;
+    padding: 40px 0 64px;
+  }
+  .gt-ranking-hero {
+    gap: 88px;
+    padding: 32px 0 16px;
+  }
+  .gt-scene:after {
+    background: linear-gradient(transparent 45%, #1617198c 72%, #161719);
+  }
+  .gt-league-intro > div > p,
+  .gt-board-intro {
+    margin-inline: auto;
+  }
+  .gt-league-intro > div > div,
+  .gt-league-intro > div > ol,
+  .gt-league-dates {
+    justify-content: center;
+  }
+  .gt-league-intro h2,
+  .gt-ranking-hero h2,
+  .gt-league-active h2 {
+    font-size: clamp(40px, 7vw, 68px);
+  }
+  .gt-ladder li {
+    font-size: 12px;
+  }
+  .gt-league-active p {
+    margin-inline: auto;
+  }
+  .gt-stand-row,
+  .gt-table-labels {
+    grid-template-columns: 32px 24px minmax(0, 1fr) 120px 108px 98px;
+  }
+  .gt-stand-user small {
+    display: none;
+  }
+}
+@media (max-width: 690px) {
+  .gt-league-head {
+    gap: 10px 6px;
+  }
+  .gt-league-head h1 {
+    font-size: 18px;
+  }
+  .gt-league-head nav {
+    order: 4;
+    width: 100%;
+  }
+  .gt-league-head nav a {
+    text-align: center;
+    flex: auto;
+    padding-inline: 6px;
+    line-height: 20px;
+  }
+  .gt-league-head > button {
+    padding: 6px 10px;
+  }
+  .gt-league-intro > div > ol {
+    width: fit-content;
+    margin-inline: auto;
+    flex-direction: column;
+    align-items: flex-start;
+  }
+  .gt-league-intro h2,
+  .gt-league-active h2 {
+    font-size: clamp(31px, 9vw, 44px);
+  }
+  .gt-ranking-hero h2 {
+    font-size: clamp(32px, 10.25vw, 48px);
+  }
+  .gt-ranking-hero .gt-join,
+  .gt-board-intro .gt-ranking-source {
+    padding-inline: 10px;
+    font-size: 13px;
+    margin: 4px;
+  }
+  .gt-cycle button {
+    padding: 4px 10px;
+  }
+  .gt-league-intro .gt-join,
+  .gt-league-intro > div > div button {
+    font-size: 14px;
+    padding-inline: 12px;
+  }
+  .gt-ladder li {
+    padding-top: calc((7 - var(--level)) * 12px);
+    height: auto;
+    font-size: clamp(8px, 2.1vw, 12px);
+    line-height: 1.6;
+  }
+  .gt-ladder {
+    min-height: 120px;
+  }
+  .gt-podium li {
+    --portrait: 64px;
+    --rise: 88px;
+  }
+  .gt-podium li:first-child {
+    --portrait: 84px;
+    --rise: 120px;
+  }
+  .gt-podium li:nth-child(3) {
+    --rise: 64px;
+  }
+  .gt-crown {
+    font-size: 36px;
+  }
+  .gt-podium li:first-child strong,
+  .gt-podium-open strong {
+    font-size: 14px;
+  }
+  .gt-podium li:first-child b,
+  .gt-podium-open b {
+    font-size: clamp(14px, 4.2vw, 24px);
+  }
+  .gt-podium li:first-child b {
+    font-size: clamp(17px, 5vw, 28px);
+  }
+  .gt-podium-open > span:last-child {
+    font-size: 11px;
+    gap: 4px;
+    line-height: 14px;
+  }
+  .gt-podium-channel {
+    height: 20px;
+  }
+  .gt-climb {
+    height: 304px;
+  }
+  .gt-climber {
+    --portrait: 28px;
+  }
+  .gt-stand-row,
+  .gt-table-labels {
+    font-size: 14px;
+    grid-template-columns: 32px minmax(0, 1fr) 20px 80px;
+  }
+  .gt-table-labels {
+    font-size: 11px;
+  }
+  .gt-stand-row > :last-child,
+  .gt-table-labels > :last-child,
+  .gt-table-labels > :nth-child(2),
+  .gt-table-labels > :nth-child(4),
+  .gt-rank-delta,
+  .gt-stand-class > span {
+    display: none;
+  }
+  .gt-table-labels > :nth-child(5) {
+    grid-column: 4;
+  }
+  .gt-stand-user {
+    --portrait: 32px;
+  }
+  .gt-stand-user strong {
+    font-size: 14px;
+  }
+  .gt-sheet.gt-league-rules {
+    padding: 16px;
+  }
+  .gt-league-rules ol {
+    gap: 12px;
+  }
+  .gt-contender > header {
+    padding: 22px 14px 14px;
+  }
+  .gt-contender > header > div:nth-child(2) {
+    --portrait: 60px;
+    gap: 12px;
+  }
+  .gt-contender > header h2 {
+    font-size: 20px;
+    line-height: 26px;
+  }
+  .gt-contender > header b {
+    font-size: 30px;
+  }
+  .gt-contender > header p {
+    font-size: 12px;
+  }
+  .gt-contender dl {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+    margin-top: 16px;
+  }
+  .gt-contender dd {
+    font-size: 20px;
+    line-height: 24px;
+  }
+  .gt-contender > div,
+  .gt-competitor > footer {
+    padding: 12px;
+  }
+  .gt-day-peaks small,
+  .gt-day-peaks span {
+    font-size: 10px;
+  }
+  .gt-profile-zones a {
+    padding: 6px;
+    gap: 4px;
+  }
+  .gt-profile-zones b {
+    font-size: 13px;
+  }
+  .gt-profile-zones small {
+    font-size: 10px;
+  }
+  .gt-skin .gt-share-drops {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .gt-score-notice {
+    font-size: 13px;
+  }
+  .gt-standing-pages > span:first-child {
+    width: 100%;
+    text-align: center;
+  }
+}
+@media (max-width: 380px) {
+  .gt-league-head nav a {
+    font-size: 12px;
+  }
+  .gt-cycle button {
+    font-size: 12px;
+    padding-inline: 6px;
+  }
+  .gt-stand-row,
+  .gt-table-labels {
+    padding-inline: 4px;
+    gap: 6px;
+  }
+  .gt-podium li:first-child {
+    --portrait: 68px;
+  }
+  .gt-ladder li {
+    font-size: 7px;
+  }
+}

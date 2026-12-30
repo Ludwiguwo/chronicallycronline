@@ -1,4 +1,6 @@
-import { Fragment, useMemo, useState } from 'react'
+import RailFlyout, { type RailPosition } from './RailFlyout'
+import { FaBook } from 'react-icons/fa6'
+import { Fragment, useMemo, useState, type PointerEvent } from 'react'
 import { Tabs, ToggleGroup, Tooltip } from 'radix-ui'
 import {
   DndContext,
@@ -9,73 +11,114 @@ import {
   useSensors,
   type DragEndEvent,
 } from '@dnd-kit/core'
-import {
-  SortableContext,
-  arrayMove,
-  sortableKeyboardCoordinates,
-  useSortable,
-  verticalListSortingStrategy,
-} from '@dnd-kit/sortable'
+import { SortableContext, arrayMove, sortableKeyboardCoordinates, verticalListSortingStrategy } from '@dnd-kit/sortable'
 import { CSS } from '@dnd-kit/utilities'
+import { usePlannerSortable } from './usePlannerDrag'
 import { ArrowUpToLine, ChartNoAxesColumnIncreasing, Coins, GripVertical, Star } from 'lucide-react'
 import { Button, ItemIcon } from '@/components/ui'
 import { useSaved } from '@/lib/state'
 import { SearchBox, usePlanner } from './shared'
-import { favoriteOrder, filterStats, formatStat, railStats, statRowKey, type StatRow } from './railModel'
+import { favoriteOrder, filterStats, formatStat, railStats, statRowKey, statTooltip, type StatRow } from './railModel'
 import { railCaps, type Tier, type WarMode } from './railCaps'
 import RailMasteryMenu from './RailMasteryMenu'
 import RailSilver from './RailSilverPanel'
 import './stats-rail.css'
 
-function Breakdown({ row }: { row: StatRow }) {
+function Breakdown({
+  row,
+  tip: { parts, value, minimum },
+  position,
+}: {
+  row: StatRow
+  tip: ReturnType<typeof statTooltip>
+  position?: RailPosition
+}) {
   return (
-    <Tooltip.Portal>
-      <Tooltip.Content side="left" sideOffset={8} collisionPadding={10} className="gear-rail-flyout">
-        <header>
-          <span>{row.name}</span>
-          <strong>{formatStat(row.value, row.unit)}</strong>
-        </header>
-        <div className="gear-rail-parts" data-wide={row.parts.length > 18 || undefined}>
-          {row.parts.map((part) => (
-            <div key={part.name}>
+    <RailFlyout position={position}>
+      <header>
+        <span>{row.name}</span>
+        <strong>{formatStat(value, row.unit)}</strong>
+      </header>
+      <div className="gear-rail-parts" data-wide={parts.length > 14 || undefined}>
+        {parts.map((part) => (
+          <div key={part.name} data-grade={part.grade}>
+            <span className="gear-rail-symbol" data-art={!!(part.icon || part.image) || undefined} aria-hidden>
               {part.icon ? (
-                <ItemIcon id={part.icon} size={18} />
+                <ItemIcon id={part.icon} size={16} />
+              ) : part.image ? (
+                <img width={16} height={16} alt="" src={part.image} />
               ) : (
-                part.image && <img width={18} height={18} alt="" src={part.image} />
+                part.name === 'Journals & Quests' && <FaBook size={11} />
               )}
-              <span>
-                {part.name}
-                {part.count > 1 && <small> ×{part.count}</small>}
-              </span>
-              <b data-negative={part.value < 0 || undefined}>{formatStat(part.value, row.unit)}</b>
-            </div>
-          ))}
-        </div>
-      </Tooltip.Content>
-    </Tooltip.Portal>
+            </span>
+            <span className="gear-rail-source" title={part.name}>
+              {part.name}
+            </span>
+            {part.detail && <span className="gear-rail-sr"> ({part.detail})</span>}
+            {part.count > 1 && <small>×{part.count}</small>}
+            <b data-negative={part.value < 0 || undefined}>{formatStat(part.value, row.unit)}</b>
+          </div>
+        ))}
+      </div>
+      {minimum !== undefined && (
+        <footer>
+          Minimum gathering time<strong>{formatStat(minimum, row.unit)}</strong>
+        </footer>
+      )}
+    </RailFlyout>
   )
+}
+
+// Keep the breakdown beside the pointer when it fits. The normal Radix
+// side placement leaves a direct route into long, scrollable panels.
+function statPosition(event: PointerEvent<HTMLButtonElement>, count: number): RailPosition | undefined {
+  const { clientX: x, clientY: y, currentTarget, pointerType } = event
+  if (pointerType !== 'mouse') return
+  const columns = count > 14 && window.innerWidth >= 485 ? 2 : 1
+  const width = 220 * columns
+  const right = x + width + 20 <= window.innerWidth
+  if (!right && x < width + 15) return
+  const height = 30 + 25 * Math.ceil(count / columns)
+  const bottom = y + height + 20 <= window.innerHeight
+  if (!bottom && y - height < 15) return
+  const rect = currentTarget.getBoundingClientRect()
+  return {
+    side: bottom ? 'bottom' : 'top',
+    sideOffset: bottom ? y + 10 - rect.bottom : rect.top - y + 5,
+    alignOffset: rect.right - (right ? x + 10 + width : x - 5),
+  }
 }
 
 type ToggleFavorite = (name: string) => void
 function StatButton({ row, favorite, toggle }: { row: StatRow; favorite: boolean; toggle: ToggleFavorite }) {
+  const [position, setPosition] = useState<RailPosition>()
+  const tip = useMemo(() => statTooltip(row), [row])
   return (
-    <Tooltip.Root>
+    <Tooltip.Root disableHoverableContent={!!position}>
       <Tooltip.Trigger asChild>
-        <Button variant="ghost" className="gear-rail-stat" aria-pressed={favorite} onClick={() => toggle(statRowKey(row))}>
+        <Button
+          variant="ghost"
+          className="gear-rail-stat"
+          aria-pressed={favorite}
+          onPointerMove={(e) => setPosition(statPosition(e, tip.parts.length + (tip.minimum !== undefined ? 2 : 0)))}
+          onFocus={() => setPosition(undefined)}
+          onClick={() => toggle(statRowKey(row))}
+        >
           <span>{row.name}</span>
           <Star size={14} fill={favorite ? 'currentColor' : 'none'} aria-hidden />
           <b>{formatStat(row.value, row.unit)}</b>
         </Button>
       </Tooltip.Trigger>
-      <Breakdown row={row} />
+      <Breakdown row={row} tip={tip} position={position} />
     </Tooltip.Root>
   )
 }
 
 function FavoriteRow({ row, toggle }: { row: StatRow; toggle: ToggleFavorite }) {
-  const { attributes, listeners, setNodeRef, setActivatorNodeRef, transform, transition, isDragging } = useSortable({
-    id: statRowKey(row),
-  })
+  const { attributes, listeners, setNodeRef, setActivatorNodeRef, transform, transition, isDragging } =
+    usePlannerSortable({
+      id: statRowKey(row),
+    })
   return (
     <div
       ref={setNodeRef}
@@ -139,7 +182,12 @@ export function RailStatList() {
         <section className="gear-rail-card" key={group.name} aria-label={group.name}>
           <h3 className="gear-rail-label">{group.name}</h3>
           {group.rows.map((row) => (
-            <StatButton key={statRowKey(row)} row={row} favorite={favorites.includes(statRowKey(row))} toggle={toggle} />
+            <StatButton
+              key={statRowKey(row)}
+              row={row}
+              favorite={favorites.includes(statRowKey(row))}
+              toggle={toggle}
+            />
           ))}
         </section>
       ))}
@@ -253,7 +301,7 @@ export default function StatsRail() {
   // for a life build resets the tab on both sides of that transition.
   if (life && tab === 'Caps') setTab('Stats')
   return (
-    <Tooltip.Provider delayDuration={100} skipDelayDuration={250}>
+    <Tooltip.Provider delayDuration={100} skipDelayDuration={0}>
       <Tabs.Root value={tab} onValueChange={setTab} className="gear-rail">
         <Tabs.List className="gear-rail-tabs" aria-label="Build details">
           {tabs

@@ -19,14 +19,9 @@ import {
   useSensor,
   type DragEndEvent,
 } from '@dnd-kit/core'
-import {
-  SortableContext,
-  arrayMove,
-  sortableKeyboardCoordinates,
-  useSortable,
-  verticalListSortingStrategy,
-} from '@dnd-kit/sortable'
+import { SortableContext, arrayMove, sortableKeyboardCoordinates, verticalListSortingStrategy } from '@dnd-kit/sortable'
 import { CSS } from '@dnd-kit/utilities'
+import { usePlannerSortable } from './usePlannerDrag'
 import {
   ArrowLeftRight,
   ChartNoAxesColumn,
@@ -65,6 +60,7 @@ import {
   buffLabel,
   buffQuote,
   buffMarketId,
+  pendingBuffPrices,
   regionalBuffPrices,
   shopping,
   type PriceMap,
@@ -142,9 +138,14 @@ function useShelfPrices(kind: LoadoutKind, shelf: LoadoutShelf, b: Build) {
               .filter((id) => id > 0),
           ),
         ]
-  const { book, region } = usePrices({ basic: ids.sort((a, b) => a - b).join(','), variants: '' })
-  if (kind === 'crystals') return regionalCrystalPrices(book.prices, region)
-  return kind === 'consumables' ? regionalBuffPrices(book.prices, region) : book.prices
+  const { book, region, loading } = usePrices({ basic: ids.sort((a, b) => a - b).join(','), variants: '' })
+  const prices =
+    kind === 'crystals'
+      ? regionalCrystalPrices(book.prices, region)
+      : kind === 'consumables'
+        ? regionalBuffPrices(book.prices, region)
+        : book.prices
+  return { prices, loading }
 }
 
 // The width left after the actual name and regional price determines how
@@ -167,11 +168,13 @@ function PresetDetails({
   kind,
   b,
   quotes,
+  loading,
   mode,
 }: {
   kind: LoadoutKind
   b: Build
   quotes: PriceMap
+  loading?: boolean
   mode: 'row' | 'library' | { name: string; actions: ReactNode }
 }) {
   const { b: active } = usePlanner()
@@ -207,7 +210,13 @@ function PresetDetails({
         ),
       })
     }
-    if (b.crystals.filter(Boolean).length > missing)
+    if (loading && b.crystals.some((id) => id > 0 && quotes[id] === undefined))
+      total = (
+        <span className="gl-price" aria-busy="true" title="Loading market prices">
+          …
+        </span>
+      )
+    else if (b.crystals.filter(Boolean).length > missing)
       total = (
         <span className="gl-price" title={missing ? missing + ' crystals without prices' : 'Silver cost'}>
           {compactSilver(value)}
@@ -232,12 +241,17 @@ function PresetDetails({
         })
     }
     const bill = !library && items.length ? shopping({ ...b.session, prices: active.session.prices }, quotes) : null
-    total = bill ? (
-      <span className="gl-price" title={bill.missing ? bill.missing + ' items without prices' : 'Silver per hour'}>
-        {bill.missing === items.length ? '—' : compactSilver(bill.hourly) + (bill.missing ? '*' : '')}
-        <span>/hr</span>
-      </span>
-    ) : null
+    total =
+      bill && pendingBuffPrices(bill.rows, !!loading) ? (
+        <span className="gl-price" aria-busy="true" title="Loading market prices">
+          …<span>/hr</span>
+        </span>
+      ) : bill ? (
+        <span className="gl-price" title={bill.missing ? bill.missing + ' items without prices' : 'Silver per hour'}>
+          {bill.missing === items.length ? '—' : compactSilver(bill.hourly) + (bill.missing ? '*' : '')}
+          <span>/hr</span>
+        </span>
+      ) : null
   } else {
     for (const [i, row] of b.addons.entries())
       if (row.skill.trim()) {
@@ -376,7 +390,7 @@ export function LoadoutPanel({ kind, editor, toolbar = false }: Props) {
     setEditing(undefined)
     toast.info('Draft kept for this planner session.')
   }
-  const prices = useShelfPrices(kind, shelf, b)
+  const { prices, loading } = useShelfPrices(kind, shelf, b)
   const Glyph = glyphs[kind]
   const fresh = () => ({
     id: newId,
@@ -443,6 +457,7 @@ export function LoadoutPanel({ kind, editor, toolbar = false }: Props) {
           b={kind === 'addons' ? selected.build : b}
           kind={kind}
           quotes={prices}
+          loading={loading}
           mode={{
             name: selected.build.name,
             actions: (
@@ -497,7 +512,7 @@ export function LoadoutPanel({ kind, editor, toolbar = false }: Props) {
                     <span className="gl-choice-title">
                       <strong>{entry.build.name}</strong>
                     </span>
-                    <PresetDetails b={entry.build} kind={kind} mode="row" quotes={prices} />
+                    <PresetDetails b={entry.build} kind={kind} mode="row" quotes={prices} loading={loading} />
                   </RadioGroup.Item>
                   <Tip text="Edit preset">
                     <Button
@@ -557,7 +572,8 @@ function SavedPresetRow({
   quotes: PriceMap
   onSelect: () => void
 }) {
-  const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id: entry.id })
+  const { attributes, listeners, setNodeRef, setActivatorNodeRef, transform, transition, isDragging } =
+    usePlannerSortable({ id: entry.id })
   const { b } = usePlanner()
   return (
     <div
@@ -595,6 +611,7 @@ function SavedPresetRow({
         variant="ghost"
         size="icon"
         className="gl-handle"
+        ref={setActivatorNodeRef}
         {...attributes}
         {...listeners}
         aria-label={'Move ' + entry.build.name}
@@ -1025,12 +1042,14 @@ export function PresetCost({
   value,
   missing,
   count,
+  pending = false,
   children,
 }: {
   label: string
   value: string
   missing: number
   count: number
+  pending?: boolean
   children: ReactNode
 }) {
   return (
@@ -1038,14 +1057,18 @@ export function PresetCost({
       <Collapsible.Trigger asChild>
         <Button variant="ghost" aria-label={label + ' · ' + value} className="gl-cost-toggle">
           <span className="gl-caption">{label}</span>
-          <strong>{value}</strong>
+          <strong aria-busy={pending}>{value}</strong>
           <ChevronDown size={16} />
         </Button>
       </Collapsible.Trigger>
       <Collapsible.Content className="gl-cost-details">
-        <small className={missing ? 'gl-warning' : 'muted'}>
-          {count - missing} / {count} priced{missing ? ' · Missing quotes excluded' : ''}
-        </small>
+        {pending ? (
+          <small className="muted">Loading market prices…</small>
+        ) : (
+          <small className={missing ? 'gl-warning' : 'muted'}>
+            {count - missing} / {count} priced{missing ? ' · Missing quotes excluded' : ''}
+          </small>
+        )}
         {children}
       </Collapsible.Content>
     </Collapsible.Root>
@@ -1056,10 +1079,12 @@ export function LoadoutStats({
   kind,
   children,
   quotes,
+  loading,
 }: {
   kind: PricedPreset
   children?: ReactNode
   quotes: PriceMap
+  loading?: boolean
 }) {
   const { b } = usePlanner()
   const [shelf] = useShelf(kind, b)
@@ -1112,6 +1137,7 @@ export function LoadoutStats({
           current={primary.id}
           target={b}
           quotes={quotes}
+          loading={loading}
           close={() => show(false)}
         />
       )}

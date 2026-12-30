@@ -1,0 +1,223 @@
+.gt-prices > .gt-summary-title {
+  align-items: center;
+}
+.gt-prices .gt-summary-title p,
+.gt-price-heading p,
+.gt-price-overview > p,
+.gt-price-empty p {
+  color: var(--muted);
+}
+.gt-price-overview,
+.gt-formula-list {
+  border-radius: 8px;
+  overflow: hidden;
+  background: var(--surface);
+}
+.gt-price-overview > p {
+  padding: 12px;
+  text-align: center;
+  border-top: 1px solid #ffffff0a;
+}
+.gt-price-empty {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  padding: 64px 8px;
+}
+.gt-price-empty > span {
+  display: grid;
+  place-items: center;
+  width: 64px;
+  height: 64px;
+  background: var(--surface-2);
+  border-radius: 50%;
+  margin-bottom: 16px;
+  color: var(--muted);
+}
+.gt-price-empty h3 {
+  margin-bottom: 8px;
+  font-size: 18px;
+  font-weight: 500;
+  line-height: 28px;
+}
+.gt-price-empty p {
+  max-width: 384px;
+  text-align: center;
+  margin-bottom: 24px;
+}
+.gt-price-heading {
+  padding-top: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  position: relative;
+}
+.gt-price-heading h2 {
+  color: white;
+  font-size: 18px;
+  font-weight: 600;
+  line-height: 28px;
+}
+.gt-price-heading a {
+  color: var(--dim);
+  position: absolute;
+  top: 14px;
+  right: 4px;
+  font-size: 12px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.gt-price-heading a:hover {
+  color: var(--text);
+}
+.gt-formula-row {
+  display: grid;
+  grid-template-columns: 36px minmax(0, 1fr) minmax(0, 1.6fr) auto;
+  gap: 4px 12px;
+  align-items: center;
+  padding: 6px 12px;
+}
+.gt-formula-head {
+  padding-block: 10px;
+  font-size: 12px;
+  line-height: 16px;
+}
+.gt-formula-row:nth-child(even) {
+  background: #25282cbf;
+}
+.gt-formula-row:not(.gt-formula-head):hover {
+  background: var(--surface-2);
+}
+.gt-formula-row > b {
+  font-weight: 500;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.gt-formula-name {
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 500;
+}
+.gt-formula-name button {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  display: block;
+  text-align: left;
+  min-width: 0;
+}
+.gt-formula-name small {
+  font-weight: 400;
+  background: #48bb7826;
+  color: var(--green);
+  padding: 0 6px;
+  line-height: 18px;
+  border-radius: 6px;
+}
+.gt-formula-name small.gt-cost {
+  color: #f87171;
+  background: #f8717126;
+}
+.gt-grade,
+.gt-graded {
+  --grade: #eee;
+  color: var(--grade);
+}
+.gt-skin [data-grade='2'] {
+  --grade: #48bb78;
+}
+.gt-skin [data-grade='3'] {
+  --grade: #4299e1;
+}
+.gt-skin [data-grade='4'] {
+  --grade: #ecc94b;
+}
+.gt-skin [data-grade='5'] {
+  --grade: #f56565;
+}
+.gt-graded {
+  flex-shrink: 0;
+  display: inline-grid;
+  place-items: center;
+  background: var(--surface-2);
+  border-radius: 4px;
+  border: 1px solid var(--grade);
+}
+.gt-graded .gt-art {
+  background: none;
+  border: 0;
+}
+.gt-grade:hover {
+  text-decoration: underline;
+}
+.gt-formula-row .gt-formula {
+  justify-content: flex-start;
+  font-size: 12px;
+  line-height: 16px;
+  min-width: 0;
+  gap: 4px;
+}
+.gt-formula-row .gt-formula > span {
+  font-family: ui-monospace, monospace;
+  color: var(--ink);
+}
+.gt-formula-row .gt-formula > button {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  text-align: left;
+  overflow-wrap: anywhere;
+  max-width: 100%;
+}
+.gt-formula-row .gt-formula > button .gt-art {
+  background: none;
+  border: none;
+}
+.gt-price-foot {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  font-size: 12px;
+  color: var(--dim);
+}
+.gt-overrides .gt-formula-row {
+  grid-template-columns: 36px minmax(0, 1fr) 120px 82px 160px 32px;
+}
+.gt-overrides .gt-formula-row > span:nth-child(5) {
+  text-align: right;
+}
+.gt-overrides .gt-formula-row[data-disabled='true'] {
+  opacity: 0.64;
+}
+@media (max-width: 767px) {
+  .gt-price-heading a {
+    position: static;
+  }
+  .gt-formula-row {
+    grid-template-columns: 36px minmax(0, 1fr) auto;
+    gap: 4px 8px;
+    padding-inline: 8px;
+  }
+  .gt-formula-row .gt-formula {
+    grid-column: 2/4;
+    grid-row: 2;
+  }
+  .gt-formula-head > span:nth-child(3) {
+    display: none;
+  }
+  .gt-overrides .gt-formula-row {
+    grid-template-columns: 36px minmax(0, 1fr) auto 32px;
+  }
+  .gt-overrides .gt-formula-row > span:nth-child(3),
+  .gt-overrides .gt-formula-row > span:nth-child(4) {
+    display: none;
+  }
+  .gt-overrides .gt-formula-row > b {
+    font-size: 12px;
+  }
+}

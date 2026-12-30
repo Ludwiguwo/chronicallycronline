@@ -1,6 +1,6 @@
 import { z } from 'zod'
 import type { Spec } from './character'
-import { add, amount, entries, statNames, type Stat, type Stats } from './stats'
+import { add, entries, statNames, unit, type Stat, type Stats } from './stats'
 
 // Bonuses are incremental per rank.
 export type Passive = {
@@ -64,8 +64,8 @@ export const commonPassives = [
 ]
 
 const fitnessTraining = skill('phm_skill_0591', 'Fitness Training', training, (rank) => ({
-  hp: 15,
   dr: rank % 2 ? 0 : 2,
+  hp: 15,
 }))
 const swordTraining = [
   skill('pkm_skill_0001', 'Sword Training', training, (rank) => ({ ap: rank % 2 || rank > 16 ? 1 : 0, hiddenEva: 2 })),
@@ -110,7 +110,7 @@ export const classPassives: Record<string, Passive[]> = {
   ],
   Berserker: [
     skill('pgm_skill_0345', 'Fort of Giant', 20, { hp: 250 }),
-    skill('pgm_skill_0267', 'Seizing Fear', training, (rank) => ({ accuracy: 1, dr: rank % 2 ? 0 : 2 })),
+    skill('pgm_skill_0267', 'Seizing Fear', training, (rank) => ({ dr: rank % 2 ? 0 : 2, accuracy: 1 })),
     skill('pgm_skill_5412', 'Prime: Fort of Giant', 56, { hp: 350 }, 'succession'),
     skill(
       'pgm_skill_5413',
@@ -180,7 +180,7 @@ export const classPassives: Record<string, Passive[]> = {
     ),
   ],
   Striker: [
-    skill('pcm_skill_2453', 'Mountain Aura', training, (rank) => ({ crit: 1, dr: rank % 2 ? 0 : 2 })),
+    skill('pcm_skill_2453', 'Mountain Aura', training, (rank) => ({ dr: rank % 2 ? 0 : 2, crit: 1 })),
     skill('pcm_skill_2473', 'Howling Wolf', 20, { hiddenEva: 40 }),
     skill(
       'pcm_skill_5331',
@@ -191,7 +191,7 @@ export const classPassives: Record<string, Passive[]> = {
     ),
   ],
   Mystic: [
-    skill('pcw_skill_2592', 'Mountain Aura', training, (rank) => ({ crit: 1, dr: rank % 2 ? 0 : 2 })),
+    skill('pcw_skill_2592', 'Mountain Aura', training, (rank) => ({ dr: rank % 2 ? 0 : 2, crit: 1 })),
     skill('pcw_skill_2665', 'Howling Wolf', 20, { hiddenEva: 40 }),
     skill('pcw_skill_5376', 'Prime: Mountain Flow', 56, { attackSpeed: 2, move: 2 }, 'succession'),
     skill('pcw_skill_5377', 'Prime: Mountain Aura', advanced, { ap: 1 }, 'succession'),
@@ -229,15 +229,15 @@ export const classPassives: Record<string, Passive[]> = {
   ],
   Hashashin: [
     skill('pam_skill_5569', 'Pilgrim of the Sands', training, (rank) => ({
-      ap: 1,
       attackSpeed: rank % 2 && rank <= 12 ? 0 : 0.5,
+      ap: 1,
     })),
     skill('pam_skill_5579', 'Seer of the Sands', 20, { stamina: 300, resource: 150 }),
     skill('pam_skill_5659', 'Prime: Seer of the Sands', 56, { hp: 100 }, 'succession'),
     skill('pam_skill_5660', 'Prime: Savior of the Sands', advanced, { accuracy: 4 }, 'succession'),
   ],
   Nova: [
-    skill('ppw_skill_5839', "Quoratum's Aura", training, (rank) => ({ hp: 15, dr: rank % 2 ? 0 : 2 })),
+    skill('ppw_skill_5839', "Quoratum's Aura", training, (rank) => ({ dr: rank % 2 ? 0 : 2, hp: 15 })),
     skill('ppw_skill_5861', "Quoratum's Vigor", 20, { hpRegen: 45 }),
     skill('ppw_skill_5942', 'Prime: Black Morning Star', advanced, { castSpeed: 1 }, 'succession'),
   ],
@@ -257,8 +257,8 @@ export const classPassives: Record<string, Passive[]> = {
   ],
   Woosa: [
     skill('pmyf_skill_7635', 'Meditation', training, (rank) => ({
-      ap: rank % 2 || rank > 16 ? 1 : 0,
       hp: rank % 2 ? 0 : 15,
+      ap: rank % 2 || rank > 16 ? 1 : 0,
     })),
     skill('pmyf_skill_7655', 'Peace of Mind', 20, { stamina: 300 }),
     skill('pmyf_skill_7657', 'Prime: Tranquil Mind', advanced, { dr: 1, hpRegen: 30 }, 'succession'),
@@ -272,7 +272,7 @@ export const classPassives: Record<string, Passive[]> = {
     skill('pkow_skill_7307', 'Prime: Foxspirit: Phantom', advanced, (rank) => ({ ap: rank < 4 ? 1 : 2 }), 'succession'),
   ],
   Scholar: [
-    skill('pnyw_skill_8101', 'Action Reaction', training, (rank) => ({ accuracy: 2, dr: rank % 2 ? 0 : 2 })),
+    skill('pnyw_skill_8101', 'Action Reaction', training, (rank) => ({ dr: rank % 2 ? 0 : 2, accuracy: 2 })),
     skill('pnyw_skill_8121', 'F = ma', 20, { ap: 15 }),
   ],
   Dosa: [
@@ -285,8 +285,8 @@ export const classPassives: Record<string, Passive[]> = {
   ],
   Deadeye: [
     skill('pwge_skill_8969', 'The Canary Way', training, (rank) => ({
-      ap: rank % 2 || rank > 16 ? 2 : 1,
       hp: rank % 2 ? 0 : 15,
+      ap: rank % 2 || rank > 16 ? 2 : 1,
     })),
   ],
   Wukong: [
@@ -364,16 +364,25 @@ const skillLabels: Partial<Record<Stat, string>> = {
   hp: 'Health Points',
   stamina: 'Stamina',
   resource: 'MP/WP/SP',
+  mastery: 'All Mastery',
   special: 'All Special Attack Extra Damage',
   crit: 'Critical Hit Chance',
   critLevel: 'Critical Hit Level',
 }
-export function describePassive(reward: Stats) {
+export function passiveEffects(reward: Stats) {
   const stats = { ...reward }
   if (stats.hiddenDr) stats.dr = (stats.dr ?? 0) - stats.hiddenDr
   if (stats.hiddenEva) stats.eva = (stats.eva ?? 0) - stats.hiddenEva
-  return entries(stats)
-    .map(([key, n]) => (skillLabels[key] ?? statNames[key]) + ' ' + amount(key, n))
+  return entries(stats).map(([key, n]) => ({
+    label: skillLabels[key] ?? statNames[key],
+    value: String(n),
+    suffix: key === 'weight' ? 'LT' : key === 'underwater' ? ' sec' : unit(key),
+  }))
+}
+
+export function describePassive(reward: Stats, separator = ' +') {
+  return passiveEffects(reward)
+    .map(({ label, value, suffix }) => label + separator + value + suffix)
     .join(' · ')
 }
 

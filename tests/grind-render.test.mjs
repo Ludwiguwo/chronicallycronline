@@ -29,19 +29,25 @@ unregister()
 styles.deregister()
 function render(path) {
   const page = renderToStaticMarkup(createElement(MemoryRouter, { initialEntries: [path] }, createElement(Grind)))
-  assert.doesNotMatch(page, /NaN|\bInfinity\b|\[object Object\]/)
+  // ‘Magic Crystal of Infinity’ is a published item name. Still reject nonfinite figures.
+  assert.doesNotMatch(page.replaceAll('Magic Crystal of Infinity', ''), /NaN|\bInfinity\b|\[object Object\]/)
   assert.equal((page.match(/<h1>/g) ?? []).length, 1)
   return page
 }
 
 test('all public grind routes render without saved records or account context', () => {
   for (const [path, title] of [
-    ['/grind-tracker', 'Grind tracker'],
-    ['/grind-tracker/user/summary', 'Grind tracker'],
-    ['/grind-tracker/user/life/summary', 'Grind tracker'],
+    ['/grind-tracker', 'Summary'],
+    ['/grind-tracker/user/summary', 'Summary'],
+    ['/grind-tracker/user/summary?view=journal', 'Grind tracker'],
+    ['/grind-tracker/user/spot/194', 'Zephyros Castle'],
+    ['/grind-tracker/user/life/summary', 'Summary'],
     ['/grind-tracker/user/sessions', 'Grind sessions'],
     ['/grind-tracker/sessions', 'Grind sessions'],
-    ['/grind-tracker/best-grind-spots', 'Best grind spots'],
+    ['/grind-tracker/best-grind-spots', 'Best Grind Spots'],
+    ['/grind-tracker/best-grind-spots/194', 'Zephyros Castle'],
+    ['/grind-tracker/best-grind-spots/item/820979?sub_key=0', 'Essence of Dawn'],
+    ['/grind-tracker/best-grind-spots?view=zones', 'Best grind spots'],
     ['/grind-tracker/custom-prices', 'Custom prices'],
     ['/grind-tracker/insights', 'Grind insights'],
     ['/grind-tracker/insights?view=classes', 'Grind insights'],
@@ -49,18 +55,25 @@ test('all public grind routes render without saved records or account context', 
     ['/grind-tracker/discover', 'Discover custom spots'],
     ['/grind-tracker/discover?view=mine', 'Discover custom spots'],
     ['/grind-tracker/discover?view=library', 'Discover custom spots'],
-    ['/grind-tracker/monster-ap-caps', 'Monster zone AP limits'],
+    ['/grind-tracker/monster-ap-caps', 'Monster Zone AP Caps'],
+    ['/grind-tracker/monster-ap-caps?view=zones', 'Monster zone AP limits'],
+    ['/grind-tracker/best-grind-spots/173', 'Golden Pig King C8/C9/C10'],
+    ['/grind-tracker/best-grind-spots/210', '(Zephyros) Dark Energy Floodlands'],
     ['/grind-tracker/combat-exp', 'Combat EXP'],
-    ['/grind-tracker/league', 'Grind league'],
+    ['/grind-tracker/league', 'Grind League'],
     ['/grind-tracker/league?view=season', 'Grind league'],
     ['/grind-tracker/league?view=weekly', 'Grind league'],
     ['/grind-tracker/league?view=following', 'Grind league'],
     ['/grind-tracker/league?view=mine', 'Grind league'],
     ['/grind-tracker/league?view=reports', 'Grind league'],
-    ['/grind-tracker/leaderboard', 'Grind leaderboard'],
-    ['/grind-tracker/class-popularity', 'Class popularity'],
-    ['/grind-tracker/tier-list', 'Grind tiers'],
-    ['/grind-timer', 'Grind timer'],
+    ['/grind-tracker/league/season', 'Grind League'],
+    ['/grind-tracker/leaderboard', 'Grind League'],
+    ['/grind-tracker/class-popularity', 'Class Popularity'],
+    ['/grind-tracker/class-popularity?view=reports', 'Class popularity'],
+    ['/grind-tracker/tier-list', 'Grind Tier Lists'],
+    ['/grind-tracker/tier-list?view=reports', 'Grind tiers'],
+    ['/grind-tracker/tier-list/netherax-comfort', 'PvE Comfort'],
+    ['/grind-timer', 'Grind Timer'],
   ])
     assert.ok(render(path).includes('<h1>' + title + '</h1>'), path)
 })
@@ -221,7 +234,12 @@ test('saved records render across journal, summaries, tiers, XP and the zone gui
   try {
     setSaved('grind.sessions.1', [a, life, otherRegion])
     setSaved('grind.sessions.2', [b])
-    const journal = render('/grind-tracker/user/summary')
+    const overview = render('/grind-tracker/user/summary')
+    assert.match(overview, /Where your silver comes from/)
+    assert.match(overview, /Centaurus Herd/)
+    assert.doesNotMatch(overview, /Fir sap route|Northern route/)
+    assert.match(render('/grind-tracker/user/life/summary'),/Fir sap route/)
+    const journal = render('/grind-tracker/user/summary?view=journal')
     for (const text of ['Daily performance', 'Top earners', 'Centaurus Herd', 'Sylvia', 'Fir sap route'])
       assert.ok(journal.includes(text), text)
     assert.ok(!journal.includes('Northern route'))
@@ -230,10 +248,10 @@ test('saved records render across journal, summaries, tiers, XP and the zone gui
     assert.ok(!history.includes('Centaurus Herd'))
     assert.ok(render('/grind-tracker/user/summary?view=classes').includes('Musa'))
     assert.ok(render('/grind-tracker/user/summary?view=loot').includes('No itemized loot'))
-    assert.ok(render('/grind-tracker/combat-exp').includes('Centaurus Herd'))
-    assert.ok(render('/grind-tracker/tier-list').includes('Guardian'))
-    assert.ok(render('/grind-tracker/class-popularity').includes('Musa'))
-    assert.ok(!render('/grind-tracker/class-popularity').includes('Shai'))
+    assert.ok(render('/grind-tracker/combat-exp?view=planner').includes('Centaurus Herd'))
+    assert.ok(render('/grind-tracker/tier-list?view=reports').includes('Guardian'))
+    assert.ok(render('/grind-tracker/class-popularity?view=reports').includes('Musa'))
+    assert.ok(!render('/grind-tracker/class-popularity?view=reports').includes('Shai'))
     assert.ok(render('/grind-tracker/best-grind-spots').includes('Centaurus Herd'))
   } finally {
     setSaved('grind.sessions.1', [])
@@ -314,7 +332,9 @@ test('custom price workspace and the standalone companion hook respect regional 
     setSaved('grind.dropPrices.NA', [])
     assert.equal(renderToStaticMarkup(createElement(Viewer, { region: 'EU' })), 'EU')
     assert.equal(renderToStaticMarkup(createElement(Viewer, { region: 'NA' })), 'NA')
-    const page = render('/grind-tracker/custom-prices')
+    const trackerPrices = render('/grind-tracker/custom-prices')
+    for (const text of ['My custom drop','20,489','Garmoth price formulas','Advanced prices','Edit price for My custom drop','Ancient Ash Halfmoon Kagtunak']) assert.ok(trackerPrices.includes(text),text)
+    const page = render('/grind-tracker/custom-prices?view=recipes')
     for (const text of [
       'My custom drop',
       '20,489',

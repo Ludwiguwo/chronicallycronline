@@ -2,6 +2,8 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {
   dueAlarms,
+  alignReminder,
+  timerSounds,
   elapsedMs,
   emptyClock,
   nextAlarmDelay,
@@ -93,4 +95,22 @@ test('a sitewide timer sleeps until a deadline and stops scheduling after one-sh
   assert.equal(nextAlarmDelay(single, 1750000, delivered), null)
   assert.equal(nextAlarmDelay({ ...started, target: 0, reminders: [] }, 0, {}), null)
   assert.equal(nextAlarmDelay({ ...started, target: 1 }, 800, {}), 200)
+})
+test('synchronized timers skip missed alarms, carry the selected sound and preserve v1 saves', () => {
+  assert.deepEqual(readClock(clock), clock)
+  const elapsed=1923456
+  const aligned=alignReminder({ ...potion,enabled:false,tone:18 },elapsed)
+  const timer = readClock({ ...clock,volume:0,reminders:[aligned],startedAt:1 })
+  assert.equal(timer.volume, 0)
+  assert.equal(timer.reminders[0].tone,timerSounds.length-1)
+  assert.equal(aligned.offset,1800000)
+  assert.equal(reminderStatus(aligned, elapsed).remain,776544)
+  assert.deepEqual(dueAlarms(timer,elapsed,{}),[])
+  assert.equal(nextAlarmDelay(timer,2699750,{}),250)
+  assert.deepEqual(dueAlarms(timer,2700000,{}),[{key:'pot-1800000-900',cycle:1,label:'Draught',tone:18}])
+  const prior=alignReminder({...aligned,offset:130005},elapsed)
+  assert.equal(prior.offset,130005+900000)
+  assert.equal(alignReminder({...aligned,repeat:false},elapsed).offset,elapsed)
+  assert.deepEqual(readClock({...timer,volume:101}),emptyClock)
+  assert.deepEqual(readClock({...timer,reminders:[{...aligned,tone:19}]}),emptyClock)
 })

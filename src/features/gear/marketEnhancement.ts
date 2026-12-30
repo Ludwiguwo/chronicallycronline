@@ -15,7 +15,10 @@ export type Ladder = { id?: number; reference?:readonly (number|undefined)[]; st
 const accessoryTable = accessoryCrons as unknown as Record<number, [string,number[]]>
 const armorRates=[70,25.641,17.2414,11.7647,7.69231,6.25,5,4,2.85714,2]
 const greenArmor=[90,51.2821,34.4828,23.5294,15.3846,12.5,10,8,7.5,6]
-const weaponRates=[70,20.4082,14.2857,10,6.66667,4,2.5,2]
+// The +12 display rounds to 6.667%. Keeping the rate below 6⅔ makes
+// stack 96 the final full increment, as observed with +12 Wraith Scythe
+// over independent changes to repair and stack prices.
+const weaponRates=[70,20.4082,14.2857,10,6.66666,4,2.5,2]
 const greenWeapon=[70,40.8163,28.5714,20,13.3333,8,7.5,6]
 const regularHigh=[11.7647,7.69231,6.25,2,.3]
 const blackstarHigh=[13.0769,10.625,3.4,.51,.2]

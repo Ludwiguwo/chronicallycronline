@@ -2,10 +2,12 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {createHash} from 'node:crypto'
 import {readFileSync,readdirSync} from 'node:fs'
+import { gunzipSync } from 'node:zlib'
 import 'tsx/esm'
 const gear=(file)=>import('../src/features/gear/'+file+'.ts')
 const {classNames}=await import('../src/lib/classes.ts')
 const {materials,materialIcon}=await import('../src/features/enhance/prices.ts')
+const {dropIcons}=await import('../src/features/grind/dropIcons.ts')
 const {equipment,gearGrade,marketId,gearIcon,equipmentName,levelChoices,equipmentFor,cupVariant,pieceStats,cups,canUseCup,extraListings,slots,pieceByKey,canonicalPiece,pieceIcon,marketLevel}=await gear('equipment')
 const {variantsFor,orderedEquipment,sorting,selectedPiece}=await gear('equipmentSelection')
 const {gearItemUrl,builderTabIcons}=await gear('itemArtwork')
@@ -14,12 +16,17 @@ const read=(path)=>JSON.parse(readFileSync(root(path),'utf8'))
 const digest=(bytes)=>createHash('sha256').update(bytes).digest('hex')
 const fingerprint=(data)=>digest(JSON.stringify(data))
 const market=new Map(read('src/data/market-directory.json').rows)
+const marketLadders=JSON.parse(gunzipSync(readFileSync(root('server/market/snapshots/EU-equipment.json.gz'))))
+for (const {id,name} of marketLadders.variants) {
+  if (market.has(id)) assert.equal(market.get(id), name)
+  else market.set(id, name)
+}
 const reference=read('docs/sources/equipment-checks.json')
 const sources=read('docs/sources/item-sources.json')
 
 test('each item lookup has its reviewed WebP, including every market and bound material',()=>{
   const ids=read('src/features/gear/itemArtwork.json')
-  assert.equal(ids.length,3511)
+  assert.equal(ids.length,3554)
   assert.deepEqual(ids,Object.keys(sources).map(Number))
   assert.deepEqual(readdirSync(root('public/gear/items')).sort(),ids.map(id=>id+'.webp').sort())
   for(const id of ids){
@@ -38,6 +45,15 @@ test('each item lookup has its reviewed WebP, including every market and bound m
     assert.equal(materials[key].item,undefined)
   }
   for(const cls of classNames)for(const slot of slots)for(const [id,n] of extraListings(slot,cls))assert.ok(sources[id],n)
+})
+
+test('all 97 named monster zone drops use the matching local item image',()=>{
+  assert.equal(Object.keys(dropIcons).length,97)
+  for(const [name,id] of Object.entries(dropIcons)){
+    assert.equal(market.get(id),name)
+    assert.ok(sources[id],name)
+    assert.equal(gearItemUrl(id),'/gear/items/'+id+'.webp',name)
+  }
 })
 
 test('every planner image outside the item directory matches a reviewed source and checksum',()=>{

@@ -9,6 +9,7 @@ import { publishPost } from './boards'
 import { dateLabel, Field, options } from './common'
 import {
   availableName,
+  customDropLimit,
   definitionFromRun,
   definitionSchema,
   newDefinition,
@@ -121,8 +122,8 @@ export function SpotForm({
       setError('That drop is already included.')
       return
     }
-    if (draft.drops.length >= 12) {
-      setError('Save up to 12 suggested drops.')
+    if (draft.drops.length >= customDropLimit) {
+      setError('Save up to ' + customDropLimit + ' suggested drops.')
       return
     }
     patch({ drops: [...draft.drops, name] })
@@ -258,7 +259,10 @@ export function SpotForm({
           </section>
           <section className="gr-subsection">
             <h3>
-              Suggested drops <span className="gr-count">{draft.drops.length} / 12</span>
+              Suggested drops{' '}
+              <span className="gr-count">
+                {draft.drops.length} / {customDropLimit}
+              </span>
             </h3>
             <div className="gr-new-drop">
               <Input
@@ -274,7 +278,7 @@ export function SpotForm({
                   }
                 }}
               />
-              <Button onClick={addDrop} disabled={!pending.trim() || draft.drops.length >= 12}>
+              <Button onClick={addDrop} disabled={!pending.trim() || draft.drops.length >= customDropLimit}>
                 <Plus size={14} />
                 Add drop
               </Button>

@@ -1,12 +1,14 @@
 import {CloneEquipment} from './CloneEquipment'
-import {useMemo,useState, type ReactNode} from 'react'
+import {useMemo,useState} from 'react'
 import {Link} from 'react-router-dom'
-import {ToggleGroup} from 'radix-ui'
+import {LevelSelector} from './EquipmentLevels'
 import {ArrowUpRight, Pencil,Plus} from 'lucide-react'
 import {Button,ItemIcon,Select,Switch} from '@/components/ui'
 import {useSaved} from '@/lib/state'
+import {caphrasGuide} from '@/features/enhance/shared'
 import {withPiece} from './build'
-import {canReforge,categoryNames,cupVariant,equipmentName,extraListings,gearGrade,gearIcon,isHunting,levelChoices,
+import {returnGrade} from './weaponTransfer'
+import {canReforge,categoryNames,cupVariant,equipmentName,extraListings,gearGrade,gearIcon,isHunting,isTrinaAxe,levelChoices,
   marketId, pieceByKey,pieceIcon,pieceLabel,roman,slots,slotNames,slotType,stageLabel,type Gear,type Category,
   type Piece,type Slot} from './equipment'
 import {ArtTile,extraNames,type ExtraSlot} from './GearWheel'
@@ -15,23 +17,13 @@ import {EquipmentPreview,PickerPreview} from './ItemPreview'
 import {ItemDetails,Section} from './EquipmentStats'
 import {Customize,HuntingSummary} from './EquipmentAdjustments'
 import {ItemSelector, type ItemChoice} from './ItemSelector'
-import {orderedEquipment,selectedPiece,sorting,variantsFor,type SortBy} from './equipmentSelection'
+import {orderedEquipment,selectedPiece,selectedGrade,sorting,variantsFor,type SortBy} from './equipmentSelection'
 import {caphrasDetails,caphrasId,simulationLink} from './enhancing'
-import {enhancePiece} from './optimizer'
+import {caphrasChanges,gradeChanges} from './levelChanges'
 import {StatRows,Tip,options,usePlanner} from './shared'
 
 type EditorSlot=Slot|ExtraSlot
 interface EditorProps {slot:EditorSlot;close?:()=>void;autoOpen?:boolean}
-function LevelSelector({title,levels,value,pick,preview,format,tooltip,right}:{title:string;levels:number[];value:number;
-  pick:(n:number)=>void;preview:(n?:number)=>void;format:(n:number)=>string;tooltip:(n:number)=>string;right?:ReactNode}){
-  return <Section title={title} right={right}>
-    <ToggleGroup.Root className="gp-levels" type="single" aria-label={title} value={String(value)}
-      onValueChange={n=>{if(n!==''){preview();pick(+n)}}} onMouseLeave={()=>preview()} onBlur={e=>{if(!e.currentTarget.contains(e.relatedTarget))preview()}}>
-      {levels.map(n=><ToggleGroup.Item key={n} value={String(n)} aria-label={tooltip(n)} title={tooltip(n)}
-        onMouseEnter={()=>preview(n)} onFocus={()=>preview(n)}>{format(n)}</ToggleGroup.Item>)}
-    </ToggleGroup.Root>
-  </Section>
-}
 const toChoice=(g:Gear,cls:string):ItemChoice=>({
   key:g.key,name:equipmentName(g,cls),icon:gearIcon(g,cls),grade:gearGrade(g,cls),
   subtitle:[({main:'Main Weapon',sub:'Sub Weapon',awake:'Awakening weapon',alchemy:'Alchemy Stone'} as Partial<Record<Category,string>>)[g.type]??categoryNames[g.type],...(g.sets??[])].join(' · '),
@@ -49,7 +41,6 @@ export function EquipmentEditor({slot,close,autoOpen=true}:EditorProps){
     icon:pieceIcon(piece,b.cls),subtitle:piece.listing?'Market item':'Custom item'}:undefined
   const [sort,setSort]=useSaved<SortBy>('gear.equipment.sort','Rarity')
   const [adjust,setAdjust]=useState<{newItem:boolean;listing?:number}>()
-  const [preview,setPreview]=useState<Piece>()
   const sortBy=sorting.includes(sort)?sort:'Rarity'
   const equipment=useMemo(()=>orderedEquipment(type,b.cls,sortBy).map(g=>({
     ...toChoice(g,b.cls),tooltip:<PickerPreview item={g} slot={mainSlot}/>,
@@ -58,10 +49,9 @@ export function EquipmentEditor({slot,close,autoOpen=true}:EditorProps){
   const rows:ItemChoice[]=[...equipment,{key:'none',name:'None'},...extras,...(mainSlot?[{key:'custom',name:'Custom item'}]:[])]
   const levels=base?levelChoices(base,b.cls):[]
   const variants=item?variantsFor(item,b.cls):[]
-  const detail=piece&&base?caphrasDetails(base,piece):undefined
+  const detail=piece&&base?caphrasDetails(base,piece,'planner'):undefined
   const sim=piece&&base?simulationLink(base,piece):undefined
   const save=(value?:Piece)=>{
-    setPreview(undefined)
     if(mainSlot)return change(withPiece(b,mainSlot,value))
     const extras={...b.extras}
     if(value)extras[slot]=value
@@ -74,11 +64,6 @@ export function EquipmentEditor({slot,close,autoOpen=true}:EditorProps){
     const target=pieceByKey.get(key)
     if(!target)return
     return save(selectedPiece(target,b.cls,piece))
-  }
-  const atLevel=(level:number)=>{
-    const replacement=enhancePiece(piece!,level)
-    if(piece?.caphras&&caphrasDetails(base,replacement))replacement.caphras=piece.caphras
-    return replacement
   }
   const atCap=(n:number)=>{
     const {caphras,...rest}=piece!
@@ -94,6 +79,7 @@ export function EquipmentEditor({slot,close,autoOpen=true}:EditorProps){
         artwork={<ArtTile piece={piece} slot={slot} id={article?.icon} grade={gearGrade(item,b.cls)} name={article?.name??name}/>}/>
       </CloneEquipment>
       {!piece&&<div className="gp-pick-space" aria-hidden/>}
+      {slot==='sub'&&isTrinaAxe(b.gear.main)&&<small className="muted">Equipping a sub-weapon removes the Trina Demolition Axe.</small>}
     </Section>
     {item&&base&&piece&&<>
       {variants.length>1&&<Section title="Variants">
@@ -107,15 +93,21 @@ export function EquipmentEditor({slot,close,autoOpen=true}:EditorProps){
         </div>
       </Section>}
       {levels.length>1&&<LevelSelector title="Enhancement Level" levels={levels} value={piece.level}
-        pick={n=>save(atLevel(n))} preview={v=>setPreview(v===undefined||v===piece.level?undefined:atLevel(v))}
+        pick={n=>save(selectedGrade(piece,n))}
+        changes={n=>gradeChanges(item,b.cls,piece.level,n)}
         format={n=>n<0?String(16+n):roman[n]||'0'} tooltip={n=>stageLabel(base,n)} right={<span className="gp-hover-hint">Hover a level to compare</span>}/>}
       {detail&&<LevelSelector title="Caphras Level" levels={Array.from({length:detail.costs.length+1},(_,i)=>i)} value={piece.caphras??0}
-        pick={n=>save(atCap(n))} preview={v=>setPreview(v===undefined||v===(piece.caphras??0)?undefined:atCap(v))}
-        format={String} tooltip={n=>'Caphras '+n}
+        pick={n=>save(atCap(n))}
+        format={String} tooltip={n=>'Caphras '+n} changes={n=>caphrasChanges(base,piece,n)}
         right={detail.stones?<span className="gp-caph"><ItemIcon id={caphrasId} name="Caphras Stone" size={18}/>{detail.stones.toLocaleString('en-US')}</span>:null}/>}
+      {!!detail?.guideStones&&<div className="gp-caphras-guide">
+        Planner {detail.stones.toLocaleString('en-US')} · <a href={caphrasGuide} target="_blank" rel="noreferrer">Pearl Abyss guide <ArrowUpRight size={12}/></a> {detail.guideStones.toLocaleString('en-US')} stones for Dim Tree at C{piece.caphras}.
+      </div>}
+      {!!piece.caphras&&!detail&&<small className="muted">C{piece.caphras} is saved for your Dandelion weapon. It adds no stats or cost to this Sol.</small>}
+      {!!piece.returnEnhancement&&<small className="muted">{returnGrade(piece,b.cls)} is saved for a class that supports that grade. Changing this weapon or its level clears the saved grade.</small>}
       {item.sockets&&(canReforge(item)||item.name.startsWith('[AoS]'))&&<EquipmentSockets piece={piece} item={item} save={save}/>}
       {slot==='alchemy'&&item.active&&<div className="gp-alchemy"><Switch checked={b.stoneOn} onChange={stoneOn=>change({stoneOn})} label="Activate alchemy stone"/></div>}
-      <ItemDetails item={item} piece={piece} preview={preview?.key===piece.key?preview:undefined}/>
+      <ItemDetails item={item} piece={piece}/>
     </>}
     {piece&&!item&&piece.custom&&<Section title="Item Effect"><StatRows stats={piece.custom}/></Section>}
     {isHunting(piece?.listing)&&<HuntingSummary/>}

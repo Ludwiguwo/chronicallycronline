@@ -116,11 +116,14 @@ test('only market IDs enter quote requests for bound art, stones and heralding r
   assert.ok(!requests.basic.includes(String(crystalIconId(-10))))
 })
 
-test('enhancement estimates use the equipped class and regional manual material costs', () => {
+test('Sovereign uses regional Blackstar listings for the same hand and manual material costs', () => {
   const b = blank()
   b.gear.awake = { key: 'sov-awake', level: 2 }
   const requests = railRequests(b)
-  assert.deepEqual(requests, { basic: weaponMaterials, variants: '731101' })
+  assert.equal(requests.basic, weaponMaterials)
+  const ids = requests.variants.split(',').map(Number)
+  assert.equal(ids.length, 31)
+  assert.deepEqual(new Set(ids), new Set(Object.values(pieceByKey.get('bs-awake').models).map(model => model[2])))
   const book = { prices: { 44195: 2_850_000, 820934: 37_800_000 }, variants: { '731101:20': 18_100_000_000 } }
   const result = railSilver(b, book)
   const awake = row(result, 'awake')
@@ -136,7 +139,8 @@ test('enhancement estimates use the equipped class and regional manual material 
   assert.equal(railSilver(b, book).missing, 0)
   b.cls = 'Ranger'
   b.gear.awake = { key: 'sov-awake', level: 0 }
-  assert.equal(railRequests(b).variants, String(marketId(pieceByKey.get('bs-awake'), b.cls)))
+  assert.equal(railRequests(b).variants, requests.variants)
+  assert.ok(ids.includes(marketId(pieceByKey.get('bs-awake'), b.cls)))
 })
 
 test('Kharazad and Ekleta exchange quotes start from the matching Deboreka accessory and stage', () => {
@@ -245,7 +249,7 @@ test('reformed alternative catalog entries are priced from the base plus each ma
     reforges: [0, 1, 11],
   }
   const requests = railRequests(b)
-  assert.equal(requests.variants, '715001')
+  assert.deepEqual(new Set(requests.variants.split(',').map(Number)), new Set(Object.values(pieceByKey.get('bs-main').models).map(model => model[2])))
   assert.equal(requests.basic, '8421,8432,9771,45332,820953,820954')
   const book = {
     prices: { 8421: 10, 8432: 25, 45332: 120, 9771: 75, 820953: 3, 820954: 5 },
@@ -313,7 +317,7 @@ test('guest price controls reproduce Edana, Kharazad, Ekleta and Sovereign quote
       b.gear[slot]={key,level}
       const {total,missing}=railSilver(b,book)
       assert.equal(missing,0)
-      assert.ok(Math.abs(total/1e9-expected)<.09,key+' '+level+' · '+total/1e9+' / '+expected)
+      assert.equal((total/1e9).toFixed(2),expected.toFixed(2),key+' '+level)
     }
   }
   const b=blank()

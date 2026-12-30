@@ -44,11 +44,13 @@ export function usePrices(items: string[]) {
       })
     return () => abort.abort()
   }, [ids, region, key])
-  function setPrice(item: string, price: number | undefined) {
+  function editPrices(changes: Record<string, number | undefined>) {
     setManual((prev) => {
       const next = { ...prev }
-      if (price === undefined) delete next[item]
-      else next[item] = price
+      for (const [item, price] of Object.entries(changes)) {
+        if (price === undefined) delete next[item]
+        else next[item] = price
+      }
       return next
     })
   }
@@ -56,7 +58,8 @@ export function usePrices(items: string[]) {
     keys,
     region,
     manual,
-    setPrice,
+    editPrices,
+    setPrice: (item: string, price: number | undefined) => editPrices({ [item]: price }),
     market,
     get: (id: string) => quote(id, manual, market),
     base: (id: string) => quote(id, { ...manual, [id]: NaN }, market),
@@ -102,7 +105,17 @@ export function PriceStatus({ book }: { book: PriceBook }) {
   )
 }
 
-export function PriceInput({ book, id, compact = false }: { book: PriceBook; id: string; compact?: boolean }) {
+export function PriceInput({
+  book,
+  id,
+  compact = false,
+  plannerLabel,
+}: {
+  book: PriceBook
+  id: string
+  compact?: boolean
+  plannerLabel?: string
+}) {
   const [editing, setEditing] = useState(false)
   const input = useRef<HTMLInputElement>(null)
   useLayoutEffect(() => {
@@ -112,20 +125,38 @@ export function PriceInput({ book, id, compact = false }: { book: PriceBook; id:
   const current = book.get(id),
     base = book.base(id)
   const manual = book.manual[id]
-  const placeholder = base.value == null ? 'Set price' : silver(base.value)
+  const placeholder = base.value == null ? (plannerLabel && id === 'dim' ? '0' : 'Set price') : silver(base.value)
+  const note =
+    id === 'valksCry' || id === 'blackstarCrystal'
+      ? 'Reference only. Excluded from estimated enhancement costs.'
+      : id === 'dim'
+        ? 'Available to the stack calculator. Excluded from Silver estimates.'
+        : undefined
   return (
-    <div className={'enh-price-input' + (compact ? ' enh-price-inline' : '')}>
+    <div className={'enh-price-input' + (compact ? ' enh-price-inline' : '')} data-custom={manual != null || undefined}>
       <div className="enh-item-name">
-        <ItemIcon id={materialIcon(item)} size={30} />
+        <ItemIcon id={materialIcon(item)} name={item.name} size={plannerLabel ? 32 : 30} />
         <div>
-          <strong>{item.name}</strong>
-          <small>
-            {current.source}
-            {current.source === 'Manual' && base.value != null
-              ? ' · ' + base.source + ' ' + silver(base.value, true)
-              : ''}
-            {current.missing.length && current.source === 'Crafting' ? ' · partial' : ''}
-          </small>
+          <strong title={note ?? item.name}>{plannerLabel ?? item.name}</strong>
+          {plannerLabel ? (
+            <small title={note}>
+              {base.value != null
+                ? base.source + ' · ' + silver(base.value)
+                : id === 'dim'
+                  ? 'Unpriced'
+                  : book.loading
+                    ? 'Loading…'
+                    : 'Unpriced'}
+            </small>
+          ) : (
+            <small>
+              {current.source}
+              {current.source === 'Manual' && base.value != null
+                ? ' · ' + base.source + ' ' + silver(base.value, true)
+                : ''}
+              {current.missing.length && current.source === 'Crafting' ? ' · partial' : ''}
+            </small>
+          )}
         </div>
       </div>
       <div className="enh-money-input">
@@ -134,6 +165,7 @@ export function PriceInput({ book, id, compact = false }: { book: PriceBook; id:
           type="text"
           inputMode="numeric"
           aria-label={item.name + ' price in silver'}
+          aria-description={note}
           value={manual == null ? '' : editing ? String(manual) : silver(manual)}
           placeholder={placeholder}
           onFocus={() => setEditing(true)}
@@ -142,7 +174,8 @@ export function PriceInput({ book, id, compact = false }: { book: PriceBook; id:
             if (e.key === 'Enter') e.currentTarget.blur()
           }}
           onChange={(e) => {
-            const raw = e.target.value.replace(/[,\s]/g, '')
+            const input = e.target.value.trim()
+            const raw = /^\d{1,3}(?:\.\d{3})+$/.test(input) ? input.replaceAll('.', '') : input.replace(/[,\s]/g, '')
             if (!raw) book.setPrice(id, undefined)
             else if (/^\d+$/.test(raw))
               book.setPrice(id, Math.min(id === 'cron' ? 100_000_000 : MAX_PRICE, Number(raw)))

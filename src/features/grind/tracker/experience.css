@@ -1,0 +1,489 @@
+.gt-xp > header {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+}
+.gt-xp > header > div:first-child {
+  width: min(1104px, 100%);
+}
+.gt-xp > header > div:first-child p {
+  margin-top: 4px;
+  color: var(--muted);
+}
+.gt-xp > header > div + div {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.gt-skin .gt-xp .gt-action.is-small {
+  font: 500 14px/20px var(--font);
+  padding: 0 12px;
+  color: var(--ink);
+  gap: 8px;
+  background: var(--dark);
+}
+.gt-xp > header .gt-action svg {
+  color: var(--red);
+}
+.gt-exp-fields {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 8px 12px;
+  background: var(--surface);
+  border-radius: 6px;
+}
+.gt-exp-fields > div {
+  width: 176px;
+}
+.gt-exp-fields > label,
+.gt-exp-fields .gt-choice {
+  display: flex;
+  align-items: center;
+  gap: 0;
+  white-space: nowrap;
+  height: 32px;
+  background: var(--dark);
+  padding: 0 8px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  margin: 0;
+  font: 400 14px/20px var(--font);
+}
+.gt-exp-fields .gt-choice {
+  width: 100%;
+  gap: 8px;
+}
+.gt-exp-fields .gt-choice > span {
+  flex: 1;
+}
+.gt-exp-fields .gt-choice:before {
+  content: 'Your level';
+  color: var(--dim);
+  font-size: 12px;
+}
+.gt-exp-fields .gt-choice > svg {
+  transform: rotate(180deg);
+  width: 12px;
+}
+.gt-exp-fields > label {
+  width: 144px;
+  color: var(--dim);
+}
+.gt-exp-fields > label[data-field='bonus'] {
+  width: 160px;
+}
+.gt-skin .gt-exp-fields .gt-figure {
+  flex: 1;
+  background: none;
+  border: 0;
+}
+.gt-skin .gt-exp-fields .gt-figure > input {
+  min-width: 0;
+  height: 30px;
+  padding: 0 8px;
+  font-variant-numeric: normal;
+}
+.gt-exp-fields > label:focus-within {
+  border-color: var(--blue);
+}
+.gt-exp-fields > small {
+  margin-left: auto;
+  color: var(--muted);
+}
+.gt-exp-fields > i {
+  background: #36393f;
+  height: 24px;
+  width: 1px;
+  margin: 0 4px;
+}
+.gt-exp-fields .gt-action svg {
+  width: 12px;
+}
+.gt-xp > small {
+  color: var(--dim);
+}
+.gt-xp > small a {
+  color: var(--blue);
+}
+.gt-exp-zero {
+  padding: 40px 12px;
+  text-align: center;
+  color: var(--muted);
+}
+.gt-xp-wrap {
+  overflow: auto;
+  border-radius: 6px;
+}
+.gt-xp-table,
+.gt-xp-limits table {
+  width: 100%;
+  border-spacing: 0;
+  border-collapse: separate;
+  background: #23262a;
+  white-space: nowrap;
+  font:
+    400 14px/21px Lato,
+    Roboto,
+    sans-serif;
+}
+.gt-xp-table :is(td, th),
+.gt-xp-limits :is(td, th) {
+  border: none;
+  padding: 0 10px;
+  text-align: right;
+  vertical-align: middle;
+  color: white;
+  font: inherit;
+  background: transparent;
+}
+.gt-xp-table th {
+  height: 36px;
+  font: 500 12px/18px var(--font);
+  background: var(--surface);
+}
+.gt-xp-table :is(td, th):nth-child(1) {
+  width: 2.15%;
+  padding: 0 0 0 10px;
+}
+.gt-xp-table :is(td, th):nth-child(2) {
+  width: 40px;
+}
+.gt-xp-table :is(td, th):nth-child(3) {
+  text-align: left;
+  width: 37.85%;
+  min-width: 228px;
+}
+.gt-xp-table :is(td, th):nth-child(4) {
+  width: 6%;
+}
+.gt-xp-table :is(td, th):nth-child(5) {
+  width: 14.25%;
+}
+.gt-xp-table :is(td, th):nth-child(6) {
+  width: 12%;
+}
+.gt-xp-table :is(td, th):nth-child(7) {
+  width: 12.5%;
+}
+.gt-xp-table :is(td, th):nth-child(8) {
+  width: 12.5%;
+}
+.gt-xp-table .ui-btn {
+  min-width: 0;
+  min-height: 0;
+  font: inherit;
+  color: inherit;
+  line-height: inherit;
+  background: transparent;
+  border: none;
+  height: auto;
+  margin: 0;
+  padding: 0;
+  border-radius: 0;
+  display: inline-flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 4px;
+}
+.gt-xp-table th .ui-btn {
+  width: 100%;
+  height: 100%;
+}
+.gt-xp-table th:nth-child(3) .ui-btn {
+  justify-content: space-between;
+}
+.gt-xp-table th svg {
+  width: 9px;
+  height: 9px;
+}
+.gt-xp-table th[aria-sort='none'] svg {
+  color: #717276;
+  transform: scaleY(0.75);
+}
+.gt-xp-table th .ui-btn:hover svg {
+  color: white;
+}
+.gt-xp-row {
+  cursor: pointer;
+}
+.gt-xp-row:nth-child(even of .gt-xp-row) {
+  background: #1d1f23;
+}
+.gt-xp-table .gt-xp-row:hover {
+  background: #33363b;
+}
+.gt-xp-row > td {
+  height: 48px;
+}
+.gt-xp-row > td:first-child .ui-btn {
+  height: 42px;
+  width: 10px;
+  justify-content: center;
+}
+.gt-xp-row > td:first-child svg {
+  width: 10px;
+  height: 10px;
+  transition: transform 0.16s;
+}
+.gt-xp-row > td:first-child [aria-expanded='true'] svg {
+  transform: rotate(90deg);
+}
+.gt-xp-row > td:nth-child(2),
+.gt-xp-table small {
+  color: var(--dim);
+}
+.gt-xp-table small {
+  display: block;
+}
+.gt-xp-name {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 208px;
+  white-space: normal;
+}
+.gt-xp-name img {
+  border-radius: 50%;
+  background: #0b0b0d;
+  flex: none;
+  border: 1px solid #44484c;
+}
+.gt-xp-name a {
+  font: 500 14px/21px var(--font);
+  color: inherit;
+}
+.gt-xp-name a:hover {
+  color: var(--red);
+}
+.gt-xp-table strong {
+  color: var(--green);
+  font-weight: 600;
+  display: block;
+}
+.gt-xp-kills {
+  background: var(--surface);
+  border: 1px solid #303338;
+  display: flex;
+  align-items: center;
+  width: 112px;
+  margin-left: auto;
+  border-radius: 6px;
+  position: relative;
+}
+.gt-xp-kills > input.ui-input {
+  width: 100%;
+  padding: 0 20px 0 8px;
+  height: 30px;
+  background: none;
+  border: 0;
+  min-width: 0;
+  font: 400 14px/20px var(--font);
+}
+.gt-xp-kills .ui-btn {
+  position: absolute;
+  right: 5px;
+  width: 14px;
+  height: 28px;
+  color: var(--dim);
+}
+.gt-xp-kills .ui-btn:hover {
+  color: white;
+}
+.gt-xp-kills:focus-within {
+  border-color: var(--blue);
+}
+.gt-xp-bar {
+  margin: 4px 0 0 auto;
+  width: 96px;
+  height: 4px;
+  border-radius: 99px;
+  background: var(--surface-2);
+}
+.gt-xp-bar > div {
+  height: 100%;
+  border-radius: inherit;
+  background: var(--green);
+}
+.gt-xp-table td.gt-xp-expansion {
+  padding: 0 5px;
+  text-align: left;
+  background: var(--surface-2);
+  white-space: normal;
+}
+.gt-xp-details {
+  padding: 12px;
+  font-family: var(--font);
+}
+.gt-xp-kpis {
+  display: flex;
+  align-items: end;
+  flex-wrap: wrap;
+  gap: 12px 32px;
+  margin-bottom: 12px;
+}
+.gt-xp-kpis > div,
+.gt-xp-mobs :is(small, b) {
+  font:
+    400 14px/21px Lato,
+    Roboto,
+    sans-serif;
+}
+.gt-xp-kpis small {
+  font: 400 12px/16px var(--font);
+}
+.gt-xp-mobs {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 4px;
+}
+.gt-xp-mobs > div {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 8px;
+  border-radius: 6px;
+  background: var(--surface);
+}
+.gt-xp-mobs img {
+  height: 28px;
+  width: 28px;
+  border-radius: 4px;
+}
+.gt-xp-mobs span {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  flex: 1;
+  min-width: 0;
+  color: var(--ink);
+}
+.gt-xp-mobs span[data-rank='1'] {
+  color: var(--blue);
+}
+.gt-xp-mobs span[data-rank='2'] {
+  color: var(--yellow);
+}
+.gt-xp-mobs small {
+  font-size: 12px;
+  line-height: 16px;
+}
+.gt-sheet.gt-exp-help {
+  width: 576px;
+}
+.gt-exp-help.is-party {
+  width: 448px;
+}
+.gt-exp-help .gt-sheet-title {
+  padding: 12px 12px 0;
+  border: 0;
+}
+.gt-exp-help .gt-sheet-title h2 {
+  color: white;
+  font-weight: 500;
+  font-size: 18px;
+  line-height: 28px;
+}
+.gt-exp-help .gt-sheet-description {
+  padding: 0 12px 12px;
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--muted);
+}
+.gt-xp-limits {
+  max-height: 76vh;
+  overflow: auto;
+}
+.gt-xp-limits table {
+  background: transparent;
+}
+.gt-xp-limits :is(td, th) {
+  height: 44px;
+  padding: 0 12px;
+  border-top: 1px solid #ffffff08;
+}
+.gt-xp-limits th {
+  height: 40px;
+  position: sticky;
+  top: 0;
+  background: #202226;
+  font: 500 11px/16px var(--font);
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  color: var(--dim);
+}
+.gt-xp-limits :is(td, th):first-child {
+  text-align: left;
+}
+.gt-xp-limits td span {
+  font: 500 10px/16px var(--font);
+  color: var(--red);
+  background: #f565651a;
+  padding: 3px 8px;
+  border-radius: 20px;
+  margin-left: 8px;
+  border: 1px solid #f5656533;
+}
+.gt-xp-limits tbody tr:hover {
+  background: #ffffff05;
+}
+@media (max-width: 1279px) {
+  .gt-xp-mobs {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 639px) {
+  .gt-xp h1 {
+    font-size: 20px;
+    line-height: 28px;
+  }
+  .gt-exp-fields > div {
+    width: 100%;
+  }
+  .gt-exp-fields > label,
+  .gt-exp-fields > label[data-field='bonus'] {
+    width: calc(50% - 4px);
+  }
+  .gt-exp-fields > i {
+    display: none;
+  }
+  .gt-xp-mobs {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .gt-xp-details {
+    width: calc(100vw - 52px);
+    position: sticky;
+    left: 5px;
+  }
+  .gt-xp-kpis {
+    gap: 8px 15px;
+  }
+  .gt-xp-limits :is(td, th) {
+    padding: 0 6px;
+  }
+  .gt-xp-limits th {
+    white-space: normal;
+  }
+}
+.gt-xp-table .gt-xp-row > td:nth-child(4),
+.gt-xp-table .gt-xp-row > td:nth-child(2) {
+  font-family: var(--font);
+}
+.gt-xp-table tr > td:nth-child(2) {
+  text-align: center;
+  font-size: 12px;
+}
+.gt-xp-table th:nth-child(2) {
+  text-align: center;
+}
+.gt-xp-table .gt-xp-row .gt-xp-kills:has(input:not(:placeholder-shown)) {
+  border-color: #4299e173;
+}
+@media (min-width: 1000px) {
+  .gt-xp-table .gt-xp-row > td:first-child {
+    padding-left: 13px;
+  }
+}

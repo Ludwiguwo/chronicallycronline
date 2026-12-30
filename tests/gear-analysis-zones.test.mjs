@@ -74,6 +74,25 @@ test('every local zone icon and species emblem has a real file and the correct f
     }
   }
 })
+test('zone balances keep their sign and compare thresholds before rounding down the displayed AP', async () => {
+  const {observations}=JSON.parse(await readFile(new URL('../docs/sources/gear-cap-inputs.json',import.meta.url)))
+  const b=templateBuild('empty')
+  const t=initialTarget()
+  const s=calculate(b)
+  assert.equal(observations.length,15)
+  for(const [extra,displayed,diff,status] of observations){
+    const [row]=capRows(b,t,s,extra,{query:'Protty Cave'})
+    assert.equal(row.raw,53+extra)
+    assert.equal(Math.floor(row.raw),displayed)
+    assert.equal(Math.floor(row.raw)-row.area.cap,diff)
+    assert.equal(row.status,status)
+    assert.ok(row.effective>=0)
+    assert.equal(project(b,areaTarget(t,row.area),s,extra,'zoneAP').raw,row.raw)
+  }
+  assert.equal(project(b,t,s,-999).raw,0)
+  assert.equal(speciesPower(b,t,s,-999,'damageAP').monster,0)
+})
+
 test('favorites, guide filters, selected-species overrides and additional AP have independent effects', () => {
   const b = templateBuild('empty')
   b.extra = { main: 190, awake: 220, monster: 800, demi: 7, kama: 15, species: 5 }

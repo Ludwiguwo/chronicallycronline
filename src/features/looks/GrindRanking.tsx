@@ -39,7 +39,7 @@ export function GrindLibrary() {
   const total = mine ? own.length : posts.length
   const visit = (zone: string, local: boolean) => {
     show(pageSize)
-    navigate(grindPath(zone, local), { replace: true, preventScrollReset: true })
+    navigate(!zone && !local ? grindPath() + '?view=reports' : grindPath(zone, local), { replace: true, preventScrollReset: true })
   }
   const browse = tierPath(mine ? '/tier-list/mine' : '/tier-list', 'PvE', spot)
   const create = tierPath('/tier-list/create', 'PvE', spot)

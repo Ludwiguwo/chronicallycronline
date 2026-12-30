@@ -152,6 +152,7 @@ export default function League() {
     const next = new URLSearchParams(params)
     if (value) next.set(key, value)
     else next.delete(key)
+    if (!next.has('view')) next.set('view', view)
     setParams(next, { replace: true })
   }
   const openPlayer = (id: string) => updateQuery('player', id)

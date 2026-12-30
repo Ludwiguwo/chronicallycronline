@@ -24,6 +24,7 @@ import {
 } from './combat'
 import { bandSource } from './comparisonZones'
 import { AnalysisLoadout, formatValue } from './ComparisonWorkspace'
+import { useSessionField } from './plannerSession'
 import { Help, Meter, Numeric, SearchBox, Source, choices, options, route, usePlanner } from './shared'
 
 export type TargetProps = { t: Target; update: (patch: Partial<Target>) => void }
@@ -268,11 +269,13 @@ export const capLabels = {
   edania: 'Edania AP',
 }
 
+const exactZoneAP = (value: number) => Number(value.toFixed(5)) + ' AP before rounding'
+
 export function ZoneCaps({ t, update, preview }: { preview: boolean } & TargetProps) {
   const { b } = usePlanner()
   const [selection, setWeapon] = useState<typeof b.spec>()
   const weapon = selection ?? b.spec
-  const [extra, setExtra] = useState(0)
+  const [extra, setExtra] = useSessionField('zoneExtraAP')
   const [filter, setFilter] = useState<AreaFilters>({ order: 'region', bandsOnly: !preview })
   const query = filter.query ?? (preview ? t.zone : '')
   const edit = (patch: AreaFilters) => setFilter((old) => ({ ...old, ...patch }))
@@ -286,7 +289,7 @@ export function ZoneCaps({ t, update, preview }: { preview: boolean } & TargetPr
   const compare = route('compare/pve-damage') + (preview ? '?zone=' + encodeURIComponent(t.zone) : '')
   const [showDetails, show] = useState(preview)
   const group = (row: (typeof rows)[number]) =>
-    row.starred ? 'Favorites' : filter.order === 'region' && !isFiltered ? regionName(row.area.region) : ''
+    row.starred ? 'Favorites' : filter.order === 'region' && !isFiltered && !query.trim() ? regionName(row.area.region) : ''
   const reset = () => setFilter({ order: 'region', bandsOnly: true, query: '' })
   return (
     <div className="ga-analysis">
@@ -300,7 +303,7 @@ export function ZoneCaps({ t, update, preview }: { preview: boolean } & TargetPr
               options={specOptions(b.cls)}
             />
             <div className="ga-ap-input">
-              <Numeric label="Additional AP" value={extra} min={-999} max={999} onChange={setExtra} />
+              <Numeric label="Additional AP" value={extra} min={-999} max={999} step={0.001} onChange={setExtra} />
               <span aria-hidden>AP</span>
             </div>
           </div>
@@ -310,7 +313,7 @@ export function ZoneCaps({ t, update, preview }: { preview: boolean } & TargetPr
           <div className="ga-power">
             {powerKeys.map((k) => (
               <div key={k}>
-                <b>{formatValue(power[k])}</b>
+                <b title={exactZoneAP(power[k])}>{Math.floor(power[k])}</b>
                 <span>{capLabels[k]}</span>
               </div>
             ))}
@@ -424,9 +427,11 @@ export function ZoneCaps({ t, update, preview }: { preview: boolean } & TargetPr
                 </tr>
               </thead>
               <tbody>
-                {rows.map(({ area: z, gap, raw, status, effective, species, starred }, i) => {
+                {rows.map(({ area: z, raw, status, effective, species, starred }, i) => {
                   const heading = group(rows[i])
                   const showRegion = !heading || starred
+                  const whole = Math.floor(raw)
+                  const difference = z.cap === undefined ? undefined : whole - z.cap
                   return (
                     <Fragment key={z.name}>
                       {heading && (!i || group(rows[i - 1]) !== heading) && (
@@ -464,17 +469,17 @@ export function ZoneCaps({ t, update, preview }: { preview: boolean } & TargetPr
                           {z.band ? z.band.initial + 1 + ' - ' + z.band.cap : '—'}
                           {z.carry !== undefined && <span className="muted"> ({z.carry}%)</span>}
                         </td>
-                        <td title={effective !== undefined ? formatValue(effective) + ' effective AP' : undefined}>
-                          {formatValue(raw)} AP
+                        <td title={[exactZoneAP(raw), effective !== undefined && formatValue(effective) + ' effective AP'].filter(Boolean).join(' · ')}>
+                          {whole} AP
                         </td>
                         <td>
-                          {z.cap && gap !== undefined ? (
+                          {z.cap && difference !== undefined ? (
                             <div className="ga-cap-value">
                               <span>
                                 <b>&gt;{z.cap}</b>{' '}
                                 <span>
-                                  ({gap < 0 ? '+' : ''}
-                                  {formatValue(-gap || 0)})
+                                  ({difference > 0 ? '+' : ''}
+                                  {difference})
                                 </span>
                               </span>
                               <Meter label={'AP progress · ' + z.name} max={z.cap} value={raw} />

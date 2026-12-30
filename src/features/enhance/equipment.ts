@@ -20,8 +20,8 @@ for (const [cls, row] of Object.entries(weaponModels)) {
   for (const [index, slot] of slots.entries()) {
     const id = row.ids[marketFamilies.indexOf(slot.key)]
     const model = row.names[index]
-    // A name alone is not evidence of a tradeable model, e.g. Agent's
-    // awakening weapon. Never use an icon proxy as a market identifier.
+    // A name alone is not evidence of a tradeable model. Shai's Sol
+    // has no Blackstar listing. Never use an artwork ID as a substitute.
     if (!id || !model) continue
     const existing = models.get(id)
     if (existing) {

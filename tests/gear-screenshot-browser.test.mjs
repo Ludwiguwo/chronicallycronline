@@ -124,7 +124,7 @@ test('the preview, clipboard and download use one real PNG, with responsive cont
   if (!app) return
   const { page, errors, requests } = app
   const build = templateBuild('blackstar')
-  const data = screenshotData(build, calculate(build), screenshotDefaults)
+  const data = screenshotData(build, calculate(build), screenshotDefaults, 'Known subtotal · 123,456,789')
   const button = (name) => page.getByRole('button', { name, exact: true })
   const option = (name) => page.getByRole('checkbox', { name, exact: true })
   const take = button('Take Screenshot')
@@ -146,11 +146,13 @@ test('the preview, clipboard and download use one real PNG, with responsive cont
     assert.ok(labels.includes(label))
     assert.ok(labels.includes(value))
   }
-  assert.doesNotMatch(labels.join(' '), /Private|private-id|123,456,789|34343|Combat kit/)
-  assert.equal(
-    requests.some((url) => url.includes('/api/market/')),
-    false,
-  )
+  assert.match(labels.join(' '), /Private hero/)
+  assert.match(labels.join(' '), /Known subtotal · 123,456,789/)
+  assert.doesNotMatch(labels.join(' '), /Private notes|private-id|34343|Combat kit/)
+  assert.ok(requests.some((url) => url.includes('/api/market/')))
+  assert.doesNotMatch(requests.join(' '), /Private|private-id|123456789|34343/)
+  assert.equal(await page.getByRole('checkbox', { checked: true }).count(), 7)
+  assert.equal(await page.evaluate(() => !!window.copied), false)
   const original = await page.locator('figure img').first().getAttribute('src')
   for (const width of [1400, 980, 800, 640, 360]) {
     await page.setViewportSize({ width, height: 1100 })
@@ -190,14 +192,15 @@ test('the preview, clipboard and download use one real PNG, with responsive cont
   )
   assert.ok(bytes.equals(Buffer.from(copied, 'base64')))
   await page.keyboard.press('Escape')
+  const privateUrl = original
   await option('Name').click()
   await ready()
-  assert.match(await page.locator('figcaption').textContent(), /Private hero/)
+  assert.doesNotMatch(await page.locator('figcaption').textContent(), /Private hero/)
+  assert.match(await page.locator('figcaption').textContent(), /Known subtotal · 123,456,789/)
   await option('Silver').click()
   await ready()
-  assert.match(await page.locator('figcaption').textContent(), /Known subtotal · 123,456,789/)
-  assert.doesNotMatch(requests.join(' '), /Private|private-id|123456789|34343/)
-  const privateUrl = await page.locator('figure img').first().getAttribute('src')
+  assert.doesNotMatch(await page.locator('figcaption').textContent(), /Private hero|123,456,789/)
+  const before = requests.length
   await button('Next build').click()
   await ready()
   assert.equal(await option('Name').isChecked(), false)
@@ -216,6 +219,11 @@ test('the preview, clipboard and download use one real PNG, with responsive cont
   )
   await button('Previous build').click()
   await ready()
+  assert.doesNotMatch(await page.locator('figcaption').textContent(), /Private hero|123,456,789/)
+  assert.equal(
+    requests.slice(before).some((url) => url.includes('/api/market/')),
+    false,
+  )
   await option('Additional Stats').click()
   await option('Consumables').click()
   await option('Gear Details').click()
@@ -240,8 +248,14 @@ test('the preview, clipboard and download use one real PNG, with responsive cont
   await option('Crystals').click()
   const [width] = await ready()
   assert.equal(width, 768)
-  assert.equal(await option('Name').isDisabled(), true)
+  await option('Name').click()
+  await option('Silver').click()
+  await ready()
   assert.doesNotMatch(await page.locator('figcaption').textContent(), /Blackstar|Private|AP /)
+  await option('Gear').click()
+  await ready()
+  assert.match(await page.locator('figcaption').textContent(), /Private hero/)
+  assert.match(await page.locator('figcaption').textContent(), /Known subtotal · 123,456,789/)
   assert.deepEqual(errors, [])
 })
 
@@ -250,6 +264,9 @@ test('a late image containing a name cannot replace the current private preview'
   if (!app) return
   const { page, errors } = app
   const ready = () => page.locator('.gear-shot-take:enabled').waitFor()
+  const name = page.getByRole('checkbox', { name: 'Name', exact: true })
+  await ready()
+  await name.click()
   await ready()
   await page.evaluate(() => {
     const canvas = HTMLCanvasElement.prototype
@@ -269,7 +286,6 @@ test('a late image containing a name cannot replace the current private preview'
         })
     }
   })
-  const name = page.getByRole('checkbox', { name: 'Name', exact: true })
   await name.click()
   await page.waitForFunction(() => window.completeNamedImage !== undefined)
   assert.match(await page.locator('figcaption').textContent(), /Private hero/)

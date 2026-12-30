@@ -1,5 +1,6 @@
-// EU Central Market listing IDs (Arsha, 2026-12-28). A zero means
-// there's no verified matching tradeable weapon for this class.
+// Arsha EU catalog, 2026-12-28, plus two Agent awakening listings
+// verified directly through regional price ladders on 2026-12-30.
+// Zero marks a weapon without a verified matching listing.
 type Arms = { names: string[]; ids: number[] }
 // prettier-ignore
 export const weaponModels: Record<string, Arms> = {
@@ -34,6 +35,6 @@ export const weaponModels: Record<string, Arms> = {
   "Deadeye": {"names":["Revolvers","Lil' Devil","Shotgun"],"ids":[749261,731128,735021,749210,749238,749602,749415,749413]},
   "Wukong": {"names":["Power Pole","Jade Pillar","Gourd Bottle"],"ids":[749697,731129,735022,749646,749674,749729,749778,749776]},
   "Seraph": {"names":["Sacramentum","Purgatum","Clavis"],"ids":[931761,731130,735023,931710,931738,931853,931806,931804]},
-  "Agent": {"names":["Revolvers","Wraith Scythe","Hexround"],"ids":[749261,0,735024,749210,749238,0,933015,933013]}
+  "Agent": {"names":["Revolvers","Wraith Scythe","Hexround"],"ids":[749261,731131,735024,749210,749238,933202,933015,933013]}
 }
 export const marketFamilies = ['bs-main', 'bs-awake', 'bs-sub', 'kzarka', 'offin', 'dandelion', 'kutum', 'nouver']

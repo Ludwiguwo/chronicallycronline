@@ -1,27 +1,39 @@
-.gp-equipment{padding:5px 12px 12px;min-width:0;container-type:inline-size}
+/* A preview can wrap a stat onto a second line. Don't move the focused
+   or hovered level button when the details below it change height. */
+:is(.gp-center,.ga-editor-body):has(.gp-equipment){overflow-anchor:none}
+.gp-equipment{padding:5px 12px 12px;min-width:0;container-type:inline-size;overflow-anchor:none}
 .gp-section{padding:12px 0}
 .gp-section+.gp-section{border-top:1px solid #ffffff08}
 .gp-section-heading,.gp-sort,.gp-caph{display:flex;align-items:center}
-.gp-section-heading{justify-content:space-between;gap:8px;min-height:20px;margin-bottom:8px;color:#a6a7ab;font-size:12px}
+.gp-section-heading{justify-content:space-between;gap:8px;min-height:18px;margin-bottom:8px;color:#909297;font-size:11.5px}
 .gp-section-heading h3,.gear-content .gp-section-heading h3{
-  text-transform:uppercase;font:640 10.5px/18px var(--font);letter-spacing:.065em;color:#e3e3e6;flex-shrink:0;
+  text-transform:uppercase;font:600 11px/16.5px var(--font);letter-spacing:.05em;color:#d7d7d9;flex-shrink:0;
 }
-.gp-pick-section .gp-section-heading{margin-bottom:12px}
+.gp-section.gp-pick-section{padding-top:6px}
+.gp-pick-section .gp-section-heading{min-height:36px}
+.gp-section+.gp-section:has(>.gp-main-stats){border-top:0;padding-top:0}
 .gp-sort,.gp-caph{gap:6px}
 .gp-sort .ui-select{padding:0 6px;min-height:0;height:24px;width:122px;font-size:12px;line-height:20px;color:#dedfe0;font-weight:470;border:1px solid #303236;background:#151617;box-shadow:none}
 .gp-sort .ui-select svg{width:13px}
 .gp-select-row{display:flex;align-items:center;gap:8px;min-width:0;position:relative;--row:48px}
 .gp-select-row>.gp-art,.gp-select-row>.gp-current-art{height:var(--row);width:var(--row);flex-shrink:0}
 .gp-current-art{display:flex}
+.gp-pick-section .gp-current-art .gp-art{
+  background:linear-gradient(to bottom right,color-mix(in srgb,var(--grade,#888) 30%,transparent),transparent 75%),#131516;
+}
+.gp-pick-section .gp-current-art .gp-art>img{padding:2px}
+.gp-pick-section .gp-current-art .gp-art>b{
+  font:600 20px/10px var(--font);-webkit-text-stroke:1px #f56565;paint-order:normal;text-shadow:none;
+}
 .gp-select-row .gp-select-trigger,.gp-select-row .gp-select-clear{
-  display:flex;height:var(--row);min-width:0;min-height:0;border:1px solid #242529;border-radius:5px;background:#141516;
+  display:flex;height:var(--row);min-width:0;min-height:0;border:1px solid #25282c;border-radius:6px;background:#131516;
 }
 .gp-select-row .gp-select-trigger{
   flex:1;align-items:center;justify-content:space-between;gap:6px;text-align:left;padding:0 10px 0 12px;line-height:1.35;
 }
 .gp-select-trigger>span{display:block;min-width:0;white-space:nowrap;overflow:hidden}
 .gp-select-trigger b,.gp-select-trigger small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.gp-select-trigger b{font-size:15px;color:var(--grade,#c7c7c9);font-weight:620}
+.gp-select-trigger b{font-size:15px;line-height:20px;color:var(--grade,#c7c7c9);font-weight:600}
 .gp-select-trigger:not([data-grade]) b{font-weight:400;font-size:18px}
 .gp-select-trigger small{color:#999ca0;font-size:11.5px;font-weight:400;line-height:16px;margin-top:2px}
 .gp-select-trigger svg{color:#a1a1a5}
@@ -50,22 +62,34 @@
 .gp-select-content [cmdk-item] img,.gp-no-icon{display:block;flex:none;width:28px;height:28px;object-fit:contain}
 .gp-select-content [cmdk-item] small,.gp-select-content [cmdk-item] svg:last-child{margin-left:auto}
 .gp-select-content [cmdk-empty]{font-size:14px;padding:14px;text-align:center;color:#aaa}
-.gp-variants,.gp-levels{display:flex;align-items:center;flex-wrap:wrap;gap:5px}
+.gp-variants,.gp-levels{display:flex;align-items:center;flex-wrap:wrap;gap:4px}
 .gp-variants{gap:8px}
-.gp-variants .gp-variant{width:40px;height:40px;border:none;padding:0;min-width:0;opacity:.55}
+.gp-variants .gp-variant{width:40px;height:40px;border:none;padding:0;min-width:0;opacity:.5}
+.gp-variant .gp-art{background:#131516}
 .gp-variant[aria-pressed=true]{outline:2px solid var(--gp-active,#fb6365);outline-offset:2px;opacity:1}
 .gp-variant:hover{opacity:1;filter:brightness(1.15)}
 .gp-levels button{
-  height:30px;min-width:33px;padding:0 6px;border-radius:5px;background:#151617;border:1px solid #343539;
-  color:#b5b6b9;font-size:12px;font-weight:640;line-height:1;
+  height:30px;min-width:34px;padding:0 6px;border-radius:4px;background:#131516;border:1px solid #36393f;
+  color:#afb0b2;font-size:12.5px;font-weight:600;line-height:1.5;
 }
 .gp-levels button:hover{background:#37393e;color:white}
-.gp-levels button[data-state=on]{color:#fff;background:#e45c60;border-color:#fd7778}
-.gp-main-stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(126px,100%),1fr));gap:7px}
-.gp-main-stats>div{min-height:60px;background:#151617;border-radius:5px;padding:7px 10px;display:grid;align-content:center;gap:2px}
-.gp-main-stats>div>span{font-size:11px;color:#a3a5a9;font-weight:440}
+.gp-levels button[aria-checked=true]{color:#fff;background:#f56565e6;border-color:#f56565}
+.gear-tooltip:has(>.gp-level-change){
+  background:#202125;border:1px solid #323337;border-radius:5px;padding:4px 8px;line-height:16px;
+  box-shadow:0 6px 18px #0005;font:400 12px/16px var(--font);max-width:min(420px,calc(100vw - 28px))
+}
+.gear-tooltip>.gp-level-change{color:#c3c4c7}
+.gp-level-change>div{display:flex;gap:4px;align-items:baseline}
+.gp-level-change b{font-weight:650;white-space:nowrap}
+.gp-level-change [data-material=true]{margin-top:5px}
+.gp-level-change [data-material=true] b{color:#fff}
+.gp-caphras-guide{font-size:12px;line-height:1.55;color:#c7c7ca;margin:0 0 10px}
+.gp-caphras-guide a{display:inline-flex;align-items:center;color:#f5ce85;text-decoration:underline;text-underline-offset:2px}
+.gp-main-stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(120px,100%),1fr));gap:6px}
+.gp-main-stats>div{min-height:62px;background:#131516;border:1px solid #25282c;border-radius:5px;padding:7px 10px;display:grid;align-content:center}
+.gp-main-stats>div>span{font-size:11px;line-height:1.5;color:#909297;font-weight:400}
 .gp-main-stats>div>div{display:flex;align-items:baseline;gap:4px;flex-wrap:wrap}
-.gp-main-stats b{font-size:18px;font-weight:580;line-height:1.42;white-space:nowrap;color:#fafafa}
+.gp-main-stats b{font:600 18px/28px Lato,Roboto,Arial,sans-serif;white-space:nowrap;color:#fdfdfd}
 .gp-main-stats small{color:#53ca86;font-size:11.5px}
 .gp-main-stats em,.gp-effects em{font-size:12px;font-weight:550;font-style:normal}
 .gp-rise{color:#54dd8d}
@@ -90,10 +114,10 @@
 .gp-small-row .gp-select-trigger{padding-right:7px}
 .gp-small-row .gp-select-trigger>svg{margin-left:18px}
 .gp-small-row .gp-select-trigger b,.gp-small-content [cmdk-input],.gp-small-content [cmdk-item]{font-size:14px}
-.gp-small-row .gp-select-trigger:not([data-grade]) b{color:#808388;font-weight:570}
+.gp-small-row .gp-select-trigger:not([data-grade]) b{color:#808388;font-size:14px;font-weight:600}
 .gp-small-row .gp-select-clear{position:absolute;right:26px;top:11px;width:28px;height:28px;z-index:1;background:transparent;border:0}
 .gp-small-row .gp-select-clear:disabled{background:transparent}
-.gp-small-row .gp-unfilled{border-style:solid}
+.gp-small-row .gp-unfilled{border:1px solid #5e6165cc;background:#131516}
 .gp-socket-effects{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 12px}
 .gp-socket-effects:not(:empty){padding:8px 0 0}
 .gp-socket-effect>span{display:block;color:#a6a7ab}
@@ -105,7 +129,6 @@
 .gp-edit-actions .gear-source{margin-left:auto}
 @container(max-width:410px){
  .gp-section-heading>div{font-size:10px}
- .gp-levels button{min-width:34px}
  .gp-effects>div,.gp-effects b{font-size:12px}
  .gp-select-trigger b{font-size:15px}
 }
@@ -141,4 +164,5 @@
 .gp-copy-labels{padding-left:88px;padding-right:10px;font-size:10px;text-transform:uppercase;color:#b1b2b5}
 .gp-copy-summary{flex:1;font-size:14px;font-weight:600}
 .gp-copy-summary strong{font-size:12px;grid-column:1/-1;text-align:left;overflow-wrap:anywhere}
+.gp-copy-summary small{font-size:11px;font-weight:400;grid-column:1/-1;text-align:left;overflow-wrap:anywhere;color:#b1b2b5}
 .gp-copy-summary>span:last-child{color:#bec0c5}

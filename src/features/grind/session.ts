@@ -61,7 +61,10 @@ const lootSchema = z
     quantity: integer(100_000_000).min(1),
     price: integer(maxUnit),
     channel: z.enum(['market', 'vendor', 'keep', 'cost']),
+    // The tracker can have different drops that share a displayed name or market ID.
+    dropKey: id.optional(),
     pass: z.boolean().optional(),
+    knownZero: z.literal(true).optional(),
     quote: z.object({ asOf: date, source: name(120), region: z.enum(regions) }).optional(),
   })
   .refine((l) => l.quantity * l.price <= maxSilver, 'The item total is too large.')
@@ -73,6 +76,63 @@ const taxSchema = z.object({
 })
 export type Tax = z.infer<typeof taxSchema>
 export const defaultTax: Tax = { valuePack: false, fame: 0, tradeBonus: false }
+
+export function videoLink(input: string) {
+  try {
+    const url = new URL(input)
+    if (url.protocol !== 'https:' || url.username || url.password || url.port) return undefined
+    const domain = url.hostname.replace(/^(www|m|clips)\./, '')
+    if (['youtube.com', 'youtu.be', 'twitch.tv'].includes(domain) && url.pathname.length > 1) return url.href
+  } catch {
+    // Leave incomplete or malformed links out of navigation.
+  }
+}
+
+export const customBuffSchema = z.object({
+  id,
+  name: name(70),
+  rate: z.number().min(-1000).max(1000),
+  amount: z.number().min(-1000).max(1000),
+})
+export type CustomBuff = z.infer<typeof customBuffSchema>
+
+/** Optional private details keep pre-tracker saves readable. Public reports have their
+ * own field list. Never spread a private session or its tracker details into a post. */
+export const runDetailsSchema = z.object({
+  spotId: id.optional(),
+  origin: z.enum(['tracker', 'app', 'timer']).optional(),
+  season: z.boolean().optional(),
+  trashTax: z.boolean().optional(),
+  agrisOn: z.boolean().optional(),
+  buffs: z.array(id).max(128).optional(),
+  baseRate: z.number().min(0).max(1000).optional(),
+  crystalRate: z.number().min(0).max(1000).optional(),
+  rateOverride: z.boolean().optional(),
+  customBuffs: z.array(customBuffSchema).max(32).optional(),
+  ecology: z.number().min(0).max(1000).optional(),
+  fame: z.boolean().optional(),
+  node: integer(20).optional(),
+  additionalRate: z.number().min(-1000).max(10000).optional(),
+  additionalAmount: z.number().min(-1000).max(10000).optional(),
+  amount: z.number().min(-1000).max(10000).optional(),
+  gearId: id.optional(),
+  gearName: text(96).optional(),
+  gearScore: integer(99999).optional(),
+  crystalId: id.optional(),
+  crystalName: text(96).optional(),
+  crystals: z.array(z.int().min(-999).max(999999999)).max(32).optional(),
+  video: text(1024)
+    .refine((value) => !value || !!videoLink(value), 'Use an HTTPS YouTube or Twitch video link.')
+    .optional(),
+  encounter: z
+    .object({ damage: integer(Number.MAX_SAFE_INTEGER), duration: integer(604800), target: text(96) })
+    .optional(),
+  repetitions: integer(10000000).optional(),
+  partySize: integer(100).optional(),
+  weight: integer(10000000).optional(),
+  killsPerHour: z.number().min(0).max(1000000000).optional(),
+})
+export type RunDetails = z.infer<typeof runDetailsSchema>
 
 const sampleShape = {
   mode: z.enum(['pve', 'life', 'scrolls', 'dungeon', 'bosses']),
@@ -107,6 +167,7 @@ export const sessionSchema = z
     tax: taxSchema,
     loot: z.array(lootSchema).max(80),
     notes: text(2000),
+    tracker: runDetailsSchema.optional(),
   })
   .refine((s) => {
     const magnitude = s.loot.reduce((sum, l) => sum + l.quantity * l.price, 0) + s.trash * s.price + s.silver + s.costs
@@ -177,12 +238,12 @@ export function totals(s: Session) {
   let vendor = 0,
     market = 0,
     costs = s.costs,
-    fees = 0,
+    fees = s.tracker?.trashTax ? trashSilver - collect(trashSilver, s.tax) : 0,
     kept = 0
   let unpriced = s.trash > 0 && s.price === 0 ? 1 : 0
   for (const l of s.loot) {
     const full = l.quantity * l.price
-    if (l.channel !== 'keep' && l.price === 0 && l.quantity > 0) unpriced++
+    if (l.channel !== 'keep' && l.price === 0 && l.quantity > 0 && !l.knownZero) unpriced++
     switch (l.channel) {
       case 'vendor':
         vendor += full
@@ -230,6 +291,36 @@ export const reportSchema = z.object({
     .optional()
     .catch(undefined),
   net: z.number().int().min(-maxSilver).max(maxSilver),
+  // Only an explicitly reviewed competitive snapshot can add these fields.
+  // Drop codes and totals never contain private labels, dates or manual prices.
+  league: z
+    .object({
+      silver: integer(maxSilver),
+      priorWeek: z.literal(true).optional(),
+      bonuses: z
+        .strictObject({
+          rate: z.number().min(0).max(10_000),
+          amount: z.number().min(-1000).max(10_000).optional(),
+          agris: integer(10_000_000),
+          agrisOn: z.boolean(),
+          buffs: z
+            .array(id)
+            .max(64)
+            .refine((ids) => new Set(ids).size === ids.length),
+        })
+        .optional(),
+      drops: z
+        .array(
+          z.object({
+            key: z.string().regex(/^[a-f0-9]{12}(?:_\d+)?$/),
+            quantity: integer(100_000_000).min(1),
+            value: integer(maxSilver),
+          }),
+        )
+        .max(81)
+        .optional(),
+    })
+    .optional(),
 })
 export type Report = z.infer<typeof reportSchema>
 export function toReport(session: Session): Report {
@@ -325,6 +416,7 @@ const columns = [
   'tradeBonus',
   'loot',
   'notes',
+  'tracker',
   'netSilver',
   'silverPerHour',
 ] as const
@@ -360,6 +452,7 @@ export function exportCSV(rows: Session[]) {
       ...s.tax,
       date: new Date(s.date).toISOString(),
       loot: JSON.stringify(s.loot),
+      tracker: s.tracker ? JSON.stringify(s.tracker) : '',
       netSilver: t.net,
       silverPerHour: Math.round(t.hourly),
     }
@@ -456,6 +549,13 @@ export function importCSV(input: string, region: Region, existing: Session[], cl
           throw Error('Invalid loot JSON.')
         }
       }
+      if (record.tracker) {
+        try {
+          data.tracker = JSON.parse(record.tracker)
+        } catch {
+          throw Error('Invalid tracker JSON.')
+        }
+      }
       const validated = sessionSchema.safeParse(data)
       if (!validated.success) {
         const problem = validated.error.issues[0]
@@ -484,7 +584,7 @@ const sizeLimit = 445 * 1024
 export function planJournal(
   parts: Session[][],
   incoming: Session[],
-  remove?: string,
+  remove?: string | readonly string[],
 ): { ok: true; parts: Session[][] } | { ok: false; error: string } {
   const validated = z.array(sessionSchema).safeParse(incoming)
   if (!validated.success) {
@@ -497,8 +597,9 @@ export function planJournal(
   }
   if (!parts.length) return { ok: false, error: 'No session storage is available.' }
   const byId = new Map<string, number>()
+  const removed = new Set(typeof remove === 'string' ? [remove] : remove)
   const next = parts.map((bucket, i) => {
-    const copy = bucket.filter((r) => r.id !== remove)
+    const copy = bucket.filter((r) => !removed.has(r.id))
     for (const row of copy) byId.set(row.id, i)
     return copy
   })

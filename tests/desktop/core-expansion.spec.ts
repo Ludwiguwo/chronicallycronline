@@ -79,6 +79,7 @@ test('journal results become a private, zone-filterable tier draft without submi
     await expect(dialog(page)).toHaveCount(0)
   }
   await go(page, '/grind-tracker/tier-list')
+  await page.getByRole('link',{ name:'Player lists & session performance' }).click()
   await page.getByRole('tab', { name: 'My sessions', exact: true }).click()
   await selectChoice(page, 'Filter classes by spot', 'Tshira Ruins')
   await button(page, 'Create from results').click()
@@ -91,6 +92,7 @@ test('journal results become a private, zone-filterable tier draft without submi
   await button(page, 'Save & edit draft').click()
   await expect(page).toHaveURL(/\/tier-list\/edit\//)
   await go(page, '/grind-tracker/tier-list')
+  await page.getByRole('link',{ name:'Player lists & session performance' }).click()
   await page.getByRole('tab', { name: /My drafts/ }).click()
   await selectChoice(page, 'Filter rankings by zone', 'Tshira Ruins')
   await expect(main(page)).toContainText('Tshira favorites')

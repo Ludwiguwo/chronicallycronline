@@ -22,6 +22,7 @@ type Session = {
   right: AttackAdjustments
   debuff: string
   extraDebuff: number
+  zoneExtraAP: number
 }
 
 // Each mounted planner owns its own store. In-progress choices survive
@@ -38,6 +39,7 @@ export function createPlannerSession() {
     right: tuning,
     debuff: '20',
     extraDebuff: 0,
+    zoneExtraAP: 0,
   }))
 }
 export function useSessionField<K extends keyof Session>(key: K) {
@@ -45,7 +47,7 @@ export function useSessionField<K extends keyof Session>(key: K) {
   const [local] = useState(() => session ?? createPlannerSession())
   // Both wheels highlight the same slot. A detached comparison only needs
   // its own store for unfinished preset edits.
-  const store = key === 'drafts' && draftSession ? draftSession : session ?? local
+  const store = key === 'drafts' && draftSession ? draftSession : (session ?? local)
   const value = useStore(store, (s) => s[key])
   const update = (action: SetStateAction<Session[K]>) =>
     store.setState((current) => {

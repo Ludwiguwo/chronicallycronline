@@ -12,7 +12,7 @@ export const arenaCrystals=[
   crystal(2,'00015666_0','HAN Combined Magic Crystal - Macalod',{ap:3,stamina:30,combatExp:3}),
   crystal(3,'00045014_5',"Pilgrim's Crystal: Providence",{hp:250,hpRegen:50}),
   crystal(4,'00045012_5','Magic Crystal of Infinity - Max HP',{hp:750}),
-  crystal(5,'00015219_7',"Time Spirit's Crystal - Plunder",{speed:1.5,crit:6,ap:3}),
+  crystal(5,'00015219_7',"Time Spirit's Crystal - Plunder",{attackSpeed:1.5,crit:6,castSpeed:1.5,ap:3}),
   crystal(6,'00015712_8',"Missing Captain's Crystal - Sail",{move:2.5,stamina:200}),
   crystal(7,'00045012',"Secrua's Wave Crystal",{hp:250,pvp:1}),
   crystal(8,'00045002_1',"Secrua's Flaming Crystal",{special:5}),

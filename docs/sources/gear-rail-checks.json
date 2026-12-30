@@ -12,6 +12,7 @@
   "artifacts": {"strip":"AP 335 +2 AAP 332  DP 449  SCORE 782","hash":"73bc802c102f1573407c3c3d9f19199cf71b87b6af79089f625eafe397aaa52c","count":189},
   "takeoff": {"strip":"AP 335 +2 AAP 332  DP 449  SCORE 782","hash":"bde54ed81a045460aacbdc8f97d33f066a8e56ac894fc7180d074042dfed592d","count":193},
   "edania": {"strip":"AP 335 +2 AAP 332  DP 449  SCORE 782","hash":"587e5858c47b09852b98dead39146f499b8d72e2d23c6a5777815bdddd77f135","count":191},
+  "sovereignEdana": {"strip":"AP 208 +1 AAP 212 +23 DP 462  SCORE 672","hash":"d64b73dd57ac3717c436fece25e9c3297f0231d240ceaa1de1332d000cb6560e","count":189},
   "Establishing Order": {"hash":"6b146a321bb76446f77b18acca550e017e866faed5ea703ac60fc3f3dab628ab","count":191},
   "Goddess' Song": {"hash":"8e7883a11721e838eac1d003236f46f3e4069b60d8bb670bbba6bf34fdb67efb","count":191},
   "Judging Evil": {"hash":"df8462171d796ca49ee16150ca45f1a1000eab92383122dc6e0719f97e1d68dc","count":191},

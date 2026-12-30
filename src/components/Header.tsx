@@ -3,6 +3,7 @@ import { lazy, Suspense, useEffect, useState } from 'react'
 import { Link, NavLink, useLocation } from 'react-router-dom'
 import { Avatar, DropdownMenu, Popover } from 'radix-ui'
 import { Drawer } from 'vaul'
+import { FaScaleBalanced, FaWandMagicSparkles, FaShieldHalved, FaDragon } from 'react-icons/fa6'
 import {
   Bell,
   BellRing,
@@ -53,14 +54,27 @@ const primary = [
   ['Grind Tracker', '/grind-tracker/user/summary'],
   ['Gear Planner', '/character/default'],
 ]
+const trackerPrimary = [
+  ['Central Market', '/market', FaScaleBalanced],
+  ['Grind Tracker', '/grind-tracker/user/summary', FaWandMagicSparkles],
+  ['Boss Timer', '/boss-timer', FaDragon],
+  ['Gear Planner', '/character/default', FaShieldHalved],
+] as const
 function DesktopNav() {
   const { t: labelFor } = useNavigationLanguage()
   const location = useLocation()
+  const query = new URLSearchParams(location.search)
+  const tierDirectory = /^\/tier-list\/?$/.test(location.pathname)
+    && !['view','spot','class','share'].some(k=>query.has(k))
+    && !['PvE','PvP','Other'].includes(query.get('category') ?? '')
+  const tracker = location.pathname.startsWith('/grind-tracker') || location.pathname === '/grind-timer'
+    || tierDirectory || /^\/tier-list\/[\w]+-[\w-]+\/?$/.test(location.pathname)
+  const entries = tracker ? trackerPrimary : primary.map(([label, path]) => [label, path, undefined] as const)
   const [menu, setMenu] = useState('')
   useEffect(() => setMenu(''), [location.pathname])
   return (
     <nav className="cc-main-nav" aria-label="Main navigation">
-      {primary.map(([label, path]) => (
+      {entries.map(([label, path, Icon]) => (
         <NavLink
           key={path}
           to={path}
@@ -74,6 +88,7 @@ function DesktopNav() {
             })
           }
         >
+          {Icon && <span className="gt-nav-icon"><Icon size={15}/></span>}
           {labelFor(label)}
         </NavLink>
       ))}
@@ -136,6 +151,7 @@ function DesktopNav() {
           </Popover.Content>
         </Popover.Portal>
       </Popover.Root>
+      {tracker && <Link className="cc-nav-link gt-app-link" to="/app" aria-label="Companion"><Monitor size={18}/><span>Companion</span></Link>}
     </nav>
   )
 }
@@ -266,7 +282,7 @@ function Account({ login }: { login: () => void }) {
     </DropdownMenu.Root>
   )
 }
-function NavigationDrawer({ login }: { login: () => void }) {
+function NavigationDrawer({ login, search }: { login: () => void; search: () => void }) {
   const { t: labelFor } = useNavigationLanguage()
   const [open, setOpen] = useState(false)
   const profile = useProfile()
@@ -288,6 +304,12 @@ function NavigationDrawer({ login }: { login: () => void }) {
             </Drawer.Close>
           </div>
           <div className="cc-drawer-flow">
+            <div className="gt-compact-tools" hidden>
+              <button type="button" className="tool-menu-link" onClick={()=>{done();search()}}>
+                <Search size={17}/>{labelFor('Search')}
+              </button>
+              <AlertMenu/>
+            </div>
             {primary.map(([label, path]) => (
               <Link className="tool-menu-link" key={path} to={path} onClick={done}>
                 {labelFor(label)}
@@ -353,7 +375,7 @@ export function Header() {
       <header className="site-header" lang={locale}>
         <WorldBar />
         <div className="cc-header-inner">
-          <NavigationDrawer login={() => setAuthOpen(true)} />
+          <NavigationDrawer login={() => setAuthOpen(true)} search={()=>setSearchOpen(true)} />
           <Brand />
           <DesktopNav />
           <div className="cc-actions">

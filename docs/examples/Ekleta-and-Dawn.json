@@ -1,0 +1,170 @@
+{
+  "format": "cronline-gear",
+  "version": 1,
+  "part": "build",
+  "name": "Ekleta and Dawn",
+  "payload": {
+    "id": "ekleta-dawn",
+    "name": "Ekleta and Dawn",
+    "character": "",
+    "gear": {
+      "ring1": {
+        "key": "deb-ring",
+        "level": 0
+      },
+      "ear1": {
+        "key": "deb-ear",
+        "level": 0
+      },
+      "ear2": {
+        "key": "deb-ear",
+        "level": 0
+      },
+      "necklace": {
+        "key": "deb-necklace",
+        "level": 0
+      },
+      "belt": {
+        "key": "deb-belt",
+        "level": 0
+      },
+      "ring2": {
+        "key": "ek-ring",
+        "level": 0
+      }
+    },
+    "artifacts": [
+      "",
+      ""
+    ],
+    "stones": [
+      0,
+      0,
+      0,
+      0
+    ],
+    "crystals": [
+      15672,
+      15677,
+      0,
+      0,
+      15677,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      -1,
+      -4,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "unlocks": {
+      "quest": 2,
+      "heart": 0,
+      "outfit": true,
+      "numberedDawn": true
+    },
+    "session": {
+      "ids": [],
+      "minutes": 120,
+      "prices": {},
+      "durations": {},
+      "inventory": {}
+    },
+    "buffsOn": true,
+    "cls": "Warrior",
+    "spec": "Awakening",
+    "level": 60,
+    "addons": [
+      {
+        "skill": "",
+        "tier": 2,
+        "effects": [
+          "",
+          ""
+        ],
+        "note": ""
+      },
+      {
+        "skill": "",
+        "tier": 2,
+        "effects": [
+          "",
+          ""
+        ],
+        "note": ""
+      },
+      {
+        "skill": "",
+        "tier": 2,
+        "effects": [
+          "",
+          ""
+        ],
+        "note": ""
+      },
+      {
+        "skill": "",
+        "tier": 2,
+        "effects": [
+          "",
+          ""
+        ],
+        "note": ""
+      },
+      {
+        "skill": "",
+        "tier": 2,
+        "effects": [
+          "",
+          ""
+        ],
+        "note": ""
+      },
+      {
+        "skill": "",
+        "tier": 2,
+        "effects": [
+          "",
+          ""
+        ],
+        "note": ""
+      }
+    ],
+    "addonsOn": false,
+    "stoneOn": true,
+    "journal": [],
+    "fame": 0,
+    "extra": {},
+    "fitness": [
+      0,
+      0,
+      0
+    ],
+    "life": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "treasures": [],
+    "notes": "The Ekleta Ring in the second ring slot opens Dawn 1. Unequip it to pause the crystal, or switch between Kharazad and Ekleta to keep the crystal active."
+  }
+}

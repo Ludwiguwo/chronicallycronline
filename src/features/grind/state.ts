@@ -35,7 +35,7 @@ export function useLedger() {
   }, [a, b, c, d])
   const regional = useMemo(() => sessions.filter((s) => s.region === region), [sessions, region])
   const personal: Sample[] = useMemo(() => regional.map((s) => ({ ...toReport(s), at: s.date })), [regional])
-  const save = (incoming: Session[], remove?: string, related: [string, unknown][] = []) => {
+  const save = (incoming: Session[], remove?: string | readonly string[], related: [string, unknown][] = []) => {
     if (corrupt) {
       toast.error('Some records could not be read. Back up your data in Settings before changing this journal.')
       return false
@@ -78,6 +78,8 @@ export function useLedger() {
   }
 }
 export type EditorRequest = {
+  trackerSpot?: string
+  season?: boolean
   fromCompanion?: Session
   reviewCurrent?: () => boolean
   relatedChanges?: () => [string, unknown][]

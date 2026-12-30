@@ -208,6 +208,74 @@ test('Ekleta accepts a Dawn crystal directly and retains the crystal from a Khar
   await expect(page.locator('.gl-stat-table')).toContainText('Hidden AP11')
 })
 
+test('Dawn keyboard moves stay in unlocked sockets and Escape cancels the move inside the editor', async ({ page }) => {
+  await go(page, '/character/default')
+  for (const slot of ['ring1', 'ring2']) {
+    await page.locator('.gp-wheel [data-slot="' + slot + '"]').click()
+    await page.getByRole('option', { name: 'Ekleta Ring', exact: true }).click()
+  }
+  await page.getByRole('tab', { name: 'Crystals', exact: true }).click()
+  await page.getByRole('radio', { name: 'Example Preset', exact: true }).click()
+  await page.locator('.gl-current').getByRole('button', { name: 'Edit', exact: true }).click()
+  await chooseItem(page, 'Dawn 1', 'HAN Dawn Crystal - All AP')
+  const editor = page.locator('.gl-manager')
+  const first = editor.getByRole('button', { name: /^Dawn 1 ·/ })
+  const next = editor.getByRole('button', { name: /^Dawn 2 ·/ })
+  for (const finish of ['Escape', 'Space']) {
+    await first.focus()
+    await page.keyboard.press('Space')
+    await expect(first).toHaveClass(/is-dragging/)
+    await page.keyboard.press('ArrowUp')
+    await page.keyboard.press('ArrowRight')
+    await expect(next).toHaveClass(/is-target/)
+    await page.keyboard.press('ArrowRight')
+    await expect(next).toHaveClass(/is-target/)
+    await page.keyboard.press(finish)
+    await expect(editor).toBeVisible()
+    await expect(first).not.toHaveClass(/is-dragging/)
+    await expect(first).toHaveAccessibleName(finish === 'Escape' ? /HAN Dawn/ : /Empty/)
+    await expect(next).toHaveAccessibleName(finish === 'Escape' ? /Empty/ : /HAN Dawn/)
+    await expect(editor.locator('.gl-stat-table')).toContainText('Hidden AP7')
+  }
+  await next.click()
+  const picker = page.locator('.gl-cr-picker')
+  const selected = picker.getByRole('button', { name: /^Dawn 2 ·/ })
+  await selected.press('Space')
+  await expect(selected).toHaveClass(/is-dragging/)
+  await page.keyboard.press('ArrowLeft')
+  await expect(picker.locator('.is-target')).toHaveAccessibleName(/^Dawn 1 ·/)
+  await page.keyboard.press('Escape')
+  await expect(selected).not.toHaveClass(/is-dragging/)
+  await expect(selected).toHaveAccessibleName(/HAN Dawn/)
+  await page.keyboard.press('Escape')
+  await expect(picker).toHaveCount(0)
+  await expect(next).toHaveAccessibleName(/HAN Dawn/)
+})
+
+test('cancelling skill and preset reordering keeps the add-on draft open', async ({ page }) => {
+  const issues = await openExample(page, 'Addons')
+  const editor = page.locator('.gl-manager')
+  const first = editor.locator('.gl-rotation-choice').first()
+  const skill = await first.getAttribute('aria-label')
+  expect(skill).toBeTruthy()
+  await page.getByLabel('Preset name', { exact: true }).fill('Unfinished rotation')
+  for (const handle of ['Move skill 1', 'Move Example Preset']) {
+    const grip = editor.getByRole('button', { name: handle, exact: true })
+    await grip.press('Space')
+    await expect(grip).toHaveAttribute('aria-pressed', 'true')
+    await page.keyboard.press('ArrowDown')
+    await page.keyboard.press('Escape')
+    await expect(grip).toBeVisible()
+    await expect(grip).not.toHaveAttribute('aria-pressed', 'true')
+    await expect(first).toHaveAttribute('aria-label', skill!)
+    await expect(page.getByLabel('Preset name', { exact: true })).toHaveValue('Unfinished rotation')
+  }
+  await page.keyboard.press('Escape')
+  await expect(editor).toHaveCount(0)
+  await expect(button(page, 'Resume draft · Unfinished rotation')).toBeVisible()
+  expect(issues).toEqual([])
+})
+
 test('skill picker keeps the stored example timing until the chosen effect changes, supports cmdk search and removes duplicate effects', async ({
   page,
 }) => {
@@ -322,6 +390,12 @@ test('combat artifacts switch variants, fill the four planned sockets, and keep 
   await expect(modal.locator('.gl-set-row')).toHaveCount(1)
   await button(page, 'Apply amplified The Wild: Edania').click()
   await expect(stones).toHaveCount(4)
+  // The wheel includes planned stones on the empty artifact as well.
+  for (const index of [1, 2]) {
+    const marks = slot(index).locator('.gp-lightstone-marks i')
+    await expect(marks).toHaveCount(2)
+    await expect(marks.first()).toHaveCSS('background-color', 'rgb(66, 153, 225)')
+  }
   await expect(editor.locator('.gp-life-set-bonus')).toContainText('Extra AP Against Edania+36')
   await expect(editor.locator('.gp-life-set-bonus')).toContainText('Equip both artifacts')
   await slot(2).click()
@@ -338,11 +412,71 @@ test('combat artifacts switch variants, fill the four planned sockets, and keep 
   await expect(modal.locator('.gl-set-row').first()).toContainText('The Wild: Edania')
   await button(page, 'Apply original Prayer for Victory').click()
   await expect(stones).toHaveCount(3)
+  await expect(slot(1).locator('.gp-lightstone-marks i')).toHaveCount(2)
+  await expect(slot(2).locator('.gp-lightstone-marks i')).toHaveCount(1)
   await button(page, 'Remove artifact 1').click()
   await expect(stones).toHaveCount(1)
+  await expect(slot(1).locator('.gp-lightstone-marks')).toHaveCount(0)
   await stones.first().click({ button: 'right' })
   await expect(stones).toHaveCount(0)
+  await expect(slot(2).locator('.gp-lightstone-marks')).toHaveCount(0)
   expect(issues).toEqual([])
+})
+
+test('Silver and the exported PNG keep stones on an empty artifact separate from equipped items', async ({ page }) => {
+  await go(page, '/character/default')
+  const wheel = page.locator('.gp-wheel')
+  await wheel.locator('[data-slot=artifact1]').click()
+  await page.getByRole('option', { name: "Marsh's Artifact - Melee AP", exact: true }).click()
+  await button(page, 'Pick Set').click()
+  await dialog(page).getByRole('textbox').fill('Wild: Edania')
+  await button(page, 'Apply amplified The Wild: Edania').click()
+  await page.getByRole('tab', { name: 'Silver', exact: true }).click()
+  const total = page.locator('.gear-rail-total-trigger')
+  await total.click()
+  const breakdown = page.getByRole('dialog', { name: 'Planned lightstones' })
+  await expect(breakdown).toContainText('Amplified Lightstone of Fire: Twisted')
+  await expect(breakdown).toContainText('Iridescent Lightstone')
+  await expect(breakdown.locator('img')).toHaveCount(2)
+  await expect(breakdown.locator('.gear-rail-piece').first()).toHaveCSS('width', '30px')
+  await expect(breakdown.locator('.gear-rail-piece').first()).toHaveCSS('height', '30px')
+  await expect(breakdown.locator('img').first()).toHaveAttribute('src', '/gear/items/758221.webp')
+  await expect(breakdown.locator('img').last()).toHaveAttribute('src', '/gear/items/766101.webp')
+  await page.keyboard.press('Escape')
+  await expect(page.locator('.gear-rail-cost[data-empty]').filter({ hasText: 'Artifact' })).toHaveCount(1)
+  await go(page, '/character/default/screenshot')
+  const figure = page.locator('.gear-shot-figure')
+  await expect(figure).toHaveAttribute('aria-busy', 'false')
+  await expect(figure).toContainText('Planned lightstone 3 · Amplified Lightstone of Fire: Twisted')
+  await expect(figure).toContainText('Planned lightstone 4 · Iridescent Lightstone')
+  await expect(page.locator('.gear-shot-inactive')).toContainText('empty artifact slots')
+  // Sample the blue socket marks inside the PNG, including the empty second slot.
+  const marks = await figure
+    .locator('img')
+    .first()
+    .evaluate(async (img: HTMLImageElement) => {
+      await img.decode()
+      const canvas = document.createElement('canvas')
+      canvas.width = img.naturalWidth
+      canvas.height = img.naturalHeight
+      const ctx = canvas.getContext('2d')!
+      ctx.drawImage(img, 0, 0)
+      const scale = img.naturalWidth / 795
+      const header = 36
+      return [11, 17, 351, 357].map((x) => [...ctx.getImageData(x * scale, (header + 178) * scale, 1, 1).data])
+    })
+  expect(marks).toEqual(Array(4).fill([66, 153, 225, 255]))
+  await page.getByRole('checkbox', { name: 'Gear', exact: true }).click()
+  await expect(figure).toHaveAttribute('aria-busy', 'false')
+  await expect(figure).not.toContainText('Planned lightstone')
+  await expect(page.locator('.gear-shot-inactive')).toHaveCount(0)
+  await go(page, '/character/default')
+  await wheel.locator('[data-slot=artifact2]').click()
+  await page.getByRole('option', { name: "Marsh's Artifact - Melee AP", exact: true }).click()
+  await page.getByRole('tab', { name: 'Silver', exact: true }).click()
+  await expect(total).toHaveCount(0)
+  await expect(page.locator('.gear-rail-cost[data-empty]').filter({ hasText: 'Artifact' })).toHaveCount(0)
+  await expect(wheel.locator('.gp-stone')).toHaveCount(4)
 })
 
 test('the two Witch choices with the same icon and label are individually selectable and saved', async ({ page }) => {

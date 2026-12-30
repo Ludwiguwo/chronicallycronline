@@ -843,3 +843,44 @@ test('unranked submissions stay public and never displace ranked posts before a 
   assert.equal((await a('board/grind/' + created.body.id, undefined, 'DELETE')).code, 200)
   assert.equal((await visitor('board/grind?region=EU')).body.entries.length, 1)
 })
+test('competitive reports paginate equal posting times, isolate regions and reject mismatched lists', async(t)=>{
+ const {client,db}=await harness(t),author=client(),guest=client()
+ const userId=(await author('register',user)).body.profile.id
+ const url='board/grind?league=1&ranked=1&region=EU&limit=2'
+ const publish=(key,league,options={})=>{
+   const body=leagueSubmission(userId,key)
+   return author('board/grind',{...body,data:{...body.data,league},...options})
+ }
+ const drop={key:'67ab044069c0',quantity:10,value:88200}
+ const bonuses={rate:152.5,amount:350,agris:4000,agrisOn:true,buffs:['scroll1','tent4']}
+ const score={silver:88200,drops:[drop],bonuses}
+ for(const invalid of [{...bonuses,buffs:['custom-abc']},{...bonuses,buffs:['scroll1','scroll1']},{...bonuses,rate:10001},{...bonuses,character:'hidden'}]){
+   assert.equal((await publish('invalid-bonuses',{...score,bonuses:invalid})).code,400)
+ }
+ for(const invalid of [{...score,silver:1},{...score,drops:[{...drop,key:'441137842222'}]},
+   {silver:200000001,drops:[{...drop,quantity:1,value:200000001}]},{silver:0},{...score,drops:[{...drop,key:'private data'}]}])
+   assert.equal((await publish('rejected',invalid)).code,400)
+ for(const id of ['one','two','three','four','five'])assert.equal((await publish(id,score)).code,201)
+ assert.equal((await publish('na',score,{region:'NA'})).code,201)
+ assert.equal((await publish('unranked',score,{unranked:true})).code,201)
+ db.prepare("UPDATE entries SET created=? WHERE kind='grind'").run(Date.UTC(2026,11,30,11))
+ const collected=[]
+ let next=''
+ do{
+   const {code,body}=await guest(url+next)
+   assert.equal(code,200)
+   assert.ok(body.entries.length<=2)
+   for(const e of body.entries){
+    assert.deepEqual(e.data.league,score)
+    assert.equal(e.region,'EU')
+    assert.equal(e.mine,false)
+    collected.push(e.data.key)
+   }
+   next=body.next?'&'+new URLSearchParams(body.next):''
+ }while(next&&collected.length<9)
+ assert.deepEqual(collected.sort(),['five','four','one','three','two'])
+ assert.equal((await guest(url+'&before=100')).code,400)
+ assert.equal((await guest('board/grind?league=1&ranked=1')).code,400)
+ const all=(await guest('board/grind?region=EU')).body.entries
+ assert.ok(!all.find(e=>e.data.key==='unranked').data.league)
+})

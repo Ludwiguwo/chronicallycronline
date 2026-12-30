@@ -26,7 +26,7 @@ import { artifactByKey, stoneById } from './lightstones'
 import { findBuilderSet } from './builderLightstones'
 import { buffById } from './consumables'
 import { crystalById } from './crystals'
-import { pieceLabel, slots, slotNames, reforgeBonus } from './equipment'
+import { pieceLabel, slots, slotNames, reforgeEffect } from './equipment'
 import { byEffect } from './addons'
 import { MaterialPrices } from './MaterialPrices'
 import { knots } from './lifeGear'
@@ -342,7 +342,7 @@ function Preview({
             ' • ' +
             row
               .map((id) => {
-                const [[key, value]] = entries(reforgeBonus(id))
+                const [[key, value]] = entries(reforgeEffect(id))
                 return statNames[key] + ' ' + amount(key, value)
               })
               .join(', '),
@@ -384,7 +384,7 @@ function Preview({
           {isUtility(part)
             ? ' ' + utilityScope[part]
             : part === 'addons'
-              ? ' Applies the shared class, level and specialization. Incompatible market weapons are unequipped. Switching to or from Shai also changes the awakening slot.'
+              ? ' Applies the shared class, level and specialization. Weapons switch to matching models. Those without a match are unequipped.'
               : part === 'loadout' || part === 'reforms'
                 ? ' Only matching reforge slots change. Weapons, stages and prices are preserved.'
                 : ''}

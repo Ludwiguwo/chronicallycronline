@@ -128,7 +128,7 @@ function Sources() {
             </p>
             <p>
               Saved market catalogs cover Europe, North America, South America, Southeast Asia, Thailand, Korea and
-              Russia. Each of these seven catalogs includes 2,596 saved enhancement price rows across 251 equipment IDs.
+              Russia. Each of these seven catalogs includes 2,618 saved enhancement price rows across 253 equipment IDs.
               If fresh data is unavailable for another region, enter prices manually where supported. The PC region
               selector never substitutes European prices for another market.
             </p>
@@ -161,22 +161,22 @@ function Sources() {
           <Section id="equipment" title="Equipment and enhancement">
             <p>
               The <Link to="/character/default">Gear Planner</Link> combines Pearl Abyss guides and patch notes with
-              observations from Garmoth’s public builder in December 2026. We checked 4,724 equipment choices across
-              32 classes, including 60,323 enhancement stages counted by slot and class. The Lifeskill builder covers
-              235 items and 1,850 stages. An item can appear in more than one class or slot.
+              observations from Garmoth’s public builder in December 2026. We checked 4,724 equipment choices across 32
+              classes, including 60,323 enhancement stages counted by slot and class. The Lifeskill builder covers 235
+              items and 1,850 stages. An item can appear in more than one class or slot.
             </p>
             <p>
-              The picker includes 185 crystals, 165 lightstone sets and 902 consumables from the public planner.
-              Three older church blessings remain available for saved builds. Skill add-ons cover 1,381 rows,
-              including four repeated Witch selections. Usage percentages reflect the observed lists. The detailed
-              skill search also links to 753 names from PC Asia updates, with 112 documented cooldowns and 13 tier
-              examples. Check current eligibility with a Skill Instructor.
+              The picker includes 185 crystals, 165 lightstone sets and 902 consumables from the public planner. Three
+              older church blessings remain available for saved builds. Skill add-ons cover 1,381 rows, including four
+              repeated Witch selections. Usage percentages reflect the observed lists. The detailed skill search also
+              links to 753 names from PC Asia updates, with 112 documented cooldowns and 13 tier examples. Check current
+              eligibility with a Skill Instructor.
             </p>
             <p>
-              Silver compares regional market prices with the estimated cost of enhancing a lower grade. Hover a
-              quote to see the starting item, stack choices and any excluded materials. REF marks a December 2026
-              EU builder price for an item without a matching market listing. Custom prices take priority. The
-              separate simulator covers 46 base presets, 473 upgrade stages and 79 Blackstar weapon models.
+              Silver compares regional market prices with the estimated cost of enhancing a lower grade. Hover a quote
+              to see the starting item, stack choices and any excluded materials. REF marks a December 2026 EU builder
+              price for an item without a matching market listing. Custom prices take priority. The separate simulator
+              covers 46 base presets, 473 upgrade stages and 80 Blackstar weapon models.
             </p>
             <p>
               Damage and probability estimates use published examples and observed calculator results. The optimizer
@@ -195,31 +195,42 @@ function Sources() {
           </Section>
           <Section id="grind" title="Grinding and rankings">
             <p>
-              Combat EXP compares measured gains with estimates using a monster’s base EXP and your party share. The{' '}
+              Your earnings, streaks and item history come from your own{' '}
+              <Link to="/grind-tracker/user/summary">journal</Link>. The five activity lists contain 219 spots. Each run
+              keeps its item prices, tax choices and elapsed time. Select <strong>Use current prices</strong> to preview
+              new values while keeping your original receipt.
+            </p>
+            <p>
+              <Link to="/grind-tracker/best-grind-spots">Best Grind Spots</Link> starts with 94 public Garmoth
+              benchmarks recorded on December 30, 2026. Average uses player sessions. High and Top use moderator targets
+              where available. Regional market quotes and your custom prices can change the estimates. To compare the
+              original figures, select Use recorded EU prices. The separate zone guide combines publisher notes for 104
+              variants and 37 Agris cost tables.
+            </p>
+            <p>
+              <Link to="/grind-tracker/combat-exp">Combat EXP</Link> combines public kill rates, monster experience and
+              per-monster bonuses for 74 spots. Use the planner for measured gains and your party share. The{' '}
               <Reference url="https://blackdesert.pearlabyss.com/Asia/en-US/News/Notice/Detail?_boardNo=19899">
                 October 2026 PC Asia notes
               </Reference>{' '}
-              give a level 64 example. Enter other level requirements and exact limits from the game.
+              give a level 64 example. Missing level requirements leave the time estimate blank.
             </p>
             <p>
-              The monster zone catalog combines regional guides and updates. It covers 104 zone variants, with published
-              junk prices for 40 and total AP limits for 43. Recommended totals and AP limits are separate. Agris Fever
-              estimates use 37 dated zone tables and the December 24 multiplier. A blank value means a confirmed figure
-              is missing.
-            </p>
-            <p>
-              Your earnings, streaks and item history use your journal. League results, class popularity and community
-              comparisons reflect sessions that players share here. No imported player population is assumed. A small
-              sample may say more about the contributors than the class. League periods use server posting time. Ranked
-              reports require a device clock within three minutes of the server. This check cannot verify a run.
-              Unranked reports stay outside the standings and performance comparisons.
+              Class popularity, featured rankings, Discover templates and the anonymous leaderboard sample are dated
+              observations of public pages. The sample and this site’s regional standings are separate. Only players who
+              share a report here enter the regional standings. Grind League uses eligible spot drops worth up to 200
+              million silver each at EU prices. A clock check limits timestamp errors. All reports are self-reported.
             </p>
             <div className="row">
+              <Reference url="https://garmoth.com/grind-tracker/best-grind-spots">Spot benchmarks</Reference>
+              <Reference url="https://garmoth.com/grind-tracker/custom-prices">Drop formulas</Reference>
+              <Reference url="https://garmoth.com/grind-tracker/combat-exp">Kill rates</Reference>
+              <Reference url="https://garmoth.com/grind-tracker/league">League rules</Reference>
               <Reference url={article(261)}>Monster zones</Reference>
               <Reference url={notice(8883)}>Combat update</Reference>
               <Reference url={notice(10989)}>Zone changes</Reference>
               <Reference url={notice(11022)}>Agris Fever</Reference>
-              <Link className="cc-inline-link" to="/grind-tracker/best-grind-spots">
+              <Link className="cc-inline-link" to="/grind-tracker/best-grind-spots?view=zones">
                 Zone sources
                 <ArrowRight size={14} />
               </Link>
@@ -337,8 +348,13 @@ function Sources() {
           </Section>
           <Section id="art" title="Artwork, classes and looks">
             <p>
-              The planner stores equipment, skill and slot images locally, including sprites displayed by Garmoth
-              and the Pearl Abyss market. Artwork is matched separately from market IDs so that reformed, bound and
+              Grind Tracker stores public item, effect, monster and tier images locally. The source pages include
+              Garmoth, the Pearl Abyss market and Questlog. The league emblems and podium artwork come from Garmoth’s
+              public league pages. The sample uses class portraits in place of player profile photos.
+            </p>
+            <p>
+              The planner stores equipment, skill and slot images locally, including sprites displayed by Garmoth and
+              the Pearl Abyss market. Artwork is matched separately from market IDs so that reformed, bound and
               class-specific items can display the correct image even when no listing exists.
             </p>
             <p>
@@ -429,6 +445,10 @@ const privacy = [
     'Publishing a profile makes your chosen address, current family name, selected class, introduction, channel and featured posts public. Selected posts link back to your profile and reflect later edits. Removing a post there only removes the link. Unpublishing deletes the profile and frees its address. Delete the original posts separately in Sharing & posts.',
   ],
   [
+    'Grind Tracker',
+    'The journal, saved prices, equipment choices, videos and notes are private. Publishing a report shares the activity, spot, class, duration, earnings and selected performance figures from the review. Separate opt-ins share eligible loot or your drop bonuses, standard buffs and Agris. Custom buff names stay private. Public results can appear in leaderboards and comparisons. Publishing a custom spot shares its reviewed definition. Editing a private run leaves the published copy unchanged. Withdraw a report or spot from your posts.',
+  ],
+  [
     'Public posts and links',
     'Publishing a contribution shares its contents, your public family name, region and timestamp. Likes are linked to your site account. A shared snapshot can be read by anyone who has the link. Revoke a link or delete a post from Settings. Guide drafts stay private. Deleting a published guide removes its discussion and reactions. Removal cannot erase another person’s imported or downloaded copy.',
   ],
@@ -517,7 +537,7 @@ const release = [
   [
     '/grind-tracker/best-grind-spots',
     'Monster zones',
-    'Compare the highest quarter or tenth of measured runs, estimate Agris consumption, price notable drops and preview your gear against a zone.',
+    'Compare Average, High and Top targets, review the drop table and pricing, then check Agris consumption and your gear in Zone tools.',
   ],
   [
     '/boss-timer',

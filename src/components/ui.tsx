@@ -1,5 +1,13 @@
 import { gearItemUrl } from '@/features/gear/itemArtwork'
-import { forwardRef, useId, useState, type ButtonHTMLAttributes, type InputHTMLAttributes, type ReactNode } from 'react'
+import {
+  forwardRef,
+  useId,
+  useRef,
+  useState,
+  type ButtonHTMLAttributes,
+  type InputHTMLAttributes,
+  type ReactNode,
+} from 'react'
 import {
   Checkbox as RadixCheck,
   Dialog,
@@ -211,11 +219,17 @@ export function Modal({
   children,
   className,
 }: Child & { open: boolean; onOpenChange: (open: boolean) => void; title: string; description?: ReactNode }) {
+  const content = useRef<HTMLDivElement>(null)
   return (
     <Dialog.Root open={open} onOpenChange={onOpenChange}>
       <Dialog.Portal>
         <Dialog.Overlay className="ui-overlay" />
         <Dialog.Content
+          ref={content}
+          onEscapeKeyDown={(event) => {
+            // Radix handles Escape in capture, before a nested drag sensor can cancel the move.
+            if (content.current?.querySelector('[data-dragging="true"]')) event.preventDefault()
+          }}
           className={clsx('ui-modal', className)}
           {...(!description ? { 'aria-describedby': undefined } : {})}
         >
@@ -292,7 +306,7 @@ export function ItemIcon({
           onError={() => fail(id)}
         />
       ) : (
-        <Gem aria-label={name || 'Item'} size={size * 0.6} />
+        <Gem aria-hidden={name ? undefined : true} aria-label={name || undefined} size={size * 0.6} />
       )}
     </span>
   )

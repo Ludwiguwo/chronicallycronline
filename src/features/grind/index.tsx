@@ -1,6 +1,7 @@
-import { useState } from 'react'
-import { useLocation } from 'react-router-dom'
+import { lazy, Suspense, useState } from 'react'
+import { useLocation, useSearchParams } from 'react-router-dom'
 import { toast } from 'sonner'
+import { Tooltip } from 'radix-ui'
 import { Button, Modal } from '@/components/ui'
 import { useProfile, useRegion } from '@/lib/state'
 import { GrindContext, useLedger, type EditorRequest } from './state'
@@ -16,17 +17,126 @@ import Discover from './Discover'
 import League from './League'
 import { PublishReport } from './LeagueShare'
 import ClassesPage from './Classes'
-import Editor from './Editor'
 import TimerPage from './TimerPage'
 import './grind.css'
+import { TrackerNavigation, TrackerShell, useLibrary } from './tracker/Navigation'
+import { bySpotId, runMode } from './tracker/locations'
+import Summary from './tracker/Summary'
+import './tracker/tracker.css'
+import './tracker/navigation.css'
+import './tracker/summary.css'
+import './tracker/entry.css'
+
+import Experience from './tracker/Experience'
+import BestSpots from './tracker/BestSpots'
+import GrindLeague from './tracker/GrindLeague'
+import GrindTiers from './tracker/GrindTiers'
+import ClassPopularity from './tracker/ClassPopularity'
+import MonsterCaps from './tracker/MonsterCaps'
+import SpotPage from './tracker/SpotPage'
+import Prices from './tracker/Prices'
+import ClassicSummary from './tracker/ClassicSummary'
+const JournalEditor = lazy(() => import('./Editor'))
+const CustomSpots = lazy(() => import('./tracker/CustomSpots'))
+const SessionEditor = lazy(() => import('./tracker/SessionEditor'))
+
+// Saved links to the original journal can carry filters or an unfinished
+// import. Only route to the new summary when it can honor the entire query.
+const journalKeys = [
+  'view',
+  'new',
+  'mode',
+  'period',
+  'class',
+  'character',
+  'spot',
+  'after',
+  'before',
+  'skill',
+  'scroll',
+  'agris',
+  'q',
+  'order',
+  'netMin',
+  'netMax',
+  'minutesMin',
+  'minutesMax',
+  'quantityMin',
+  'quantityMax',
+  'loot',
+  'channel',
+  'hourlyMin',
+  'hourlyMax',
+  'trashMin',
+  'trashMax',
+]
+function trackerPage(pathname: string, params: URLSearchParams, page: ReturnType<typeof getPage>, customLife: boolean) {
+  const has = (keys: string[]) => keys.some((key) => params.has(key))
+  const summary = /^\/grind-tracker(?:\/user(?:\/(?:life|scrolls|dungeon|bosses))?\/summary)?\/?$/
+  if (customLife || (summary.test(pathname) && !has(journalKeys))) return <Summary mode={runMode(pathname)} />
+  if (
+    /^\/grind-tracker\/user(?:\/(?:life|scrolls|dungeon|bosses))?\/summary\/old(?:\/(?:class|overtime))?\/?$/.test(
+      pathname,
+    )
+  )
+    return <ClassicSummary mode={runMode(pathname)} />
+  const spot = pathname.match(/^\/grind-tracker\/user\/spot\/([\w-]+)\/?$/)?.[1]
+  if (spot) return <SpotPage id={spot} />
+  const publicId = pathname.match(/^\/grind-tracker\/leaderboard\/player\/([\w-]{1,80})\/?$/)?.[1]
+  if (publicId) return <GrindLeague publicId={publicId} />
+  if (page === 'exp' && params.get('view') !== 'planner') return <Experience />
+  if (params.has('view')) return null
+  if (page === 'prices' && !has(['drop', 'item'])) return <Prices />
+  if (page === 'classes') return <ClassPopularity />
+  if (/^\/grind-tracker\/(?:league(?:\/season)?|leaderboard)\/?$/.test(pathname) && !params.has('player'))
+    return <GrindLeague />
+  const selection = pathname.match(/^\/grind-tracker\/tier-list(?:\/([\w-]+))?\/?$/)
+  if (selection && !params.has('spot')) return <GrindTiers slug={selection[1]} />
+  if (!has(['spot', 'q', 'type', 'treasure'])) {
+    if (/^\/grind-tracker\/monster-ap-caps\/?$/.test(pathname)) return <MonsterCaps />
+    if (/^\/grind-tracker\/best-grind-spots(?:\/(?:item\/)?\d+)?\/?$/.test(pathname)) return <BestSpots />
+  }
+  return null
+}
+
+function journalPage(page: ReturnType<typeof getPage>) {
+  switch (page) {
+    case 'timer':
+      return <TimerPage />
+    case 'insights':
+      return <InsightsPage />
+    case 'prices':
+      return <CustomPrices />
+    case 'spots':
+      return <SpotBrowser />
+    case 'discover':
+      return <Discover />
+    case 'exp':
+      return <CombatExp />
+    case 'league':
+      return <League />
+    case 'classes':
+    case 'tiers':
+      return <ClassesPage key={page} tier={page === 'tiers'} />
+    default:
+      return <Journal sessionsPage={page === 'sessions'} />
+  }
+}
 
 function Tool() {
   const { pathname } = useLocation()
+  const [params] = useSearchParams()
   const ledger = useLedger()
+  const custom = useLibrary()
   const [editor, edit] = useState<EditorRequest>()
+  const target = editor?.trackerSpot
+    ? (bySpotId.get(editor.trackerSpot) ?? custom.find((s) => s.id === editor.trackerSpot))
+    : undefined
   const [sharing, publish] = useState<Session>()
   const [deleting, remove] = useState<Session>()
+  const customLife = /^\/grind-tracker\/user\/life\/(?:create|discover|mine)\/?$/.test(pathname)
   const page = getPage(pathname)
+  const tracker = trackerPage(pathname, params, page, customLife)
   function confirmDelete() {
     if (!deleting || !ledger.save([], deleting.id)) return
     remove(undefined)
@@ -34,28 +144,35 @@ function Tool() {
   }
   return (
     <GrindContext.Provider value={{ ...ledger, edit: (request = {}) => edit(request), publish, remove }}>
-      <div className="gr-tool">
-        {page === 'timer' ? (
-          <TimerPage />
-        ) : page === 'insights' ? (
-          <InsightsPage />
-        ) : page === 'prices' ? (
-          <CustomPrices />
-        ) : page === 'spots' ? (
-          <SpotBrowser />
-        ) : page === 'discover' ? (
-          <Discover />
-        ) : page === 'exp' ? (
-          <CombatExp />
-        ) : page === 'league' ? (
-          <League />
-        ) : page === 'classes' || page === 'tiers' ? (
-          <ClassesPage key={page} tier={page === 'tiers'} />
-        ) : (
-          <Journal sessionsPage={page === 'sessions'} />
-        )}
-      </div>
-      {editor && <Editor request={editor} close={() => edit(undefined)} />}
+      {tracker ? <TrackerShell>{tracker}</TrackerShell> : <div className="gr-tool">{journalPage(page)}</div>}
+      {customLife && (
+        <Suspense
+          fallback={
+            <div className="gt-skin gt-overlay" role="status">
+              Loading spots…
+            </div>
+          }
+        >
+          <Tooltip.Provider>
+            <CustomSpots />
+          </Tooltip.Provider>
+        </Suspense>
+      )}
+      {editor && (
+        <Suspense
+          fallback={
+            <div className="gt-skin gt-overlay" role="status">
+              Loading session…
+            </div>
+          }
+        >
+          {target ? (
+            <SessionEditor spot={target} request={editor} close={() => edit(undefined)} />
+          ) : (
+            <JournalEditor request={editor} close={() => edit(undefined)} />
+          )}
+        </Suspense>
+      )}
       {sharing && <PublishReport session={sharing} close={() => publish(undefined)} />}
       <Modal
         open={!!deleting}
@@ -85,5 +202,9 @@ export default function Grind() {
   const profile = useProfile()
   const region = useRegion()
   const location = useLocation()
-  return <Tool key={(profile?.id ?? 'guest') + '-' + region + '-' + location.pathname} />
+  return (
+    <TrackerNavigation key={(profile?.id ?? 'guest') + '-' + region}>
+      <Tool key={location.pathname} />
+    </TrackerNavigation>
+  )
 }

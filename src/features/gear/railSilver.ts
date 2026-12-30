@@ -2,7 +2,7 @@ import type { Build } from './build'
 import { crystalIconId } from './crystals'
 import { crystalReferenceLabel } from './crystalPrices'
 import { stackItems } from '@/features/enhance/stack'
-import { enhancementEstimator, enhancementPaths, type Cost } from './railEnhancement'
+import { enhancementEstimator, enhancementPaths, exchangeIds, type Cost } from './railEnhancement'
 import {
   categoryNames,
   gearGrade,
@@ -16,7 +16,8 @@ import {
   type Piece,
   type Slot,
 } from './equipment'
-import { artifactByKey, artifactGrade, stoneIconId } from './lightstones'
+import { artifactByKey, artifactGrade } from './lightstones'
+import { plannedLightstones } from './plannedStones'
 import { lifeEquipment, type LifeSource } from './lifeGear'
 import { marketIds } from './materialCosts'
 import { ladderMaterials, lifeLadder, listedEnhancement, listedLadder } from './marketEnhancement'
@@ -163,6 +164,7 @@ export function railRequests(b: Build) {
       const ladder=lifeLadder(row)
       if(ladder)for(const id of ladderMaterials(ladder))basic.add(id)
     }
+    for (const stone of plannedLightstones(b)) if (stone.id) basic.add(stone.id)
     for (const id of b.crystals) if (id > 0) basic.add(id)
     return priceRequests([], [...basic], [...variants])
   }
@@ -178,7 +180,7 @@ export function railRequests(b: Build) {
     const ladder=listedLadder(base,piece,b.cls)
     if(ladder)for(const id of ladderMaterials(ladder))basic.add(id)
     for (const path of enhancementPaths(base, piece, b.cls)) {
-      request(path.base)
+      for (const id of exchangeIds(path.base, b.cls)) variants.add(id)
       if (path.steps.length) {
         for (const id of marketIds(['memory', ...stackItems, ...path.steps.map((s) => s.material)])) basic.add(id)
       }
@@ -196,18 +198,20 @@ export function railRequests(b: Build) {
   return priceRequests([{ ...b, session: { ...b.session, ids: [] } }], [...basic], [...variants])
 }
 
-function valuation(groups: SilverGroup[], crystals: SilverItem[]) {
-  // The preset contributes to Total Value only. The percentage bar presents
-  // the distribution of equipment value, excluding that separate preset.
+function valuation(groups: SilverGroup[], crystals: SilverItem[], pending: SilverItem[]) {
+  // The percentage bar covers equipped pieces only. Preset and planned
+  // values stay in the total without inflating the equipped artifact group.
   const equipmentTotal = groups.reduce((sum, g) => sum + g.total, 0)
   const preset = group('Crystal preset', crystals)
-  const total = equipmentTotal + preset.total
+  const planned = group('Planned lightstones', pending)
+  const total = equipmentTotal + preset.total + planned.total
   return {
     groups,
     preset,
+    planned,
     total,
-    missing: groups.reduce((sum, g) => sum + g.missing, preset.missing),
-    empty: !crystals.length && groups.every((g) => g.items.every((item) => !item.lines.length)),
+    missing: groups.reduce((sum, g) => sum + g.missing, preset.missing + planned.missing),
+    empty: !crystals.length && !pending.length && groups.every((g) => g.items.every((item) => !item.lines.length)),
     shares: groups
       .filter((g) => g.total > 0)
       .map((g) => ({ name: g.name, value: g.total, percent: (g.total * 100) / equipmentTotal })),
@@ -256,7 +260,7 @@ function lifeValuation(b: Build, book: QuoteBook) {
 }
 
 export function railSilver(b: Build, book: QuoteBook) {
-  const billRows = bill(b, book)
+  const billRows = bill(b, book, 'planner')
   const crystals: SilverItem[] = billRows
     .filter((row) => row.part === 'Crystals')
     .map((row) => {
@@ -271,7 +275,11 @@ export function railSilver(b: Build, book: QuoteBook) {
         ...amount(lines),
       }
     })
-  if (b.kind === 'life') return valuation(lifeValuation(b, book), crystals)
+  const pending = plannedLightstones(b).map(({ key, name, icon, id, skill }) => {
+    const lines = [{ label: 'Lightstones', value: id ? book.prices[id] : undefined }]
+    return { key, name: skill ? skill + ' · ' + name : name, icon, grade: 3, lines, ...amount(lines) }
+  })
+  if (b.kind === 'life') return valuation(lifeValuation(b, book), crystals, pending)
   const byKey = new Map(billRows.map((row) => [row.key, row]))
   const estimate = enhancementEstimator(book)
   function equipmentItem(key: string, p: Piece): SilverItem {
@@ -337,22 +345,22 @@ export function railSilver(b: Build, book: QuoteBook) {
   const artifacts = b.artifacts.map((key, i): SilverItem => {
     const slot = 'artifact' + i
     const info = artifactBase(key)
+    if (!info) return empty(slot, 'Artifact')
     const stones = b.stones.slice(i * 2, i * 2 + 2).flatMap((_, j) => byKey.get('stone' + (i * 2 + j)) ?? [])
-    if (!info && !stones.length) return empty(slot, 'Artifact')
     const lines: Cost[] = []
-    if (info?.base.id)
+    if (info.base.id)
       lines.push({ label: info.reform ? 'Base item cost' : 'Market price', value: baseQuote(info.base.id, book).price })
-    if (info?.reform) lines.push(reformLine(heraldCrystal,book))
+    if (info.reform) lines.push(reformLine(heraldCrystal,book))
     const baseLines = lines.slice()
     for (const stone of stones) lines.push({ label: 'Lightstones', detail: stone.name, value: stone.price })
-    const item = info?.item
+    const item = info.item
     return {
       key: slot,
-      name: item?.name ?? 'Lightstones',
+      name: item.name,
       baseLines,
-      icon: item?.icon ?? item?.id ?? stoneIconId(b.stones[i*2] || b.stones[i*2+1]),
-      badge: info?.reform ? 'RFM' : item?.id ? 'MKT' : undefined,
-      grade: item ? artifactGrade(item) : 3,
+      icon: item.icon ?? item.id,
+      badge: info.reform ? 'RFM' : item.id ? 'MKT' : undefined,
+      grade: artifactGrade(item),
       lines,
       ...amount(lines),
     }
@@ -360,5 +368,5 @@ export function railSilver(b: Build, book: QuoteBook) {
   groups.push(group('Artifacts', artifacts))
   const extras = Object.entries(b.extras ?? {}).flatMap(([key, p]) => (p ? [equipmentItem(key, p)] : []))
   groups.push(group('Other', [slotItem('alchemy'), ...extras]))
-  return valuation(groups, crystals)
+  return valuation(groups, crystals, pending)
 }

@@ -1,5 +1,5 @@
 import { useMemo, useState, type CSSProperties, type ReactNode } from 'react'
-import { Tabs, ToggleGroup, Tooltip } from 'radix-ui'
+import { Tabs, Tooltip } from 'radix-ui'
 import { Check as CheckIcon, Copy } from 'lucide-react'
 import clsx from 'clsx'
 import { toast } from 'sonner'
@@ -8,9 +8,12 @@ import { useSaved } from '@/lib/state'
 import {useBuilderViewport} from './plannerViewport'
 import {useSessionField} from './plannerSession'
 import { BuildHeader } from './BuildHeader'
+import { LightstoneMarkers } from './ArtTile'
+import { lightstonePoint, type Point } from './wheelLayout'
 import { BuilderTabs } from './BuilderTabs'
 import { CrystalPanel } from './CrystalPage'
 import { ConsumablePanel } from './ConsumablesPage'
+import { LevelSelector } from './EquipmentLevels'
 import { Effects, Section } from './EquipmentStats'
 import { ItemSelector, type ItemChoice } from './ItemSelector'
 import { LifeArtifactSlots, LifeStonePreview } from './LifeArtifacts'
@@ -25,7 +28,7 @@ import {
   copyLifeSlot, equipLife, isArtifactSlot, lifeMark, lifePiece, lifeSets, lifeStones, lifeTitle,
   setLifeSockets, skillSlots, socketItem, socketUrl, type LifePiece,
 } from './lifeBuilderModel'
-import { lifeDeltas, lifeDetails, lifeEmptyUrl, lifeType } from './lifeBuilderPresentation'
+import { lifeDeltas, lifeDetails, lifeEmptyUrl, lifePreviewType, lifeType } from './lifeBuilderPresentation'
 import { Tip, options, usePlanner } from './shared'
 import { LifeSkillSelect } from './LifeSkillSelect'
 import './builder.css'
@@ -36,7 +39,6 @@ import './lifeBuilder.css'
 const tabs = ['Equipment','Crystals','Consumables'] as const
 type Panel = typeof tabs[number]
 
-type Point=[x:number,y:number,size?:number]
 // Slots are positioned in the same 386 × 399 coordinate system as GearWheel.
 // The tool strip below it reserves the same space for every skill.
 const wheelSlots:Partial<Record<LifeSlot,Point>>={
@@ -52,11 +54,12 @@ const position=([x,y,size=48]:Point):CSSProperties=>({
   left:x/386*100+'%',top:y/399*100+'%',width:size/386*100+'%',
 })
 
-function LifeArt({item,level=0,empty}:{item?:LifeItem;level?:number;empty?:string}){
+function LifeArt({item,level=0,empty,children}:{item?:LifeItem;level?:number;empty?:string;children?:ReactNode}){
   const art=item?lifeItemUrl(item):empty
   return <span className={clsx('gp-art',!item&&'gp-unfilled')} data-grade={item?.grade}>
     {art&&<img className={!item?'gp-empty-art':undefined} src={art} alt="" draggable={false}/>}
     {item&&level>0&&<b>{lifeMark(item,level)}</b>}
+    {children}
   </span>
 }
 
@@ -69,7 +72,7 @@ function LifePreview({item,slot=item.slot,level=item.max,remove=false}:{item:Lif
     <span className={clsx('gp-life-preview-name',main.length>0&&'gp-life-preview-stats')}>
       {!main.length&&<LifeArt item={item}/>}
       <strong>{lifeTitle(item,level)}</strong>
-      <small>{lifeType(item).split(' · ')[0]}</small>
+      <small>{lifePreviewType(item)}</small>
       {!!main.length&&<span className="gp-life-preview-numbers">
         <LifeArt item={item} level={level}/>
         <span>{main.map(line=><span key={line.key}>{line.label} <b>{line.value}</b>
@@ -100,18 +103,20 @@ type WheelProps={
 export function LifeWheel({selected,open,choose,compact}:WheelProps){
   const {b,change}=usePlanner()
   const g=b.lifeGear??emptyLifeGear, skill=lifeSkill(b)
-  const tools=lifeTools[skill]
+  const tools=lifeTools[skill], stones=lifeStones(g,skill)
   function slotButton(slot:LifeSlot){
     const piece=lifePiece(g,skill,slot), item=slotItem(piece)
     const name=lifeSlots[slot], label=item?lifeTitle(item,piece!.level):'Unequipped'
     const remove=()=>change({lifeGear:equipLife(g,skill,slot)})
     const point=wheelSlots[slot]
-    return <Tip key={slot} text={item?<LifePreview slot={slot} item={item} level={piece?.level} remove/>:name}>
+    return <Tip item={!!item} key={slot} text={item?<LifePreview slot={slot} item={item} level={piece?.level} remove/>:name}>
       <Button variant="ghost" className="gp-slot" style={point&&position(point)} data-slot={slot}
         aria-pressed={selected===slot} aria-label={name+' · '+label}
         onClick={()=>open(slot)} onContextMenu={e=>{if(item){e.preventDefault();remove()}}}
         onKeyDown={e=>{if(item&&(e.key==='Delete'||e.key==='Backspace')){e.preventDefault();remove()}}}>
-        <LifeArt item={item} level={piece?.level} empty={lifeEmptyUrl(slot)}/>
+        <LifeArt item={item} level={piece?.level} empty={lifeEmptyUrl(slot)}>
+          {isArtifactSlot(slot)&&<LightstoneMarkers artifact={slot==='artifact1'?0:1} stones={stones}/>}
+        </LifeArt>
       </Button>
     </Tip>
   }
@@ -127,14 +132,16 @@ export function LifeWheel({selected,open,choose,compact}:WheelProps){
           <LifeArt item={slotItem(piece)} level={piece?.level} empty={emptySlotUrl(name)}/>
         </span>
       })}
-      {lifeStones(g,skill).map((id,index)=>{
+      {stones.map((id,index)=>{
         const stone=socketItem(id)
         if(!stone)return null
         const slot=index<2?'artifact1':'artifact2'
-        return <Tip key={index} text={<LifeStonePreview id={id}/>}>
-          <Button className="gp-stone" style={position([index<2?54:309,167+index%2*25,22])} variant="ghost"
+        const clear=()=>change({lifeGear:setLifeSockets(g,skill,stones.toSpliced(index,1,0))})
+        return <Tip item key={index} text={<LifeStonePreview id={id}/>}>
+          <Button className="gp-stone" style={position(lightstonePoint(index))} variant="ghost"
             aria-label={'Lightstone '+(index+1)+' · '+stone.name} onClick={()=>open(slot,index)}
-            onContextMenu={e=>{e.preventDefault();change({lifeGear:setLifeSockets(g,skill,lifeStones(g,skill).toSpliced(index,1,0))})}}>
+            onContextMenu={e=>{e.preventDefault();clear()}}
+            onKeyDown={e=>{if(e.key==='Delete'||e.key==='Backspace'){e.preventDefault();clear()}}}>
             <img src={socketUrl(id)} alt=""/>
           </Button>
         </Tip>
@@ -146,26 +153,14 @@ export function LifeWheel({selected,open,choose,compact}:WheelProps){
 }
 
 function LifeLevels({item,level,onChange}:{item:LifeItem;level:number;onChange:(level:number)=>void}){
-  return <Section title="Enhancement Level" right={<span className="gp-hover-hint">Hover a level to compare</span>}>
-    <ToggleGroup.Root type="single" className="gp-levels" value={String(level)} aria-label="Enhancement Level"
-      onValueChange={v=>{if(v!=='')onChange(+v)}}>
-      {Array.from({length:item.max+1},(_,n)=>{
-        const deltas=lifeDeltas(item,level,n)
-        return <Tooltip.Root key={n} delayDuration={100}>
-          <Tooltip.Trigger asChild>
-            <ToggleGroup.Item value={String(n)} aria-label={'Enhancement level '+lifeMark(item,n,true)}>
-              {lifeMark(item,n,true)}
-            </ToggleGroup.Item>
-          </Tooltip.Trigger>
-          {!!deltas.length&&<Tooltip.Portal><Tooltip.Content className="gear-tooltip gp-life-deltas" sideOffset={7}>
-            {deltas.map(row=><div key={row.key}>
-              <span>{row.label}</span><b className={row.beneficial?'gp-rise':'gp-drop'}>{row.amount}</b>
-            </div>)}
-          </Tooltip.Content></Tooltip.Portal>}
-        </Tooltip.Root>
-      })}
-    </ToggleGroup.Root>
-  </Section>
+  return <LevelSelector title="Enhancement Level"
+    levels={Array.from({length:item.max+1},(_,n)=>n)} value={level}
+    pick={onChange} format={n=>lifeMark(item,n,true)}
+    tooltip={n=>'Enhancement level '+lifeMark(item,n,true)}
+    changes={n=>lifeDeltas(item,level,n).map(row=>({
+      label:row.label, value:row.delta, text:row.amount.replace(/(LT|%)$/, ' $1'),
+    }))}
+    right={<span className="gp-hover-hint">Hover a level to compare</span>}/>
 }
 
 function LifeEffects({g,item,level}:{g:LifeGear;item:LifeItem;level:number}){
@@ -293,7 +288,7 @@ export function LifeEditor({slot,socket,autoOpen=true}:{slot:LifeSlot;socket?:nu
     {item&&piece&&<>
       {khanVariants.includes(item)&&<Section title="Variants">
         <div className="gp-variants" role="group" aria-label="Variants">
-          {khanVariants.map(variant=><Tip text={<LifePreview item={variant}/>} key={variant.key}>
+          {khanVariants.map(variant=><Tip item text={<LifePreview item={variant}/>} key={variant.key}>
             <Button className="gp-variant" variant="ghost" aria-pressed={variant===item}
               aria-label={variant.name} onClick={()=>save(variant)}>
               <LifeArt item={variant}/>

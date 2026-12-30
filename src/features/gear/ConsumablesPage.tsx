@@ -12,6 +12,7 @@ import {
   elapsedLabel,
   foodPresets,
   foodStacking,
+  pendingBuffPrices,
   selectBuff,
   shopping,
   type Buff,
@@ -35,6 +36,7 @@ export default function ConsumablesPage() {
   const [confirm, setConfirm] = useState(false)
   const prices = useBuffPrices()
   const { rows, hourly, total, buy, missing } = shopping(plan, prices.book.prices)
+  const pending = pendingBuffPrices(rows, prices.loading)
   const knownBuy = rows.length && rows.every((r) => r.buy === undefined) ? undefined : buy
   const schedule = new Map<number, Buff[]>()
   if (tab === 'timing')
@@ -100,24 +102,26 @@ export default function ConsumablesPage() {
           <div className="gear-combat-totals">
             <div>
               <span>Session cost</span>
-              <strong>{display(selectedPrice)}</strong>
+              <strong aria-busy={pending}>{pending ? '…' : display(selectedPrice)}</strong>
             </div>
             <div>
               <span>Silver / hour</span>
-              <strong>{display(selectedPrice === undefined ? undefined : hourly)}</strong>
+              <strong aria-busy={pending}>
+                {pending ? '…' : display(selectedPrice === undefined ? undefined : hourly)}
+              </strong>
             </div>
           </div>
           <div className="gear-between">
             <small className="muted">To buy after inventory</small>
-            <b>{display(knownBuy)} silver</b>
+            <b aria-busy={pending}>{pending ? '…' : display(knownBuy)} silver</b>
           </div>
-          {missing > 0 && (
+          {!pending && missing > 0 && (
             <Hint>
               {missing} of {rows.length} items lack prices. Set a value in the shopping list or leave them out of
               totals.
             </Hint>
           )}
-          {rows.filter(r=>r.item.section==='Food').length>1 && <Hint>{foodStacking}</Hint>}
+          {rows.filter((r) => r.item.section === 'Food').length > 1 && <Hint>{foodStacking}</Hint>}
           <PriceNote prices={prices} />
           <div className="gear-between">
             <h3>Selected · {rows.length}</h3>
@@ -213,7 +217,7 @@ export default function ConsumablesPage() {
           <>
             <TitleRow
               right={
-                <Button size="sm" onClick={copy}>
+                <Button size="sm" onClick={copy} disabled={pending}>
                   <Copy size={15} />
                   Copy list
                 </Button>
@@ -222,9 +226,9 @@ export default function ConsumablesPage() {
               Shopping list
             </TitleRow>
             <small className="muted">
-              Session cost counts purchases. Each furnishing can cover multiple uses. Enter your unit price to
-              override a quote. Enter whole minutes to change the duration, or clear either field to restore its
-              default. Items with no duration are counted once and have no recurring hourly cost.
+              Session cost counts purchases. Each furnishing can cover multiple uses. Enter your unit price to override
+              a quote. Enter whole minutes to change the duration, or clear either field to restore its default. Items
+              with no duration are counted once and have no recurring hourly cost.
             </small>
             <div className="gear-shopping">
               {rows.map((r) => (
@@ -235,8 +239,8 @@ export default function ConsumablesPage() {
                       <h4>{buffLabel(r.item)}</h4>
                       <small className="muted">
                         {r.count} required · {r.need} to buy · {r.source}
-                        {buffUses(r.item)>1 && ' · '+r.applications+' uses'}
-                        {buffValuationNote(r.item) && ' · '+buffValuationNote(r.item)}
+                        {buffUses(r.item) > 1 && ' · ' + r.applications + ' uses'}
+                        {buffValuationNote(r.item) && ' · ' + buffValuationNote(r.item)}
                       </small>
                     </div>
                     <b>{display(r.buy)}</b>

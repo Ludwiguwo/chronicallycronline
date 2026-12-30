@@ -22,11 +22,12 @@ type Props = {
   current: string
   target: Build
   quotes: PriceMap
+  loading?: boolean
   close: () => void
 }
 type Side = ReturnType<typeof comparePresets>['a']
 
-export function PresetComparison({ kind, entries, initial, current, target, quotes, close }: Props) {
+export function PresetComparison({ kind, entries, initial, current, target, quotes, loading = false, close }: Props) {
   const [[first, second], select] = useState(initial)
   const [differences, filter] = useState(true)
   const left = entries.find((e) => e.id === first) ?? entries[0]
@@ -36,6 +37,7 @@ export function PresetComparison({ kind, entries, initial, current, target, quot
   const { a, b, cost, higher, lower, equal, shared } = result
   const costLabel = kind === 'crystals' ? 'Silver cost' : 'Hourly cost'
   const missing = a.missing + b.missing
+  const pending = loading && missing > 0
   const allItems = [...a.items, ...b.items]
   const planned = allItems.some((row) => row.inactive)
   const reference = kind === 'crystals' && allItems.some((row) => row.id < 0 && quotes[row.id] !== undefined)
@@ -43,7 +45,8 @@ export function PresetComparison({ kind, entries, initial, current, target, quot
     .map((group) => ({ ...group, rows: group.rows.filter((row) => !differences || row.diff) }))
     .filter((g) => g.rows.length)
   const changeItems = result.first.length + result.second.length
-  const costText = (s: Side) => (s.missing && !s.cost ? '—' : compact(s.cost) + (s.missing ? '*' : ''))
+  const costText = (s: Side) =>
+    pending && s.missing ? '…' : s.missing && !s.cost ? '—' : compact(s.cost) + (s.missing ? '*' : '')
   function itemIcon(row: PresetItem, side: Side, build: Build, size: number, named = false) {
     const { id, count, inactive } = row
     const gem = kind === 'crystals' ? crystalById.get(id) : undefined
@@ -94,7 +97,9 @@ export function PresetComparison({ kind, entries, initial, current, target, quot
       <div className="gl-cmp-card">
         <div className="gl-between">
           <span className="gl-cmp-label">{label}</span>
-          <b title={silver(side.cost) + ' silver'}>{costText(side)}</b>
+          <b title={pending && side.missing ? 'Loading market prices' : silver(side.cost) + ' silver'}>
+            {costText(side)}
+          </b>
         </div>
         <Select
           aria-label={isLeft ? 'Left preset' : 'Right preset'}
@@ -140,10 +145,12 @@ export function PresetComparison({ kind, entries, initial, current, target, quot
         <div className="gl-cmp-totals">
           <div>
             <span>{costLabel}</span>
-            <strong data-tone={money(cost)}>
-              {cost
-                ? compact(Math.abs(cost)) + (cost < 0 ? ' cheaper' : ' more expensive') + (missing ? '*' : '')
-                : '—'}
+            <strong data-tone={pending ? '' : money(cost)} aria-busy={pending}>
+              {pending
+                ? '…'
+                : cost
+                  ? compact(Math.abs(cost)) + (cost < 0 ? ' cheaper' : ' more expensive') + (missing ? '*' : '')
+                  : '—'}
             </strong>
           </div>
           {advantage(left, higher)}
@@ -153,7 +160,7 @@ export function PresetComparison({ kind, entries, initial, current, target, quot
           <small className="gl-cmp-note">
             {planned && 'Totals include dimmed crystals in locked slots. '}
             {reference && 'Includes EU reference prices from December 2026. '}
-            {missing > 0 && '* Only known prices are included.'}
+            {pending ? 'Loading market prices…' : missing > 0 && '* Only known prices are included.'}
           </small>
         )}
         <div className="gl-between gl-cmp-tools">
@@ -177,11 +184,13 @@ export function PresetComparison({ kind, entries, initial, current, target, quot
             <tbody>
               <tr className="gl-cmp-cost">
                 <th scope="row">{costLabel}</th>
-                <td data-best={cost <= 0}>{costText(a)}</td>
+                <td data-best={!pending && cost <= 0}>{costText(a)}</td>
                 <td>
-                  <span data-tone={money(cost)}>{!cost ? '=' : (cost > 0 ? '+' : '') + compact(cost)}</span>
+                  <span data-tone={pending ? '' : money(cost)}>
+                    {pending ? '…' : !cost ? '=' : (cost > 0 ? '+' : '') + compact(cost)}
+                  </span>
                 </td>
-                <td data-best={cost >= 0}>{costText(b)}</td>
+                <td data-best={!pending && cost >= 0}>{costText(b)}</td>
               </tr>
               {groupRows.map(({ name, rows }) => (
                 <Fragment key={name}>

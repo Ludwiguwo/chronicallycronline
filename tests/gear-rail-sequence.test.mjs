@@ -5,8 +5,9 @@ import {readFileSync} from 'node:fs'
 import 'tsx/esm'
 const gear=file=>import('../src/features/gear/'+file+'.ts')
 const {blankBuild,calculate}=await gear('build')
-const {stripGap}=await gear('buildDisplay')
+const {stripGap,stripMarker,displayScores,species}=await gear('buildDisplay')
 const {railStats,formatStat}=await gear('railModel')
+const {railSilver,compactSilver}=await gear('railSilver')
 const {compareSources}=await gear('comparisonSources')
 const {setRanks,guildPassives,classPassives,commonPassives}=await gear('characterPassives')
 const {journalPages,selectJournalPages}=await gear('characterJournals')
@@ -103,6 +104,86 @@ test('equipped lightstone sets reproduce the visible Stats panel on the same War
   }
 })
 
+const {readDocument,publicDocumentFor}=await gear('validation')
+function loadExample(file){
+  const doc=JSON.parse(readFileSync(new URL('../docs/examples/'+file+'.json',import.meta.url)))
+  const {part,build}=readDocument(doc)
+  assert.equal(part,'build')
+  assert.deepEqual(publicDocumentFor(build,part),doc)
+  return build
+}
+
+test('the Ekleta example imports with Dawn 1 active on the second ring and keeps the crystal when locked',()=>{
+  const b=loadExample('Ekleta-and-Dawn')
+  const {ap,aap,dp,score}=calculate(b)
+  assert.deepEqual([ap,aap,dp,score],[73,73,3,76])
+  const monster=()=>railStats(b,calculate(b))[0].rows.find(r=>r.name==='Monster AP')
+  const active=()=>monster().parts.some(r=>r.name==='HAN Dawn Crystal - All AP')
+  assert.equal(monster().value,173)
+  assert.equal(active(),true)
+  b.gear.ring2={key:'kh-ring',level:0}
+  assert.equal(active(),true)
+  b.gear.ring2={key:'deb-ring',level:0}
+  assert.equal(active(),false)
+  assert.equal(b.crystals[17],-4)
+  b.gear.ring2={key:'ek-ring',level:0}
+  assert.equal(monster().value,173)
+  assert.equal(active(),true)
+})
+
+test('the Lifeskill example imports shared and Gathering mastery and uses the two actual PEN market grades',()=>{
+  const b=loadExample('Gathering-and-Preonne')
+  const stats=Object.fromEntries(railStats(b,calculate(b)).flatMap(group=>group.rows.map(r=>[r.name,r.value])))
+  assert.equal(stats['All Mastery'],110)
+  assert.equal(stats['Gathering Mastery'],510)
+  assert.equal(stats['Hoe Mastery'],510)
+  assert.equal(stats['Fishing Mastery'],110)
+  const variants={'705535:5':50_000_000_000,'705517:20':40_500_000_000}
+  const silver=railSilver(b,{region:'EU',prices:{},variants})
+  assert.equal(silver.missing,0)
+  assert.deepEqual(silver.groups.map(g=>[g.name,compactSilver(g.total)]),[['Shared','50.00 B'],['Gathering','40.50 B']])
+  assert.equal(compactSilver(silver.total),'90.50 B')
+})
+
+test('a level 75 Warrior matches all 189 displayed lines and seven replacement values with two planned stones',()=>{
+  const data=JSON.parse(readFileSync(new URL('../docs/sources/gear-stack-checks.json',import.meta.url))).batches[1]
+  const b=loadExample('Sovereign-and-Edana')
+  check(b,'sovereignEdana')
+  const prices={758221:1_190_000_000,766101:1_960_000_000}
+  const quote=variants=>railSilver(b,{region:'EU',prices,variants,manual:data.initial})
+  const silver=quote(data.variants)
+  assert.equal(silver.missing,0)
+  assert.deepEqual(silver.groups.slice(0,2).flatMap(g=>g.items.map(i=>compactSilver(i.total))),data.checks[0][1])
+  assert.deepEqual([silver,...silver.groups,silver.planned].map(g=>compactSilver(g.total)),
+    ['1.49 T','637.08 B','842.99 B','0','2.38 B','0','3.15 B'])
+  // The regional Blackstar feed moved after the guest builder's snapshot.
+  // Only the two corresponding Sovereign bases should change, by two copies each.
+  const later=quote({...data.variants,'715001:20':19_300_000_000,'735001:20':25_300_000_000})
+  assert.deepEqual(later.groups[0].items.map(i=>compactSilver(i.total)),['49.38 B','99.82 B','489.08 B'])
+  assert.equal(Math.round(later.total-silver.total),1_200_000_000)
+})
+
+test('the score strip indicates exact thresholds and every display mode with three DEC Sovereign weapons',()=>{
+  assert.deepEqual([2,202,203,395,400,401,402,452].map(v=>stripMarker(v,true)),
+    [null,null,'reached','reached',1,'maximum','maximum','maximum'])
+  assert.deepEqual([99,100,122,208,212,415,448].map(v=>stripMarker(v)),[null,'reached',18,1,23,'reached',1])
+  const b=blankBuild('Build #2','strip')
+  b.blessings={sun:false,moon:true}
+  const shoes=equipmentFor('shoes',b.cls).find(g=>equipmentName(g,b.cls)==='Blackstar Shoes')
+  b.gear.shoes={key:shoes.key,level:1}
+  for(const slot of ['main','awake','sub','helmet','chest','gloves','ring1','ring2','ear1','ear2','belt','necklace']){
+    const type=slotType[slot]
+    const family=['main','awake','sub'].includes(slot)?'sov':['helmet','chest','gloves'].includes(slot)?'edana':'ek'
+    b.gear[slot]={key:family+'-'+type,level:10}
+  }
+  const summary=calculate(b)
+  const mode={score:true,species:'none',adventure:false}
+  assert.deepEqual(displayScores(b,summary,mode),[415,415,465,880])
+  for(const key of Object.keys(species))
+    assert.deepEqual(displayScores(b,summary,{...mode,score:false,species:key}),[1902,1901,679,2580])
+  assert.deepEqual(displayScores(b,summary,{...mode,score:false,adventure:true}),[757,756,599,1355])
+})
+
 test('all 58 available class and style combinations match their public passives and level 75 Stats panels',async()=>{
   const {plannerClassOrder,preferredSpec,characterOptions}=await gear('character')
   const {learnedRank}=await gear('characterPassives')
@@ -128,6 +209,43 @@ test('all 58 available class and style combinations match their public passives 
   }
   assert.equal(verified.length,58)
   assert.deepEqual(verified.sort(),Object.keys(data).sort())
+})
+
+test('all four Nodewar and Siege Caps tables match for 25 artifacts and 58 class and style combinations', async () => {
+  const { plannerClassOrder, preferredSpec, characterOptions } = await gear('character')
+  const { orderedArtifacts } = await gear('lightstones')
+  const { railCaps } = await gear('railCaps')
+  const { tables, cases } = JSON.parse(readFileSync(new URL('../docs/sources/gear-war-checks.json', import.meta.url)))
+  const readings = {}
+  function record(label, build) {
+    const summary = calculate(build)
+    const displays = tables.map(([mode, tier]) => {
+      const { rows, extraPvp, met } = railCaps(build, summary, mode, tier)
+      return [
+        met + ' / ' + rows.length + ' met', 'Required', 'Yours',
+        ...rows.flatMap((row, i) => [
+          row.label, ...(row.type ? [row.type] : []),
+          formatStat(row.required, row.unit), formatStat(row.yours, row.unit),
+          ...(i === 1 ? ['+ Extra AP Against Adventurers', formatStat(extraPvp)] : []),
+        ]),
+      ]
+    })
+    readings[label] = digest(displays)
+  }
+  for (const artifact of [...orderedArtifacts('Rarity'), null]) {
+    const b = blankBuild('Build #1', 'artifact')
+    b.artifacts[0] = artifact?.key ?? ''
+    record('artifact ' + (artifact?.key ?? 'none'), b)
+  }
+  for (const cls of plannerClassOrder) {
+    for (const { value: spec } of characterOptions(cls, preferredSpec(cls))) {
+      const b = { ...blankBuild('Build #1', 'passives'), cls, spec, level: 75 }
+      b.passives = setRanks(b, [...commonPassives, ...classPassives[cls]], 'max')
+      record(cls + ' ' + spec, b)
+    }
+  }
+  assert.equal(tables.length * Object.keys(readings).length, 336)
+  assert.deepEqual(readings, cases)
 })
 
 test('all 2,400 class and level combinations match the guest planner’s base stats and class artwork', async () => {

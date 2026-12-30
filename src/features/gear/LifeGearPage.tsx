@@ -193,7 +193,7 @@ export default function LifeGearPage() {
   const priced=automatic.flatMap(row=>row.id?[{id:row.id,level:row.level??0}]:[])
   const baseline = trades.indexOf(skill)
   const total = summary.stats
-  const mastery = builder?lifeMastery(b,summary):b.life[baseline] + total.mastery + (total[(skill.toLowerCase() + 'Mastery') as Stat]??0)
+  const mastery = lifeMastery(b,summary,skill==='Barter'?'Bartering':skill)
   const exp = total.lifeExp + total[(skill.toLowerCase() + 'Exp') as Stat]
   const keys = lifeKeys.filter((k) => k.startsWith(skill + '.'))
   const extras = skill==='Trading'?[]:skillExtras[skill] ?? []
@@ -270,14 +270,13 @@ export default function LifeGearPage() {
                 label="Base mastery"
                 value={b.life[baseline]}
                 max={5000}
-                disabled={builder&&skill==='Barter'}
                 onChange={(v) => change({ life: b.life.toSpliced(baseline, 1, v),lifeRanks:b.lifeRanks?.toSpliced(baseline,1,0) })}
               />
             </div>
             <div className="gear-utility-totals">
               <div>
                 <small>{skill} mastery</small>
-                <strong>{builder&&skill==='Barter'?'—':mastery.toLocaleString('en-US')}</strong>
+                <strong>{mastery.toLocaleString('en-US')}</strong>
               </div>
               <div>
                 <small>{skill} EXP bonus</small>

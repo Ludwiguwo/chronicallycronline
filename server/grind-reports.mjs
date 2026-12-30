@@ -1,6 +1,25 @@
 import { reportSchema } from '../src/features/grind/session.ts'
+import { buffMap } from '../src/features/grind/tracker/rate.ts'
 import { classNames } from '../src/lib/classes.ts'
 import { outsideClockLimit } from '../src/lib/clockSkew.ts'
+import { duringGrace } from '../src/features/grind/rounds.ts'
+import locations from '../src/features/grind/tracker/data/routes.json' with { type: 'json' }
+
+function consistentScore(data) {
+  const { league } = data
+  if (!league) return true
+  if (!['pve', 'life'].includes(data.mode) || !league.silver) return false
+  // Only public catalog codes can enter an optional breakdown. A report
+  // without this opt-in contains the reviewed score and no individual drops.
+  const zones = Object.values(locations.spots).filter(([mode, spot]) => mode === data.mode && spot === data.spot)
+  if (!zones.length) return false
+  // A custom buff ID can contain a personal label. Only the built-in choices are public.
+  if (league.bonuses?.buffs.some((key) => !buffMap.has(key))) return false
+  if (!league.drops) return true
+  if (league.drops.some((d) => !d.value || d.value > d.quantity * 200_000_000)) return false
+  if (league.drops.reduce((sum, d) => sum + d.value, 0) !== league.silver) return false
+  return zones.some((zone) => league.drops.every((d) => zone[8].includes(d.key) || zone[9].includes(d.key)))
+}
 
 // Report keys are public nonces. They are intentionally independent of private journal IDs.
 export function acceptReport(db, req, res, id) {
@@ -29,7 +48,10 @@ export function acceptReport(db, req, res, id) {
       .status(400)
       .json({ message: 'Review the session values, class and optional creator link before publishing.' })
 
-  // Publish only the ranking choice. Never record the device time or why a player selected it.
+  if (unranked) delete report.data.league
+  if (!consistentScore(report.data))
+    return res.status(400).json({ message: 'Review the Grind silver value, listed drops and shared bonuses.' })
+  // Never record the device time or why a player selected the ranking choice.
   const sanitized = JSON.stringify(unranked ? { ...report.data, unranked: true } : report.data)
   const previous = db
     .prepare(
@@ -46,6 +68,10 @@ export function acceptReport(db, req, res, id) {
       .status(409)
       .json({ message: 'You already posted this report. Remove it in My reports before changing it.' })
   }
+  if (report.data.league?.priorWeek && !duringGrace(now))
+    return res
+      .status(409)
+      .json({ message: 'The previous week has closed. Reopen this report to review the current week.' })
   // The application uses one SQLite writer. Keep the lookup and insert synchronous.
   db.prepare("INSERT INTO entries VALUES (?,?,'grind',?,?,?)").run(id, userId, region, sanitized, now)
   return res.status(201).json({ id })

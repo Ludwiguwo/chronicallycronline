@@ -4,6 +4,7 @@ import { RefreshCw } from 'lucide-react'
 import { DisplayEffects } from './components/Display'
 import { ConnectionNotice } from './components/ConnectionNotice'
 import { Header, Footer } from './components/Header'
+import { Loading } from './components/Loading'
 import { Button, Empty } from './components/ui'
 import { BossAlarms } from '@/features/boss/alarms'
 import { GrindAlarms } from '@/features/grind/alarms'
@@ -13,6 +14,8 @@ import { useNavigationLanguage } from './lib/navigation'
 import { pageFor } from '@/data/tools'
 import { guides } from '@/data/guides'
 import Home from './pages/Home'
+
+export { Loading }
 
 const features = import.meta.glob<{ default: ComponentType }>('./features/*/index.tsx')
 const pages = import.meta.glob<{ default: ComponentType }>(['./pages/*.tsx', '!./pages/Home.tsx'])
@@ -62,15 +65,6 @@ class PageBoundary extends Component<{ children: ReactNode }, { error: boolean }
       </Empty>
     )
   }
-}
-export function Loading() {
-  return (
-    <div className="cc-loading" role="status">
-      <span />
-      <span />
-      <div className="sr-only">Loading…</div>
-    </div>
-  )
 }
 function TitleAndPosition() {
   const { pathname, hash, search } = useLocation()

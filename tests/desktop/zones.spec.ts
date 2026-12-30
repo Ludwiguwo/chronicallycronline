@@ -7,7 +7,7 @@ test('zone search, prices and Agris use dated enemy data, retain a manual estima
   page,
 }) => {
   await page.setViewportSize({ width: 1280, height: 800 })
-  await go(page, '/grind-tracker/best-grind-spots')
+  await go(page, '/grind-tracker/best-grind-spots?view=zones')
   await expect(main(page)).toContainText('104 zones')
   await selectChoice(page, 'Spot type', 'Agris costs')
   await expect(main(page)).toContainText('37 zones')
@@ -32,10 +32,17 @@ test('zone search, prices and Agris use dated enemy data, retain a manual estima
   await modal.getByLabel('Agris points per kill').fill('40')
   await expect(modal).toContainText('10,000')
   await modal.getByRole('tab', { name: 'Loot & prices' }).click()
-  await expect(modal.getByRole('link', { name: 'Flame of Frost', exact: true })).toHaveAttribute(
-    'href',
-    '/market/item/44497/0',
-  )
+  for (const [name, id] of [
+    ['Flame of Frost', 44497],
+    ['Embers of Frost', 44498],
+  ] as const) {
+    const item = modal.getByRole('link', { name, exact: true })
+    await expect(item).toHaveAttribute('href', '/market/item/' + id + '/0')
+    const image = item.locator('img')
+    await expect(image).toHaveAttribute('src', '/gear/items/' + id + '.webp')
+    await image.scrollIntoViewIfNeeded()
+    await image.evaluate((img: HTMLImageElement) => img.decode())
+  }
   await expect(modal).toContainText('EU cached prices')
   await modal.getByRole('tab', { name: 'Agris Fever' }).click()
   await expect(modal.getByLabel('Planned kills')).toHaveValue('1000')

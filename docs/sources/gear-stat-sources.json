@@ -1,0 +1,2683 @@
+{
+  "url": "https://garmoth.com/character/default",
+  "checked": "2026-12-30",
+  "method": "Hover the named Stats lines in a fresh Warrior guest build after each change. Each panel row records its title with value, number of sources and SHA-256 of compact JSON [header, ...[label, formatted count and value, rarity or null, art or book or empty string]]. Use the equipment and socket changes in tests/gear-stat-sources.test.mjs. Set checks use the family and threshold item selections below. Guild Passive, Mastery and Repair Time use their local rank icons in addition to the generic public labels. Keep the public marker field empty for these three.",
+  "screens": {
+    "primary": [
+      [
+        "All Accuracy",
+        "All Accuracy:736",
+        10,
+        "850db56cec939766950e4748f76d904cc7598ea7c5cc8cc2aa8fd3766d46e7e5"
+      ],
+      [
+        "Damage Reduction",
+        "Damage Reduction:244",
+        8,
+        "ac8aa28ad993b4a8c5017bf422a70551e061b1573bf2587c67bc9c7577fa8f26"
+      ],
+      [
+        "Evasion",
+        "Evasion:804",
+        8,
+        "cc05fcc05bbf0ea93e3af528d84ceaf27cffdfc046ab4eb3514aff2366e5f970"
+      ],
+      [
+        "Health Points",
+        "Health Points:1632",
+        4,
+        "18049b308c592e1db3f8a39f7edebc99fbb162d9b127cf2a046f7012f4878fdf"
+      ],
+      [
+        "Hidden AP",
+        "Hidden AP:71",
+        2,
+        "e98b5c87cec7c83d5934be1a8827f784664373b302fe444d1cd4ca4a2eae4229"
+      ],
+      [
+        "Melee Damage Reduction (PvP)",
+        "Melee Damage Reduction (PvP):389",
+        10,
+        "05ac2589756d171056e4d801d2ab02ac8e78117263dec6a8c43df3373f6cba4b"
+      ],
+      [
+        "Monster AP",
+        "Monster AP:605",
+        12,
+        "69142ddfbe0fc119b4749ff681a27e4291f7a48516d30bd7889fe10832b7c400"
+      ],
+      [
+        "Total Attack AP",
+        "Total Attack AP:365",
+        12,
+        "e29ffe77bc29de4a8782ec4687fddbf6569b5b3afa9b9b13452275c9e3364e81"
+      ]
+    ],
+    "cups": [
+      [
+        "Monster AP",
+        "Monster AP:395",
+        12,
+        "b2829ce016e1978760c5a492f8aab98d3e7539845a99cc2f62b479cdf8302d36"
+      ],
+      [
+        "Health Points",
+        "Health Points:1922",
+        5,
+        "a3eb01e6ba99318851ab32ada39c0e79bc442e501331ed8d58a43ae9da30df35"
+      ],
+      [
+        "Critical Hit Damage",
+        "Critical Hit Damage:15%",
+        3,
+        "1675c8d7137b432ab76466ec3c026d4220bcf56573f374b24999d2f6a033b34a"
+      ]
+    ],
+    "cap": [
+      [
+        "All Accuracy",
+        "All Accuracy:684",
+        10,
+        "af59221a5b844e60df00b18c9378e09d4464ae466cbd981f6aca04136f5b91d2"
+      ],
+      [
+        "Health Points",
+        "Health Points:1922",
+        5,
+        "a3eb01e6ba99318851ab32ada39c0e79bc442e501331ed8d58a43ae9da30df35"
+      ],
+      [
+        "Hidden AP",
+        "Hidden AP:60",
+        4,
+        "7a554e1180197861837e0d171ea67e810f88dca384ebf902f32c5a9bb9b0b3f5"
+      ],
+      [
+        "Melee Damage Reduction (PvP)",
+        "Melee Damage Reduction (PvP):81",
+        10,
+        "19544d20ee0e97eb06db382280be6f3cd8d562ec65c921dce69002c9a74a1439"
+      ],
+      [
+        "Monster AP",
+        "Monster AP:440",
+        13,
+        "dd558ee58e009f71b8dda0eac7d42e8d4957153b10cb358947709a2e3f4b11ff"
+      ],
+      [
+        "Stamina",
+        "Stamina:1240",
+        4,
+        "cf7a94f038a27ceebc2b2bcb21e5cc913519c7eac6485cfa619204bfdad111a7"
+      ]
+    ],
+    "reforge": [
+      [
+        "All Accuracy",
+        "All Accuracy:693",
+        10,
+        "d8cb32e2af24eebb605be17bae18eec0471340b11e6cacb847d23a200a5e7bad"
+      ],
+      [
+        "Evasion",
+        "Evasion:437",
+        10,
+        "9d56303fca365d4dc127f42b3186f291c2a840ba0d58abc932d2d74d2aa912d2"
+      ],
+      [
+        "Health Points",
+        "Health Points:2222",
+        6,
+        "bd3d67ce65b971c9cf6027610717d17b9b0f7e4ec00818544fd45b5b44cb931b"
+      ],
+      [
+        "Melee Damage Reduction (PvP)",
+        "Melee Damage Reduction (PvP):88",
+        11,
+        "e3d96eba9b844bf373fb8d46108879a2c84f47203b56a7abb0a8553f3f402e96"
+      ],
+      [
+        "Monster AP",
+        "Monster AP:502",
+        13,
+        "c4973f5cd98ee32bd2642ddfdf97113bce1b0feac262f902f91b9a3aecef091f"
+      ],
+      [
+        "Total Awakening AP",
+        "Total Awakening AP:220",
+        13,
+        "636d5e8c5785eab4df1383b6c8f62e81c2c7602c8ee63230babdf6e8c5d731c3"
+      ]
+    ],
+    "journal": [
+      [
+        "All Accuracy",
+        "All Accuracy:722",
+        11,
+        "6eb2ecf1328ddad119c23aab4ee8d82fe2e01f820842de45ef77df2ac35a86ca"
+      ],
+      [
+        "Evasion",
+        "Evasion:445",
+        11,
+        "c5a56e6ff896753d3048445a2090ec23ba041e570e58577b02e29cafa47b5ff6"
+      ],
+      [
+        "Health Points",
+        "Health Points:3222",
+        7,
+        "9da6a89fdc5ba689826d2bc4f0e980255bb0d6d242ae80dd41cf422ded6e2979"
+      ],
+      [
+        "Inventory Slots",
+        "Inventory Slots:4",
+        1,
+        "07b9ccdec256b458bcd1cdd4b8905cd66c0b29dc232779dfee6e57dc86bc3759"
+      ],
+      [
+        "Monster AP",
+        "Monster AP:553",
+        14,
+        "92cde80926666084136bd5b097b04c289c6a11391b8bf41574cc894de406ee8c"
+      ],
+      [
+        "Stamina",
+        "Stamina:1678",
+        5,
+        "0b702326356cb4ffe1dce6f68d27635d65032ac38dc29ddc241c52578f3b14f7"
+      ]
+    ],
+    "passive": [
+      [
+        "All Accuracy",
+        "All Accuracy:850",
+        13,
+        "56e58c5174b92718b38df2fd521e3421fd3d34f760df6384a320ea6fda3a00ef"
+      ],
+      [
+        "Attack Speed Level",
+        "Attack Speed Level:3",
+        1,
+        "b024cd8e47866637d4af31d3b205b30651b4f9d902addc4ce1c53500db9ceadc"
+      ],
+      [
+        "Health Points",
+        "Health Points:4612",
+        11,
+        "cfe4a7296499a2680d7ee06480669bacfc80a246ced4dc1d69890db087615e96"
+      ],
+      [
+        "Hidden AP",
+        "Hidden AP:70",
+        6,
+        "0b4390ca1147e24d6e5dfc0a4b82903831326955710ab30b2f05a6cc51e078ca"
+      ],
+      [
+        "Inventory Slots",
+        "Inventory Slots:4",
+        1,
+        "07b9ccdec256b458bcd1cdd4b8905cd66c0b29dc232779dfee6e57dc86bc3759"
+      ],
+      [
+        "Monster AP",
+        "Monster AP:581",
+        17,
+        "e4fe2330ef2343b3521f5c6c0769ddaed108c702285e608fe89caa525dba2cc8"
+      ],
+      [
+        "Stamina",
+        "Stamina:2178",
+        6,
+        "51ea39f9ff7ce3327471eab9a740fa6fc6d99948bca7a3deb4b6c794abf9017e"
+      ],
+      [
+        "Weight Limit",
+        "Weight Limit:732LT",
+        6,
+        "97abdda8bd65e0136bd22c2bf87e9eaa190444dede97151659c147bde8d27aa0"
+      ],
+      [
+        "Gathering Mastery",
+        "Gathering Mastery:50",
+        1,
+        "7cca45ee1bf22a3e92d0f66596ca710257aae99262633d46dc69ba96eca8a655"
+      ],
+      [
+        "Gathering Time",
+        "Gathering Time:3 sec",
+        1,
+        "b0c577bfb7260c7f516c6ddab2ea2b237a7bc9c1f6b6fc9702f1d7da78100c3c"
+      ],
+      [
+        "Life EXP",
+        "Life EXP:50%",
+        1,
+        "5b22a660c36cb7cedd5ba20dbbf9a0a3994b2d20520c7e5fb52d6cf71881a110"
+      ],
+      [
+        "MP/WP/SP",
+        "MP/WP/SP:589",
+        3,
+        "eb7b34f0da2cba1ed669debf60dafa1a11be56495c6df22251ce6264393f44da"
+      ],
+      [
+        "Melee Damage Reduction (PvP)",
+        "Melee Damage Reduction (PvP):123",
+        14,
+        "15add4dfec365c8a7ea3e35e1414d59eab5f7b0c7095a2b67d76c56721a43888"
+      ],
+      [
+        "Melee Evasion",
+        "Melee Evasion:465",
+        12,
+        "4113e7e5ca004957ec9041bbc1c8ceef062bc3a4c288df6794e119a3823b47eb"
+      ],
+      [
+        "Movement Level",
+        "Movement Level:3",
+        1,
+        "d5532f354c8085c92a554d323735c8d5f80f358af6f13ad555ae085838e35768"
+      ],
+      [
+        "Total Attack AP",
+        "Total Attack AP:484",
+        15,
+        "64864cff9a5feb16272672631f3a935c517cdee0b163c6b5bf8bcdff5d6e526d"
+      ]
+    ],
+    "extended": [
+      [
+        "All Accuracy",
+        "All Accuracy:850",
+        13,
+        "56e58c5174b92718b38df2fd521e3421fd3d34f760df6384a320ea6fda3a00ef"
+      ],
+      [
+        "Fort Repair Time Reduction",
+        "Fort Repair Time Reduction:-4",
+        1,
+        "dee895505de22ea4dfe8c6957cf5e0671e275900adb252a222da6c9ea1541bc0"
+      ],
+      [
+        "Gathering Mastery",
+        "Gathering Mastery:850",
+        2,
+        "599b0bfdc616feadf580bfb5a8ead7088ea09d91e643f75de3f93e00403dd383"
+      ],
+      [
+        "Health Points",
+        "Health Points:5107",
+        11,
+        "23cdfc7bbd72da3e7a27317afd8aca005ba716258647c2955b314eafadce39a8"
+      ],
+      [
+        "Hidden AP",
+        "Hidden AP:78",
+        6,
+        "ff3de6f18fae3b3f63f532bf2f1c16523d73a89dfe4ae3219653bf90a7cef443"
+      ],
+      [
+        "Melee Damage Reduction (PvP)",
+        "Melee Damage Reduction (PvP):138",
+        15,
+        "79b33e3df1ae8574d00f36cd9c9544ad676c40a4b92d0eb5147bc517e2141505"
+      ],
+      [
+        "Melee Monster Damage Reduction",
+        "Melee Monster Damage Reduction:156",
+        16,
+        "eed4f411f4105fe422865e161cd476c28e63db0bd7006a87053f8b4a23dac3f5"
+      ],
+      [
+        "Monster AP",
+        "Monster AP:607",
+        18,
+        "f3dfe2b1a4ee968aa1b0bf528b7f4d522856f00c5c5d68259ff9041a3825ed1f"
+      ]
+    ],
+    "crystals": [
+      [
+        "All Accuracy",
+        "All Accuracy:877",
+        17,
+        "7fc8e1edead6afd9a486f914f76f2ee315e62faf3c7712b1c3659045f3a85449"
+      ],
+      [
+        "All Resistance",
+        "All Resistance:10%",
+        3,
+        "d1dc667277f0f0ad31ee5f2ac4f56a62b0f71080ff52ead9cb56af5f4d58dcfa"
+      ],
+      [
+        "Combat EXP",
+        "Combat EXP:186%",
+        5,
+        "2233d15573da2ab30cd104c62296120702d9fcd889c72d3642b4df6e1eb29ec8"
+      ],
+      [
+        "Critical Hit Chance",
+        "Critical Hit Chance:5%",
+        1,
+        "9619d09e6cd3f52501e29152e33ff7a6aa4bbcc63b3e8f798e45ddebda57f6f7"
+      ],
+      [
+        "Critical Hit Damage",
+        "Critical Hit Damage:39%",
+        7,
+        "f7f478a4bd7ba2528a942b2106fb2ce380c192c4c1cb77c60e418ef7059b6efd"
+      ],
+      [
+        "Evasion",
+        "Evasion:473",
+        13,
+        "2dc8be0c170909a8fdf730eab93a2c9e27dd4303e6e801988a099e7dc0e3788f"
+      ],
+      [
+        "Health Points",
+        "Health Points:5777",
+        15,
+        "0d4415a336bb5fe74057d046a4bcde20c6bde9fea2bf0e7ccca77719299e483a"
+      ],
+      [
+        "Hidden AP",
+        "Hidden AP:112",
+        11,
+        "04633e6ac6f3f029b2fe86405c9dbbed00b54cc4dcc0a5b6a17e4bd81a37b81b"
+      ],
+      [
+        "Item Drop Rate",
+        "Item Drop Rate:30%",
+        2,
+        "d6e89a4274532194ee288fc4dab64d9d1b101e5da58f5102051492c1ba88d27b"
+      ],
+      [
+        "Melee Damage Reduction (PvP)",
+        "Melee Damage Reduction (PvP):144",
+        17,
+        "b0fc55549118ee5ac211b5a4e15213bbba6ac9060d5fee9d03f54be9bdb38337"
+      ],
+      [
+        "Melee Monster Damage Reduction",
+        "Melee Monster Damage Reduction:172",
+        19,
+        "3d39dd5db6f5d60b648c8212f1cddea7f913338ce06c2cc75ba753209889dbb9"
+      ],
+      [
+        "Monster AP",
+        "Monster AP:656",
+        24,
+        "3cb483544f9b7fac106f9c9e1a216ee57466450b11c28db37083c70b1cd31b2a"
+      ],
+      [
+        "Movement Level",
+        "Movement Level:6",
+        3,
+        "984c0ed13972b5bdfdf9411622fc6dd2ab7fafb12e1810d68cb91d4f59190c47"
+      ],
+      [
+        "Skill EXP",
+        "Skill EXP:82%",
+        3,
+        "f902d4d6bcb52774abd3a5cae9b11bbcf6141ccb32d4a87f4c8ccff5fe368a33"
+      ],
+      [
+        "Stamina",
+        "Stamina:2508",
+        9,
+        "2fdcc02f7d3319d9a84d58583f7927983368fbfdf0c679e4311e5376c9010998"
+      ],
+      [
+        "Weight Limit",
+        "Weight Limit:894LT",
+        8,
+        "081f84b21488b563fa8bed2395f0cf9e516f662e59e18f409fa39d6f5e7432ba"
+      ]
+    ],
+    "consumables": [
+      [
+        "All Accuracy",
+        "All Accuracy:889",
+        18,
+        "feea58e45e83dc041d2f436661b52de7aabec1139fe96427c4b4b1d10ce45582"
+      ],
+      [
+        "All Resistance",
+        "All Resistance:20%",
+        4,
+        "b1e73fbe8d7a981b43e5ea3d56652b0bef8191a86f252e39894eb9a729b1a9bf"
+      ],
+      [
+        "Combat EXP",
+        "Combat EXP:256%",
+        7,
+        "d6b555b847ee09447b37ec7e0798fe7fac3bb9cbcdddcfa77636de259e89dd48"
+      ],
+      [
+        "Critical Hit Chance",
+        "Critical Hit Chance:12%",
+        1,
+        "11818ae4b8b26629fd44ff63f1eeab0671c90d006bc6c9c494e731ceea8efcb4"
+      ],
+      [
+        "Critical Hit Damage",
+        "Critical Hit Damage:54%",
+        9,
+        "48764f6a56af3cf53669466693ee40fd31d2dc0a8dce411d38c99f6630d1a7fb"
+      ],
+      [
+        "Evasion",
+        "Evasion:473",
+        13,
+        "2dc8be0c170909a8fdf730eab93a2c9e27dd4303e6e801988a099e7dc0e3788f"
+      ],
+      [
+        "Health Points",
+        "Health Points:6327",
+        18,
+        "034117d1a444e728d0f083b4edb6b46bcf08cae35514512db498711e9630a421"
+      ],
+      [
+        "Hidden AP",
+        "Hidden AP:142",
+        13,
+        "a296118acd0431b9f015a2a1bc330fb8d563bcfbc7374ec984c9d34958ad02c8"
+      ],
+      [
+        "Item Drop Rate",
+        "Item Drop Rate:30%",
+        2,
+        "d6e89a4274532194ee288fc4dab64d9d1b101e5da58f5102051492c1ba88d27b"
+      ],
+      [
+        "Melee Damage Reduction (PvP)",
+        "Melee Damage Reduction (PvP):139",
+        19,
+        "480c920949c40fa2da4273eb10f3e64c5e4d442d96a9f4ba2e314ac5ae3e7151"
+      ],
+      [
+        "Melee Monster Damage Reduction",
+        "Melee Monster Damage Reduction:167",
+        21,
+        "2c4abc926db6a3a85dd500c68444db94a33cc5d780105826c7d51c9e6e57fb80"
+      ],
+      [
+        "Monster AP",
+        "Monster AP:746",
+        28,
+        "86517a2e73ee183a8ca697cb0080740b0f87c03e63037724716ad85c736bdb4a"
+      ],
+      [
+        "Movement Level",
+        "Movement Level:14",
+        5,
+        "133e22041f728ff15344eec0557cc3ffad09ff1d71fadd08c41ff6d126adcce7"
+      ],
+      [
+        "Skill EXP",
+        "Skill EXP:142%",
+        5,
+        "d36790001af083c7603f0fa588af2e3f305cee1480906ca03bb7cc65189c1505"
+      ],
+      [
+        "Stamina",
+        "Stamina:2708",
+        10,
+        "8a4513e70eaa715525a5217e248e6c83b84d5e522ce1d40d7c53a383b1d401a7"
+      ],
+      [
+        "Weight Limit",
+        "Weight Limit:1094LT",
+        10,
+        "7a4728a7233d7cc3175b2699615db14e24da7328d29f996d90af98e259ad4cb4"
+      ]
+    ],
+    "artifacts": [
+      [
+        "All Accuracy",
+        "All Accuracy:905",
+        19,
+        "444b66c15f4b36a974d3cc19963a763e68d23ef95379f2fd8c2a2e934f2a54c4"
+      ],
+      [
+        "All Resistance",
+        "All Resistance:20%",
+        4,
+        "b1e73fbe8d7a981b43e5ea3d56652b0bef8191a86f252e39894eb9a729b1a9bf"
+      ],
+      [
+        "Attack Speed",
+        "Attack Speed:20%",
+        2,
+        "d76c031645f60386c1d5f5584be3d94e2ea94ca964e9784580ab6185d0956a37"
+      ],
+      [
+        "Combat EXP",
+        "Combat EXP:256%",
+        7,
+        "d6b555b847ee09447b37ec7e0798fe7fac3bb9cbcdddcfa77636de259e89dd48"
+      ],
+      [
+        "Critical Hit Chance",
+        "Critical Hit Chance:12%",
+        1,
+        "11818ae4b8b26629fd44ff63f1eeab0671c90d006bc6c9c494e731ceea8efcb4"
+      ],
+      [
+        "Critical Hit Damage",
+        "Critical Hit Damage:54%",
+        9,
+        "48764f6a56af3cf53669466693ee40fd31d2dc0a8dce411d38c99f6630d1a7fb"
+      ],
+      [
+        "Evasion",
+        "Evasion:473",
+        13,
+        "2dc8be0c170909a8fdf730eab93a2c9e27dd4303e6e801988a099e7dc0e3788f"
+      ],
+      [
+        "Health Points",
+        "Health Points:6677",
+        19,
+        "66e128a2444d13e6c7a9144f518241c014724bfbb28885e50fa83c345445371c"
+      ],
+      [
+        "Hidden AP",
+        "Hidden AP:158",
+        14,
+        "14b23cd4af79975d1d2eeaced61e9502e45a9fa51b51949004a3abdeb53f6e27"
+      ],
+      [
+        "Item Drop Rate",
+        "Item Drop Rate:30%",
+        2,
+        "d6e89a4274532194ee288fc4dab64d9d1b101e5da58f5102051492c1ba88d27b"
+      ],
+      [
+        "Melee AP",
+        "Melee AP:4",
+        1,
+        "d759d0568c66c36619932d998a88d124a1eb44647ef99dbac85ea1c8952a4ad3"
+      ],
+      [
+        "Melee Damage Reduction (PvP)",
+        "Melee Damage Reduction (PvP):139",
+        19,
+        "480c920949c40fa2da4273eb10f3e64c5e4d442d96a9f4ba2e314ac5ae3e7151"
+      ],
+      [
+        "Melee Monster Damage Reduction",
+        "Melee Monster Damage Reduction:192",
+        22,
+        "28ac1991817efc2124cf16ead2fb95f12733e5c702cc57121955ec71e5e8c49c"
+      ],
+      [
+        "Monster AP",
+        "Monster AP:779",
+        31,
+        "95a877b01be0b253f2b0efca0c1f6e1f930b6f9fb870b7a112bba40fdfe6ac95"
+      ],
+      [
+        "Movement Level",
+        "Movement Level:14",
+        5,
+        "133e22041f728ff15344eec0557cc3ffad09ff1d71fadd08c41ff6d126adcce7"
+      ],
+      [
+        "Skill EXP",
+        "Skill EXP:142%",
+        5,
+        "d36790001af083c7603f0fa588af2e3f305cee1480906ca03bb7cc65189c1505"
+      ],
+      [
+        "Stamina",
+        "Stamina:2783",
+        11,
+        "fede7b9430895ffa8c7806b60067fd73e0e0d4053356f23e5f38c29b9072cf54"
+      ],
+      [
+        "Total Attack AP",
+        "Total Attack AP:579",
+        24,
+        "041f2f3f926bc440ce41f6abe35138e780124c5b1cbfa042bdb83875a35d0ed4"
+      ],
+      [
+        "Weight Limit",
+        "Weight Limit:1094LT",
+        10,
+        "7a4728a7233d7cc3175b2699615db14e24da7328d29f996d90af98e259ad4cb4"
+      ]
+    ],
+    "recipe": [
+      [
+        "Critical Hit Chance",
+        "Critical Hit Chance:26%",
+        3,
+        "70650a46bf7afc58857ea9206ccaa423a0cf6e345292038f7ddb53f253d25332"
+      ],
+      [
+        "Critical Hit Level",
+        "Critical Hit Level:3",
+        2,
+        "6b2fcc05c3c7ead851be83aa54fb212d945626ea2c0ed9c3d9bb9c2cfa4243cd"
+      ],
+      [
+        "Monster AP",
+        "Monster AP:795",
+        33,
+        "2c1a3da7de323ffc180e03215d271aa09d29895a09c094479c8f4886987bed77"
+      ]
+    ],
+    "amplified": [
+      [
+        "Human AP",
+        "Human AP:809",
+        33,
+        "308071f0b0fbc3c1f39956c5c5a1d764291421dd9f0084e61995f21d54bd7e4b"
+      ],
+      [
+        "Monster AP",
+        "Monster AP:779",
+        31,
+        "95a877b01be0b253f2b0efca0c1f6e1f930b6f9fb870b7a112bba40fdfe6ac95"
+      ]
+    ],
+    "vitality": [
+      [
+        "Critical Hit Chance",
+        "Critical Hit Chance:9%",
+        1,
+        "f79f427c5dc65912f44648d5407300086f7f1542d9beccc962888c75cf93af4f"
+      ],
+      [
+        "Evasion",
+        "Evasion:789",
+        20,
+        "bccfe1a3921618acd32c2ba9bbaa80ce155695301fe6ff8e2ffa9122ee526dd9"
+      ],
+      [
+        "Health Points",
+        "Health Points:9137",
+        35,
+        "987f9e6fb26097f450bfd0a2fab21dc797806b5ed1f479858009eaa4a5dbccf6"
+      ],
+      [
+        "Melee Damage Reduction (PvP)",
+        "Melee Damage Reduction (PvP):176",
+        22,
+        "b4f900b0e00d120f5577bed6626b9c00360c06006b0bf22d47ef98d4dbf8920a"
+      ],
+      [
+        "Monster AP",
+        "Monster AP:455",
+        33,
+        "8333648eff83e2d2de6291591e09d62d88f900ea35cb0c484c0552138084b1db"
+      ],
+      [
+        "Stamina",
+        "Stamina:2503",
+        9,
+        "dd09d977897a7028df305bcb8b9584cfd029baa436d0b54d3968397e27b31503"
+      ]
+    ],
+    "arena": [
+      [
+        "All Accuracy",
+        "All Accuracy:959",
+        22,
+        "81c0e53b7531b7493efa6233e660b2c2f776480cc3350599453e4f479aa31d7b"
+      ],
+      [
+        "All Resistance",
+        "All Resistance:27%",
+        7,
+        "295e9bb61c470d161ffe0fcecb72c546d27a6a57780a0e9dfd7996517fe84b18"
+      ],
+      [
+        "Attack Speed Level",
+        "Attack Speed Level:11",
+        4,
+        "76115b51cdd4803b30d674bb8c2e5e614c6b34feb7cae0d8c47a3fa6c6c6f5a0"
+      ],
+      [
+        "Combat EXP",
+        "Combat EXP:262%",
+        6,
+        "09d6dcd9cc1d69506e1f687292fa54b222b00ff43f282a9d72416aae0e5a3600"
+      ],
+      [
+        "Damage Reduction Rate",
+        "Damage Reduction Rate:22%",
+        1,
+        "a55b4bb478cc634de276744d78b93d35bce0116a39e2644be40c37a4e1c43aaa"
+      ],
+      [
+        "Evasion",
+        "Evasion:1162",
+        22,
+        "7c6bc76c0204bcbe25d4507e186998bb4def9a5ea8cd7d5ea57054d20d09c6d7"
+      ],
+      [
+        "Health Points",
+        "Health Points:10337",
+        41,
+        "bfdd2283a25177046be1b9949c6c7a1bf649ba27b19c85c552dcac78648fb295"
+      ],
+      [
+        "Melee Damage Reduction (PvP)",
+        "Melee Damage Reduction (PvP):531",
+        25,
+        "bcdaf3f928e9c25c628c915aad1e22ff75aff02c652f11b65e47b05a4149c5cb"
+      ],
+      [
+        "Melee Monster Damage Reduction",
+        "Melee Monster Damage Reduction:584",
+        28,
+        "2ebb66067222a92d3a443cdbe57040d60d6d071748402ddd1b7dce75ece65281"
+      ],
+      [
+        "Monster AP",
+        "Monster AP:477",
+        35,
+        "137b64c270b748f401a11b6409fcc6fed7cbeabc6ed66c1bd7ac98fd9bbb257e"
+      ],
+      [
+        "Skill EXP",
+        "Skill EXP:140%",
+        4,
+        "1af9b8a8fcb8d6cfa91ee81ba515d5bb55054ac53a2d3836cc4bd53146a6a8f6"
+      ],
+      [
+        "Stamina",
+        "Stamina:3023",
+        12,
+        "ab90bcd6ea01872c841a2c7cef2a8defd224509f800e8f75d9f71ac194f95f33"
+      ]
+    ],
+    "mixed": [
+      [
+        "All Accuracy",
+        "All Accuracy:979",
+        25,
+        "75d9e1a2a7e7927ced466ed353701c6bf9d68a93a5de78e565929da7f3e0823c"
+      ],
+      [
+        "All Resistance",
+        "All Resistance:32%",
+        8,
+        "b70260b05e847cadb97fb7880d807ae2c76d8b42d4ebd92c413de6512ccd0a7d"
+      ],
+      [
+        "Attack Speed Level",
+        "Attack Speed Level:11",
+        4,
+        "76115b51cdd4803b30d674bb8c2e5e614c6b34feb7cae0d8c47a3fa6c6c6f5a0"
+      ],
+      [
+        "Combat EXP",
+        "Combat EXP:286%",
+        11,
+        "20312bf2115ee09d23d771a7baf4c2a2da9f3d981b5d32edcb67e7cfa89541b1"
+      ],
+      [
+        "Critical Hit Chance",
+        "Critical Hit Chance:12%",
+        1,
+        "11818ae4b8b26629fd44ff63f1eeab0671c90d006bc6c9c494e731ceea8efcb4"
+      ],
+      [
+        "Critical Hit Damage",
+        "Critical Hit Damage:54%",
+        9,
+        "fca80ef55e853d29b88d6324920ebecb756ca87b79e73fbd7deb7463287a2ea3"
+      ],
+      [
+        "Damage Reduction Rate",
+        "Damage Reduction Rate:22%",
+        1,
+        "a55b4bb478cc634de276744d78b93d35bce0116a39e2644be40c37a4e1c43aaa"
+      ],
+      [
+        "Evasion",
+        "Evasion:851",
+        17,
+        "43978168585181ced7630fbf809f8f8c99a9141875b6ba9fe918596eb71a037e"
+      ],
+      [
+        "Health Points",
+        "Health Points:8222",
+        28,
+        "b66d31b323952c1eece104e98c018e45e773ccf76184dd29f0297dd7f71d04c9"
+      ],
+      [
+        "Human AP",
+        "Human AP:772",
+        38,
+        "372ebc65b66beae1941b7969bc113ca5be2c898b4f75cf8f63020b456c78b0fa"
+      ],
+      [
+        "Melee Damage Reduction (PvP)",
+        "Melee Damage Reduction (PvP):524",
+        25,
+        "dd95635f06932fedc4e7e1d3992eb5e52476144883718f78bf837e3179de0d12"
+      ],
+      [
+        "Melee Monster Damage Reduction",
+        "Melee Monster Damage Reduction:577",
+        28,
+        "a3ceb47f6d88b0f54c9c7218c4042e3a29b5b75e9cba0816ab8b3893cfc3d084"
+      ],
+      [
+        "Monster AP",
+        "Monster AP:742",
+        36,
+        "b434ed3f35eb318039dc4c31d22a7c76478c46c1dfcb1fc79a2dd28d625ab47e"
+      ],
+      [
+        "Movement Level",
+        "Movement Level:12",
+        5,
+        "c458167357a7b563d87612a83f80d39935d04090d7a02d84ae909eb5ce2de783"
+      ],
+      [
+        "Skill EXP",
+        "Skill EXP:151%",
+        6,
+        "e089c234232a893bfb5c03c7d4f7ecb9dfe265bfd384e43e719064bf3e2950a0"
+      ],
+      [
+        "Stamina",
+        "Stamina:3323",
+        16,
+        "c69045adb5ce86b6cc6cb18e1614781bcb7440e40b60981ea2d912f51320402c"
+      ],
+      [
+        "Weight Limit",
+        "Weight Limit:1104LT",
+        11,
+        "8438009dcce6adda959dadea27660d17e53dc89d0146c5554b40197265953b0a"
+      ]
+    ],
+    "blessings": [
+      [
+        "All Accuracy",
+        "All Accuracy:979",
+        25,
+        "75d9e1a2a7e7927ced466ed353701c6bf9d68a93a5de78e565929da7f3e0823c"
+      ],
+      [
+        "Damage Reduction Rate",
+        "Damage Reduction Rate:23%",
+        1,
+        "57600cd2f1e210514e0c61ceeef783b03bb3cf5309ee68275e0a3418a361782f"
+      ],
+      [
+        "Evasion",
+        "Evasion:851",
+        17,
+        "43978168585181ced7630fbf809f8f8c99a9141875b6ba9fe918596eb71a037e"
+      ],
+      [
+        "Health Points",
+        "Health Points:8222",
+        28,
+        "b66d31b323952c1eece104e98c018e45e773ccf76184dd29f0297dd7f71d04c9"
+      ],
+      [
+        "Hidden AP",
+        "Hidden AP:121",
+        19,
+        "884eac771481d98262275ebd39897353b032d99351df3d3f7e9a65fad9b9600b"
+      ],
+      [
+        "Melee Damage Reduction (PvP)",
+        "Melee Damage Reduction (PvP):525",
+        26,
+        "f1531a40fbf3ad474a544c572e7d78d0cff131727bc6194442cd0fb837041b2e"
+      ],
+      [
+        "Melee Evasion",
+        "Melee Evasion:851",
+        17,
+        "5a1f486c6a66589791cb72206570e93f9cc6a94cc443bfac8cc59a6741e8be83"
+      ],
+      [
+        "Melee Monster Damage Reduction",
+        "Melee Monster Damage Reduction:578",
+        29,
+        "7dd4d99cbae19603b1451ddfadd96b092296c2eb55e0ad60e25fefbf946459da"
+      ],
+      [
+        "Monster AP",
+        "Monster AP:749",
+        37,
+        "b3731077c890720c82d7062d626e246917e0c4509b034ee2fd9576400b58d008"
+      ],
+      [
+        "Total Attack AP",
+        "Total Attack AP:549",
+        30,
+        "8578ee2bee5cb54dbaf9ef60ab531e85b0ee60f6cebdd787bf9e33c45377777a"
+      ]
+    ],
+    "necklace": [
+      [
+        "Adventure AP",
+        "Adventure AP:650",
+        32,
+        "ee7219c6c7f80fd72488610472b86b4aec35155a2c83becff9dd8e2b6c682334"
+      ],
+      [
+        "All Accuracy",
+        "All Accuracy:999",
+        25,
+        "a57252601d38c197f2c26a8ce1bbc514f2f1dbffddbddbedfc81a9db17803436"
+      ],
+      [
+        "Hidden AP",
+        "Hidden AP:121",
+        19,
+        "884eac771481d98262275ebd39897353b032d99351df3d3f7e9a65fad9b9600b"
+      ],
+      [
+        "Human AP",
+        "Human AP:832",
+        39,
+        "472fd310df43885d1c245f1f1f05e6983057d4b9c1bbe73972b9caf2915cbe0c"
+      ],
+      [
+        "Monster AAP",
+        "Monster AAP:519",
+        38,
+        "fa1504114754d309ac1a4dd97eefdfb98cf8bcbaaee37583b1449a27442aa5e8"
+      ],
+      [
+        "Monster AP",
+        "Monster AP:802",
+        37,
+        "6801cb9bf382394f6044fea8ade405c783393b216bdaaca9d95b8bd4c4e8d560"
+      ],
+      [
+        "Total Attack AP",
+        "Total Attack AP:602",
+        30,
+        "f58f4632aabbad10f45d3f8e9c95a0688243cd573a01aeb29bc594be4e1fb71e"
+      ],
+      [
+        "Total Awakening AP",
+        "Total Awakening AP:319",
+        30,
+        "9da659b9207d43cda32778614d1edc9d0aff5fffe93c4ecea06ae5b508f05fa4"
+      ]
+    ],
+    "max": [
+      [
+        "Adventure AP",
+        "Adventure AP:754",
+        33,
+        "041bd6ef0ebafc21743b4c8b81d418500275055d693207476bba999cec204ccc"
+      ],
+      [
+        "All Accuracy",
+        "All Accuracy:1063",
+        25,
+        "c02e11bb802c7330730b1d3544164684883b07405abb6bf4954e2c5219265756"
+      ],
+      [
+        "Evasion",
+        "Evasion:876",
+        18,
+        "b62605327d9d787f3ab4c6e327b621db605f06ca2ffff5f648d2a1d8abffdd12"
+      ],
+      [
+        "Health Points",
+        "Health Points:8222",
+        28,
+        "b66d31b323952c1eece104e98c018e45e773ccf76184dd29f0297dd7f71d04c9"
+      ],
+      [
+        "Hidden AP",
+        "Hidden AP:121",
+        19,
+        "884eac771481d98262275ebd39897353b032d99351df3d3f7e9a65fad9b9600b"
+      ],
+      [
+        "Human AP",
+        "Human AP:1264",
+        41,
+        "292591f7928a23a0e843b58700e2ccf16e23cd0ce5f905a7a068acc172e86d40"
+      ],
+      [
+        "Melee Monster Damage Reduction",
+        "Melee Monster Damage Reduction:615",
+        30,
+        "e0be7adbcca572baa4de44b7389ec1a3f1571ec14555dc2bed18c07f84aa5d53"
+      ],
+      [
+        "Monster AAP",
+        "Monster AAP:1111",
+        39,
+        "4fe086e56eb8d8853240fc8599876e119d7fd7286b555906fd58de597584b84e"
+      ],
+      [
+        "Monster AP",
+        "Monster AP:1234",
+        39,
+        "afff26fb694976c93af737a5cd9c66c6f42843e9a022bd55f610ef5da6811c8d"
+      ],
+      [
+        "Total Attack AP",
+        "Total Attack AP:694",
+        30,
+        "aeada2f74bb0871d00ef7009b3350da121ee2983d337917550bd62922b50ee25"
+      ],
+      [
+        "Total Awakening AP",
+        "Total Awakening AP:675",
+        30,
+        "3693a01b6209a5cfcd10817f19207910e28ffd27d11a8cd94181365de5c808bc"
+      ]
+    ],
+    "life": [
+      [
+        "Additional Air Attack Damage",
+        "Additional Air Attack Damage:1%",
+        1,
+        "8b64aaeaef24aa9f0a4a2b00387cc533e88ec423396574a481631a83a4b8ec45"
+      ],
+      [
+        "Additional Back Attack Damage",
+        "Additional Back Attack Damage:1%",
+        1,
+        "aea21d95ddfc82dfcfc5c0323594f1a7ee1e4b49489b9295e95ad5dc8f65c7ea"
+      ],
+      [
+        "Additional Counter Attack Damage",
+        "Additional Counter Attack Damage:1%",
+        1,
+        "6477502f895d18c47a0fce49b2d88cc3fbd40be5950648d71e6202318851b4e7"
+      ],
+      [
+        "Additional Down Attack Damage",
+        "Additional Down Attack Damage:1%",
+        1,
+        "b5a6cc6872191c4652b4562be92ee98b9215fe0868f60c8c0ab7ce239c80b602"
+      ],
+      [
+        "Additional Speed Attack Damage",
+        "Additional Speed Attack Damage:1%",
+        1,
+        "cf9a993633c4dcfd9305bcc57069a4465f8a969c69411327361c5e6754ed8516"
+      ],
+      [
+        "All Mastery",
+        "All Mastery:1507",
+        8,
+        "be0380bb36716478ab7e9b57e935e7719de1ead5410011cb85d4867a2415acc5"
+      ],
+      [
+        "All Special Attack Extra Damage",
+        "All Special Attack Extra Damage:1%",
+        1,
+        "a80a2f5e066ace8938d8f71b9dedb0e513459dca10865a1b5b279c46e0ab2aa9"
+      ],
+      [
+        "Attack Speed",
+        "Attack Speed:10%",
+        1,
+        "58ff4db42e57db68ea09445f399243006e8d76f18c42bae3bdde3eb87cead439"
+      ],
+      [
+        "Butcher Knife Mastery",
+        "Butcher Knife Mastery:2707",
+        10,
+        "17b4a9558ecec4e63d55936d6ea239ca8780a9f27869c420142ea10acd5dcb61"
+      ],
+      [
+        "Critical Hit Damage",
+        "Critical Hit Damage:1%",
+        1,
+        "186dff7c9d603e24239a36462f17e108519ac21ed368fcd6694d8bc450d8f481"
+      ],
+      [
+        "Damage Reduction Rate",
+        "Damage Reduction Rate:12%",
+        1,
+        "3a132f8e40413ac0e050ab841aa7df81de8765bc11427defef5233053a1b2dc6"
+      ],
+      [
+        "Extra AP Against Monsters",
+        "Extra AP Against Monsters:41",
+        3,
+        "dd335cf1ae687473807b9decac0e01c3a39a9c502f037e76dd0c78d4cf4bccd6"
+      ],
+      [
+        "Fishing Level",
+        "Fishing Level:3",
+        1,
+        "d215fa372203bb10da646cb44703e01bb68617fa234659072edafa2350552f5c"
+      ],
+      [
+        "Fishing Mastery",
+        "Fishing Mastery:1507",
+        8,
+        "61879c9b93f0ba81830747629598f285085c03a4d0e92b2cc8e51e8a3649866c"
+      ],
+      [
+        "Fluid Collector Mastery",
+        "Fluid Collector Mastery:2707",
+        10,
+        "6b6a8b24889637c15259fa95b25bf921a4be668572aa0352259e5d858fbdcec2"
+      ],
+      [
+        "Gathering Level",
+        "Gathering Level:3",
+        1,
+        "0ed5717a12ed367fcf740e410c137b6f65662f23c99f332a3bb90ac45e45057f"
+      ],
+      [
+        "Gathering Mastery",
+        "Gathering Mastery:2707",
+        10,
+        "e6216209c2de7c8cf7d4024ec287845cbfb6c70d6e6ac36f6136c5c074aba3d5"
+      ],
+      [
+        "Hoe Mastery",
+        "Hoe Mastery:2707",
+        10,
+        "36ee213e3cc70e856a772eaf10dd79d85939c233bc3606e8db6fa54f403bc419"
+      ],
+      [
+        "Lumbering Axe Mastery",
+        "Lumbering Axe Mastery:2707",
+        10,
+        "ed2b358e62d3504c971fc78ba11634743cfeb8eaebf421f3d863819019cf9a54"
+      ],
+      [
+        "Movement Level",
+        "Movement Level:3",
+        1,
+        "d3d6bd119b3cf7e1eeb50cea7ca24920463689a931f6f2f82c00c0cb10321b79"
+      ],
+      [
+        "Pickaxe Mastery",
+        "Pickaxe Mastery:2707",
+        10,
+        "c75f6598cf95ac51db46ee1c5111b126cbd68731818997b94da73f49b0ba941f"
+      ],
+      [
+        "Tanning Knife Mastery",
+        "Tanning Knife Mastery:2707",
+        10,
+        "19530b2afde3565cfce6e7e24c0c4044ec15810bf206ef47611fcc690591d848"
+      ],
+      [
+        "Alchemy Mastery",
+        "Alchemy Mastery:1507",
+        8,
+        "cc72e74d8ba21ef55e79ba353bbd05266e1ddff88d9f569b35099b89034ec871"
+      ],
+      [
+        "Alchemy Time",
+        "Alchemy Time:-2.5 sec",
+        1,
+        "7291043b144e50a5cc3dbb233fd716b407fbc8aceef02b1c0d3ad12d7e2eda7f"
+      ],
+      [
+        "Chopping Mastery",
+        "Chopping Mastery:1507",
+        8,
+        "c5f355ad2e08650908d5643026b174c2aadf3256f33af776cadf2a696b731ec5"
+      ],
+      [
+        "Combat EXP",
+        "Combat EXP:100%",
+        1,
+        "7cef81c5d987e4ea9e74ca52c6bfcaafe5389bf12cf618f762544f78d97b1dd5"
+      ],
+      [
+        "Cooking Mastery",
+        "Cooking Mastery:1507",
+        8,
+        "f1612af7f807fc29d064dfa803ac2fab2080a04baccb80b3dab7235da50bac45"
+      ],
+      [
+        "Cooking Time",
+        "Cooking Time:-2.5 sec",
+        1,
+        "e52c943a608b8a1367a66fd8d8939f675ad5999b705939b6d1b91c4369847795"
+      ],
+      [
+        "Drying Mastery",
+        "Drying Mastery:1507",
+        8,
+        "c8e4b1b09cc981095bbff1614e783e7f1913e482b0676990c9159ec2061a8f14"
+      ],
+      [
+        "Farming Mastery",
+        "Farming Mastery:1507",
+        8,
+        "c773174bb32c1468243c9b362a1da7be15f3acb4253da411ef625fd0ca2eeee7"
+      ],
+      [
+        "Filtering Mastery",
+        "Filtering Mastery:1507",
+        8,
+        "675b3a167f6921a77ee3bd76552f8835b5fb2b296a635c28c7e4ec2647d98961"
+      ],
+      [
+        "Gathering EXP",
+        "Gathering EXP:40%",
+        1,
+        "ea17fd6badd52c126ac6626d36a07838ab6bd0b6587c36808b7e3a5b4a6f0321"
+      ],
+      [
+        "Gathering Item Drop Rate",
+        "Gathering Item Drop Rate:28%",
+        2,
+        "cddf044035d8bd2b1e2a6118808c27562007b597475e17c61f9d2666e8765035"
+      ],
+      [
+        "Gathering Time",
+        "Gathering Time:3 sec",
+        1,
+        "b0c577bfb7260c7f516c6ddab2ea2b237a7bc9c1f6b6fc9702f1d7da78100c3c"
+      ],
+      [
+        "Grinding Mastery",
+        "Grinding Mastery:1507",
+        8,
+        "781ac8391f65c07060c30d38b99c11731fd77df2d9f3f03934a4e263a75ee412"
+      ],
+      [
+        "Heating Mastery",
+        "Heating Mastery:1507",
+        8,
+        "f764ad54ff164bd6cd944536bedda9901f4f631d114c3769c16f8a3d03f52084"
+      ],
+      [
+        "Hunting Mastery",
+        "Hunting Mastery:1507",
+        8,
+        "63edc5f2ee19063e74fad706e3118cb67dc1e94cd325847dbe708276f78c45f1"
+      ],
+      [
+        "Life EXP",
+        "Life EXP:297%",
+        11,
+        "c61948c7ce8ee8885d5bbea9b63cc3b510e817bc77fcd9b7ab71e35bb4b0098b"
+      ],
+      [
+        "Processing Mastery",
+        "Processing Mastery:1507",
+        8,
+        "f520ac154e520d0b5a99fa0b8744b2a9a1203778fa32a7a97d127731cd26c0de"
+      ],
+      [
+        "Processing Success Rate",
+        "Processing Success Rate:35%",
+        2,
+        "5efe115f4f9ae81fe24bca7af5adf0b7d5084ca85fafbc99c01ce46820ce89e4"
+      ],
+      [
+        "Sailing Mastery",
+        "Sailing Mastery:1507",
+        8,
+        "d924921a30d82e0fa6b3457402050bcc3f441bfa333ca77d25ab17d65e59dfd4"
+      ],
+      [
+        "Shaking Mastery",
+        "Shaking Mastery:1507",
+        8,
+        "e72c8376cb51f7eed4a0093d8165647370bd2fbeea6582e5cefb721791df3226"
+      ],
+      [
+        "Trading Mastery",
+        "Trading Mastery:1507",
+        8,
+        "7f8aa36d5c5e5e6edfb87b2e603da43add08e12318d212751b6526f6e7d1681b"
+      ],
+      [
+        "Training Mastery",
+        "Training Mastery:1507",
+        8,
+        "651122bf4afbb58fbc2a9f6f0d5e6509f7efce3135e12dff152d05a5baf1a8d2"
+      ],
+      [
+        "Fort Repair Time Reduction",
+        "Fort Repair Time Reduction:-4",
+        1,
+        "dee895505de22ea4dfe8c6957cf5e0671e275900adb252a222da6c9ea1541bc0"
+      ],
+      [
+        "Inventory Slots",
+        "Inventory Slots:4",
+        1,
+        "07b9ccdec256b458bcd1cdd4b8905cd66c0b29dc232779dfee6e57dc86bc3759"
+      ],
+      [
+        "Item Drop Rate",
+        "Item Drop Rate:20%",
+        1,
+        "39b3069b74ffbadc2f7a7fe92a7e6b5bf2c7d4d866fd507805adb9ef874a2065"
+      ],
+      [
+        "Mount EXP",
+        "Mount EXP:5%",
+        1,
+        "d26c1703da33515966bedb314a1d75d87e975ee9c57511ca8439b3d90df7b704"
+      ],
+      [
+        "Weight Limit",
+        "Weight Limit:1029LT",
+        7,
+        "5eff5d07280443aa2883ccc4ae3996356e9d68d57d06fca332308684c1d3a146"
+      ]
+    ],
+    "tools": [
+      [
+        "All Mastery",
+        "All Mastery:1507",
+        8,
+        "be0380bb36716478ab7e9b57e935e7719de1ead5410011cb85d4867a2415acc5"
+      ],
+      [
+        "Fishing Mastery",
+        "Fishing Mastery:1607",
+        9,
+        "dccbe8ea61327c784e00f3aebd3a76b55af6f956ba916393dbebfa71d0a71a80"
+      ],
+      [
+        "Gathering EXP",
+        "Gathering EXP:40%",
+        1,
+        "ea17fd6badd52c126ac6626d36a07838ab6bd0b6587c36808b7e3a5b4a6f0321"
+      ],
+      [
+        "Gathering Item Drop Rate",
+        "Gathering Item Drop Rate:58%",
+        3,
+        "72f69ca0c68ad1fe182f907fd9e203a604044ec2a8a43ff03f463ace18d1b602"
+      ],
+      [
+        "Gathering Level",
+        "Gathering Level:3",
+        1,
+        "0ed5717a12ed367fcf740e410c137b6f65662f23c99f332a3bb90ac45e45057f"
+      ],
+      [
+        "Gathering Mastery",
+        "Gathering Mastery:2707",
+        10,
+        "e6216209c2de7c8cf7d4024ec287845cbfb6c70d6e6ac36f6136c5c074aba3d5"
+      ],
+      [
+        "Gathering Time",
+        "Gathering Time:-8 sec",
+        2,
+        "74fe002d15033b8995ace55c198e3cc4f4322941820e60835112e3be2f2fd0d2"
+      ],
+      [
+        "Hoe Mastery",
+        "Hoe Mastery:3107",
+        11,
+        "88d2bdb9901df78faeeb663d54028286cd2365ba55234d1c429580a3f878085d"
+      ],
+      [
+        "Life EXP",
+        "Life EXP:297%",
+        11,
+        "c61948c7ce8ee8885d5bbea9b63cc3b510e817bc77fcd9b7ab71e35bb4b0098b"
+      ],
+      [
+        "Lumbering Axe Mastery",
+        "Lumbering Axe Mastery:3107",
+        11,
+        "224703df788863b3a7930a622ee03ed8b7c08dd0a66a67ece1bd89897d9cd81e"
+      ],
+      [
+        "Movement Level",
+        "Movement Level:3",
+        1,
+        "d3d6bd119b3cf7e1eeb50cea7ca24920463689a931f6f2f82c00c0cb10321b79"
+      ],
+      [
+        "Pickaxe Mastery",
+        "Pickaxe Mastery:3107",
+        11,
+        "662cda8629dc0461ccbf03aba7ec47c72e2031f7a9b52341d392e0efed30899e"
+      ],
+      [
+        "Processing Success Rate",
+        "Processing Success Rate:35%",
+        2,
+        "5efe115f4f9ae81fe24bca7af5adf0b7d5084ca85fafbc99c01ce46820ce89e4"
+      ],
+      [
+        "Sailing EXP",
+        "Sailing EXP:10%",
+        1,
+        "430f6c306d3df5512173a23b822d765185a159b79838dd7c907b718a6bdd15e6"
+      ],
+      [
+        "Weight Limit",
+        "Weight Limit:1029LT",
+        7,
+        "5eff5d07280443aa2883ccc4ae3996356e9d68d57d06fca332308684c1d3a146"
+      ]
+    ],
+    "gathering": [
+      [
+        "All Mastery",
+        "All Mastery:1507",
+        8,
+        "be0380bb36716478ab7e9b57e935e7719de1ead5410011cb85d4867a2415acc5"
+      ],
+      [
+        "Fishing Mastery",
+        "Fishing Mastery:1607",
+        9,
+        "dccbe8ea61327c784e00f3aebd3a76b55af6f956ba916393dbebfa71d0a71a80"
+      ],
+      [
+        "Gathering EXP",
+        "Gathering EXP:81%",
+        3,
+        "d82904b7096f2d6f20f27d7336a3e35540423368f56aed977b71398307be6ac2"
+      ],
+      [
+        "Gathering Item Drop Rate",
+        "Gathering Item Drop Rate:58%",
+        3,
+        "72f69ca0c68ad1fe182f907fd9e203a604044ec2a8a43ff03f463ace18d1b602"
+      ],
+      [
+        "Gathering Level",
+        "Gathering Level:3",
+        1,
+        "0ed5717a12ed367fcf740e410c137b6f65662f23c99f332a3bb90ac45e45057f"
+      ],
+      [
+        "Gathering Mastery",
+        "Gathering Mastery:2207",
+        11,
+        "a6c3107b4f522a06eaaf3aa4ea69c8933697e342f31d37a71e8e340682adad45"
+      ],
+      [
+        "Gathering Time",
+        "Gathering Time:-8 sec",
+        2,
+        "74fe002d15033b8995ace55c198e3cc4f4322941820e60835112e3be2f2fd0d2"
+      ],
+      [
+        "Hoe Mastery",
+        "Hoe Mastery:2607",
+        12,
+        "c812d760d45731a8e0a01d6916b3a72f93e5578ef6b2b2d75a9359b2865ed360"
+      ],
+      [
+        "Life EXP",
+        "Life EXP:300%",
+        12,
+        "f426b80326c74a659b9d4d2b42d6795d372d129b309bd942490c5d2eecddbd80"
+      ],
+      [
+        "Lumbering Axe Mastery",
+        "Lumbering Axe Mastery:2607",
+        12,
+        "b29ff6bcc6d8e4ac6d8d660415ebf6bd1065538540b9484795ca071872ffcc22"
+      ],
+      [
+        "Movement Level",
+        "Movement Level:3",
+        1,
+        "d3d6bd119b3cf7e1eeb50cea7ca24920463689a931f6f2f82c00c0cb10321b79"
+      ],
+      [
+        "Pickaxe Mastery",
+        "Pickaxe Mastery:2607",
+        12,
+        "2c80f017c891ae07e2cdf5ca01e4c9533189add9daddb0f2980eab71e652b1d9"
+      ],
+      [
+        "Processing Success Rate",
+        "Processing Success Rate:35%",
+        2,
+        "5efe115f4f9ae81fe24bca7af5adf0b7d5084ca85fafbc99c01ce46820ce89e4"
+      ],
+      [
+        "Sailing EXP",
+        "Sailing EXP:10%",
+        1,
+        "430f6c306d3df5512173a23b822d765185a159b79838dd7c907b718a6bdd15e6"
+      ],
+      [
+        "Weight Limit",
+        "Weight Limit:1029LT",
+        7,
+        "5eff5d07280443aa2883ccc4ae3996356e9d68d57d06fca332308684c1d3a146"
+      ]
+    ],
+    "mixedLife": [
+      [
+        "All Mastery",
+        "All Mastery:607",
+        9,
+        "578e8ed1f19b4a4292361cd154dedcfacf24068436ccf6ebd5630f53eee93412"
+      ],
+      [
+        "Fishing Mastery",
+        "Fishing Mastery:707",
+        10,
+        "2980535939d721e3a476d9627e2e486a667a7d304ba1517d67e66cd223e7a83b"
+      ],
+      [
+        "Gathering EXP",
+        "Gathering EXP:91%",
+        4,
+        "79ef2d4076fab152cac6498ccc1651119b669603870fd8f35a9fd098dcbfe552"
+      ],
+      [
+        "Gathering Item Drop Rate",
+        "Gathering Item Drop Rate:58%",
+        3,
+        "72f69ca0c68ad1fe182f907fd9e203a604044ec2a8a43ff03f463ace18d1b602"
+      ],
+      [
+        "Gathering Level",
+        "Gathering Level:4",
+        2,
+        "cc992a98dabaddaafbc7fae04dee50b1cb6d13c64cb411822fa4594fa8120a4c"
+      ],
+      [
+        "Gathering Mastery",
+        "Gathering Mastery:1307",
+        12,
+        "79abd6d8cc60d74139cbf2fde9219a2b3fd6368f9a29844b7e4b1aeadd975b7b"
+      ],
+      [
+        "Gathering Time",
+        "Gathering Time:-8 sec",
+        2,
+        "74fe002d15033b8995ace55c198e3cc4f4322941820e60835112e3be2f2fd0d2"
+      ],
+      [
+        "Hoe Mastery",
+        "Hoe Mastery:1707",
+        13,
+        "9292c315cd01133dd35f76fc9fd2a6e1321a70d5a1645fda48479f85cc334220"
+      ],
+      [
+        "Life EXP",
+        "Life EXP:243.5%",
+        13,
+        "02efded48eb47f640760a4d924f27a1e3ceb26a134854be0b190bef2ae8f33d9"
+      ],
+      [
+        "Lumbering Axe Mastery",
+        "Lumbering Axe Mastery:1707",
+        13,
+        "f918efee9150c6f2aae39641f75dee164885eed6a755f9e7cbe3f54043b75493"
+      ],
+      [
+        "Movement Level",
+        "Movement Level:3",
+        1,
+        "d3d6bd119b3cf7e1eeb50cea7ca24920463689a931f6f2f82c00c0cb10321b79"
+      ],
+      [
+        "Pickaxe Mastery",
+        "Pickaxe Mastery:1707",
+        13,
+        "89a94569eb75d87b23de8f889d188c1e8cba840eed35e67d60dd2c902c819716"
+      ],
+      [
+        "Processing Success Rate",
+        "Processing Success Rate:35%",
+        2,
+        "5efe115f4f9ae81fe24bca7af5adf0b7d5084ca85fafbc99c01ce46820ce89e4"
+      ],
+      [
+        "Weight Limit",
+        "Weight Limit:929LT",
+        7,
+        "86948dc66cc13ff7156b3041c08bf55dd999cdd64b8876b0fac440b182e6f9b9"
+      ]
+    ],
+    "cooking": [
+      [
+        "All Mastery",
+        "All Mastery:600",
+        8,
+        "a2463dcac917c3f514b130fbb9a3f5fcbe63a3731e9305bcbb5a42ec355ae487"
+      ],
+      [
+        "Cooking EXP",
+        "Cooking EXP:113%",
+        6,
+        "6820452b5c41296af7565e1d4b0e904c7258e3aff9570fef6de7db649701d659"
+      ],
+      [
+        "Cooking Mastery",
+        "Cooking Mastery:1435",
+        12,
+        "b85f91e2f6dad2f1a088d0c26992268c4c007f9819f883276b4de0e2c648a33a"
+      ],
+      [
+        "Cooking Time",
+        "Cooking Time:-16.5 sec",
+        6,
+        "82d11feec2993eac54118e7466cbe0a3bf2e6926b2261552cce32bdf2fbccfe5"
+      ],
+      [
+        "Fishing Mastery",
+        "Fishing Mastery:600",
+        8,
+        "38013ef3b7cd8fc9ee0409ea8ecd9ab1b0fd4bb5ea6cddc2bf88f8e9299ab115"
+      ],
+      [
+        "Gathering Level",
+        "Gathering Level:3",
+        1,
+        "0ed5717a12ed367fcf740e410c137b6f65662f23c99f332a3bb90ac45e45057f"
+      ],
+      [
+        "Gathering Mastery",
+        "Gathering Mastery:1400",
+        9,
+        "b0d8c8b887364e4cad636d886d842f851f4a1e90e1740e6612ce29c255a6f77c"
+      ],
+      [
+        "Life EXP",
+        "Life EXP:243.5%",
+        13,
+        "8af3b20f94ac361c75d8b1241f78c5df62f7d1155674370bace0e96bd6a0f6e9"
+      ],
+      [
+        "Movement Level",
+        "Movement Level:3",
+        1,
+        "5971d1a74c2e5aadb07e61828275d735ec3f76c7c0cef412268e657a16300e4d"
+      ],
+      [
+        "Processing Success Rate",
+        "Processing Success Rate:35%",
+        2,
+        "5efe115f4f9ae81fe24bca7af5adf0b7d5084ca85fafbc99c01ce46820ce89e4"
+      ],
+      [
+        "Skill EXP",
+        "Skill EXP:10%",
+        1,
+        "15ffcf6d57854d7018fc699f601cf84920f3bcc7d0e15ad6bf4dc982c0d885d9"
+      ],
+      [
+        "Weight Limit",
+        "Weight Limit:1029LT",
+        8,
+        "739e026da9ece5c171a9edd3c9a167f67d24aa3a4e30ed07c1ae1ba16c37ec1a"
+      ]
+    ],
+    "cookingBuffs": [
+      [
+        "All Mastery",
+        "All Mastery:600",
+        8,
+        "a2463dcac917c3f514b130fbb9a3f5fcbe63a3731e9305bcbb5a42ec355ae487"
+      ],
+      [
+        "Combat EXP",
+        "Combat EXP:279%",
+        10,
+        "4c558f3c3f75b2049a01b01a3c47e613d00a7087f949dc7c86768d5313e840b5"
+      ],
+      [
+        "Cooking EXP",
+        "Cooking EXP:113%",
+        6,
+        "6820452b5c41296af7565e1d4b0e904c7258e3aff9570fef6de7db649701d659"
+      ],
+      [
+        "Cooking Mastery",
+        "Cooking Mastery:1435",
+        12,
+        "b85f91e2f6dad2f1a088d0c26992268c4c007f9819f883276b4de0e2c648a33a"
+      ],
+      [
+        "Cooking Time",
+        "Cooking Time:-16.5 sec",
+        6,
+        "82d11feec2993eac54118e7466cbe0a3bf2e6926b2261552cce32bdf2fbccfe5"
+      ],
+      [
+        "Critical Hit Damage",
+        "Critical Hit Damage:39%",
+        6,
+        "4760e33cb36cd4b9c12318a70936d797786e3a9afaec52d3dd03e85c4b3581ff"
+      ],
+      [
+        "Extra AP Against Monsters",
+        "Extra AP Against Monsters:116",
+        7,
+        "23821eb14b6c294fc05365a397823406bc76c27569c22a711e3487827b94ac37"
+      ],
+      [
+        "Fishing Mastery",
+        "Fishing Mastery:600",
+        8,
+        "38013ef3b7cd8fc9ee0409ea8ecd9ab1b0fd4bb5ea6cddc2bf88f8e9299ab115"
+      ],
+      [
+        "Gathering Mastery",
+        "Gathering Mastery:1400",
+        9,
+        "b0d8c8b887364e4cad636d886d842f851f4a1e90e1740e6612ce29c255a6f77c"
+      ],
+      [
+        "Life EXP",
+        "Life EXP:243.5%",
+        13,
+        "8af3b20f94ac361c75d8b1241f78c5df62f7d1155674370bace0e96bd6a0f6e9"
+      ],
+      [
+        "Movement Level",
+        "Movement Level:14",
+        5,
+        "7611b34b9ee4835630c6a812b1ffe9b571158506f03021d6c14a5a56c3dec57d"
+      ],
+      [
+        "Processing Success Rate",
+        "Processing Success Rate:35%",
+        2,
+        "5efe115f4f9ae81fe24bca7af5adf0b7d5084ca85fafbc99c01ce46820ce89e4"
+      ],
+      [
+        "Skill EXP",
+        "Skill EXP:161%",
+        7,
+        "19f3b8cbafb3dbf90d9d43c3833d7b072ea17fa91870deb0f344058d92aa562e"
+      ],
+      [
+        "Weight Limit",
+        "Weight Limit:1344LT",
+        13,
+        "c1f1104181861121725aca677f7d3700d070eab4668466c65defe86667c9e6e5"
+      ]
+    ]
+  },
+  "sets": {
+    "Krea": {
+      "chosen": [
+        [
+          "main",
+          "Ultimate Krea Longsword"
+        ],
+        [
+          "sub",
+          "Ultimate Krea Shield"
+        ]
+      ],
+      "entries": {
+        "All Accuracy": [
+          "krea: Set",
+          "20",
+          4,
+          ""
+        ]
+      }
+    },
+    "Rosar": {
+      "chosen": [
+        [
+          "main",
+          "Ultimate Rosar Longsword"
+        ],
+        [
+          "sub",
+          "Ultimate Rosar Shield"
+        ]
+      ],
+      "entries": {
+        "All Accuracy": [
+          "rosar: Set",
+          "20",
+          4,
+          ""
+        ]
+      }
+    },
+    "Boss Gear": {
+      "chosen": [
+        [
+          "helmet",
+          "Edana - Heavensmite"
+        ],
+        [
+          "chest",
+          "Edana - Abyssveil"
+        ],
+        [
+          "gloves",
+          "Edana - Oathgrip"
+        ],
+        [
+          "shoes",
+          "Edana - Furystride"
+        ]
+      ],
+      "entries": {
+        "Attack Speed Level": [
+          "boss: Set",
+          "1",
+          6,
+          ""
+        ],
+        "Stamina": [
+          "boss: Set",
+          "200",
+          6,
+          ""
+        ]
+      }
+    },
+    "Dead God's Armor": {
+      "chosen": [
+        [
+          "helmet",
+          "Edana - Heavensmite"
+        ],
+        [
+          "chest",
+          "Edana - Abyssveil"
+        ],
+        [
+          "gloves",
+          "Edana - Oathgrip"
+        ],
+        [
+          "shoes",
+          "Edana - Furystride"
+        ]
+      ],
+      "entries": {
+        "Health Points": [
+          "godarmor: Set",
+          "×3:550",
+          6,
+          ""
+        ],
+        "Monster AP": [
+          "godarmor: Set",
+          "7",
+          6,
+          ""
+        ],
+        "Monster Damage Reduction": [
+          "godarmor: Set",
+          "10",
+          6,
+          ""
+        ],
+        "Stamina": [
+          "godarmor: Set",
+          "150",
+          6,
+          ""
+        ]
+      }
+    },
+    "Blackstar": {
+      "chosen": [
+        [
+          "helmet",
+          "Blackstar Helmet"
+        ],
+        [
+          "chest",
+          "Blackstar Armor"
+        ],
+        [
+          "gloves",
+          "Blackstar Gloves"
+        ],
+        [
+          "shoes",
+          "Blackstar Shoes"
+        ]
+      ],
+      "entries": {
+        "All Resistance": [
+          "blackstar: Set",
+          "5%",
+          5,
+          ""
+        ],
+        "Health Points": [
+          "blackstar: Set",
+          "100",
+          5,
+          ""
+        ],
+        "Monster Damage Reduction": [
+          "blackstar: Set",
+          "10",
+          5,
+          ""
+        ]
+      }
+    },
+    "Agerian": {
+      "chosen": [
+        [
+          "helmet",
+          "Ultimate Agerian Helmet"
+        ],
+        [
+          "chest",
+          "Ultimate Agerian Armor"
+        ],
+        [
+          "gloves",
+          "Ultimate Agerian Gloves"
+        ],
+        [
+          "shoes",
+          "Ultimate Agerian Shoes"
+        ]
+      ],
+      "entries": {
+        "Attack Speed Level": [
+          "agerian: Set",
+          "2",
+          4,
+          ""
+        ],
+        "Health Points": [
+          "agerian: Set",
+          "100",
+          4,
+          ""
+        ]
+      }
+    },
+    "Zereth": {
+      "chosen": [
+        [
+          "helmet",
+          "Ultimate Zereth Helmet"
+        ],
+        [
+          "chest",
+          "Ultimate Zereth Armor"
+        ],
+        [
+          "gloves",
+          "Ultimate Zereth Gloves"
+        ],
+        [
+          "shoes",
+          "Ultimate Zereth Shoes"
+        ]
+      ],
+      "entries": {
+        "Human AP": [
+          "zereth: Set",
+          "5",
+          4,
+          ""
+        ],
+        "Stamina": [
+          "zereth: Set",
+          "200",
+          4,
+          ""
+        ]
+      }
+    },
+    "Talis": {
+      "chosen": [
+        [
+          "helmet",
+          "Ultimate Talis Helmet"
+        ],
+        [
+          "chest",
+          "Ultimate Talis Armor"
+        ],
+        [
+          "gloves",
+          "Ultimate Talis Gloves"
+        ],
+        [
+          "shoes",
+          "Ultimate Talis Shoes"
+        ]
+      ],
+      "entries": {
+        "Jump Height": [
+          "talis: Set",
+          "1 Up",
+          4,
+          ""
+        ],
+        "Movement Level": [
+          "talis: Set",
+          "×2:3",
+          4,
+          ""
+        ]
+      }
+    },
+    "Grunil": {
+      "chosen": [
+        [
+          "helmet",
+          "Ultimate Grunil Helmet"
+        ],
+        [
+          "chest",
+          "Ultimate Grunil Armor"
+        ],
+        [
+          "gloves",
+          "Ultimate Grunil Gloves"
+        ],
+        [
+          "shoes",
+          "Ultimate Grunil Shoes"
+        ]
+      ],
+      "entries": {
+        "Health Points": [
+          "grunil: Set",
+          "150",
+          4,
+          ""
+        ],
+        "Hidden AP": [
+          "grunil: Set",
+          "×2:7",
+          4,
+          ""
+        ]
+      }
+    },
+    "Rocaba": {
+      "chosen": [
+        [
+          "helmet",
+          "Ultimate Rocaba Helmet"
+        ],
+        [
+          "chest",
+          "Ultimate Rocaba Armor"
+        ],
+        [
+          "gloves",
+          "Ultimate Rocaba Gloves"
+        ],
+        [
+          "shoes",
+          "Ultimate Rocaba Shoes"
+        ]
+      ],
+      "entries": {
+        "Evasion": [
+          "rocaba: Set",
+          "×2:7",
+          4,
+          ""
+        ],
+        "Health Points": [
+          "rocaba: Set",
+          "75",
+          4,
+          ""
+        ],
+        "MP/WP/SP": [
+          "rocaba: Set",
+          "75",
+          4,
+          ""
+        ]
+      }
+    },
+    "Hercules' Might": {
+      "chosen": [
+        [
+          "helmet",
+          "Ultimate Hercules' Might Helmet"
+        ],
+        [
+          "chest",
+          "Ultimate Hercules' Might Armor"
+        ],
+        [
+          "gloves",
+          "Ultimate Hercules' Might Gloves"
+        ],
+        [
+          "shoes",
+          "Ultimate Hercules' Might Shoes"
+        ]
+      ],
+      "entries": {
+        "Weight Limit": [
+          "hercule: Set",
+          "×2:200LT",
+          4,
+          ""
+        ]
+      }
+    },
+    "Heve's Strength": {
+      "chosen": [
+        [
+          "helmet",
+          "Ultimate Heve's Strength Helmet"
+        ],
+        [
+          "chest",
+          "Ultimate Heve's Strength Armor"
+        ],
+        [
+          "gloves",
+          "Ultimate Heve's Strength Gloves"
+        ],
+        [
+          "shoes",
+          "Ultimate Heve's Strength Shoes"
+        ]
+      ],
+      "entries": {
+        "Health Points": [
+          "heve: Set",
+          "×2:300",
+          4,
+          ""
+        ]
+      }
+    },
+    "Fortuna's Luck": {
+      "chosen": [
+        [
+          "helmet",
+          "Ultimate Fortuna's Luck Helmet"
+        ],
+        [
+          "chest",
+          "Ultimate Fortuna's Luck Armor"
+        ],
+        [
+          "gloves",
+          "Ultimate Fortuna's Luck Gloves"
+        ],
+        [
+          "shoes",
+          "Ultimate Fortuna's Luck Shoes"
+        ]
+      ],
+      "entries": {
+        "Luck": [
+          "fortuna: Set",
+          "2",
+          4,
+          ""
+        ],
+        "Movement Level": [
+          "fortuna: Set",
+          "3",
+          4,
+          ""
+        ]
+      }
+    },
+    "Tuvala": {
+      "chosen": [
+        [
+          "helmet",
+          "Tuvala Helmet"
+        ],
+        [
+          "chest",
+          "Tuvala Armor"
+        ],
+        [
+          "gloves",
+          "Tuvala Gloves"
+        ],
+        [
+          "shoes",
+          "Tuvala Shoes"
+        ]
+      ],
+      "entries": {
+        "Attack Speed Level": [
+          "tuvala: Set",
+          "1",
+          4,
+          ""
+        ],
+        "Stamina": [
+          "tuvala: Set",
+          "100",
+          4,
+          ""
+        ]
+      }
+    },
+    "Akum": {
+      "chosen": [
+        [
+          "helmet",
+          "Ultimate Akum Helmet"
+        ],
+        [
+          "chest",
+          "Ultimate Akum Armor"
+        ],
+        [
+          "gloves",
+          "Ultimate Akum Gloves"
+        ],
+        [
+          "shoes",
+          "Ultimate Akum Shoes"
+        ]
+      ],
+      "entries": {
+        "Damage Reduction": [
+          "akum: Set",
+          "5",
+          4,
+          ""
+        ],
+        "Evasion": [
+          "akum: Set",
+          "5",
+          4,
+          ""
+        ],
+        "Health Points": [
+          "akum: Set",
+          "150",
+          4,
+          ""
+        ],
+        "Hidden AP": [
+          "akum: Set",
+          "7",
+          4,
+          ""
+        ]
+      }
+    },
+    "Loure's Lost": {
+      "chosen": [
+        [
+          "helmet",
+          "Loure's Lost Helmet"
+        ],
+        [
+          "chest",
+          "Loure's Lost Armor"
+        ],
+        [
+          "gloves",
+          "Loure's Lost Gloves"
+        ],
+        [
+          "shoes",
+          "Loure's Lost Shoes"
+        ]
+      ],
+      "entries": {
+        "Attack Speed Level": [
+          "loure: Set",
+          "1",
+          3,
+          ""
+        ],
+        "MP/WP/SP": [
+          "loure: Set",
+          "30",
+          3,
+          ""
+        ],
+        "Movement Level": [
+          "loure: Set",
+          "1",
+          3,
+          ""
+        ]
+      }
+    },
+    "Lemoria": {
+      "chosen": [
+        [
+          "helmet",
+          "Lemoria Helmet"
+        ],
+        [
+          "chest",
+          "Lemoria Armor"
+        ],
+        [
+          "gloves",
+          "Lemoria Gloves"
+        ],
+        [
+          "shoes",
+          "Lemoria Shoes"
+        ]
+      ],
+      "entries": {
+        "Attack Speed Level": [
+          "lemoria: Set",
+          "2",
+          3,
+          ""
+        ],
+        "Critical Hit Level": [
+          "lemoria: Set",
+          "1",
+          3,
+          ""
+        ],
+        "Movement Level": [
+          "lemoria: Set",
+          "1",
+          3,
+          ""
+        ],
+        "Skill EXP": [
+          "lemoria: Set",
+          "10%",
+          3,
+          ""
+        ]
+      }
+    },
+    "Grána": {
+      "chosen": [
+        [
+          "necklace",
+          "Grána Guardian Necklace"
+        ],
+        [
+          "ring1",
+          "Grána Harmony Ring"
+        ],
+        [
+          "ring2",
+          "Grána Harmony Ring"
+        ],
+        [
+          "ear1",
+          "Grána Oath Earring"
+        ],
+        [
+          "ear2",
+          "Grána Oath Earring"
+        ]
+      ],
+      "entries": {
+        "Health Points": [
+          "grana: Set",
+          "50",
+          4,
+          ""
+        ],
+        "Kamasylvian AP": [
+          "grana: Set",
+          "5",
+          4,
+          ""
+        ],
+        "Stamina": [
+          "grana: Set",
+          "50",
+          4,
+          ""
+        ]
+      }
+    },
+    "Tungrad": {
+      "chosen": [
+        [
+          "necklace",
+          "Tungrad Necklace"
+        ],
+        [
+          "belt",
+          "Tungrad Belt"
+        ],
+        [
+          "ring1",
+          "Tungrad Ring"
+        ],
+        [
+          "ring2",
+          "Clouded Tungrad Ring"
+        ],
+        [
+          "ear1",
+          "Tungrad Earring"
+        ],
+        [
+          "ear2",
+          "Arboreal Tungrad Earring"
+        ]
+      ],
+      "entries": {
+        "Black Spirit Rage": [
+          "tungrad: Set",
+          "30%",
+          4,
+          ""
+        ],
+        "Hidden AP": [
+          "tungrad: Set",
+          "12",
+          4,
+          ""
+        ]
+      }
+    },
+    "Deboreka": {
+      "chosen": [
+        [
+          "necklace",
+          "Deboreka Necklace"
+        ],
+        [
+          "belt",
+          "Deboreka Belt"
+        ],
+        [
+          "ring1",
+          "Deboreka Ring"
+        ],
+        [
+          "ring2",
+          "Clouded Deboreka Ring"
+        ],
+        [
+          "ear1",
+          "Deboreka Earring"
+        ],
+        [
+          "ear2",
+          "Arboreal Deboreka Earring"
+        ]
+      ],
+      "entries": {
+        "Hidden AP": [
+          "debo: Set",
+          "×2:20",
+          4,
+          ""
+        ]
+      }
+    },
+    "Barhan": {
+      "chosen": [
+        [
+          "ring1",
+          "Barhan's Ring of Conquest"
+        ],
+        [
+          "ring2",
+          "Saya's Ring of Eternity"
+        ]
+      ],
+      "entries": {
+        "Monster AP": [
+          "barhan: Set",
+          "7",
+          3,
+          ""
+        ]
+      }
+    },
+    "Jarette": {
+      "chosen": [
+        [
+          "necklace",
+          "Jarette's Necklace"
+        ],
+        [
+          "belt",
+          "Jarette's Belt"
+        ],
+        [
+          "ring1",
+          "Jarette's Ring"
+        ],
+        [
+          "ring2",
+          "Jarette's Ring"
+        ],
+        [
+          "ear1",
+          "Jarette's Earring"
+        ],
+        [
+          "ear2",
+          "Jarette's Earring"
+        ]
+      ],
+      "entries": {
+        "Hidden AP": [
+          "jarette: Set",
+          "×2:15",
+          3,
+          ""
+        ]
+      }
+    },
+    "Asula's Crimson Eye": {
+      "chosen": [
+        [
+          "necklace",
+          "Asula's Crimson Eye Necklace"
+        ],
+        [
+          "belt",
+          "Asula's Crimson Eye Belt"
+        ],
+        [
+          "ring1",
+          "Asula's Crimson Eye Ring"
+        ],
+        [
+          "ring2",
+          "Asula's Crimson Eye Ring"
+        ],
+        [
+          "ear1",
+          "Asula's Crimson Eye Earring"
+        ],
+        [
+          "ear2",
+          "Asula's Crimson Eye Earring"
+        ]
+      ],
+      "entries": {
+        "All Accuracy": [
+          "asula: Set",
+          "20",
+          3,
+          ""
+        ],
+        "Health Points": [
+          "asula: Set",
+          "300",
+          3,
+          ""
+        ]
+      }
+    },
+    "Root Treant": {
+      "chosen": [
+        [
+          "necklace",
+          "Root Treant's Petal Necklace"
+        ],
+        [
+          "belt",
+          "Root Treant's Petal Belt"
+        ],
+        [
+          "ring1",
+          "Root Treant's Stem Ring"
+        ],
+        [
+          "ring2",
+          "Root Treant's Stem Ring"
+        ],
+        [
+          "ear1",
+          "Root Treant's Leaf Earring"
+        ],
+        [
+          "ear2",
+          "Root Treant's Leaf Earring"
+        ]
+      ],
+      "entries": {
+        "Damage Reduction": [
+          "roottreant: Set",
+          "5",
+          3,
+          ""
+        ],
+        "Weight Limit": [
+          "roottreant: Set",
+          "100LT",
+          3,
+          ""
+        ]
+      }
+    },
+    "Ancient Core": {
+      "chosen": [
+        [
+          "necklace",
+          "Ancient Guardian's Seal"
+        ],
+        [
+          "belt",
+          "Ancient Weapon Core"
+        ]
+      ],
+      "entries": {
+        "All Accuracy": [
+          "ancientcore: Set",
+          "20",
+          3,
+          ""
+        ]
+      }
+    }
+  }
+}

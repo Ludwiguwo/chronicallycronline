@@ -13,6 +13,7 @@ import {
 } from '@dnd-kit/core'
 import { sortableKeyboardCoordinates } from '@dnd-kit/sortable'
 import { CSS } from '@dnd-kit/utilities'
+import { useDragReady } from './usePlannerDrag'
 import { CrystalPreview } from './LoadoutPreview'
 import { crystalReferenceLabel, regionalCrystalPrices } from './crystalPrices'
 import { Link } from 'react-router-dom'
@@ -159,8 +160,11 @@ function CrystalSocket({ plan, mini, open, i, x, y }: BoardProps & { i: number; 
     listeners,
     transform,
     isDragging,
+    active: source,
   } = useDraggable({ ...input, disabled: !movable })
-  const { setNodeRef: drop, active: source, isOver } = useDroppable({ ...input, disabled: !!locked || i === 16 })
+  const from = source?.data.current?.index
+  const compatible = from === undefined || crystalType(from) === crystalType(i)
+  const { setNodeRef: drop, isOver } = useDroppable({ ...input, disabled: !!locked || i === 16 || !compatible })
   const connect = useCallback(
     (el: HTMLButtonElement | null) => {
       drag(el)
@@ -168,15 +172,16 @@ function CrystalSocket({ plan, mini, open, i, x, y }: BoardProps & { i: number; 
     },
     [drag, drop],
   )
+  const moving = useDragReady(isDragging)
   if (!plan.showLocked && locked && !c && selected !== i) return null
-  const from = source?.data.current?.index
-  const target = isOver && from !== i && from !== undefined && crystalType(from) === crystalType(i)
+  const target = isOver && from !== i && from !== undefined && compatible
   const label = [name, c?.name ?? 'Empty', locked].filter(Boolean).join(' · ')
   const tip = c ? <CrystalPreview item={c} active={active} price={quotes[c.id]} reason={locked} /> : label
   return (
     <Tip item={!!c} text={tip}>
       <Button
         ref={connect}
+        data-dragging={isDragging || undefined}
         {...(movable ? attributes : {})}
         {...listeners}
         variant="ghost"
@@ -186,7 +191,7 @@ function CrystalSocket({ plan, mini, open, i, x, y }: BoardProps & { i: number; 
           locked && 'is-locked',
           c && 'has-crystal',
           movable && 'can-move',
-          isDragging && 'is-dragging',
+          moving && 'is-dragging',
           target && 'is-target',
         )}
         style={{
@@ -195,7 +200,7 @@ function CrystalSocket({ plan, mini, open, i, x, y }: BoardProps & { i: number; 
           transform: CSS.Translate.toString(transform),
         }}
         aria-label={label}
-        aria-pressed={i === selected && !open}
+        aria-pressed={moving || (i === selected && !open)}
         aria-haspopup={open ? 'dialog' : undefined}
         aria-keyshortcuts={movable ? 'Space Delete' : c ? 'Delete' : undefined}
         onClick={() => {
@@ -542,11 +547,13 @@ function Cost({ plan }: { plan: Plan }) {
   const { b } = usePlanner()
   const rows = bill(b, plan.prices.book).filter((r) => r.part === 'Crystals')
   const total = subtotal(rows)
-  const value =
-    (!total.count ? '0' : total.count > total.missing ? compactSilver(total.value) : '—') +
-    (total.missing > 0 && total.count > total.missing ? '*' : '')
+  const pending = plan.prices.loading && b.crystals.some((id) => id > 0 && plan.prices.book.prices[id] === undefined)
+  const value = pending
+    ? '…'
+    : (!total.count ? '0' : total.count > total.missing ? compactSilver(total.value) : '—') +
+      (total.missing > 0 && total.count > total.missing ? '*' : '')
   return (
-    <PresetCost label="Silver cost" value={value} missing={total.missing} count={total.count}>
+    <PresetCost label="Silver cost" value={value} missing={total.missing} count={total.count} pending={pending}>
       <div className="gl-cost-items">
         {rows.map((row) => {
           const index = Number(row.key.slice(7)),
@@ -607,7 +614,7 @@ export function CrystalEditor() {
         <SocketBoard plan={plan} open={() => show(true)} />
         <CrystalControls plan={plan} />
       </div>
-      <LoadoutStats kind="crystals" quotes={plan.quotes}>
+      <LoadoutStats kind="crystals" quotes={plan.quotes} loading={plan.prices.loading}>
         <Cost plan={plan} />
         <Bonuses plan={plan} />
       </LoadoutStats>

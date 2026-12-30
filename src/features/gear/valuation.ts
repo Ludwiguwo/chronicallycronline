@@ -5,6 +5,7 @@ import { lifeEquipment, type LifeSource } from './lifeGear'
 import { lifeSlots, type LifeSlot } from './lifeBuilderItems'
 import { baseQuote, bill, lookupPiece, priceRequests, type BillRow, type QuoteBook, type Source } from './pricing'
 import { railRequests, railSilver } from './railSilver'
+import { plannedLightstones } from './plannedStones'
 
 export type ValueRow = Omit<BillRow,'source'> & {
   source?:Source|'Enhancement estimate'|'Reform estimate'
@@ -45,9 +46,13 @@ export function valuationRequests(builds:Build[], hourly=false) {
 }
 
 export function valuationRows(b:Build,book:QuoteBook,estimates:boolean,extraLabels:Record<string,string>):ValueRow[] {
-  const billRows:ValueRow[]=bill(b,book)
+  const billRows:ValueRow[]=bill(b,book,estimates?'planner':'guide')
   const rows:ValueRow[]=b.kind==='life'?[
     ...lifeEquipment(b).map(entry=>lifeQuote(entry,book)),
+    ...plannedLightstones(b).map(({ key, index, skill, name, icon, id }): ValueRow => ({
+      key, label: skill + ' · Lightstone ' + (index+1), name, art: icon, id, grade: 3,
+      part: 'Artifacts', price: id ? book.prices[id] : undefined,
+    })),
     ...billRows.filter(r=>r.part==='Crystals'),
   ]:billRows
   for (const [key,p] of Object.entries(b.kind==='life'?{}:b.extras??{})){

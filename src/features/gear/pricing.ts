@@ -6,7 +6,7 @@ import { crystalReference, crystalReferenceLabel } from './crystalPrices'
 import { statNames } from './stats'
 import { reforgeRows } from './equipment'
 import {buffMarketId,type PriceMap} from './consumables'
-import { caphrasDetails, caphrasId } from './enhancing'
+import { caphrasDetails, caphrasId, type CaphrasBasis } from './enhancing'
 import { materials, quote, type Prices as SharedPrices } from '@/features/enhance/prices'
 
 export interface QuoteBook {
@@ -22,7 +22,7 @@ for (const [key, material] of Object.entries(materials)) if (material.item) mate
 export function materialKey(id?: number) {
   return id === undefined ? undefined : materialById.get(id)
 }
-export type Source = typeof crystalReferenceLabel | 'Build override' | 'Shared price' | 'Market' | 'Blacksmith' | 'Crafting' | 'Unpriced'
+export type Source = typeof crystalReferenceLabel | 'Build override' | 'Shared price' | 'Market' | 'Blacksmith' | 'Crafting' | 'Reference' | 'Unpriced'
 export function baseQuote(id: number | undefined, book: QuoteBook): { price?: number; source: Source } {
   const key = materialKey(id)
   if (key) {
@@ -73,10 +73,11 @@ export interface BillRow {
   marketUrl?: string
   price?: number
   manual?: boolean
+  caphrasStones?: number
   source?: Source
   part: 'Gear' | 'Crystals' | 'Artifacts' | 'Reforms'
 }
-export function bill(b: Build, book: QuoteBook): BillRow[] {
+export function bill(b: Build, book: QuoteBook, basis: CaphrasBasis = 'guide'): BillRow[] {
   const rows: BillRow[] = []
   for (const slot of slots) {
     const p = b.gear[slot]
@@ -93,13 +94,14 @@ export function bill(b: Build, book: QuoteBook): BillRow[] {
       marketUrl,
       manual: p.price !== undefined,
     })
-    const caphras = p.caphras ? caphrasDetails(pieceByKey.get(p.key), p) : undefined
+    const caphras = p.caphras ? caphrasDetails(pieceByKey.get(p.key), p, basis) : undefined
     if (caphras) {
       const { price: unit, source } = baseQuote(caphrasId, book)
       rows.push({
         key: slot + '-caphras',
         part: 'Reforms',
         label: slotNames[slot] + ' Caphras',
+        caphrasStones: caphras.stones,
         name: caphras.stones.toLocaleString('en-US') + ' × Caphras Stone',
         id: caphrasId,
         source,

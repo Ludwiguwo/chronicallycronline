@@ -292,7 +292,14 @@ export default function SpotBrowser() {
   const data = useSamples()
   const [params, setParams] = useSearchParams()
   const selected = spotIndex.get(params.get('spot') ?? '')
-  const caps = useLocation().pathname.endsWith('monster-ap-caps')
+  const caps = useLocation().pathname.replace(/\/+$/, '').endsWith('monster-ap-caps')
+  function chooseSpot(name?: string) {
+    const search = new URLSearchParams(params)
+    if (name) search.set('spot', name)
+    else search.delete('spot')
+    search.set('view', 'zones')
+    setParams(search, { replace: !name })
+  }
   const [find, setFind] = useState('')
   const [ap, setAp] = useState(0),
     [dp, setDp] = useState(0)
@@ -475,11 +482,7 @@ export default function SpotBrowser() {
                               </span>
                             )}
                             <div>
-                              <Button
-                                variant="ghost"
-                                className="gr-text-button"
-                                onClick={() => setParams({ spot: s.name })}
-                              >
+                              <Button variant="ghost" className="gr-text-button" onClick={() => chooseSpot(s.name)}>
                                 {s.name}
                               </Button>
                               <small>
@@ -562,7 +565,7 @@ export default function SpotBrowser() {
       {selected && (
         <SpotDetails
           community={data.dataSource === 'league'}
-          close={() => setParams({}, { replace: true })}
+          close={() => chooseSpot()}
           key={selected.name}
           spot={selected}
           stats={stats.get(selected.name)}

@@ -1,0 +1,236 @@
+.gt-classic .gt-summary-title {
+  align-items: center;
+}
+.gt-classic-nav {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px;
+  background: var(--surface);
+  border-radius: 8px;
+  gap: 8px;
+}
+.gt-classic-nav a {
+  border-radius: 6px;
+  color: var(--muted);
+  padding: 8px 16px;
+  font-weight: 500;
+  line-height: 20px;
+  position: relative;
+}
+.gt-classic-nav a + a:before {
+  content: '';
+  position: absolute;
+  left: -4px;
+  top: 10px;
+  height: 16px;
+  border-left: 1px solid var(--border);
+}
+.gt-classic-nav a:hover {
+  background: var(--surface-2);
+  color: var(--ink);
+}
+.gt-classic-nav a[aria-current='page'] {
+  background: var(--blue);
+  color: white;
+}
+.gt-classic .gt-run-card:not(:has(.gt-run-trend)) {
+  padding-bottom: 8px;
+}
+.gt-classic .gt-run-card b[data-empty='true'] {
+  margin: 0;
+}
+.gt-classic-extras small {
+  display: block;
+  color: var(--dim);
+  font-size: 12px;
+  line-height: 16px;
+  margin-top: 4px;
+}
+.gt-classic-extras:has(> div:nth-child(4)) {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+.gt-classic .gt-stack {
+  gap: 12px;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.gt-classic-frame > h3 {
+  display: flex;
+  align-items: center;
+  font-size: 16px;
+  font-weight: 500;
+  gap: 8px;
+  padding: 12px 16px;
+  border-bottom: 1px solid #ffffff05;
+  line-height: 24px;
+}
+.gt-classic-frame > div {
+  padding: 12px;
+  overflow: auto;
+  max-height: 490px;
+}
+.gt-classic-hours {
+  display: grid;
+  grid-template-columns: minmax(0, 30%) minmax(0, 1fr);
+  height: 226px;
+  min-width: 0;
+}
+.gt-classic-hours > div:first-child {
+  display: flex;
+  align-items: flex-start;
+  overflow: auto;
+  flex-direction: column;
+  justify-content: safe center;
+  gap: 6px;
+}
+.gt-classic-hours button {
+  font-size: 12px;
+  max-width: 100%;
+  text-align: left;
+  overflow-wrap: anywhere;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding-left: 4px;
+}
+.gt-classic-hours button i {
+  border-radius: 50%;
+  width: 9px;
+  height: 9px;
+  flex-shrink: 0;
+}
+.gt-classic-hours button[aria-pressed='false'] {
+  opacity: 0.5;
+  text-decoration: line-through;
+}
+.gt-old-runs {
+  display: flex;
+  gap: 8px;
+  flex-direction: column;
+  max-height: 320px;
+  overflow: auto;
+}
+.gt-old-runs a {
+  background: var(--surface-2);
+  border-radius: 6px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px;
+}
+.gt-old-runs a:hover {
+  background: var(--border);
+}
+.gt-old-runs a img {
+  width: 32px;
+  height: 32px;
+  border-radius: 4px;
+}
+.gt-old-runs a div:first-of-type {
+  flex: 1;
+  min-width: 0;
+}
+.gt-old-runs p {
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 500;
+  color: var(--ink);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.gt-old-runs a div:last-child {
+  text-align: right;
+}
+.gt-old-runs small {
+  display: block;
+  color: var(--dim);
+  line-height: 16px;
+  font-size: 12px;
+}
+.gt-old-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 120px;
+  color: var(--dim);
+}
+.gt-old-year {
+  padding: 8px 12px;
+}
+.gt-old-year h3 {
+  font-weight: 400;
+  margin-bottom: 8px;
+  font-size: 18px;
+}
+.gt-old-year .gt-calendar {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+}
+.gt-old-year .gt-choice {
+  order: 1;
+  height: 32px;
+  background: var(--surface-2);
+  font-size: 12px;
+  padding: 4px 10px;
+}
+.gt-old-year .gt-matrix-scroll {
+  flex: 1;
+}
+.gt-old-year .gt-calendar-grid {
+  gap: 1px;
+}
+.gt-old-year .gt-months {
+  font-size: 12px;
+  margin-bottom: 6px;
+}
+.gt-classic-weekdays {
+  display: grid;
+  padding-top: 24px;
+  width: 25px;
+  align-self: stretch;
+  grid-template-rows: repeat(7, minmax(0, 1fr));
+  align-items: center;
+  font-size: 12px;
+}
+.gt-classic .gt-panel-head {
+  padding: 12px;
+}
+.gt-classic .gt-trend {
+  height: 276px;
+}
+@media (max-width: 850px) {
+  .gt-classic .gt-room-summary,
+  .gt-classic .gt-classic-extras:has(> div:nth-child(4)) {
+    grid-template-columns: repeat(auto-fit, minmax(145px, 1fr));
+  }
+  .gt-classic .gt-run-card b {
+    font-size: 18px;
+    line-height: 24px;
+  }
+  .gt-classic-nav {
+    order: 2;
+  }
+  .gt-classic .gt-summary-title {
+    justify-content: flex-start;
+  }
+  .gt-classic .gt-classic-weekdays {
+    display: none;
+  }
+}
+@media (max-width: 590px) {
+  .gt-classic .gt-classic-nav a {
+    padding: 6px 12px;
+  }
+  .gt-classic-hours {
+    grid-template-columns: 40% minmax(0, 1fr);
+    height: 180px;
+  }
+  .gt-classic .gt-half {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

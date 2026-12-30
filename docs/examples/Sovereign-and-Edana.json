@@ -1,0 +1,287 @@
+{
+  "format": "cronline-gear",
+  "version": 1,
+  "part": "build",
+  "name": "Sovereign and Edana",
+  "payload": {
+    "id": "silver-example",
+    "name": "Sovereign and Edana",
+    "character": "",
+    "cls": "Warrior",
+    "spec": "Succession",
+    "level": 75,
+    "gear": {
+      "main": {
+        "key": "sov-main",
+        "level": 3
+      },
+      "awake": {
+        "key": "sov-awake",
+        "level": 5
+      },
+      "sub": {
+        "key": "sov-sub",
+        "level": 8
+      },
+      "helmet": {
+        "key": "edana-helmet",
+        "level": 5
+      },
+      "chest": {
+        "key": "edana-chest",
+        "level": 4
+      },
+      "gloves": {
+        "key": "edana-gloves",
+        "level": 6
+      },
+      "shoes": {
+        "key": "edana-shoes",
+        "level": 8
+      }
+    },
+    "artifacts": [
+      "marsh-meleeAp",
+      ""
+    ],
+    "stones": [
+      758221,
+      758221,
+      758221,
+      766101
+    ],
+    "crystals": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "unlocks": {
+      "quest": 2,
+      "heart": 0,
+      "outfit": true,
+      "numberedDawn": true
+    },
+    "session": {
+      "ids": [],
+      "minutes": 120,
+      "prices": {},
+      "durations": {},
+      "inventory": {}
+    },
+    "addons": [
+      {
+        "skill": "",
+        "tier": 2,
+        "effects": [
+          "",
+          ""
+        ],
+        "note": ""
+      },
+      {
+        "skill": "",
+        "tier": 2,
+        "effects": [
+          "",
+          ""
+        ],
+        "note": ""
+      },
+      {
+        "skill": "",
+        "tier": 2,
+        "effects": [
+          "",
+          ""
+        ],
+        "note": ""
+      },
+      {
+        "skill": "",
+        "tier": 2,
+        "effects": [
+          "",
+          ""
+        ],
+        "note": ""
+      },
+      {
+        "skill": "",
+        "tier": 2,
+        "effects": [
+          "",
+          ""
+        ],
+        "note": ""
+      },
+      {
+        "skill": "",
+        "tier": 2,
+        "effects": [
+          "",
+          ""
+        ],
+        "note": ""
+      }
+    ],
+    "buffsOn": true,
+    "addonsOn": false,
+    "stoneOn": true,
+    "journal": [
+      "b1.1",
+      "b1.2",
+      "b1.3",
+      "b2.1",
+      "b2.2",
+      "b2.3",
+      "b2.4",
+      "b2.5",
+      "b2.6",
+      "b2.7",
+      "b3.1",
+      "b3.2",
+      "b3.3",
+      "b3.4",
+      "b3.5",
+      "b4.1",
+      "b4.2",
+      "b4.3",
+      "b4.4",
+      "b5.1",
+      "b5.2",
+      "b5.3",
+      "b5.4",
+      "b6.1",
+      "b6.2",
+      "b6.3",
+      "b6.4",
+      "b6.5",
+      "b6.6",
+      "b7.1",
+      "b7.2",
+      "b7.3",
+      "b7.4",
+      "b8.1",
+      "b8.2",
+      "b8.3",
+      "b8.4",
+      "b8.5",
+      "b8.6",
+      "b9.1",
+      "b9.2",
+      "b9.3",
+      "b9.4",
+      "b10.1",
+      "b10.2",
+      "b10.3",
+      "b10.4",
+      "b10.5",
+      "b11.1",
+      "b11.2",
+      "b11.3",
+      "b11.4",
+      "b11.5",
+      "b12.1",
+      "b12.2",
+      "b12.3",
+      "b12.4",
+      "b13.1",
+      "b13.2",
+      "b13.3",
+      "b13.4",
+      "b13.5",
+      "b13.6",
+      "b14.1",
+      "b14.2",
+      "b14.3",
+      "b14.4",
+      "b15.1",
+      "b15.2",
+      "b15.3",
+      "b15.4",
+      "k.1",
+      "k.2",
+      "k.3",
+      "papu.1",
+      "mother.1",
+      "taebaek.1",
+      "dokkebi.1",
+      "ann.1",
+      "ann.2",
+      "ann.3"
+    ],
+    "fame": 900000,
+    "extra": {},
+    "fitness": [
+      30,
+      30,
+      30
+    ],
+    "life": [
+      800,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "treasures": [],
+    "notes": "",
+    "fitnessOn": true,
+    "passives": {
+      "common_skill_1702": 6,
+      "pkm_skill_2072": 5,
+      "common_skill_18705": 1,
+      "dr": 5,
+      "hp": 5,
+      "hap": 5,
+      "hev": 5,
+      "acc": 5,
+      "phm_skill_0591": 20,
+      "phm_skill_0716": 1,
+      "phm_skill_4071": 5
+    },
+    "blessings": {
+      "sun": true,
+      "moon": true
+    },
+    "lifeRanks": [
+      180,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1
+    ]
+  }
+}

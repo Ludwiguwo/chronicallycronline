@@ -5,7 +5,8 @@ import { Collapsible } from 'radix-ui'
 import { Button, Input, Select, Switch } from '@/components/ui'
 import { combatProfile, levelBonus, trades } from './character'
 import { fitnessBonuses, lifeGrade, lifeGrades, masteryIcons, updateLifeRank } from './characterProgress'
-import { describe, type Stat } from './stats'
+import { describe } from './stats'
+import { masteryBonus } from './lifeGear'
 import { Numeric, Source, route, usePlanner } from './shared'
 import { CharacterClassPicker, SpecializationTabs } from './CharacterControls'
 import { JournalPanel } from './CharacterJournalsPanel'
@@ -57,10 +58,11 @@ function MasteryField({ trade, index }: { trade: string; index: number }) {
   const { b, summary, change } = usePlanner()
   const [manual, setManual] = useState(false)
   const base = b.life[index]
-  const grade = manual ? undefined : lifeGrade(base, b.lifeRanks?.[index])
+  const savedLevel = b.lifeRanks?.[index]
+  const match = lifeGrade(base, savedLevel)
+  const grade = manual || (base && (!match || match.start + match.level !== savedLevel)) ? undefined : match
   const label = trade === 'Barter' ? 'Bartering' : trade
-  const key = (trade.toLowerCase() + 'Mastery') as Stat
-  const total = base + summary.stats.mastery + (summary.stats[key] ?? 0)
+  const total = base + masteryBonus(summary.stats, trade)
   const applyLevel = (level: number) => change(updateLifeRank(b.life, b.lifeRanks, index, level))
   return (
     <div className="char-mastery-field">
@@ -193,7 +195,7 @@ function CharacterSettings() {
             </Link>
           </div>
           {trades.map((trade, index) => (
-            <MasteryField key={trade} trade={trade} index={index} />
+            <MasteryField key={b.id + trade} trade={trade} index={index} />
           ))}
           <small>Base mastery → total with this build. Choose Manual to enter an exact baseline.</small>
         </section>

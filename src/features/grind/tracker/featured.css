@@ -1,0 +1,630 @@
+.gt-page.gt-picks,
+.gt-page.gt-tier-reading {
+  width: min(100%, 1280px);
+  max-width: 1280px;
+  padding: 12px;
+  gap: 20px;
+  font-size: 16px;
+  line-height: 24px;
+}
+.gt-page.gt-tier-reading {
+  gap: 16px;
+}
+.gt-picks > header,
+.gt-pick-actions,
+.gt-pick-card,
+.gt-pick-card > span:first-child,
+.gt-pick-card > div > div,
+.gt-pick-card > span:nth-child(4),
+.gt-curation-source,
+.gt-tier-reading > header > a,
+.gt-tier-reading > header > div,
+.gt-list-owner > div,
+.gt-list-tiers > header,
+.gt-list-tiers > header > div,
+.gt-list-tiers h2,
+.gt-list-info button,
+.gt-list-notes a {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.gt-picks > header {
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.gt-picks > header h1 {
+  font-size: 30px;
+  font-weight: 700;
+  line-height: 36px;
+}
+.gt-picks > header p,
+.gt-tier-reading > header p,
+.gt-list-tiers p,
+.gt-list-info p,
+.gt-list-owner dd,
+.gt-list-owner small {
+  color: var(--muted);
+  font-size: 14px;
+  line-height: 20px;
+}
+.gt-picks > section {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.gt-picks > section > h2 {
+  margin-bottom: 2px;
+}
+.gt-picks > section > h2 {
+  font-size: 18px;
+  line-height: 28px;
+}
+.gt-skin .gt-pick-actions .gt-action {
+  font-size: 14px;
+  padding: 0 16px;
+}
+.gt-pick-card,
+.gt-list-owner,
+.gt-list-tiers section,
+.gt-list-info {
+  border: 1px solid var(--surface-2);
+  background: var(--surface);
+  border-radius: 8px;
+}
+.gt-pick-card {
+  padding: 12px 16px;
+  gap: 16px;
+}
+.gt-pick-card:hover {
+  border-color: var(--surface-3);
+  background: var(--surface-2);
+}
+.gt-pick-card > span:first-child {
+  width: 116px;
+  gap: 0;
+  flex: none;
+}
+.gt-pick-card > span:first-child img {
+  width: 48px;
+  height: 48px;
+  flex: none;
+  object-fit: cover;
+  border-radius: 50%;
+  border: 2px solid var(--dark);
+  background: var(--dark);
+}
+.gt-pick-card > span:first-child img + img {
+  margin-left: -14px;
+}
+.gt-pick-card:hover > span:first-child img {
+  border-color: var(--surface);
+}
+.gt-pick-card > div {
+  flex: 1;
+  min-width: 0;
+}
+.gt-skin .gt-pick-card h3 {
+  line-height: 28px;
+  font-size: 18px;
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: #fff;
+}
+.gt-pick-card h3 svg {
+  color: var(--yellow);
+  display: inline-block;
+  vertical-align: -2px;
+  margin-right: 8px;
+}
+.gt-pick-card > div > div {
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--muted);
+  margin-top: 4px;
+}
+.gt-pick-card > div > div > span:last-child {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.gt-pick-card > div > div > span:last-child > span {
+  display: none;
+}
+.gt-pick-card > span:nth-child(3) {
+  border-radius: 20px;
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 16px;
+  padding: 2px 8px;
+  color: var(--green);
+  background: #48bb7833;
+  border: 1px solid #48bb7880;
+}
+.gt-pick-card > span:nth-child(4) {
+  font-size: 14px;
+  gap: 6px;
+  min-width: 48px;
+  font-variant-numeric: tabular-nums;
+}
+.gt-pick-card > svg {
+  color: var(--dim);
+  flex: none;
+}
+.gt-pick-card:hover > svg {
+  color: white;
+}
+.gt-curator {
+  width: 20px;
+  height: 20px;
+  display: grid;
+  place-items: center;
+  flex: none;
+  font-weight: 600;
+  border-radius: 50%;
+  border: 1px solid #b4c9f64d;
+  background: #233655;
+  color: #d4e4ff;
+  font-size: 12px;
+  line-height: 1;
+}
+.gt-curator[data-author='.choice'] {
+  background: #341e24;
+  color: #ff8484;
+}
+.gt-curator[data-author='quendya_'] {
+  background: #80342c;
+  color: white;
+}
+.gt-curator[data-author='netherax'] {
+  background: #864930;
+  color: #ffdec3;
+}
+.gt-curation-source {
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 12px;
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--dim);
+}
+.gt-curation-source span:first-child {
+  margin-right: auto;
+}
+.gt-curation-source a {
+  color: var(--muted);
+  text-decoration: underline;
+}
+.gt-curation-source a:hover {
+  color: white;
+}
+.gt-tier-reading > header > a {
+  display: inline-flex;
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--muted);
+  gap: 6px;
+  height: 32px;
+  margin-bottom: 8px;
+}
+.gt-tier-reading > header > a:hover {
+  color: #fff;
+}
+.gt-tier-reading > header > div {
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px 24px;
+  flex-wrap: wrap;
+}
+.gt-tier-reading > header h1 {
+  font-size: 26px;
+  font-weight: 700;
+  line-height: 32px;
+  overflow-wrap: anywhere;
+  text-wrap: balance;
+}
+.gt-tier-reading > header p {
+  font-size: 15px;
+  margin-top: 6px;
+}
+.gt-tier-reading > header .gt-action {
+  gap: 8px;
+}
+.gt-tier-reading > header .gt-action:first-child svg {
+  font-size: 17px;
+}
+.gt-list-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 320px;
+  grid-template-rows: auto 1fr;
+  gap: 16px;
+}
+.gt-list-owner,
+.gt-list-tiers,
+.gt-list-layout aside {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.gt-list-owner {
+  grid-column: 2;
+  gap: 12px;
+  padding: 16px;
+}
+.gt-list-owner > div:first-child {
+  gap: 12px;
+}
+.gt-list-owner .gt-curator {
+  width: 52px;
+  height: 52px;
+  font-size: 26px;
+}
+.gt-list-owner > div > div > span {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--yellow);
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 19.5px;
+}
+.gt-list-owner small {
+  display: none;
+}
+.gt-list-owner dl {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 4px 16px;
+  color: var(--dim);
+  font-size: 13px;
+  line-height: 19.5px;
+}
+.gt-list-owner dd {
+  font: inherit;
+  text-align: right;
+  color: var(--ink);
+}
+.gt-list-owner .gt-action.is-small {
+  font-size: 14px;
+  padding: 0 12px;
+  font-weight: 500;
+}
+.gt-list-owner > div:last-child {
+  flex-wrap: wrap;
+}
+.gt-list-tiers {
+  grid-column: 1;
+  grid-row: 1 / span 2;
+  gap: 8px;
+}
+.gt-list-tiers > header {
+  justify-content: space-between;
+}
+.gt-list-tiers > header p > span {
+  color: var(--green);
+}
+.gt-list-tiers > header > div {
+  flex: none;
+  padding: 2px;
+  gap: 0;
+  border: 1px solid var(--surface-2);
+  background: var(--dark);
+  border-radius: 8px;
+}
+.gt-list-tiers > header button {
+  font-size: 12px;
+  line-height: 16px;
+  padding: 2px 12px;
+  color: var(--dim);
+  border-radius: 6px;
+  border: 1px solid transparent;
+}
+.gt-list-tiers > header button[data-state='on'] {
+  border-color: #5b5e62;
+  color: #fff;
+  font-weight: 600;
+  background: #36393f;
+}
+.gt-list-tiers section {
+  padding: 20px;
+  border-radius: 0 8px 8px 0;
+  border-left-width: 3px;
+}
+.gt-list-tiers h2 {
+  color: #fff;
+  font-size: 20px;
+  font-weight: 500;
+  line-height: 28px;
+  gap: 12px;
+}
+.gt-list-tiers h2 i {
+  width: 12px;
+  height: 12px;
+  flex: none;
+  border-radius: 50%;
+}
+.gt-list-tiers section p {
+  margin-top: 4px;
+}
+.gt-list-tiers ul,
+.gt-list-notes {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+.gt-list-tiers ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 12px;
+}
+.gt-list-tiers li {
+  width: 96px;
+  text-align: center;
+  transition: opacity 0.15s;
+}
+.gt-list-tiers li p {
+  font-size: 12px;
+  line-height: 16px;
+  color: #fff;
+}
+.gt-portrait {
+  display: block;
+  position: relative;
+  width: 100%;
+  aspect-ratio: 1;
+  border-radius: 8px;
+  background: var(--dark);
+}
+.gt-portrait > img,
+.gt-class-icon {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: inherit;
+  object-fit: cover;
+  object-position: top;
+}
+.gt-class-icon {
+  display: grid;
+  place-items: center;
+}
+.gt-class-icon img {
+  max-width: 76%;
+  max-height: 76%;
+}
+.gt-portrait b {
+  display: grid;
+  place-items: center;
+  position: absolute;
+  right: -6px;
+  top: -6px;
+  width: 20px;
+  height: 20px;
+  font-size: 11px;
+  line-height: 14px;
+  background: var(--yellow);
+  border-radius: 50%;
+  color: #000;
+}
+.gt-list-tiers [data-selected='true'] .gt-portrait,
+.gt-portrait:hover {
+  outline: 2px solid var(--yellow);
+  outline-offset: 1px;
+}
+.gt-tier-tip {
+  display: block;
+  width: min(290px, calc(100vw - 46px));
+  padding: 5px;
+  color: var(--muted);
+}
+.gt-tier-tip strong {
+  display: block;
+  color: white;
+  margin-bottom: 4px;
+}
+.gt-list-layout aside {
+  grid-column: 2;
+  gap: 16px;
+}
+.gt-list-info {
+  overflow: hidden;
+  border-radius: 6px;
+}
+.gt-list-info h2 {
+  font-size: 18px;
+  line-height: 28px;
+  font-weight: 500;
+}
+.gt-list-info h2 button {
+  padding: 8px 12px;
+  width: 100%;
+  justify-content: space-between;
+  color: #fff;
+  background: var(--surface);
+  font: inherit;
+}
+.gt-list-info h2 button:hover {
+  filter: brightness(1.15);
+}
+.gt-list-info h2 button svg {
+  transition: transform 0.18s;
+  font-size: 16px;
+}
+.gt-list-info h2 button[data-state='open'] svg {
+  transform: rotate(180deg);
+}
+.gt-list-info > div {
+  border-top: 1px solid var(--surface-2);
+}
+.gt-list-info > div > p,
+.gt-list-video,
+.gt-unplaced {
+  padding: 12px 16px;
+}
+.gt-list-info > div > p {
+  font-size: 15px;
+  line-height: 22px;
+}
+.gt-list-notes {
+  overflow-y: auto;
+  max-height: 40dvh;
+  scrollbar-width: thin;
+}
+.gt-list-notes li + li {
+  border-top: 1px solid var(--surface-2);
+}
+.gt-list-notes a {
+  padding: 12px 16px;
+  gap: 12px;
+  align-items: flex-start;
+  font-size: 14px;
+  line-height: 20px;
+}
+.gt-list-notes img,
+.gt-unplaced img {
+  border-radius: 4px;
+  background: var(--dark);
+  flex: none;
+}
+.gt-list-notes b {
+  font-weight: 500;
+}
+.gt-list-notes p {
+  margin-top: 2px;
+}
+.gt-list-notes a:hover,
+.gt-list-notes [data-selected='true'] {
+  background: var(--dark);
+}
+.gt-list-notes [data-selected='true'] {
+  box-shadow: inset 2px 0 var(--yellow);
+}
+.gt-unplaced {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.gt-list-video .gt-video-preview {
+  width: 100%;
+  height: auto;
+  aspect-ratio: 16/9;
+}
+@media (max-width: 1023px) {
+  .gt-list-layout {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto;
+  }
+  .gt-list-owner,
+  .gt-list-tiers,
+  .gt-list-layout aside {
+    grid-column: 1;
+    grid-row: auto;
+  }
+  .gt-list-owner dl {
+    display: none;
+  }
+  .gt-list-owner small {
+    display: block;
+    font-size: 13px;
+    line-height: 19px;
+  }
+  .gt-list-owner .gt-curator {
+    width: 40px;
+    height: 40px;
+    font-size: 19px;
+  }
+  .gt-list-owner > div > div > span {
+    display: inline-flex;
+    margin-left: 10px;
+  }
+}
+@media (max-width: 639px) {
+  .gt-picks > header h1 {
+    font-size: 24px;
+    line-height: 32px;
+  }
+  .gt-pick-card {
+    padding: 12px;
+    gap: 12px;
+  }
+  .gt-pick-card > span:first-child {
+    width: 66px;
+  }
+  .gt-pick-card > span:first-child img {
+    width: 40px;
+    height: 40px;
+  }
+  .gt-pick-card > span:first-child img:last-child,
+  .gt-pick-card > span:nth-child(3),
+  .gt-pick-card > svg {
+    display: none;
+  }
+  .gt-pick-card > div > div > span:last-child > span {
+    display: inline;
+  }
+  .gt-pick-card > div > div {
+    font-size: 12px;
+    line-height: 16px;
+  }
+  .gt-pick-card > span:nth-child(4) {
+    min-width: 0;
+  }
+  .gt-skin .gt-pick-card h3 {
+    font-size: 16px;
+    line-height: 22px;
+    display: -webkit-box;
+    white-space: normal;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+  }
+  .gt-tier-reading > header .gt-pick-actions {
+    width: 100%;
+  }
+  .gt-tier-reading > header .gt-action {
+    flex: 1;
+  }
+  .gt-tier-reading > header h1 {
+    font-size: 22px;
+    line-height: 28px;
+  }
+  .gt-list-tiers section {
+    padding: 16px;
+  }
+  .gt-list-tiers ul {
+    gap: 10px;
+  }
+  .gt-list-tiers li {
+    width: 68px;
+  }
+  .gt-list-tiers li p {
+    font-size: 11px;
+    line-height: 14px;
+  }
+  .gt-tier-reading > header > div > div {
+    min-width: 0;
+  }
+}
+@media (max-width: 407px) {
+  .gt-pick-actions {
+    width: 100%;
+  }
+  .gt-skin .gt-pick-actions .gt-action {
+    flex: 1;
+    padding: 0 6px;
+  }
+}
+@media (max-width: 359px) {
+  .gt-skin .gt-pick-actions .gt-action {
+    font-size: 12px;
+  }
+  .gt-pick-card > span:first-child {
+    width: 40px;
+  }
+  .gt-pick-card > span:first-child img + img {
+    display: none;
+  }
+}

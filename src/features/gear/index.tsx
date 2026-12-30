@@ -1,5 +1,7 @@
 import { characterOptions } from './character'
-import { useMemo, useState } from 'react'
+import { classChangeDetails, confirmClassChange } from './classChange'
+import { lazy, Suspense, useMemo, useState } from 'react'
+import { Loading } from '@/components/Loading'
 import { Link, useLocation, useSearchParams } from 'react-router-dom'
 import { Tooltip } from 'radix-ui'
 import clsx from 'clsx'
@@ -44,7 +46,6 @@ import { moveSaved, useProfile, useSaved } from '@/lib/state'
 import { classNames } from '@/lib/classes'
 import {
   calculate,
-  incompatibleWeapons,
   initialLibrary,
   maxBuilds,
   partPaths,
@@ -67,17 +68,20 @@ import CrystalPage from './CrystalPage'
 import ConsumablesPage from './ConsumablesPage'
 import AddonsPage from './AddonsPage'
 import CharacterPage from './CharacterPage'
-import ComparisonPage,{ComparisonProvider} from './ComparisonPage'
-import ScreenshotPage from './ScreenshotPage'
+import { ComparisonProvider } from './ComparisonWorkspace'
 import {PlannerNav,plannerTitle} from './PlannerNav'
-import UpgradePage from './UpgradePage'
-import TargetPage from './TargetPage'
-import NodeWarPage from './NodeWarPage'
-import SilverEfficiencyPage from './SilverEfficiencyPage'
-import LifeGearPage from './LifeGearPage'
-import VehiclePage from './VehiclePage'
 import './gear.css'
 import './planner.css'
+
+// Keep the build session and comparison provider mounted as tools load.
+const ComparisonPage = lazy(() => import('./ComparisonPage'))
+const ScreenshotPage = lazy(() => import('./ScreenshotPage'))
+const UpgradePage = lazy(() => import('./UpgradePage'))
+const TargetPage = lazy(() => import('./TargetPage'))
+const NodeWarPage = lazy(() => import('./NodeWarPage'))
+const SilverEfficiencyPage = lazy(() => import('./SilverEfficiencyPage'))
+const LifeGearPage = lazy(() => import('./LifeGearPage'))
+const VehiclePage = lazy(() => import('./VehiclePage'))
 
 const navigation = [
   { id: 'build', label: 'Equipment', icon: Shield },
@@ -142,15 +146,7 @@ function Topbar({ view, undo, redo }: { view: string; undo?: () => void; redo?: 
     }))
   const inputCls = (cls: string) => {
     if (cls === b.cls) return
-    if (
-      characterBuilds(library,b.id).some(build=>
-        build.addons.some((a) => a.skill || a.note || a.effects.some(Boolean)) ||
-        Object.keys(build.passives??{}).length ||
-        incompatibleWeapons(build, cls).length ||
-        ((build.cls === 'Shai' || cls === 'Shai') && build.gear.awake)
-      )
-    )
-      setNextClass(cls)
+    if (confirmClassChange(characterBuilds(library, b.id), cls)) setNextClass(cls)
     else change(withClass(b, cls))
   }
   const full = library.builds.length >= maxBuilds
@@ -272,7 +268,7 @@ function Topbar({ view, undo, redo }: { view: string; undo?: () => void; redo?: 
           if (!v) setNextClass('')
         }}
         title={'Change class to ' + nextClass + '?'}
-        description="This changes every build on this character. It clears class passives and skill rotations, and unequips incompatible weapons. Switching to or from Shai also changes the awakening slot."
+        description={classChangeDetails(characterBuilds(library, b.id), nextClass)}
       >
         <div className="gear-actions">
           <Button onClick={() => setNextClass('')}>Cancel</Button>
@@ -419,6 +415,12 @@ function Workspace({ library, save }: { library: Library; save: (next: Library) 
   const undo=history.past.length ? () => jump(true) : undefined
   const redo=history.future.length ? () => jump(false) : undefined
   const integrated=part==='build'
+  // These views manage their own build changes. Preserve their controls
+  // while switching builds, but reset them on leaving the view.
+  const pageKey = view.startsWith('compare/') ? 'compare'
+    : view === 'screenshot' ? 'screenshot'
+    : integrated && !view ? 'builder'
+    : b.id
   return (
     <Planner.Provider value={{ b, library, summary, session, part, change, changeSaved, saveLoadouts, insert, pick: switchTo, remove, open, reorder, updateOthers, separateCharacter, undo, redo }}>
       <Tooltip.Provider delayDuration={350}>
@@ -427,7 +429,9 @@ function Workspace({ library, save }: { library: Library; save: (next: Library) 
           <ComparisonProvider>
           <div className="gear-content">
             {integrated&&<h1 className="gp-sr">{plannerTitle(view)}</h1>}
-            <Page key={view.startsWith('compare/')?'compare':integrated&&!view?'builder':b.id} part={part} view={view} />
+            <Suspense fallback={<Loading />}>
+              <Page key={pageKey} part={part} view={view} />
+            </Suspense>
           </div>
           </ComparisonProvider>
           {(dialog || share) && (

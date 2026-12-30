@@ -6,8 +6,8 @@ import {ArtTile} from './ArtTile'
 import {arenaSetCount, arenaSets} from './crystals'
 import {arenaByKey, arenaIconId} from './solare'
 import {
-  armorSets, categoryNames, equipmentName, familyCount, gearGrade, gearIcon, levelChoices, reforgeBonus,
-  reforgeIcon, reforgeName, stages, type Category, type Gear, type Piece, type Slot,
+  armorSets, categoryNames, equipmentName, familyCount, gearGrade, gearIcon, levelChoices, reforgeEffect,
+  reforgeIcon, reforgeName, pieceGrade, type Category, type Gear, type Piece, type Slot,
 } from './equipment'
 import {displayStats, equipmentDetails, equipmentLines, MainNumbers, type DisplayStats} from './EquipmentStats'
 import {artifactGrade,type Artifact} from './lightstones'
@@ -47,7 +47,7 @@ export function SetEffect({family,count,size,stats,signed=true}:{family:string;c
   </span>
 }
 function socketInfo(id:number,arena:boolean){
-  if(!arena)return {icon:reforgeIcon(id),name:reforgeName(id),grade:5,stats:reforgeBonus(id)}
+  if(!arena)return {icon:reforgeIcon(id),name:reforgeName(id),grade:5,stats:reforgeEffect(id)}
   const crystal=arenaByKey.get(id)
   if(crystal)return {icon:arenaIconId(id),name:crystal.name,grade:5,stats:crystal.stats}
 }
@@ -91,14 +91,16 @@ export function PickerPreview({item,slot,level}:{item:Gear;slot?:Slot;level?:num
 }
 export function EquipmentPreview({item,piece,build:b,slot}:{item:Gear;piece:Piece;build:Build;slot?:Slot}){
   const {level}=piece
-  const prefix=level<0?'+'+(16+level)+' ':level>0?stages[level]+' ':''
-  const name=prefix+equipmentName(item,b.cls)
+  const name=[pieceGrade(piece),equipmentName(item,b.cls)].filter(Boolean).join(' ')
   const grade=gearGrade(item,b.cls)
   const values=equipmentDetails(item,piece,b.cls,true)
+  // The compact heading already shows the grade in its title. Only the
+  // larger icon beside the main stats carries a second enhancement mark.
+  const marked=Object.values(values.main).some(n=>n!==undefined)
   const equipped=slot?{...b.gear,[slot]:{key:item.key,level}}:b.gear
   return <span className="gp-life-preview gp-item-preview" data-grade={grade}>
     <Heading name={name} kind={kinds[item.type]??categoryNames[item.type]} values={values}
-      art={<ArtTile id={gearIcon(item,b.cls)} piece={{key:item.key,level}} grade={grade} name={name}/>}/>
+      art={<ArtTile id={gearIcon(item,b.cls)} piece={marked?{key:item.key,level}:undefined} grade={grade} name={name}/>}/>
     <Lines stats={values.rest} heading="Item Effect"/>
     {piece.custom&&<Lines stats={piece.custom} heading="Adjustments"/>}
     {item.sets?.map(family=>{

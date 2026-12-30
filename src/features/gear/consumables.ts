@@ -127,6 +127,11 @@ export const buffEffects = (ids: number[]) => add(...buffContributions(ids).map(
 // Seven 60/300-minute event draughts use twice a listed draught's
 // regional price. Reference-only items never become market requests.
 export const buffMarketId = (id: number) => (id > 0 ? id : (buffById.get(id)?.doublePriceOf ?? 0))
+// Fixed costs and overrides are available before regional quotes arrive.
+// Avoid presenting them as the subtotal of a still-loading mixed preset.
+export function pendingBuffPrices(rows: { item: Buff; price?: number }[], loading: boolean) {
+  return loading && rows.some(({ item, price }) => price === undefined && buffMarketId(item.id) > 0)
+}
 const euReferences = Object.fromEntries(
   buffs.flatMap((item) => (item.euReference ? [[item.id, item.euReference]] : [])),
 )

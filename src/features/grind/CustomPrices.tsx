@@ -65,6 +65,7 @@ export default function CustomPrices() {
         rule: existing ?? { key: crypto.randomUUID(), enabled: true, updatedAt: 0, kind: 'manual', id, item, price: 0 },
       })
       const next = new URLSearchParams(params)
+      next.set('view', 'recipes')
       next.delete('item')
       next.delete('drop')
       replace(next, { replace: true, preventScrollReset: true })

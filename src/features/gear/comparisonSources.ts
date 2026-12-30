@@ -10,6 +10,7 @@ const lowerValues = new Set<string>([
   statNames.alchemyTime,
   statNames.harvestTime,
   'Gathering Time',
+  'Fort Repair Time Reduction',
 ])
 
 function pairContributions(left: Contribution[], right: Contribution[]) {

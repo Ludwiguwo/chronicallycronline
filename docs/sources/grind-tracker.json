@@ -1,0 +1,264 @@
+{
+  "observationDateUTC": "2026-12-30",
+  "marketRegion": "EU",
+  "publicViews": [
+    "https://garmoth.com/grind-tracker/user/summary/old",
+    "https://garmoth.com/grind-tracker/monster-ap-caps",
+    "https://garmoth.com/grind-tracker/league",
+    "https://garmoth.com/grind-tracker/league/season",
+    "https://garmoth.com/grind-timer",
+    "https://garmoth.com/changelog"
+  ],
+  "method": "Signed-out T3 Preview readings and screenshots. Four user-supplied signed-in views informed the editor, layout and hourly checks. No private images or account links are included.",
+  "scope": "Dated public values. Check the linked pages for changes. Private services and subscriber data are unavailable.",
+  "metrics": {
+    "activities": {
+      "pve": 104,
+      "life": 71,
+      "scrolls": 5,
+      "dungeon": 12,
+      "bosses": 27
+    },
+    "locations": 219,
+    "defaultColumns": 4495,
+    "expandedColumns": 4951,
+    "seasonalColumns": 2,
+    "items": 1424,
+    "enhancedItems": 102,
+    "missingArtwork": [
+      "Green Weapon"
+    ],
+    "rewardValues": 997,
+    "explicitZero": 165,
+    "costs": 9,
+    "expressions": 72,
+    "benchmarkZones": 94,
+    "tierAndAmountCombinations": 2256,
+    "contributions": 1672,
+    "comparisonItems": 410,
+    "itemRates": 1667,
+    "zonePeriods": 188,
+    "zonesWithPeriods": 94,
+    "emptyPeriods": 21,
+    "videos": 181,
+    "changeNotes": 282,
+    "knownLevels": 23,
+    "experienceZones": 74,
+    "monsters": 571,
+    "missingPortraits": 14,
+    "categories": 9,
+    "templates": 714,
+    "creatorChoices": 1382,
+    "leaderboardSamples": {
+      "week": 50,
+      "month": 50,
+      "season": 50
+    },
+    "specializations": 58,
+    "weeks": 52,
+    "trendValues": 2934,
+    "featured": 8,
+    "featuredClassNotes": 197,
+    "directory": 19
+  },
+  "tables": {
+    "routes": {
+      "path": "src/features/grind/tracker/data/routes.json",
+      "sha256": "14c1367f70d999f9a4c3d727b49e5826486bbbd8b7fa2bac8a639718384e3297",
+      "urls": [
+        "https://garmoth.com/grind-tracker/user/summary",
+        "https://garmoth.com/grind-tracker/user/life/summary",
+        "https://garmoth.com/grind-tracker/user/scrolls/summary",
+        "https://garmoth.com/grind-tracker/user/dungeon/summary",
+        "https://garmoth.com/grind-tracker/user/bosses/summary"
+      ],
+      "description": "Spot order, groups, recommended stats, icons and default, expanded and seasonal columns."
+    },
+    "items": {
+      "path": "src/features/grind/tracker/data/items.json",
+      "sha256": "920152108ab13f3ff8fe75214b2eb149a173e9698084dc3b55237646c1570d0c",
+      "urls": [
+        "https://garmoth.com/grind-tracker/user/spot/{spotId}",
+        "https://garmoth.com/grind-tracker/user/life/summary",
+        "https://garmoth.com/grind-tracker/custom-prices"
+      ],
+      "description": "Visible item name, artwork and grade. Market IDs use exact regional name matches or observed item links. An item key identifies artwork and stage, not a market listing."
+    },
+    "values": {
+      "path": "src/features/grind/tracker/data/values.json",
+      "sha256": "f4d8e213c4152e889b3052cee0c22911c64b217026a9fa086213541c83cbc71b",
+      "urls": [
+        "https://garmoth.com/grind-tracker/user/spot/{spotId}"
+      ],
+      "description": "Recorded EU unit values for spot rewards, including explicit zero values and costs."
+    },
+    "icons": {
+      "path": "src/features/grind/tracker/data/icons.json",
+      "sha256": "6b3cc8cd7631290576a093f39ec5f18e520958950852344e5b0e0d4b3cb7f7e3",
+      "urls": [
+        "https://garmoth.com/grind-tracker/best-grind-spots",
+        "https://garmoth.com/grind-tracker/user/summary"
+      ],
+      "description": "Visible flags, monster types and crowd control effects."
+    },
+    "buffArt": {
+      "path": "src/features/grind/tracker/data/buffArt.json",
+      "sha256": "5a3267e246d29c8e5a4d22d58416ce1df8699e19d970aa7469ddb3d0aa183723",
+      "urls": [
+        "https://garmoth.com/grind-tracker/user/spot/194",
+        "https://garmoth.com/grind-tracker/best-grind-spots",
+        "https://garmoth.com/server-buffs"
+      ],
+      "description": "Visible effect icons. Some choices are approximations. The catalog and stacking rules live in rate.ts."
+    },
+    "formulas": {
+      "path": "src/features/grind/tracker/data/formulas.json",
+      "sha256": "9d0d833156be2a57b667184c285f17e232314963e991a83bfe35fc92d89d1315",
+      "urls": [
+        "https://garmoth.com/grind-tracker/custom-prices"
+      ],
+      "description": "Tokenized arithmetic and the rounded public labels. Missing inputs remain unavailable."
+    },
+    "best": {
+      "path": "src/features/grind/tracker/data/best.json",
+      "sha256": "48950d0ba9cc2852ecdb00ac24f710abd8717ad5c9f971ca8c97bc2734e5248e",
+      "urls": [
+        "https://garmoth.com/grind-tracker/best-grind-spots",
+        "https://garmoth.com/grind-tracker/best-grind-spots/{spotId}"
+      ],
+      "description": "Default periods, three tiers, eight drop amounts, benchmark totals, item contributions, flags, video links and patch references."
+    },
+    "changes": {
+      "path": "src/features/grind/tracker/data/changes.json",
+      "sha256": "6990aff527d1c711bbf0104418089c23e4ceeb23c05b92b257fc44b497aea84c",
+      "urls": [
+        "https://garmoth.com/grind-tracker/best-grind-spots/{spotId}",
+        "https://www.naeu.playblackdesert.com/en-US/News/Notice/Detail?groupContentNo={noticeId}&countryType=en-US"
+      ],
+      "description": "Short descriptions written for this project and keyed by the linked Pearl Abyss notices."
+    },
+    "periods": {
+      "path": "src/features/grind/tracker/data/periods.json",
+      "sha256": "e3989bceab29121a31ccf519cfbb174e38d5cba9b2acd8e5a32a7715ac30fb06",
+      "urls": [
+        "https://garmoth.com/grind-tracker/best-grind-spots/{spotId}?startDate={start}&endDate={end}"
+      ],
+      "description": "Two individual weeks per zone, including observed empty windows. The optional final column records changed prices at public display precision."
+    },
+    "rates": {
+      "path": "src/features/grind/tracker/data/rates.json",
+      "sha256": "ee3390abf009489547482950525fa40991d4b4db5ab36941513ac69a80fcc637",
+      "urls": [
+        "https://garmoth.com/grind-tracker/best-grind-spots/{spotId}",
+        "https://garmoth.com/grind-tracker/custom-prices"
+      ],
+      "description": "Item links, displayed prices, tax and grade from the public drop tables and their edit controls."
+    },
+    "itemRates": {
+      "path": "src/features/grind/tracker/data/itemRates.json",
+      "sha256": "f00e16646dd5c75133dd28e52fc6eb42f52285839979f8e6a7a10c9a46a5dfd1",
+      "urls": [
+        "https://garmoth.com/grind-tracker/best-grind-spots/item/{itemId}?sub_key=0"
+      ],
+      "description": "Spot names and item rates from the item comparison pages."
+    },
+    "experience": {
+      "path": "src/features/grind/tracker/data/experience.json",
+      "sha256": "c2dc4005934c246b01267b6c48bfc6000e6256cfcada2cbcf29fe4657dffde71",
+      "urls": [
+        "https://garmoth.com/grind-tracker/combat-exp"
+      ],
+      "description": "Level requirements and per-monster ceilings with reference hourly outputs for the default level."
+    },
+    "monsters": {
+      "path": "src/features/grind/tracker/data/monsters.json",
+      "sha256": "942dfe1deb06ea45f5840747bf393bb2688e51e2a1c5ab3dc8302f9ef6fa4a3d",
+      "urls": [
+        "https://garmoth.com/grind-tracker/combat-exp"
+      ],
+      "description": "Kills per hour distribution, sessions, names, base EXP, grades and portrait references from expanded rows."
+    },
+    "choices": {
+      "path": "src/features/grind/tracker/data/choices.json",
+      "sha256": "bd6d4c451273fed5ae110db71cd55d8300ec2b8e66a2036db934b788a376cc52",
+      "urls": [
+        "https://garmoth.com/grind-tracker/user/life/summary"
+      ],
+      "description": "Lifeskill Create search choices and the first suggestions for each category."
+    },
+    "discover": {
+      "path": "src/features/grind/tracker/data/discover.json",
+      "sha256": "251e63fdb24adaa9e835161e95312cbeb1c42845b10ffc23203132152e14028d",
+      "urls": [
+        "https://garmoth.com/grind-tracker/user/life/summary"
+      ],
+      "description": "Discover lists and item order, public author credits and displayed activity counts. No private journal data or external player avatars."
+    },
+    "discoveryOrder": {
+      "path": "src/features/grind/tracker/data/discoveryOrder.json",
+      "sha256": "8beaf2e471335e2343900b37fc4e2cf44ead2c7b0b98220ef3d730422eca14c8",
+      "urls": [
+        "https://garmoth.com/grind-tracker/user/life/summary"
+      ],
+      "description": "Public sort orders for the recorded Discover rows."
+    },
+    "leaderboard": {
+      "path": "src/features/grind/tracker/data/leaderboard.json",
+      "sha256": "cd77a29e68bdd659033973b6ef921f1b69870ac0e9eaad7532f8ab69a7037f62",
+      "urls": [
+        "https://garmoth.com/grind-tracker/leaderboard"
+      ],
+      "description": "Top scores by class and specialization in each period. Names, links and player photos omitted."
+    },
+    "popularity": {
+      "path": "src/features/grind/tracker/data/popularity.json",
+      "sha256": "0bc9de171097751940780d884a151045cc65fb8e081bb2c9ce460285da3fc2de",
+      "urls": [
+        "https://garmoth.com/grind-tracker/class-popularity"
+      ],
+      "description": "Weekly and monthly distributions, separate gear sample sizes and 52 weekly chart readings."
+    },
+    "tiers": {
+      "path": "src/features/grind/tracker/data/tiers.json",
+      "sha256": "f2b4013b1d5d8eca99b9e684007e13b62831848d4eda61e3b86fcf2158fbc73c",
+      "urls": [
+        "https://garmoth.com/grind-tracker/tier-list"
+      ],
+      "description": "Featured PvE placements and public attributions. Class notes are paraphrased."
+    },
+    "directory": {
+      "path": "src/features/grind/tracker/data/directory.json",
+      "sha256": "cdde291606a6cee5bb578e1c168b908f55572b6df63ddf86cde0273142ac9001",
+      "urls": [
+        "https://garmoth.com/tier-list"
+      ],
+      "description": "Additional public lists, compact placements, identifiers and directory ordering."
+    }
+  },
+  "artwork": {
+    "files": 1423,
+    "bytes": 18866995,
+    "hosts": {
+      "assets.garmoth.com": 911,
+      "cdn.questlog.gg": 380,
+      "garmoth.com": 132
+    },
+    "manifests": {
+      "tracker-artwork": {
+        "path": "docs/sources/tracker-artwork.json",
+        "files": 1291,
+        "sha256": "157eb35b4aee4e0d93aad8fb542e84e98a950d4e7fcc9101886093e4d687fc6c"
+      },
+      "tracker-tier-art": {
+        "path": "docs/sources/tracker-tier-art.json",
+        "files": 115,
+        "sha256": "e4c8e5f7006251f4d474f631a4d531d9fb7f14dca147bd928bb16f7ddc9ea4d7"
+      },
+      "tracker-league-art": {
+        "path": "docs/sources/tracker-league-art.json",
+        "files": 17,
+        "sha256": "1321abc020cd055a044ef753665813fcdd1c96ab8a10d800c36e4b985e190e84"
+      }
+    }
+  }
+}

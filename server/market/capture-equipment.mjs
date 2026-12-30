@@ -24,8 +24,10 @@ for (const region of regions) {
   try {
     const catalog = await readSnapshot(region)
     if (!catalog) throw new Error('Save a regional catalog first.')
-    const present = new Set(catalog.data.map((v) => v.id))
-    const requested = ids.filter((id) => present.has(id))
+    // The full category list can lag the individual listing service.
+    // The planner and simulator include only verified market IDs.
+    // Query them directly so a new class does not lose its price ladders.
+    const requested = ids
     const variants = []
     const timestamps = {}
     for (let i = 0; i < requested.length; i += 30) {

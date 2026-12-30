@@ -8,10 +8,11 @@ type Part = {
   key: string
   quantity: number
   location?: string
+  detail?: string
 }
 type Details = {
   grade: 'red' | 'yellow' | 'blue' | 'white'
-  parts?: [number, number, (number | string)?][]
+  parts?: [number, number, (number | string)?, string?][]
   guide?: string
   market?: boolean
   subtitle?: string
@@ -23,11 +24,12 @@ type Details = {
 function collection(index: number, id: number, { parts = [], ...details }: Details) {
   const { name, kind, pieces } = treasures[index]
   const item = treasureItem.get(id)!
-  const visible: Part[] = parts.map(([art, slot, detail]) => ({
+  const visible: Part[] = parts.map(([art, slot, hint, detail]) => ({
     item: treasureItem.get(art)!,
     key: index + '-' + slot,
-    quantity: typeof detail === 'number' ? detail : 1,
-    location: typeof detail === 'string' ? detail : undefined,
+    quantity: typeof hint === 'number' ? hint : 1,
+    location: typeof hint === 'string' ? hint : undefined,
+    detail,
   }))
   const milestones = pieces.map((name, i) => {
     const key = index + '-' + i
@@ -72,10 +74,10 @@ export const treasureCards = [
     grade: 'yellow',
     guide: 'archaeologists-map',
     parts: [
-      [44412, 0, 'Roud Sulfur Mine (Lava Tukar)'],
-      [44413, 2, 'Pila Ku Jail (Iron Fist Warder)'],
-      [44414, 1, 'Roud Sulfur Mine (Lava Devourer)'],
-      [44415, 3, 'Pila Ku Jail (Sordid Deportee)'],
+      [44412, 0, 'Roud Sulfur Mine (Tukar)', 'Roud Sulfur Mine (Lava Tukar)'],
+      [44413, 2, 'Pila Ku Jail (Warder)', 'Pila Ku Jail (Iron Fist Warder)'],
+      [44414, 1, 'Roud Sulfur Mine (Devourer)', 'Roud Sulfur Mine (Lava Devourer)'],
+      [44415, 3, 'Pila Ku Jail (Deportee)', 'Pila Ku Jail (Sordid Deportee)'],
     ],
   }),
   collection(2, 16016, {
@@ -92,7 +94,7 @@ export const treasureCards = [
     parts: [
       [65327, 0, 'Tungrad Ruins'],
       [65331, 1, 'City of the Dead'],
-      [65332, 2, 'Ulukita or Ulubala exchange'],
+      [65332, 2, 'Any zone, or Ulubala exchange', 'Any Ulukita zone or Ulubala exchange'],
     ],
   }),
   collection(10, 767290, {
@@ -163,10 +165,11 @@ export const treasureQuotes = {
   variants: '',
 }
 
-export function partLabel(card: TreasureCard, part: Part, i: number) {
+export function partLabel(card: TreasureCard, part: Part, i: number, detailed = false) {
+  const location = detailed ? (part.detail ?? part.location) : part.location
   return (
     part.item.name +
-    (part.location ? ' (' + (i + 1) + ' / ' + card.parts.length + '), ' + part.location : '') +
+    (location ? ' (' + (i + 1) + ' / ' + card.parts.length + '), ' + location : '') +
     (part.quantity > 1 ? ' ×' + part.quantity.toLocaleString('en-US') : '')
   )
 }

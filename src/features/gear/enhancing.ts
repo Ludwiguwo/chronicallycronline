@@ -3,6 +3,7 @@ import { gear as simulationGear, stepFor } from '@/features/enhance/gear'
 import { dpBrackets, drBrackets } from '@/features/enhance/brackets'
 import type { Gear, Piece } from './equipment'
 import type { Stats } from './stats'
+import items from './catalog/items.json'
 
 export const caphrasId = 721003
 // Both percentage DR and flat DR have their own thresholds. The progress
@@ -17,18 +18,44 @@ const representatives: Record<string, number> = {
   nouver: 10138,
 }
 const byId = new Map(pieces.map((p) => [p.id, p]))
-export function caphrasDetails(g: Gear | undefined, p: Piece) {
+// A reform changes the icon border, but keeps the cost of the original
+// blue weapon or armor. This covers class-specific awakening names too.
+const reformedBlue = new Set(
+  items.filter((g) => g.grade === 3).map((g) => g.type + '/Ultimate ' + g.name),
+)
+
+function caphrasTable(g: Gear) {
+  const known = byId.get(g.id ?? representatives[g.key])
+  if (known) return known
+  const blue = g.grade === 3 || reformedBlue.has(g.type + '/' + g.name)
+  if (g.type === 'sub') return byId.get(/Kutum|Nouver/.test(g.name) ? 10140 : 10102)
+  if (g.type === 'main' || g.type === 'awake') {
+    if (/Dandelion/.test(g.name)) return byId.get(14702)
+    if (/Kzarka|Offin|Dragon Slayer/.test(g.name)) return byId.get(10010)
+    return byId.get(blue ? 10009 : 10005)
+  }
+  return byId.get(g.family === 'Boss' ? 11101 : blue ? 11071 : 10934)
+}
+
+export type CaphrasBasis = 'guide' | 'planner'
+// Switching a Dandelion to its Artina counterpart keeps the number on
+// the wheel for the return trip. A Sol has no infusion stats or cost.
+export function dormantInfusion(g: Gear, level: number) {
+  return g.family === 'Shai' && /^(?:Fiery |Storm Devoured )?Artina Sol$/.test(g.name) && level >= 3 && level <= 5
+}
+
+export function caphrasDetails(g: Gear | undefined, p: Piece, basis: CaphrasBasis = 'guide') {
   if (!g || !g.caphras && g.family !== 'Boss' || p.level < 3 || p.level > 5) return
-  const boss = /Kzarka|Offin|Dandelion|Dragon Slayer|Kutum|Nouver/.test(g.name)
-  const blue = g.grade===3||/Akum|Lemoria|Liverto/.test(g.name)
-  const fallback=g.type==='sub'?boss?10140:10102:
-    g.type==='main'||g.type==='awake'?boss?(g.type==='main'?10010:14702):blue?10009:10005:
-      g.family==='Boss'?11101:blue?11071:10934
-  const representative = byId.get(g.id ?? representatives[g.key])??byId.get(fallback)
+  const representative = caphrasTable(g)
   if (!representative) return
   const grade: Grade = p.level === 3 ? 'TRI' : p.level === 4 ? 'TET' : 'PEN'
-  const costs = caphrasCosts[representative.cost][grade]
+  // Both the builder hover and Compare Silver group Dim Tree with Red
+  // Nose. Keep the publisher's separate count available for actual infusions.
+  const cost = representative.cost
+  const grouped = basis === 'planner' && cost === 'dimTree'
+  const costs = caphrasCosts[grouped ? 'bossArmor' : cost][grade]
   const c = p.caphras ?? 0
+  const guideStones = grouped ? infused(caphrasCosts.dimTree[grade], c) : undefined
   const v = caphrasStats(representative, grade, c)
   const stats: Stats = {
     [g.type === 'main' || g.type === 'awake' ? g.type : 'sheet']: v.AP ?? 0,
@@ -41,7 +68,7 @@ export function caphrasDetails(g: Gear | undefined, p: Piece) {
     hiddenDr: v['Extra DR'] ?? 0,
     hiddenEva: v['Extra evasion'] ?? 0,
   }
-  return { stats, stones: infused(costs, c), costs }
+  return { stats, stones: infused(costs, c), costs, guideStones }
 }
 const simulatorIds: Record<string, string> = {
   'sov-main': 'sovereign-0',

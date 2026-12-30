@@ -7,17 +7,16 @@ import { add, totals, type Stats } from './stats'
 import {
   activeGearSets,
   awakeningOffset,
-  available,
+  isTrinaAxe,
   pieceByKey,
-  levelChoices,
   pieceStats,
   slots,
   slotType,
-  validListing,
   type Equipment,
   type Piece,
   type Slot,
 } from './equipment'
+import { handSlots, transferWeapon } from './weaponTransfer'
 import { activeCrystals, arenaBonuses, crystalCount, crystalEffects, crystalPresets, type Unlocks } from './crystals'
 import { addonEffects, blankAddon, type Addon } from './addons'
 import { artifactByKey, stoneById } from './lightstones'
@@ -199,27 +198,22 @@ export function templateBuild(template: Template, id = uniqueId(), name: string 
 }
 export const initialLibrary: Library = { active: 'first', builds: [templateBuild('empty','first','Build #1')] }
 export function incompatibleWeapons(b: Build, cls: string) {
-  return (['main', 'awake', 'sub'] as const).filter((slot) => {
+  return handSlots.filter((slot) => {
     const piece = b.gear[slot]
-    const item = pieceByKey.get(piece?.key ?? '')
-    return !!piece && (item ? !available(item, cls) : !!piece.listing && !validListing(piece, slot, cls))
+    if (!piece) return false
+    const replacement = transferWeapon(slot, piece, b.cls, cls)
+    return !replacement || replacement.returnEnhancement !== piece.returnEnhancement ||
+      replacement.price !== piece.price || replacement.caphras !== piece.caphras
   })
 }
 export function withClass(b: Build, cls: string) {
-  const g = pieceByKey.get(b.gear.awake?.key ?? '')
   const gear = { ...b.gear }
-  for (const slot of incompatibleWeapons(b, cls)) delete gear[slot]
-  if (g && !available(g, cls)) {
-    if (cls === 'Shai') gear.awake = { key: g.family === 'Sovereign' ? 'psol' : 'sol', level: 5 }
-    else delete gear.awake
-  }
-  // Some equivalent weapons stop at PEN for a particular class.
-  for(const slot of ['main','awake','sub'] as const) {
-    const p=gear[slot]
-    const item=p && pieceByKey.get(p.key)
-    if(!p||!item)continue
-    const levels=levelChoices(item,cls)
-    if(!levels.includes(p.level))gear[slot]={ key:p.key,level:levels.at(-1)! }
+  for (const slot of handSlots) {
+    const piece = gear[slot]
+    if (!piece) continue
+    const next = transferWeapon(slot, piece, b.cls, cls)
+    if (next) gear[slot] = next
+    else delete gear[slot]
   }
   // A different class cannot inherit another class's skill rotation.
   return {
@@ -240,6 +234,8 @@ export function withSpecialization(b: Build, spec: Spec): Build {
 }
 export function withPiece(b: Build, slot: Slot, piece: Piece | undefined) {
   const gear = { ...b.gear }
+  if (slot === 'main' && isTrinaAxe(piece)) delete gear.sub
+  if (slot === 'sub' && piece && isTrinaAxe(gear.main)) delete gear.main
   if (piece) gear[slot] = piece
   else delete gear[slot]
   return { ...b, gear }
@@ -280,6 +276,12 @@ export function applyPart(b: Build, other: Build, part: Part): Build {
       return { ...other, id: b.id }
   }
 }
+// A Shai's Sol still has displayed AAP and talent effects. Only the
+// Florang and shared AP count for her score in both display modes.
+export function gearScore(cls: string, ap: number, aap: number, dp: number) {
+  return (cls === 'Shai' ? ap : Math.floor((ap + aap) / 2)) + dp
+}
+
 export function calculate(b: Build) {
   const crystals = activeCrystals(b.crystals, b.gear, b.unlocks)
   const sources: Record<string, Stats> = {
@@ -320,8 +322,12 @@ export function calculate(b: Build) {
   const stats = totals(...Object.values(sources))
   const ap = Math.max(0, Math.floor(stats.main + stats.sheet))
   const aap = Math.max(0, Math.floor(stats.awake + stats.sheet))
-  const dp = Math.max(0, Math.floor(stats.dp))
-  const score = Math.floor((ap + aap) / 2) + dp
+  // Distortion earrings and Vaha's Dawn can take an unarmored build
+  // below zero. Keep that penalty, but don't add negative DP through a
+  // manual adjustment alone.
+  const nativeDP = Math.floor(stats.dp - (b.extra.dp ?? 0))
+  const dp = Math.max(Math.min(0, nativeDP), Math.floor(stats.dp))
+  const score = gearScore(b.cls, ap, aap, dp)
   const sheet = b.spec === 'Awakening' ? aap : ap
   const bonus = apBonus(sheet)
   const monsterBracket = monsterBonus(sheet)

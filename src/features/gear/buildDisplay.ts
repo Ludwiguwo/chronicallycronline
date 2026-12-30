@@ -1,5 +1,6 @@
-import {apBrackets,dpBrackets} from '@/features/enhance/brackets'
-import {type Build,type Summary} from './build'
+import {dpBrackets} from '@/features/enhance/brackets'
+import {displayedApBrackets} from './bracketInputs'
+import {gearScore,type Build,type Summary} from './build'
 import {railStats} from './railModel'
 
 export const species = {
@@ -20,17 +21,22 @@ export function displayScores(build:Build,s:Summary,mode:Display){
   const attack=(suffix:string)=>rows.find(row=>row.name===target+' '+suffix)?.value??0
   const ap=attack('AP'),aap=attack('AAP')
   const dp=s.dr+(mode.adventure?0:s.stats.monsterDr)
-  return [ap,aap,dp,Math.floor((ap+aap)/2)+dp] as const
+  return [ap,aap,dp,gearScore(build.cls,ap,aap,dp)] as const
 }
-// The strip shows the remaining gap only between two published thresholds.
-export function atBracket(value:number,defense=false){
-  return value>0&&(defense?dpBrackets:apBrackets).some(([min])=>min===value)
+// At the last threshold the strip switches straight to infinity, even
+// on the exact boundary (for example 401 DP). Below the first it stays blank.
+export function stripMarker(value:number,defense=false){
+  const brackets=defense?dpBrackets:displayedApBrackets
+  if(value<brackets[1][0])return null
+  for(const [threshold] of brackets){
+    if(value<threshold)return threshold-value
+    if(value===threshold&&threshold!==brackets.at(-1)?.[0])return 'reached'
+  }
+  return 'maximum'
 }
 export function stripGap(value:number,defense=false){
-  const brackets=defense?dpBrackets:apBrackets
-  if(value<brackets[1][0]||brackets.some(([min])=>min===value))return 0
-  const next=brackets.find(([min])=>min>value)
-  return next?next[0]-value:0
+  const mark=stripMarker(value,defense)
+  return typeof mark==='number'?mark:0
 }
 
 export function defaultBuildName(builds:Build[],id?:string){

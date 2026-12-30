@@ -1,4 +1,6 @@
 import { useState } from 'react'
+import TierDirectory from '@/features/grind/tracker/TierDirectory'
+import { collection } from '@/features/grind/tracker/tierPicks'
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 import { toast } from 'sonner'
 import {
@@ -445,6 +447,17 @@ function FirstList({ create, initial }: { create: (list: TierList) => void; init
 }
 
 export default function TierLists() {
+  const { pathname } = useLocation()
+  const [params] = useSearchParams()
+  const slug = pathname.split('/')[2]
+  const picked = slug && collection.find(item => item.slug === slug)
+  const directory = !slug && !['view','spot','class','share'].some(k=>params.has(k))
+    && !categories.includes(params.get('category') as typeof categories[number])
+  if (directory || picked) return <TierDirectory key={slug} slug={slug} />
+  return <CommunityTiers />
+}
+
+function CommunityTiers() {
   const { pathname, state } = useLocation()
   const navigate = useNavigate()
   const [params, setParams] = useSearchParams()
@@ -472,6 +485,7 @@ export default function TierLists() {
     else updated.delete('category')
     if (zone && next === 'PvE') updated.set('spot', zone)
     else updated.delete('spot')
+    if (!updated.size) updated.set('view','community')
     setParams(updated, { replace: true, preventScrollReset: true, state: origin })
   }
   const [sort, setSort] = useState('Popular')
@@ -598,7 +612,7 @@ export default function TierLists() {
   }
   const clearFilters = () => {
     clear()
-    setParams({}, { replace: true, preventScrollReset: true, state: origin })
+    setParams({view:'community'}, { replace: true, preventScrollReset: true, state: origin })
   }
   return (
     <div className="stack lk-page">

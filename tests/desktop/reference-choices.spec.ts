@@ -42,7 +42,7 @@ test('the class skill picker keeps manual notes, warns about specialization and 
 })
 
 test('combat EXP uses the new party share only for raw kills and respects the explicit level cap', async ({ page }) => {
-  await go(page, '/grind-tracker/combat-exp')
+  await go(page, '/grind-tracker/combat-exp?view=planner')
   const input = (name: string) => page.getByRole('spinbutton', { name, exact: true }).first()
   const stat = (name: string) =>
     page

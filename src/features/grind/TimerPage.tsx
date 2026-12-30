@@ -1,23 +1,13 @@
 import { useEffect, useMemo, useState, type FormEvent } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
-import {
-  AlarmClock,
-  ArrowRight,
-  Bell,
-  Check,
-  Pause,
-  Pencil,
-  Play,
-  Plus,
-  Repeat2,
-  RotateCcw,
-  Settings2,
-  Trash2,
-  Volume2,
-} from 'lucide-react'
-import NumberFlow, { NumberFlowGroup } from '@number-flow/react'
+import { AlarmClock, Bell, Check, Pencil, Plus, Repeat2, RotateCcw, Settings2, Trash2, Volume2 } from 'lucide-react'
+import { Collapsible, Tooltip } from 'radix-ui'
+import { PickSpot, useLibrary } from './tracker/Navigation'
+import { bySpotId, modePath, spotPath } from './tracker/locations'
+import Stopwatch from './tracker/Stopwatch'
+import { Action } from './tracker/controls'
 import { toast } from 'sonner'
-import { Button, Input, ItemIcon, Modal, PageTitle, Select, Switch } from '@/components/ui'
+import { Button, Input, ItemIcon, Modal, Select, Switch } from '@/components/ui'
 import { moveSaved, readSaved, useSaved } from '@/lib/state'
 import { silver } from '@/lib/format'
 import { draftKey } from '@/companion/activities'
@@ -26,6 +16,7 @@ import { clearedDraft, detachedDraft, sameDraft, sameRun, timedSession, timerLin
 import { enableChime, chime } from './alarms'
 import PinnedBuffs from './PinnedBuffs'
 import {
+  alignReminder,
   clockKey,
   elapsedMs,
   emptyClock,
@@ -73,6 +64,7 @@ function ReminderForm({
     }
     onSave({
       id: item?.id ?? crypto.randomUUID(),
+      tone: item?.tone,
       name: name.trim(),
       period,
       itemId,
@@ -195,7 +187,7 @@ function TimerSettings({
           <Button
             size="sm"
             onClick={() => {
-              if (enableChime()) window.setTimeout(chime, 120)
+              if (enableChime()) window.setTimeout(() => chime(0, clock.volume), 120)
               else toast.error("Audio isn't available on this browser.")
             }}
           >
@@ -221,30 +213,10 @@ function TimerSettings({
   )
 }
 
-function Digits({ seconds }: { seconds: number }) {
-  const values = [Math.floor(seconds / 3600), Math.floor(seconds / 60) % 60, seconds % 60]
-  return (
-    <div className="gr-stopwatch" role="timer" aria-label={timeLabel(seconds, true)}>
-      <NumberFlowGroup>
-        {values.map((n, i) => (
-          <div key={i} aria-hidden="true">
-            <NumberFlow
-              value={n}
-              format={{ minimumIntegerDigits: 2, useGrouping: false }}
-              locales="en-US"
-              trend={1}
-              respectMotionPreference
-            />
-            <span>{['Hours', 'Minutes', 'Seconds'][i]}</span>
-          </div>
-        ))}
-      </NumberFlowGroup>
-    </div>
-  )
-}
-
 export default function TimerPage() {
-  const { edit, region } = useGrind()
+  const { edit, region, regional } = useGrind()
+  const [picking, setPicking] = useState(false)
+  const library = useLibrary()
   const [stored, setStored] = useSaved(clockKey, emptyClock)
   const clock = useMemo(() => readClock(stored), [stored])
   const [now, setNow] = useState(Date.now)
@@ -253,19 +225,25 @@ export default function TimerPage() {
   const [params, setParams] = useSearchParams()
   const { spots } = useCustomSpots()
   const customId = params.get('custom')
-  const template = spots.find((s) => s.id === customId)
+  const locationId = params.get('location') ?? ''
+  const findSpot = (id: string) => bySpotId.get(id) ?? library.find((s) => s.id === id)
+  const location = findSpot(locationId)
+  const template = location ? undefined : spots.find((s) => s.id === customId)
   const requestedMode = params.get('mode') ?? ''
   const requestSpot = spotIndex.get(params.get('spot') ?? '')
   const modeName: Activity =
     clock.context?.mode ??
+    location?.mode ??
     template?.mode ??
     (!requestSpot && Object.hasOwn(activities, requestedMode) ? (requestedMode as Activity) : 'pve')
-  const spotName = clock.context ? clock.context.spot : (template?.name ?? requestSpot?.name)
-  const requested = template ?? requestSpot
+  const spotName = clock.context ? clock.context.spot : (location?.name ?? template?.name ?? requestSpot?.name)
+  const requested = location ?? template ?? requestSpot
   const different =
     clock.context &&
     requested &&
-    (requested.name !== clock.context.spot || (template?.mode ?? 'pve') !== clock.context.mode)
+    (requested.name !== clock.context.spot ||
+      (location?.mode ?? template?.mode ?? 'pve') !== clock.context.mode ||
+      !!(location && clock.context.trackerSpot && location.id !== clock.context.trackerSpot))
   const navigate = useNavigate()
   const differentRegion = !!clock.context?.region && clock.context.region !== region
   const running = clock.startedAt !== null
@@ -303,7 +281,13 @@ export default function TimerPage() {
     setStored(
       running
         ? pauseClock(clock, at)
-        : startClock(clock, at, { region, mode: modeName, spot: spotName, date: at - clock.elapsed }),
+        : startClock(clock, at, {
+            region,
+            mode: modeName,
+            spot: spotName,
+            trackerSpot: location?.id,
+            date: at - clock.elapsed,
+          }),
     )
   }
   function finish() {
@@ -315,7 +299,12 @@ export default function TimerPage() {
     }
     setStored(paused)
     const fromCompanion = includeDraft && companion ? timedSession(paused, region, modeName, companion) : undefined
+    // Continue a tracker-selected location across reloads. A Companion draft
+    // has its own cost lines and review, which must stay attached to that draft.
+    const tracked = paused.context?.trackerSpot && !fromCompanion ? findSpot(paused.context.trackerSpot) : undefined
+    const target = tracked?.mode === modeName && tracked.name === paused.context?.spot ? tracked : undefined
     edit({
+      trackerSpot: target?.id,
       fromCompanion,
       reviewCurrent: () =>
         sameRun(paused, readClock(readSaved(clockKey, emptyClock))) &&
@@ -335,7 +324,7 @@ export default function TimerPage() {
         changes.push([clockKey, resetClock(readClock(readSaved(clockKey, emptyClock)))])
         return changes
       },
-      onSaved: (session) => navigate(tracker + '/user/sessions?mode=' + session.mode),
+      onSaved: (session) => navigate(target ? spotPath(target.id) : tracker + '/user/sessions?mode=' + session.mode),
     })
   }
   const saveItem = (item: Reminder) => {
@@ -349,6 +338,38 @@ export default function TimerPage() {
       reminders: exists ? clock.reminders.map((r) => (r.id === item.id ? next : r)) : [...clock.reminders, next],
     })
     setMode(null)
+  }
+  function reset() {
+    if (differentRegion) return
+    if (match === 'current' || match === 'available') {
+      setMode('reset')
+      return
+    }
+    const paused = pauseClock(clock, Date.now())
+    const cleared = resetClock(clock)
+    setStored(cleared)
+    toast('Timer reset', {
+      action: {
+        label: 'Undo',
+        onClick: () =>
+          setStored((current) => {
+            const check = readClock(current)
+            if (check.runId !== cleared.runId || check.startedAt !== null || check.elapsed !== 0) return current
+            return {
+              ...check,
+              context: paused.context,
+              elapsed: paused.elapsed,
+              runId: paused.runId,
+              reminders: check.reminders.map((t) => {
+                const prior = paused.reminders.find((r) => r.id === t.id)
+                return prior && prior.period === t.period
+                  ? { ...t, offset: prior.offset }
+                  : alignReminder(t, paused.elapsed)
+              }),
+            }
+          }),
+      },
+    })
   }
   function addPreset([name, m, itemId]: (typeof presets)[number]) {
     saveItem({ name, period: m * 60, itemId, id: crypto.randomUUID(), repeat: true, offset: 0, enabled: true })
@@ -370,35 +391,17 @@ export default function TimerPage() {
   const goalReached = clock.target && seconds >= clock.target
   return (
     <>
-      <PageTitle
-        title="Grind timer"
-        description={
-          spotName ??
-          (modeName !== 'pve'
-            ? activities[modeName] + ' · Time a session and refresh consumables.'
-            : 'Time a run and refresh your consumables on schedule.')
-        }
-        actions={
-          <>
-            <Button asChild>
-              <Link to={tracker + '/user/summary'}>
-                My sessions
-                <ArrowRight size={15} />
-              </Link>
-            </Button>
-            <Button asChild>
-              <Link to="/app">Companion</Link>
-            </Button>
-            <Button onClick={() => setMode('settings')}>
-              <Settings2 size={16} />
-              Settings
-            </Button>
-          </>
-        }
-      />
-      <div className="gr-timer-layout">
-        <section className={'panel gr-time-face' + (running ? ' is-running' : '')}>
-          <div className="gr-caption gr-running">{running ? 'Running' : elapsed ? 'Paused' : 'Ready'}</div>
+      <div className="gt-skin gt-timer">
+        <Stopwatch
+          clock={clock}
+          elapsed={elapsed}
+          toggle={toggle}
+          reset={reset}
+          blocked={differentRegion}
+          remove={removeReminder}
+          change={change}
+        />
+        <Collapsible.Root className="gt-timer-tools">
           {differentRegion && (
             <p className="gr-warning">
               This timer belongs to PC {clock.context?.region}. Switch back to log the session there.
@@ -414,66 +417,65 @@ export default function TimerPage() {
               This private spot isn’t in your current region. Choose another spot or use a timer without a spot.
             </p>
           )}
-          <Digits seconds={seconds} />
-          {!clock.context && !!spots.length && (
-            <div className="gr-timer-spot">
-              <Select
-                aria-label="Private spot"
-                value={template?.id ?? ''}
-                onChange={(value) => {
-                  const next = new URLSearchParams(params)
-                  if (value) next.set('custom', value)
-                  else next.delete('custom')
-                  setParams(next, { replace: true })
-                }}
-                options={[
-                  { value: '', label: requestSpot?.name ?? 'Choose a private spot (optional)' },
-                  ...spots.map((s) => ({ value: s.id, label: s.name + ' · ' + (s.skill ?? activities[s.mode]) })),
-                ]}
-              />
-            </div>
-          )}
-          <div className="gr-goal">
-            {clock.target > 0 ? (
-              <>
-                <div className="gr-between">
-                  <span>Goal · {timeLabel(clock.target)}</span>
-                  <b className={goalReached ? 'gr-green' : ''}>
-                    {goalReached ? 'Goal reached' : timeLabel(clock.target - seconds) + ' left'}
-                  </b>
-                </div>
-                <Meter label="Session goal" fraction={seconds / clock.target} />
-              </>
-            ) : (
-              <span className="muted">Stopwatch · no goal</span>
+          <div className="gt-clock-rail">
+            {spotName || modeName !== 'pve' ? <strong>{spotName || activities[modeName]}</strong> : null}
+            {!clock.context && !location && !!spots.length && (
+              <div className="gr-timer-spot">
+                <Select
+                  aria-label="Private spot"
+                  value={template?.id ?? ''}
+                  onChange={(value) => {
+                    const next = new URLSearchParams(params)
+                    if (value) next.set('custom', value)
+                    else next.delete('custom')
+                    setParams(next, { replace: true })
+                  }}
+                  options={[
+                    { value: '', label: requestSpot?.name ?? 'Choose a private spot (optional)' },
+                    ...spots.map((s) => ({ value: s.id, label: s.name + ' · ' + (s.skill ?? activities[s.mode]) })),
+                  ]}
+                />
+              </div>
             )}
-          </div>
-          <div className="row gr-clock-actions">
-            <Button
-              size="icon"
-              aria-label="Reset timer"
-              disabled={differentRegion || (!elapsed && !running)}
-              onClick={() => setMode('reset')}
-            >
-              <RotateCcw size={17} />
-            </Button>
-            <Button variant="primary" disabled={differentRegion} onClick={toggle}>
-              {running ? (
-                <>
-                  <Pause size={18} />
-                  Pause
-                </>
-              ) : (
-                <>
-                  <Play size={18} />
-                  {elapsed ? 'Resume' : 'Start timer'}
-                </>
-              )}
-            </Button>
-            <Button disabled={differentRegion || seconds < 1} onClick={finish}>
-              <Check size={17} />
+            {!clock.context && (
+              <Action small onClick={() => setPicking(true)}>
+                {location ? 'Change spot' : 'Pick spot'}
+              </Action>
+            )}
+            {picking && (
+              <Tooltip.Provider>
+                <PickSpot
+                  mode={modeName}
+                  rows={regional.filter((r) => r.mode === modeName)}
+                  close={() => setPicking(false)}
+                  choose={(s) => {
+                    setPicking(false)
+                    const next = new URLSearchParams(params)
+                    next.delete('spot')
+                    next.delete('custom')
+                    next.set('location', s.id)
+                    setParams(next, { replace: true })
+                  }}
+                />
+              </Tooltip.Provider>
+            )}
+            <Action small asChild>
+              <Link to={modePath(modeName)}>My sessions</Link>
+            </Action>
+            <Collapsible.Trigger asChild>
+              <Action small>
+                <Bell />
+                Buff shortcuts
+              </Action>
+            </Collapsible.Trigger>
+            <Action small onClick={() => setMode('settings')}>
+              <Settings2 />
+              Settings
+            </Action>
+            <Action small disabled={differentRegion || seconds < 1} className="gt-log-btn" onClick={finish}>
+              <Check />
               Log session
-            </Button>
+            </Action>
           </div>
           {estimate && (
             <div className="gr-clock-import">
@@ -497,92 +499,128 @@ export default function TimerPage() {
           {match === 'mismatch' && (
             <p className="gr-warning">Your Companion draft is for another location. It will stay separate.</p>
           )}
-          <p className="gr-caption">
-            Leaving this page or reloading keeps your time. Logging pauses the clock and resets it after you save.
-          </p>
-        </section>
-        <section className="panel gr-reminders">
-          <div className="gr-between">
-            <h2>Reminders</h2>
-            <Button
-              size="sm"
-              onClick={() => {
-                setSelected(undefined)
-                setMode('reminder')
-              }}
-              disabled={clock.reminders.length >= 24}
-            >
-              <Plus size={16} />
-              Add reminder
-            </Button>
-          </div>
-          {!clock.reminders.length && (
-            <p className="gr-caption">Add a preset to start with the clock, or set a custom interval.</p>
-          )}
-          {clock.reminders.map((r) => {
-            const status = reminderStatus(r, elapsed)
-            return (
-              <div key={r.id} className="gr-reminder">
-                <div className="gr-reminder-top">
-                  {r.itemId ? <ItemIcon id={r.itemId} size={38} /> : <AlarmClock size={23} />}
-                  <div>
-                    <h4>{r.name}</h4>
-                    <small className="muted">
-                      {r.repeat && <Repeat2 size={13} />} {timeLabel(r.period)} · {r.repeat ? 'Repeat' : 'Once'}
-                    </small>
-                  </div>
-                  <strong className={status.done ? 'gr-green' : 'gr-gold'}>
-                    {!r.enabled ? 'Off' : status.done ? 'Finished' : timeLabel(Math.ceil(status.remain / 1000), true)}
-                  </strong>
+          <Collapsible.Content className="gt-clock-tools" forceMount>
+            <div className="gr-timer-layout">
+              <section className="panel gr-alert-controls">
+                <h2>Session clock</h2>
+                <div className="gr-goal">
+                  {clock.target > 0 ? (
+                    <>
+                      <div className="gr-between">
+                        <span>Goal · {timeLabel(clock.target)}</span>
+                        <b className={goalReached ? 'gr-green' : ''}>
+                          {goalReached ? 'Goal reached' : timeLabel(clock.target - seconds) + ' left'}
+                        </b>
+                      </div>
+                      <Meter label="Session goal" fraction={seconds / clock.target} />
+                    </>
+                  ) : (
+                    <span className="muted">Stopwatch · no goal</span>
+                  )}
                 </div>
-                <Meter fraction={r.enabled ? status.fraction : 0} label={r.name + ' progress'} />
+                <p className="gr-caption">
+                  Leaving this page or reloading keeps your time. Logging pauses the clock and resets it after you save.
+                </p>
+              </section>
+              <section className="panel gr-reminders">
                 <div className="gr-between">
-                  <Switch
-                    checked={r.enabled}
-                    label={r.enabled ? 'Enabled' : 'Disabled'}
-                    aria-label={'Enable ' + r.name}
-                    onChange={(enabled) => saveItem({ ...r, enabled })}
-                  />
-                  <div className="row">
-                    <Button
-                      aria-label={'Restart ' + r.name}
-                      title="Restart interval"
-                      variant="ghost"
-                      size="icon"
-                      onClick={() => saveItem({ ...r, enabled: true })}
-                    >
-                      <RotateCcw size={15} />
-                    </Button>
-                    <Button
-                      aria-label={'Edit ' + r.name}
-                      variant="ghost"
-                      size="icon"
-                      onClick={() => {
-                        setSelected(r)
-                        setMode('reminder')
-                      }}
-                    >
-                      <Pencil size={15} />
-                    </Button>
-                    <Button
-                      aria-label={'Remove ' + r.name}
-                      variant="ghost"
-                      size="icon"
-                      onClick={() => removeReminder(r)}
-                    >
-                      <Trash2 size={15} />
-                    </Button>
-                  </div>
+                  <h2>Reminders</h2>
+                  <Button
+                    size="sm"
+                    onClick={() => {
+                      setSelected(undefined)
+                      setMode('reminder')
+                    }}
+                    disabled={clock.reminders.length >= 24}
+                  >
+                    <Plus size={16} />
+                    Add reminder
+                  </Button>
                 </div>
-              </div>
-            )
-          })}
-          <PinnedBuffs reminders={clock.reminders} add={addPreset} />
-          <div className="gr-caption row">
-            <Bell size={14} />
-            Site alerts on · Sound {clock.sound ? 'on' : 'off'} · Desktop {clock.notify ? 'requested' : 'off'}
-          </div>
-        </section>
+                {!clock.reminders.length && (
+                  <p className="gr-caption">Add a preset to start with the clock, or set a custom interval.</p>
+                )}
+                {clock.reminders.map((r) => {
+                  const status = reminderStatus(r, elapsed)
+                  return (
+                    <div key={r.id} className="gr-reminder">
+                      <div className="gr-reminder-top">
+                        {r.itemId ? <ItemIcon id={r.itemId} size={38} /> : <AlarmClock size={23} />}
+                        <div>
+                          <h4>{r.name}</h4>
+                          <small className="muted">
+                            {r.repeat && <Repeat2 size={13} />} {timeLabel(r.period)} · {r.repeat ? 'Repeat' : 'Once'}
+                          </small>
+                        </div>
+                        <strong className={status.done ? 'gr-green' : 'gr-gold'}>
+                          {!r.enabled
+                            ? 'Off'
+                            : status.done
+                              ? 'Finished'
+                              : timeLabel(Math.ceil(status.remain / 1000), true)}
+                        </strong>
+                      </div>
+                      <Meter fraction={r.enabled ? status.fraction : 0} label={r.name + ' progress'} />
+                      <div className="gr-between">
+                        <Switch
+                          checked={r.enabled}
+                          label={r.enabled ? 'Enabled' : 'Disabled'}
+                          aria-label={'Enable ' + r.name}
+                          onChange={(enabled) =>
+                            change({
+                              reminders: clock.reminders.map((t) =>
+                                t.id === r.id
+                                  ? enabled
+                                    ? alignReminder(t, elapsedMs(clock, Date.now()))
+                                    : { ...t, enabled }
+                                  : t,
+                              ),
+                            })
+                          }
+                        />
+                        <div className="row">
+                          <Button
+                            aria-label={'Restart ' + r.name}
+                            title="Restart interval"
+                            variant="ghost"
+                            size="icon"
+                            onClick={() => saveItem({ ...r, enabled: true })}
+                          >
+                            <RotateCcw size={15} />
+                          </Button>
+                          <Button
+                            aria-label={'Edit ' + r.name}
+                            variant="ghost"
+                            size="icon"
+                            onClick={() => {
+                              setSelected(r)
+                              setMode('reminder')
+                            }}
+                          >
+                            <Pencil size={15} />
+                          </Button>
+                          <Button
+                            aria-label={'Delete reminder ' + r.name}
+                            variant="ghost"
+                            size="icon"
+                            onClick={() => removeReminder(r)}
+                          >
+                            <Trash2 size={15} />
+                          </Button>
+                        </div>
+                      </div>
+                    </div>
+                  )
+                })}
+                <PinnedBuffs reminders={clock.reminders} add={addPreset} />
+                <div className="gr-caption row">
+                  <Bell size={14} />
+                  Site alerts on · Sound {clock.sound ? 'on' : 'off'} · Desktop {clock.notify ? 'requested' : 'off'}
+                </div>
+              </section>
+            </div>
+          </Collapsible.Content>
+        </Collapsible.Root>
       </div>
       {mode === 'settings' && (
         <TimerSettings

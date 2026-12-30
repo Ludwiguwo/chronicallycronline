@@ -27,6 +27,7 @@ import { railStats } from './railModel'
 import { lifeEquipment, lifeSkill, lifeSkillUrl } from './lifeGear'
 import { lifeTools, type LifeSlot } from './lifeBuilderItems'
 import { skillSlots } from './lifeBuilderModel'
+import { plannedLightstones } from './plannedStones'
 
 export const screenshotSections = {
   name: 'Name',
@@ -39,11 +40,11 @@ export const screenshotSections = {
 } as const
 export type ScreenshotOptions = Record<keyof typeof screenshotSections, boolean>
 export const screenshotDefaults: ScreenshotOptions = {
-  name: false,
+  name: true,
   gear: true,
   stats: true,
   consumables: true,
-  silver: false,
+  silver: true,
   details: true,
   crystals: true,
 }
@@ -116,7 +117,7 @@ function equipment(b: Build) {
     const badge = enhanceMark(p)
     const grade = gearGrade(pieceByKey.get(p.key), b.cls)
     // Only catalog labels are public. A free-form custom label may contain a character or account name.
-    const name = pieceLabel({ ...p, level: 0, name: undefined }, b.cls)
+    const name = pieceLabel({ ...p, level: 0, caphras: undefined, name: undefined }, b.cls)
     const children: Attachment[] = []
     const cup = cups.find((cup) => cup.id === p.cup)
     if (cup) children.push({ kind: 'cup', label: cup.name, id: cup.id })
@@ -162,6 +163,7 @@ const masteryLabels = [
   'Sailing',
   'Trading',
   'Farming',
+  'Bartering',
 ]
 
 // All mastery rows share the selected skill's equipment. Specialized
@@ -172,7 +174,8 @@ export function screenshotMasteries(b: Build, summary: Summary) {
     .map((label, order) => {
       const parent = gathering.includes(label) ? 'Gathering' : processing.includes(label) ? 'Processing' : label
       const name = label + ' Mastery'
-      const exp = parent === 'All' ? 0 : (summary.stats[(parent.toLowerCase() + 'Exp') as Stat] ?? 0)
+      const expKey = parent === 'Bartering' ? 'barterExp' : ((parent.toLowerCase() + 'Exp') as Stat)
+      const exp = parent === 'All' ? 0 : (summary.stats[expKey] ?? 0)
       return { name, value: values.find((r) => r.name === name)?.value ?? 0, exp, order }
     })
     .filter((row) => row.value !== 0)
@@ -193,8 +196,8 @@ function lifeItems(b: Build): EquippedItem[] {
     'necklace',
     'belt',
     'alchemy_stone',
-    'orb',
     'knot',
+    'orb',
     ...lifeTools[skill],
     'book',
     'outfit_armor',
@@ -290,7 +293,14 @@ export function screenshotData(
   // Books and outfits appear on the wheel alone. Keep a safe label for
   // custom entries with no sprite so they still have a visible representation.
   const details = options.details
-    ? equipped.filter((item) => (item.slot !== 'book' && item.slot !== 'outfit_armor') || (!item.id && !item.src))
+    ? equipped
+        .filter((item) => (item.slot !== 'book' && item.slot !== 'outfit_armor') || (!item.id && !item.src))
+        // The reform is already visible in both the accessory name and sprite.
+        .map((item) =>
+          item.children.some((child) => child.kind === 'cup')
+            ? { ...item, children: item.children.filter((child) => child.kind !== 'cup') }
+            : item,
+        )
     : []
   const items = options.gear ? equipped : details
   const all = life && options.gear && options.stats ? screenshotMasteries(b, summary) : []
@@ -300,10 +310,13 @@ export function screenshotData(
   const gear = options.gear
     ? {
         cls: b.cls,
+        plannedStones: plannedLightstones(b)
+          .filter((stone) => !stone.skill || stone.skill === skill)
+          .map(({ index, name, icon }) => ({ index, label: name, id: icon })),
         life: life
           ? { skill, emblem: lifeSkillUrl(skill), masteries, tools, knot: skillSlots(skill).includes('knot') }
           : undefined,
-        header: options.name ? (b.character.trim() || b.name) + ' Lv. ' + b.level : undefined,
+        header: options.name ? (b.character.trim() || 'User') + ' Lv. ' + b.level : undefined,
         score: life
           ? []
           : [
@@ -378,7 +391,11 @@ export function screenshotDescription({ gear, items, crystals }: ScreenshotData)
     ...(stats?.defense ?? []).flatMap(([name, ...values]) =>
       damageTypes.map((type, i) => type + ' ' + name + ' ' + values[i]),
     ),
-    ...items.flatMap((item) => [item.label, ...item.children.map((child) => child.label)]),
+    ...items.flatMap((item) => [
+      item.label + (item.caphras ? ' C' + item.caphras : ''),
+      ...item.children.filter((child) => child.kind !== 'cup').map((child) => child.label),
+    ]),
+    ...(gear?.plannedStones ?? []).map(({ index, label }) => 'Planned lightstone ' + (index + 1) + ' · ' + label),
     ...crystals.map((item) => item.label),
     ...(gear?.buffs ?? []).map((item) => item.label),
     gear?.silver && gear.silver + ' silver',

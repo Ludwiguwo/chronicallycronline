@@ -1,0 +1,369 @@
+{
+  "url": "https://garmoth.com/character/default/skill-passives",
+  "checked": "2026-12-30",
+  "method": "In a guest build at level 75, switch to each class, using Succession where offered. Hover every rank in each row. Clear the skill, hover its icon, click that icon once per rank and read its cumulative tooltip after each click. Check that the last click at the maximum keeps the final rank. The shared skill icon series was collected on Warrior. Also select the 25 guild ranks and ten fame thresholds, in order.",
+  "checks": "Each class row lists the number of incremental tips, SHA-256 of compact JSON [skill, image stem, tips] rows, number of cumulative tips, then SHA-256 of [skill, tips] rows. Tooltips use the displayed line breaks, level requirements, stat labels, ordering and units. Cumulative tips include the zero state.",
+  "classes": {
+    "Warrior": [
+      38,
+      "dad5c95a44396049511eeab84e76377d8fd2ed0ea732b646897c8a559923c9ae",
+      44,
+      "0d59487206f9b259a69061b32e454341e69f086df2c9063e260339943146439f"
+    ],
+    "Berserker": [
+      39,
+      "2e4b6ec3d949b066a4675a73a68905b1750f60b45ae489b1b4f80d108623cc7d",
+      31,
+      "11c314e8458848c5718022dcaee58fc940b624a62c0b9ef9de2a90421d3f9177"
+    ],
+    "Ranger": [
+      39,
+      "301be7f6412485207bcb0b1dfcae78a0905039df95fbbf8c3f35f6a1965bf88f",
+      31,
+      "08dff28f4ce544977ab0347475c9865e48662a5a88c0a2f81bfacf20eeebb072"
+    ],
+    "Sorceress": [
+      39,
+      "3c0bea7c5c092af978ab293d92cdae7aa733e4a141efb01293cc10d4634d84ae",
+      31,
+      "73ff22a0369ecb72215656aed4df791a82a706faf94c74f1c75e6cd02e554342"
+    ],
+    "Tamer": [
+      38,
+      "030b4193b2344e6f7335bfbebf2599f663f7f3c80e1df87b0e477a87e321d696",
+      29,
+      "188c1edff424fb0e4a885168bd9d49fe6e591443f2b42cde1831a9503cea8d81"
+    ],
+    "Valkyrie": [
+      39,
+      "d5574cb28529d85c57a40f4fbff96face4c61c480128adeca5ac719a6d2ba294",
+      31,
+      "4a4ce45ec42f3a577cca46278f8150b90b036315172c8ecd7a0f5892594a3f0e"
+    ],
+    "Witch": [
+      37,
+      "ce7049803b5d6bac8e6fcae31e45541c36768873818c51e913bafd05254a0203",
+      31,
+      "4c9ba34ad3f5b7afed7631bf46ff6adba11ac114154eee26a6dd31958d8db317"
+    ],
+    "Wizard": [
+      37,
+      "c78b00ba9b4e112b6497b9ff201f53300d39cf2f0cd70656df2f788be13b8ef6",
+      31,
+      "dbf74fd39245e6d6e4621d6f42e149b922f3b3e749690f1fe9407c6238c13004"
+    ],
+    "Musa": [
+      39,
+      "ecbf09915a4a66d1b5edf2318bdc4e2a1e727ea04174f16781d7e2a80a4c6f51",
+      31,
+      "a394ee97cbf9aad52d78e919bf2e6a128d0031fd92a93b8c392ad7e5c93172d5"
+    ],
+    "Maehwa": [
+      40,
+      "b67f1aa80e716fdb3b449d74233235f878d440ee84e047cb54368b652832973d",
+      33,
+      "dfdf8647dcebd4f4322cc6ee910c7fae764faac178556fb40d31d0d1fc30393a"
+    ],
+    "Ninja": [
+      39,
+      "d6950c2bd78eac9f9d5a5f00cdf783cbef936c02f902db11954c714b1978c7b6",
+      31,
+      "ca532afab5af9bf79c90ba6d7980d06c90d4c267f84911a3cd2a9400ca59ee70"
+    ],
+    "Kunoichi": [
+      39,
+      "002513446f02e039c6d8d70f2c178b7d6ef1b6f0d0d89c88b9a5a47323d4280f",
+      31,
+      "d2c1eff41f630f9dff77bdee198bfd500c1a3054e3acb9555f50c9b222a5bce7"
+    ],
+    "Dark Knight": [
+      39,
+      "ceacd063964c85884c42705509a25218d7cdcf5ab343d9a6bd08efc4bae206d1",
+      31,
+      "5e22e5b65028f67a0ef6e6e112331e79e4e307fff710042ac20f23a36db02160"
+    ],
+    "Striker": [
+      38,
+      "674b16962079aaf63bd498beab81a1d64e7e8eba7fa538bb3b8da94876ec988b",
+      29,
+      "d35e58d3a63b9eff019e937b5d50a616ba497af894dec69feea7fc94f840c582"
+    ],
+    "Mystic": [
+      39,
+      "d15949c87b1d79396dbf5edf4839958d1d3fd6f3503a0051e3e0fc9d430d15f6",
+      31,
+      "e5b06767073010c1f59c202927af5a3ac092427b7a173a9570ff8ceb4470e5cf"
+    ],
+    "Lahn": [
+      39,
+      "9cb54ef5de9bb52f872de4d40fe9f8813111c8575b803d29e7c28cfe7da529cd",
+      31,
+      "b3a189ed98a7c13b99a0222d74517a7fb3d38a5cc3926a63c5320434c667e9c2"
+    ],
+    "Archer": [
+      33,
+      "2bd59970c8e705657b7fb60599a9d63f9c26d80f0203a44d653bd8bd8dd798c1",
+      23,
+      "695def9494c23e68da918572aae8b84b75c69b474ea8f51299bb022284271a56"
+    ],
+    "Shai": [
+      22,
+      "ce2f97b9e32c9b9f9f0a35ea8ca800cf7f8681c5d02401c6aea093176d0b62d8",
+      12,
+      "9a0e607b6d2aabcb88c83ebf4eb4a2f9de85c26dc316120f4a17e89027bb2f9e"
+    ],
+    "Guardian": [
+      38,
+      "c864d6ad1901912d20f18bdc0347412e991eb8e4a1b007c753df88aee22165d5",
+      29,
+      "8c617e7fc1564e7efd87f06403245a54adaf567dff0f47f57359a993f97ef054"
+    ],
+    "Hashashin": [
+      39,
+      "378a9d834a40908d7765a1a6c8645582b145d1e92d77a7286e3143b96514845b",
+      31,
+      "8febffc5e00e5110c5ad20a2d7e34171a99be60999c432bcaf79843dcd891545"
+    ],
+    "Nova": [
+      38,
+      "f5dd57c490f91b390faa823ed48f43465b278be2f4c383d19e8337950b31e740",
+      29,
+      "f9b4bdc143b63c5cce4defdabada59f2677619a72b46c71c953106e93eab599a"
+    ],
+    "Sage": [
+      38,
+      "5ac358fbcdf7956ed0499ef59327c73f00c5c07bb229ccaaddb1dfb3c5744cfe",
+      29,
+      "338cf6d30516cb6274121b2182f186bfb0d6705692ed239e5b88d87b6a3c589a"
+    ],
+    "Corsair": [
+      38,
+      "b7ae6b991e47474eb974dc4dd39a3060c378633a8bb66949ead49bbcb7f7c53d",
+      29,
+      "92a60b6baf9b996864feff70181e04a76c3514ab79d8ae04f325329067fca39d"
+    ],
+    "Drakania": [
+      37,
+      "d3113340e430fceaafdc59acf66f47a9c3c2b5967dae54217bc98e04edcbd2ae",
+      27,
+      "b9c8fddccfa19a8dfcf06a9bbe0166b985f2fc8fdaab0fc2904be7cb6c3fb823"
+    ],
+    "Woosa": [
+      38,
+      "faa6e92689097ff0c270b8117c367124dd3ddeb1ede6a4222533fe0c8b505246",
+      29,
+      "1ab74b39e9637d08643fec7ecce69997eff3c41a3653bb9d3d79512374a7fcbe"
+    ],
+    "Maegu": [
+      38,
+      "e8b420ca969d27e8170f840c1c2ee794582c12ee9647e15578944be87eb9acce",
+      29,
+      "1948574ed784d3ff8d2517c690cb27e5d829012fe7d57540f430aabb3735ee90"
+    ],
+    "Scholar": [
+      33,
+      "a69801857d80310729161d1797383921e7c6bd5bf755442a0f75b22c6f650a91",
+      23,
+      "fbb8114ba744cd7544ffedc528aa9af63ee5375c5e4192555dd2f70921759e53"
+    ],
+    "Dosa": [
+      38,
+      "f9cced79fc14ce2bb79bdc244efee84d0e17082f660becb301822a22d96a385b",
+      29,
+      "d031a539319551305dc50b384c931a7ba7c22fefd91f71c84c6d93333155a7b1"
+    ],
+    "Deadeye": [
+      32,
+      "1a2bf3762823af5d240615265097771707791bc511ac23d7adc071045400ede1",
+      21,
+      "aa7adba4ee32e03c316e1962ae3d969925d458c107ec07a41bb746e1795dfe3f"
+    ],
+    "Wukong": [
+      33,
+      "43d576dea36515f7d5d4294729eb0e5cdf5f8bf35bbda81794c9fc144d4c53b9",
+      23,
+      "ecd0874189832c4805d7561c82a6f3f86fe2c618c7bd11acd294b7620c9613cd"
+    ],
+    "Seraph": [
+      33,
+      "b868ab3720785282191cabf40c17683676790ce1f23714fe3bbb3453cfb9d413",
+      23,
+      "e2eb99f22889dd50d30be7520e214ab0abb6f3c59b6c5d7d44b96fe6190d1ec1"
+    ],
+    "Agent": [
+      37,
+      "c9a564571a65feca71c54411ee2d77019c4f4a2a892e786c91bf6b9630e8996f",
+      27,
+      "86ac79d9de7a3d7110422fb1e155a1d901dc5c7535acb43a9a5a3f7ad9d878f2"
+    ]
+  },
+  "guild": [
+    [
+      "dr",
+      1,
+      "Damage Reduction: 1"
+    ],
+    [
+      "dr",
+      2,
+      "Damage Reduction: 2"
+    ],
+    [
+      "dr",
+      3,
+      "Damage Reduction: 3"
+    ],
+    [
+      "dr",
+      4,
+      "Damage Reduction: 4"
+    ],
+    [
+      "dr",
+      5,
+      "Damage Reduction: 5"
+    ],
+    [
+      "hp",
+      1,
+      "Health Points: 20"
+    ],
+    [
+      "hp",
+      2,
+      "Health Points: 40"
+    ],
+    [
+      "hp",
+      3,
+      "Health Points: 60"
+    ],
+    [
+      "hp",
+      4,
+      "Health Points: 80"
+    ],
+    [
+      "hp",
+      5,
+      "Health Points: 100"
+    ],
+    [
+      "hap",
+      1,
+      "Hidden AP: 1"
+    ],
+    [
+      "hap",
+      2,
+      "Hidden AP: 2"
+    ],
+    [
+      "hap",
+      3,
+      "Hidden AP: 3"
+    ],
+    [
+      "hap",
+      4,
+      "Hidden AP: 4"
+    ],
+    [
+      "hap",
+      5,
+      "Hidden AP: 5"
+    ],
+    [
+      "hev",
+      1,
+      "Hidden Evasion: 4"
+    ],
+    [
+      "hev",
+      2,
+      "Hidden Evasion: 8"
+    ],
+    [
+      "hev",
+      3,
+      "Hidden Evasion: 12"
+    ],
+    [
+      "hev",
+      4,
+      "Hidden Evasion: 16"
+    ],
+    [
+      "hev",
+      5,
+      "Hidden Evasion: 20"
+    ],
+    [
+      "acc",
+      1,
+      "All Accuracy: 4"
+    ],
+    [
+      "acc",
+      2,
+      "All Accuracy: 8"
+    ],
+    [
+      "acc",
+      3,
+      "All Accuracy: 12"
+    ],
+    [
+      "acc",
+      4,
+      "All Accuracy: 16"
+    ],
+    [
+      "acc",
+      5,
+      "All Accuracy: 20"
+    ]
+  ],
+  "fame": [
+    [
+      "50K\n—\nNone",
+      1
+    ],
+    [
+      "100K\nMercenary's Resolve\nCombat EXP +100%",
+      2
+    ],
+    [
+      "200K\nEnergetic Hands\nLife EXP +50%",
+      3
+    ],
+    [
+      "300K\nEnhanced State of Nothingness\nNone",
+      4
+    ],
+    [
+      "400K\nEnhanced Guru's Touch\nNone",
+      5
+    ],
+    [
+      "500K\nEnhanced Blessing of Fortuna\nNone",
+      6
+    ],
+    [
+      "600K\nFortune's Guidance\nItem Drop Rate +20%",
+      7
+    ],
+    [
+      "700K\nSkilled Hands\nAll Mastery +50",
+      8
+    ],
+    [
+      "800K\nLight Footsteps\nWeight Limit +100LT",
+      9
+    ],
+    [
+      "900K\nMonster Specialist\nExtra AP Against Monsters +8",
+      10
+    ]
+  ]
+}

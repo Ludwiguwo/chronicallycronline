@@ -10,7 +10,7 @@
   user-select: none;
   --gp-face: rgb(19 21 22 / 92%);
   --gp-edge: #5b5e62;
-  --gp-accent: #fa6365;
+  --gp-accent: #f56565;
 }
 .gp-orbit, .gp-orbit::after, .gp-emblem {
   position: absolute;
@@ -76,7 +76,7 @@
   z-index: 3;
 }
 .gp-wheel .gp-slot:focus-visible { outline: 2px solid #a3d8ff; outline-offset: 2px; }
-.gp-wheel .gp-stone { z-index: 4; background: #111317; border: 1px solid #4299e1; }
+.gp-wheel .gp-stone { z-index: 4; background: #202225cc; border: 1px solid #4299e1; border-radius: 3px; }
 .gp-wheel .gp-stone img, .gp-blessings img, .gp-crystal img, .gp-art > img {
   width: 100%;
   height: 100%;
@@ -95,12 +95,11 @@
   position: relative;
   width: 100%;
   aspect-ratio: 1;
-  border: 1px solid #3b3d42;
-  background: #202226;
+  border: 1px solid #36393f;
+  background: #1d1f23;
   border-radius: 6px;
 }
 .gp-blessings [aria-pressed=false] img { filter: grayscale(1); opacity: .5; }
-.gp-wheel .gp-blessings [aria-pressed=true] { border-color: #b79956; }
 .gp-blessings .gp-moon-warning {
   position: absolute;
   top: -4px;
@@ -136,7 +135,9 @@
   border: 1px dashed var(--gp-edge, #43454a);
   background: var(--gp-face, #151718);
 }
-.gp-wheel .gp-slot .gp-art { background:var(--gp-face); }
+.gp-wheel .gp-slot .gp-art:not(.gp-unfilled) {
+  background: linear-gradient(to bottom right, color-mix(in srgb, var(--grade, #888) 30%, transparent), transparent 75%), var(--gp-face);
+}
 .gp-wheel .gp-slot .gp-art > img { width:92.5%; height:92.5%; }
 .gp-art img.gp-empty-art { opacity: .5; }
 .gp-art > b {
@@ -148,7 +149,12 @@
   -webkit-text-stroke: 2.5px #090a0d;
   paint-order: stroke fill;
 }
-.gp-wheel .gp-art > b { font-size: 4.8cqw; }
+.gp-wheel .gp-art > b {
+  font: 600 5.05cqw/.5 var(--font);
+  -webkit-text-stroke: 1px #f56565;
+  paint-order: normal;
+  text-shadow: none;
+}
 .gp-art > small {
   position: absolute;
   right: -2px;
@@ -160,6 +166,16 @@
   font-size: 10px;
   font-weight: 720;
 }
+.gp-wheel .gp-art > small {
+  inset: auto auto 1px 1px;
+  background: transparent;
+  color: #fdfdfd;
+  padding: 0;
+  text-shadow: 1px 1px 1px #000;
+  font: 600 3.28cqw/.925 Lato, Roboto, Arial, sans-serif;
+}
+/* Reformed variants already have their own distinct sprite on the wheel. */
+.gp-wheel .gp-cup { display: none; }
 .gp-cup {
   position: absolute;
   top: 2px;
@@ -169,14 +185,15 @@
   transform: rotate(45deg);
   background: #8be2ff;
 }
-.gp-reforges {
+.gp-socket-marks {
   position: absolute;
-  top: 7%;
-  left: 7%;
+  top: 6%;
+  left: 6%;
   display: flex;
   gap: .38cqw;
 }
-.gp-reforges i {height:1.13cqw;width:1.13cqw;border-radius:50%;background:#f56565;box-shadow:0 0 1px #000}
+.gp-socket-marks i {height:1.13cqw;width:1.13cqw;border-radius:50%;background:#f56565;box-shadow:0 0 0 1px #000a}
+.gp-lightstone-marks i {background:#4299e1}
 .gp-wheel .gp-mini {
   width: 44%;
   position: absolute;

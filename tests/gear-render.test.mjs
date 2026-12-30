@@ -1,8 +1,9 @@
-import { test } from 'node:test'
+import { after, test } from 'node:test'
 import assert from 'node:assert/strict'
 import { registerHooks } from 'node:module'
 import { createElement as h } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
+import { prerender } from 'react-dom/static'
 import { MemoryRouter } from 'react-router-dom'
 import 'tsx/esm'
 
@@ -19,10 +20,12 @@ const { SkillPickerContent } = await import('../src/features/gear/SkillPicker.ts
 const { Planner: GearContext } = await import('../src/features/gear/shared.tsx')
 const { compareStats } = await import('../src/features/gear/ComparisonPage.tsx')
 const { templateBuild, calculate } = await import('../src/features/gear/build.ts')
-css.deregister()
+after(() => css.deregister())
 
-function render(path) {
-  const html = renderToStaticMarkup(h(MemoryRouter, { initialEntries: [path] }, h(Planner)))
+async function render(path) {
+  const { prelude } = await prerender(h(MemoryRouter, { initialEntries: [path] }, h(Planner)))
+  // Prerender waits for the lazy routes and separates adjacent text nodes.
+  const html = (await new Response(prelude).text()).replaceAll('<!-- -->', '')
   assert.ok(!/NaN|undefined|(?<!of )Infinity|Recover gear builds/.test(html), path)
   assert.equal(html.match(/<h1\b/g)?.length, 1, path)
   for (const label of path.startsWith('/character') ? ['Active build','Gear tools','Gear Builder','Character Info','Gear Optimizer','Screenshot it','Share','Import'] : [
@@ -39,7 +42,7 @@ function render(path) {
   }
   return html
 }
-test('character and analysis routes render their own views on a direct visit', () => {
+test('character and analysis routes render their own views on a direct visit', async () => {
   const checks = {
     '': 'Gear planner',
     '/default': 'Main weapon',
@@ -63,10 +66,10 @@ test('character and analysis routes render their own views on a direct visit', (
   }
   for (const [suffix, token] of Object.entries(checks)) {
     const path = '/character' + suffix
-    assert.ok(render(path).includes(token), path + ' missing ' + token)
+    assert.ok((await render(path)).includes(token), path + ' missing ' + token)
   }
 })
-test('artifact catalogs, crystal, consumable and skill planners share build navigation', () => {
+test('artifact catalogs, crystal, consumable and skill planners share build navigation', async () => {
   for (const [path, token] of Object.entries({
     '/artifacts/combat/lightstone/sets': 'Prayer for Victory',
     '/artifacts/combat/artifact': 'Dehkia',
@@ -78,7 +81,7 @@ test('artifact catalogs, crystal, consumable and skill planners share build navi
     '/consumable-planner/user': 'Shopping list',
     '/skill-addon-planner/user/': 'Tier lookup',
   })) {
-    assert.ok(render(path).includes(token), path + ' missing ' + token)
+    assert.ok((await render(path)).includes(token), path + ' missing ' + token)
   }
 })
 test('compare rows line up across templates and use calculated brackets', () => {
@@ -195,13 +198,13 @@ test('hunting templates, material provenance and preset settings render in the l
   for (const key of ['hunting', 'sniper']) {
     const b = templateBuild(key)
     load(b)
-    const page = render('/character/default')
+    const page = await render('/character/default')
     assert.match(page, /Hunting weapon/)
     assert.match(page, /Extra items from butchering/)
     assert.match(page, /mastery-brackets\/hunting/)
     assert.equal(page.includes('Matchlock reload speed'), key === 'hunting')
     assert.equal(page.includes('Marni Sniper Rifle'), key === 'sniper')
-    const opt = render('/character/default/gear-optimizer')
+    const opt = await render('/character/default/gear-optimizer')
     assert.match(opt, /Current hunting mastery/)
     assert.match(opt, /Optimize preset/)
     assert.match(opt, /Individual changes/)
@@ -210,7 +213,7 @@ test('hunting templates, material provenance and preset settings render in the l
   const b = templateBuild('sovereign')
   load(b)
   setSaved('enhance.prices.EU', { primordial: 472017, cron: 0 })
-  const page = render('/character/default/brackets')
+  const page = await render('/character/default/brackets')
   assert.match(page, /Current loadout/)
   assert.match(page, /Full brackets/)
   assert.match(page, /One enhancement attempt/)
@@ -277,26 +280,26 @@ test('utility routes restore selected gear, custom limits, skill exceptions and 
   b.nodeWar = { totals: { hp: 7600 }, limits: { hp: 6800 }, skills: { hp: 250 } }
   setSaved('gear.builds.v1', { active: b.id, builds: [b] })
   setSaved('gear.target.pve', { ...defaultTarget(), favorites: ['Honglim Base'] })
-  const life = render('/character/default/life-gear')
+  const life = await render('/character/default/life-gear')
   assert.match(life, /Maximum stage/)
   assert.match(life, /2 \/ 6 active/)
   assert.match(life, /Gathering clothes mastery/)
   assert.match(life, /Hand of Manos/)
   assert.match(life, /Gathering lightstone 4/)
-  assert.match(render('/artifacts/lifeskill/lightstone/sets'), /Separate life artifacts are active/)
-  assert.match(render('/character/default/horse-gear'), /Earth’s Roar/)
-  assert.match(render('/character/default/ship-gear'), /Full \+10 Falasi reference/)
-  const node = render('/character/default/node-war')
+  assert.match(await render('/artifacts/lifeskill/lightstone/sets'), /Separate life artifacts are active/)
+  assert.match(await render('/character/default/horse-gear'), /Earth’s Roar/)
+  assert.match(await render('/character/default/ship-gear'), /Full \+10 Falasi reference/)
+  const node = await render('/character/default/node-war')
   assert.match(node, /Custom limits/)
   assert.match(node, /7,050/)
   assert.match(node, /800 over/)
-  const caps = render('/character/default/pve/caps')
+  const caps = await render('/character/default/pve/caps')
   assert.match(caps, /Favorites \(1\)/)
   assert.match(caps, /aria-label="Favorite Honglim Base" aria-pressed="true"/)
-  assert.match(render('/character/default/treasures'), /Atanis’s Shining Bowl/)
+  assert.match(await render('/character/default/treasures'), /Atanis’s Shining Bowl/)
 })
-test('skill planner links class notes, keeps row controls, and exposes historical timing evidence', () => {
-  const page = render('/skill-addon-planner/user')
+test('skill planner links class notes, keeps row controls, and exposes historical timing evidence', async () => {
+  const page = await render('/skill-addon-planner/user')
   for (let i = 1; i <= 6; i++) {
     for (const label of [
       'Find skill ' + i,

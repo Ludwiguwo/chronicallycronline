@@ -20,7 +20,7 @@ export function weaponTotals(s: Summary, awake: boolean) {
   const sharedEquipment = s.sources.Equipment?.sheet ?? 0
   const key = awake ? 'awake' : 'main'
   const midpoint = Math.max(0, s.stats[key] + s.stats.sheet - (sharedEquipment % 1) + (awake ? s.awakeningOffset : 0))
-  const fraction = (s.sources.Equipment?.[key] ?? 0) % 1
+  const fraction = ((s.sources.Equipment?.[key] ?? 0) + (awake ? s.awakeningOffset : 0)) % 1
   const bracket = apBonus(sheet)
   const monsterBracket = monsterBonus(sheet)
   const pveBonuses = bracket + monsterBracket + s.stats.ap + s.stats.monster

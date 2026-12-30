@@ -155,9 +155,6 @@ export function lifeSources(b: Build, selected: LifeSkill = lifeSkill(b)): LifeS
   if (!builder) {
     if (g.orb !== undefined) boosts.push({ group:'Shared', name:'Evergreen Orb', stats: { lifeExp: orbExp[g.orb] } })
     if (g.claw) for (const key of g.knots) boosts.push({ group:key, name:knots[key].name, stats:knots[key].effects })
-  } else if (selected === 'Farming' && g.claw && g.knots.includes('Farming')) {
-    // The family utility also models the knot's harvest-time reduction.
-    boosts.push({ group:selected, name:knots.Farming.name, stats:{harvestTime:-2} })
   }
   if (g.separate && g.pairs)
     for (const skill of skills) {
@@ -184,12 +181,18 @@ export function lifeBonuses(b: Build): Stats {
   return add(...lifeSources(b).map(source=>source.stats))
 }
 
+// The builder displays Bartering's own rank and any specific adjustments,
+// but excludes bonuses labeled All Mastery from this one skill.
+export function masteryBonus(stats:Stats,skill:string){
+  if(skill==='Bartering'||skill==='Barter')return stats.barterMastery??0
+  const key=(skill.toLowerCase()+'Mastery') as Stat
+  return (stats.mastery??0)+(stats[key]??0)
+}
+
 // Keep shared crystal, consumable, rank and character contributions when
 // previewing another skill. Only swap the life gear part of the summary.
 export function lifeMastery(b:Build,summary:Summary,skill:LifeSkill=lifeSkill(b)) {
-  if (skill === 'Bartering') return 0
-  const key=(skill.toLowerCase()+'Mastery') as Stat
-  const amount=(stats:Stats)=>(stats.mastery??0)+(stats[key]??0)
+  const amount=(stats:Stats)=>masteryBonus(stats,skill)
   let total=(b.life[lifeSkills.indexOf(skill)]??0)+amount(summary.stats)
   if(b.kind==='life' && skill!==lifeSkill(b)){
     total-=amount(summary.sources['Life gear']??{})

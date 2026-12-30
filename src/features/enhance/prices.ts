@@ -1,7 +1,7 @@
 export const VENDOR_CRON = 3_000_000
 export const MAX_PRICE = 999_999_999_999
 // Only "item" is a tradable ID. Bound supplies still have item artwork.
-export type Material = { name: string; vendor?: number; recipe?: Record<string, number> } & (
+export type Material = { name: string; vendor?: number; reference?: number; recipe?: Record<string, number> } & (
   { item: number; art?: never } | { art: number; item?: never }
 )
 export function materialIcon(material: Material): number {
@@ -9,6 +9,8 @@ export function materialIcon(material: Material): number {
 }
 export const materials: Record<string, Material> = {
   cron: { art: 16080, name: 'Cron Stone', vendor: VENDOR_CRON },
+  valksCry: { art: 17643, name: "Valks' Cry", reference: 7_000_000 },
+  blackstarCrystal: { art: 44405, name: 'Clear Blackstar Crystal', reference: 10_000_000_000 },
   memory: { name: 'Memory Fragment', item: 44195 },
   caphras: { name: 'Caphras Stone', item: 721003 },
   black: { name: 'Black Stone', item: 16001 },
@@ -49,7 +51,7 @@ export const materials: Record<string, Material> = {
 export type Prices = Record<string, number>
 export type Quote = {
   value?: number
-  source: 'Manual' | 'Market' | 'Blacksmith' | 'Crafting' | 'Unpriced'
+  source: 'Manual' | 'Market' | 'Blacksmith' | 'Crafting' | 'Reference' | 'Unpriced'
   missing: string[]
 }
 
@@ -59,6 +61,7 @@ export function quote(key: string, manual: Prices, market: Prices): Quote {
   if (Number.isSafeInteger(custom) && custom >= 0 && custom <= MAX_PRICE)
     return { value: custom, source: 'Manual', missing: [] }
   if (mat?.vendor != null) return { value: mat.vendor, source: 'Blacksmith', missing: [] }
+  if (mat?.reference != null) return { value: mat.reference, source: 'Reference', missing: [] }
   const marketPrice = mat?.item ? market[mat.item] : undefined
   if (marketPrice != null && Number.isSafeInteger(marketPrice) && marketPrice > 0)
     return { value: marketPrice, source: 'Market', missing: [] }

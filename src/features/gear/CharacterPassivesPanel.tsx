@@ -9,6 +9,7 @@ import {
   guildPassives,
   learnableRanks,
   learnedRank,
+  passiveEffects,
   passiveIcon,
   rankBonuses,
   setRanks,
@@ -17,7 +18,28 @@ import {
 import { SpecializationTabs } from './CharacterControls'
 import { StatEditor } from './EquipmentAdjustments'
 import { Numeric, Source, Tip, usePlanner } from './shared'
-import { describe } from './stats'
+import type { Stats } from './stats'
+
+function PassiveTip({ stats, level, blocked }: { stats: Stats; level?: number; blocked?: boolean }) {
+  const effects = passiveEffects(stats)
+  return (
+    <div className="char-passive-tip">
+      {level !== undefined && (
+        <div className="char-passive-level">
+          Lv. Required:<b>{level}</b>
+        </div>
+      )}
+      {effects.map(({ label, value, suffix }) => (
+        <div key={label}>
+          {label}:<b>{value}</b>
+          {suffix}
+        </div>
+      ))}
+      {!effects.length && !blocked && 'None'}
+      {blocked && <div>Requires Succession</div>}
+    </div>
+  )
+}
 
 function PassiveHeader({ name, skills }: { name: string; skills: Passive[] }) {
   const { b, change } = usePlanner()
@@ -81,18 +103,10 @@ function GuildSkills() {
               </Tip>
               {p.ranks.map((_, i) => {
                 const label = p.name + ' ' + (i + 1)
-                const reward = describePassive(rankBonuses(p, i + 1))
+                const total = rankBonuses(p, i + 1)
+                const reward = describePassive(total)
                 return (
-                  <Tip
-                    key={i}
-                    text={
-                      <>
-                        <b>{label}</b>
-                        <br />
-                        {reward}
-                      </>
-                    }
-                  >
+                  <Tip key={i} text={describePassive(total, ': ')}>
                     <Toolbar.Button asChild>
                       <Button
                         className="char-guild-rank"
@@ -149,13 +163,11 @@ function GuildFame() {
             key={f.min}
             className="char-fame-row"
             aria-pressed={b.fame >= f.min}
-            onClick={() => change({ fame: f.min })}
+            onClick={() => change({ fame: b.fame === f.min ? 0 : f.min })}
           >
             <span>{f.min / 1000}K</span>
             <span>{f.name}</span>
-            <strong data-bonus={!!describe(f.stats)}>
-              {f.stats.mastery ? 'All Mastery +' + f.stats.mastery : describe(f.stats) || 'None'}
-            </strong>
+            <strong data-bonus={!!describePassive(f.stats)}>{describePassive(f.stats) || 'None'}</strong>
           </Button>
         ))}
         <div className="char-fame-manual">
@@ -179,18 +191,25 @@ function PassiveCard({ skill }: { skill: Passive }) {
   const available = learnableRanks(b, skill)
   const blocked = skill.category === 'succession' && b.spec !== 'Succession'
   const next = skill.ranks[count]
-  const summary = describePassive(rankBonuses(skill, count))
+  const learned = rankBonuses(skill, count)
+  const summary = describePassive(learned)
   const update = (rank: number) => change({ passives: setRanks(b, [skill], rank) })
   return (
     <article className="char-passive" aria-label={skill.name}>
-      <Tip text={summary || (blocked ? 'Requires Succession' : 'No ranks learned')}>
-        <span
-          tabIndex={0}
+      <Tip item text={<PassiveTip stats={learned} blocked={blocked} />}>
+        <Button
+          variant="ghost"
           className="char-passive-art"
-          aria-label={skill.name + ' · ' + (summary || 'No ranks learned')}
+          aria-label={
+            'Learn ' + skill.name + ' · ' + (summary || (blocked ? 'Requires Succession' : 'No ranks learned'))
+          }
+          aria-disabled={count >= available}
+          onClick={() => {
+            if (count < available) update(count + 1)
+          }}
         >
           <img src={passiveIcon(skill)} width={42} height={42} alt={skill.name} />
-        </span>
+        </Button>
       </Tip>
       <div>
         <h3>
@@ -205,22 +224,7 @@ function PassiveCard({ skill }: { skill: Passive }) {
             const gain = describePassive(reward)
             const locked = i >= available
             return (
-              <Tip
-                key={i}
-                text={
-                  <>
-                    <b>{label}</b>
-                    <br />
-                    {gain}
-                    {blocked && (
-                      <>
-                        <br />
-                        Requires Succession
-                      </>
-                    )}
-                  </>
-                }
-              >
+              <Tip key={i} item text={<PassiveTip stats={reward} level={level} blocked={blocked} />}>
                 <Toolbar.Button asChild>
                   <Button
                     className="char-rank"

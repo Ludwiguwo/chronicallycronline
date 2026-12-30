@@ -3,11 +3,12 @@ import { Command } from 'cmdk'
 import { Check, ChevronDown, Search } from 'lucide-react'
 import { Popover } from 'radix-ui'
 import { Button, Modal, Tabs } from '@/components/ui'
-import { incompatibleWeapons, withClass, withSpecialization } from './build'
-import { guildRanks, characterOptions,plannerClassOrder } from './character'
+import { withClass, withSpecialization } from './build'
+import { characterOptions, plannerClassOrder } from './character'
+import { classChangeDetails, confirmClassChange } from './classChange'
 import { classEmblemUrl } from './itemArtwork'
 import { usePlanner } from './shared'
-import {characterBuilds} from './characterBuilds'
+import { characterBuilds } from './characterBuilds'
 
 export function SpecializationTabs() {
   const { b, change } = usePlanner()
@@ -16,28 +17,21 @@ export function SpecializationTabs() {
       className="char-spec"
       aria-label="Specialization"
       value={b.spec}
-      options={characterOptions(b.cls,b.spec)}
+      options={characterOptions(b.cls, b.spec)}
       onChange={(value) => change(withSpecialization(b, value === 'Succession' ? value : 'Awakening'))}
     />
   )
 }
 
 export function CharacterClassPicker() {
-  const { b, change,library } = usePlanner()
-  const siblings=library?characterBuilds(library,b.id):[b]
+  const { b, change, library } = usePlanner()
+  const siblings = library ? characterBuilds(library, b.id) : [b]
   const [open, setOpen] = useState(false)
   const [pending, setPending] = useState('')
   const pick = (cls: string) => {
     setOpen(false)
     if (cls === b.cls) return
-    if (siblings.some(build => {
-      const retained = guildRanks(build.passives)
-      return build.addons.some((a) => a.skill || a.note || a.effects.some(Boolean)) ||
-      Object.keys(build.passives ?? {}).some((key) => !retained?.[key]) ||
-      incompatibleWeapons(build, cls).length ||
-      ((build.cls === 'Shai' || cls === 'Shai') && build.gear.awake)
-    }))
-      setPending(cls)
+    if (confirmClassChange(siblings, cls)) setPending(cls)
     else change(withClass(b, cls))
   }
   return (
@@ -83,7 +77,7 @@ export function CharacterClassPicker() {
           if (!v) setPending('')
         }}
         title={'Change class to ' + pending + '?'}
-        description={(siblings.length>1?'Applies to all '+siblings.length+' builds on this character. ':'')+'Changing class resets class skills and skill add-ons, and unequips incompatible market weapons. Switching to or from Shai also changes the awakening slot. Guild passives are kept.'}
+        description={classChangeDetails(siblings, pending)}
       >
         <div className="gear-actions">
           <Button onClick={() => setPending('')}>Cancel</Button>

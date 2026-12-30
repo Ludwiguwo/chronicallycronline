@@ -1,4 +1,5 @@
 import { test, expect, type Page } from '@playwright/test'
+import { readFile } from 'node:fs/promises'
 import { button, dialog, go, isolate } from './steps'
 
 test.beforeEach(async ({ page, baseURL }) => isolate(page, baseURL))
@@ -57,6 +58,53 @@ test('pasting a public crystal code checks the full preset and preserves positio
   await expect(board.locator('.has-crystal')).toHaveCount(6)
   expect(await code(page)).toEqual(good)
 })
+test('a settings backup restores a named shared Dawn preset and both Ekleta builds in a fresh browser', async ({
+  page,
+  browser,
+  baseURL,
+}) => {
+  await manager(page, 'Crystals')
+  const preset = { name: 'Ekleta sockets', export: { 1: 15672, 30: 15281 } }
+  await paste(page, preset)
+  await presetButton(page, 'Save & equip').click()
+  await page.locator('.gp-wheel [data-slot="ring2"]').click()
+  await page.getByRole('option', { name: 'Ekleta Ring', exact: true }).click()
+  await button(page, 'Manage Build #1').click()
+  await page.getByRole('menuitem', { name: 'Clone' }).click()
+  await expect(page.locator('.gp-build-row')).toHaveCount(2)
+  await go(page, '/settings')
+  const [backup] = await Promise.all([page.waitForEvent('download'), button(page, 'Export backup').click()])
+  const contents = await readFile(await backup.path())
+  const shelf = JSON.parse(contents.toString()).data['gear.loadouts.crystals.v1']
+  expect(Object.keys(shelf.links)).toHaveLength(2)
+  const restored = await browser.newPage({ baseURL, viewport: { width: 1440, height: 960 } })
+  try {
+    await isolate(restored, baseURL)
+    await go(restored, '/settings')
+    await restored
+      .locator('main input[type=file]')
+      .setInputFiles({ name: 'gear.json', mimeType: 'application/json', buffer: contents })
+    const review = dialog(restored)
+    await expect(review).toContainText('gear.loadouts.crystals.v1Restore')
+    await expect(review).toContainText('gear.builds.v1Restore')
+    await review.getByRole('button', { name: /^Restore \d+ records/ }).click()
+    await expect(review).toHaveCount(0)
+    await go(restored, '/character/default')
+    await expect(restored.locator('.gp-build-row')).toHaveCount(2)
+    await button(restored, 'Crystal preset').click()
+    await expect(restored.getByRole('radio', { name: preset.name, exact: true })).toHaveAttribute(
+      'aria-checked',
+      'true',
+    )
+    await restored.locator('.gl-current').getByRole('button', { name: 'Edit', exact: true }).click()
+    await expect(restored.locator('.gl-manager .gl-dawn .has-crystal:not(.is-locked)')).toHaveCount(1)
+    await expect(restored.locator('.gl-linked-notice')).toContainText('1 linked build')
+    expect(await code(restored)).toEqual(preset)
+  } finally {
+    await restored.close()
+  }
+})
+
 test('consumable codes use public IDs for non-market items and refuse a different preset type', async ({ page }) => {
   await manager(page, 'Consumables')
   expect(await code(page)).toEqual({ name: 'Example Preset', export: '99999902,9692,795,761879' })
@@ -72,6 +120,51 @@ test('consumable codes use public IDs for non-market items and refuse a differen
   await dismiss(page)
   await presetButton(page, 'Save & equip').click()
   await expect(page.locator('.gl-current')).toContainText('Combat')
+})
+test('a 274-item public food preset waits for batched prices, survives reload and replaces all dishes together', async ({
+  page,
+}) => {
+  const { largePreset } = JSON.parse(await readFile('docs/sources/gear-consumable-switches.json', 'utf8'))
+  const { promise: waiting, resolve: release } = Promise.withResolvers<void>()
+  const foodRequests = new Set<string>()
+  await page.route('**/api/market/prices?*', async (route) => {
+    const ids = new URL(route.request().url()).searchParams.get('ids')?.split(',') ?? []
+    const foods = ids.filter((id) => largePreset.export.split(',').includes(id))
+    if (foods.length) {
+      for (const id of foods) foodRequests.add(id)
+      await waiting
+    }
+    return route.fulfill({
+      json: { asOf: 1798502400000, source: 'EU fixture', prices: Object.fromEntries(ids.map((id) => [id, 1_000_000])) },
+    })
+  })
+  const selected = page.locator('.gl-selected-buffs img')
+  const row = page.locator('.gl-current .gl-price')
+  try {
+    await manager(page, 'Consumables')
+    await paste(page, largePreset)
+    await expect(selected).toHaveCount(274)
+    await expect(page.locator('.gl-cost-toggle strong')).toHaveAttribute('aria-busy', 'true')
+    await selected.evaluateAll((imgs) => Promise.all(imgs.map((el) => (el as HTMLImageElement).decode())))
+    await presetButton(page, 'Save & equip').click()
+    await expect(row).toHaveAttribute('aria-busy', 'true')
+    await expect(row).toHaveText('…/hr')
+    await expect.poll(() => foodRequests.size).toBeGreaterThan(200)
+  } finally {
+    release()
+  }
+  await expect(row).not.toHaveAttribute('aria-busy', 'true')
+  await expect(row).toHaveText(/[0-9.]+ [MB]\*?\/hr/)
+  await page.reload()
+  await page.getByRole('tab', { name: 'Consumables' }).click()
+  await expect(page.locator('.gl-current')).toContainText('274 buffs')
+  await page.locator('.gl-current').getByRole('button', { name: 'Edit', exact: true }).click()
+  await expect(selected).toHaveCount(274)
+  expect(await code(page)).toEqual(largePreset)
+  await dismiss(page)
+  await button(page, 'Simple Cron Meal, replaces 273 selected items').click()
+  await expect(selected).toHaveCount(2)
+  expect(await code(page)).toEqual({ ...largePreset, export: '43929,9692' })
 })
 test('add-on exports retain saved effect tiers and permit reviewing a different class without equipping it', async ({
   page,
@@ -270,4 +363,105 @@ test('add-on previews show the selected skill art, saved duration tiers and two 
   await nav.getByRole('radio', { name: 'Edit' }).click()
   await expect(page.locator('.gl-rotation-choice')).toHaveCount(6)
   await expect(page.locator('.gl-rotation-choice').first()).toContainText('Solar Flare I')
+})
+
+test('the Monster AP preview groups Deboreka and shows the active Ekleta Dawn crystal after reload', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 940 })
+  await manager(page, 'Crystals')
+  await paste(page, { name: 'Upper corners', export: { 3: 15672, 4: 15677, 7: 15677, 15: 15641, 30: 15281 } })
+  await presetButton(page, 'Save & equip').click()
+  for (const [slot, name] of [
+    ['ear2', 'Deboreka Earring'],
+    ['ring2', 'Ekleta Ring'],
+    ['ring1', 'Deboreka Ring'],
+    ['belt', 'Deboreka Belt'],
+    ['necklace', 'Deboreka Necklace'],
+    ['ear1', 'Deboreka Earring'],
+  ]) {
+    await page.locator('.gp-wheel [data-slot="' + slot + '"]').click()
+    await page.getByRole('option', { name, exact: true }).click()
+  }
+  await page.reload()
+  const monster = page.locator('.gear-rail-stat').filter({ hasText: 'Monster AP' }).first()
+  await expect(monster).toContainText('173')
+  await monster.hover()
+  const flyout = page.locator('.gear-rail-breakdown')
+  const sources = flyout.locator(':scope > .gear-rail-parts > div')
+  await expect(sources.locator('.gear-rail-source')).toHaveText([
+    'Happy Black Spirit',
+    'Class',
+    'Level 60',
+    'Deboreka Ring',
+    'Ekleta Ring',
+    'Deboreka Necklace',
+    'Deboreka Belt',
+    'debo: Set',
+    'Deboreka Earring',
+    'Corrupted Magic Crystal',
+    'Rebellious Spirit Crystal',
+    'HAN Dawn Crystal - All AP',
+  ])
+  await expect(sources.locator('small')).toHaveText(['×2', '×2', '×4'])
+  await expect(sources.locator('b')).toHaveText(['1', '51', '1', '9', '25', '10', '9', '20', '18', '2', '20', '7'])
+  await expect(sources.nth(4)).toHaveAttribute('data-grade', '6')
+  await expect(sources.nth(7)).toHaveAttribute('data-grade', '4')
+  await expect(sources.last().locator('img')).toHaveAttribute('src', '/gear/items/90000004.webp')
+  await expect(sources.last().locator('.gear-rail-source')).toHaveCSS('color', 'rgb(245, 101, 101)')
+  const box = (await monster.boundingBox())!
+  await expect
+    .poll(async () => {
+      const r = await flyout.boundingBox()
+      return r ? Math.round(Math.abs(r.x + r.width - (box.x + box.width / 2 - 5))) : Infinity
+    })
+    .toBeLessThan(3)
+  await expect(flyout).toHaveCSS('width', '220px')
+  // The reference leaves a 10 px gap on the right, then flips to a
+  // 5 px gap on the left once the panel would touch the viewport gutter.
+  const y = Math.floor(box.y + box.height / 2)
+  for (const [x, left] of [
+    [1192, 1202],
+    [1200, 1210],
+    [1201, 976],
+    [1386, 1161],
+  ]) {
+    await page.mouse.move(x, y)
+    await expect.poll(async () => Math.round((await flyout.boundingBox())?.x ?? -1)).toBe(left)
+    await expect.poll(async () => Math.round((await flyout.boundingBox())?.y ?? -1)).toBe(y + 10)
+  }
+  await page.mouse.move(10, 32)
+  await expect(flyout).toHaveCount(0)
+  await page.getByPlaceholder('Search for Stats').focus()
+  await page.keyboard.press('Tab')
+  await page.keyboard.press('Tab')
+  await page.keyboard.press('Tab')
+  await expect(monster).toBeFocused()
+  await expect(flyout).toContainText('173')
+  await page.keyboard.press('Escape')
+  await expect(flyout).toHaveCount(0)
+})
+
+test('mixed HAN and Ultimate thresholds retain their own contributing crystal icons on the Stats tab', async ({
+  page,
+}) => {
+  await manager(page, 'Crystals')
+  await paste(page, { name: 'Mixed sets', export: { 3: 15666, 4: 15666, 5: 15252, 6: 15252 } })
+  await presetButton(page, 'Save & equip').click()
+  await page.reload()
+  const stat = page.locator('.gear-rail-stat').filter({ hasText: 'All Accuracy' }).first()
+  await stat.hover()
+  const sets = page.locator('.gear-rail-breakdown > .gear-rail-parts > div').filter({ hasText: 'Macalod: Set' })
+  await expect(sets.locator('.gear-rail-source')).toHaveText([
+    'HAN Combined Magic Crystal - Macalod: Set',
+    'Ultimate Combined Magic Crystal - Macalod: Set',
+  ])
+  await expect(sets.locator('b')).toHaveText(['4', '4'])
+  await expect(sets.first().locator('img')).toHaveAttribute('src', '/gear/items/15666.webp')
+  await expect(sets.last().locator('img')).toHaveAttribute('src', '/gear/items/15252.webp')
+  await expect
+    .poll(() =>
+      sets.locator('img').evaluateAll((els) => els.every((img) => (img as HTMLImageElement).naturalWidth > 0)),
+    )
+    .toBe(true)
 })

@@ -1,12 +1,18 @@
-import { useMemo } from 'react'
-import { Tooltip } from 'radix-ui'
+import { SilverDetails } from './RailFlyout'
+import { Fragment, useMemo } from 'react'
 import { Settings } from 'lucide-react'
 import { Button, ItemIcon } from '@/components/ui'
 import { compactSilver, railRequests, railSilver, type SilverItem, type SilverGroup } from './railSilver'
 import { PriceNote, Tip, usePlanner } from './shared'
 import { usePrices } from './usePrices'
 
-const badges = { REF: 'EU reference price · December 2026', MKT: 'Market price', ENH: 'Avg. enhance cost', RFM: 'Reform materials', SET: 'Custom price' }
+const badges = {
+  REF: 'EU reference price · December 2026',
+  MKT: 'Market price',
+  ENH: 'Avg. enhance cost',
+  RFM: 'Reform materials',
+  SET: 'Custom price',
+}
 const colors = [
   '#489cec',
   '#a17cec',
@@ -35,7 +41,7 @@ function SilverIcon({ item }: { item: SilverItem }) {
   )
 }
 
-function TotalValue({ value, preset }: { value: string; preset: SilverGroup }) {
+function TotalValue({ value, preset, planned }: { value: string; preset: SilverGroup; planned: SilverGroup }) {
   const label = (
     <>
       Total Value
@@ -45,27 +51,43 @@ function TotalValue({ value, preset }: { value: string; preset: SilverGroup }) {
       </strong>
     </>
   )
-  if (!preset.items.length) return <div>{label}</div>
+  const groups = [preset, planned].filter((group) => group.items.length)
+  if (!groups.length) return <div>{label}</div>
   return (
-    <Tooltip.Root>
-      <Tooltip.Trigger asChild>
-        <div tabIndex={0}>{label}</div>
-      </Tooltip.Trigger>
-      <Tooltip.Portal>
-        <Tooltip.Content side="left" sideOffset={8} collisionPadding={10} className="gear-rail-flyout gear-rail-quote">
+    <SilverDetails
+      label={
+        groups.length > 1
+          ? 'Crystal preset and planned lightstones'
+          : preset.items.length
+            ? 'Crystal preset value'
+            : 'Planned lightstones'
+      }
+      trigger={
+        <button type="button" className="gear-rail-total-trigger">
+          {label}
+        </button>
+      }
+    >
+      {groups.map((group) => (
+        <Fragment key={group.name}>
           <header>
-            Crystal preset<strong>{compactSilver(preset.total)}</strong>
+            {group.name}
+            <strong>{compactSilver(group.total)}</strong>
           </header>
-          {preset.items.map((item) => (
+          {group.items.map((item) => (
             <div key={item.key}>
               <SilverIcon item={item} />
-              <span>{item.name}{item.badge==='REF'?' · REF':''}</span>
+              <span>
+                {item.name}
+                {item.badge === 'REF' ? ' · REF' : ''}
+              </span>
               <b>{item.missing ? 'Unpriced' : compactSilver(item.total)}</b>
             </div>
           ))}
-        </Tooltip.Content>
-      </Tooltip.Portal>
-    </Tooltip.Root>
+        </Fragment>
+      ))}
+      {planned.items.length > 0 && <footer>Stones in empty artifact slots count only toward Total Value.</footer>}
+    </SilverDetails>
   )
 }
 
@@ -80,9 +102,10 @@ function SilverRow({ item, loading }: { item: SilverItem; loading: boolean }) {
     )
   const known = item.lines.length === 0 || item.lines.some((line) => line.value !== undefined)
   return (
-    <Tooltip.Root>
-      <Tooltip.Trigger asChild>
-        <div className="gear-rail-cost" tabIndex={0} data-grade={item.grade}>
+    <SilverDetails
+      label={item.name + ' cost breakdown'}
+      trigger={
+        <button type="button" className="gear-rail-cost" data-grade={item.grade}>
           <SilverIcon item={item} />
           <span>{item.name}</span>
           {item.badge && (
@@ -91,22 +114,19 @@ function SilverRow({ item, loading }: { item: SilverItem; loading: boolean }) {
             </small>
           )}
           <b>{loading && item.missing ? '…' : known ? compactSilver(item.total) : '—'}</b>
-        </div>
-      </Tooltip.Trigger>
-      <Tooltip.Portal>
-        <Tooltip.Content side="left" sideOffset={8} collisionPadding={10} className="gear-rail-flyout gear-rail-quote">
-          <header>
-            <SilverIcon item={item} />
-            <span>{item.name}</span>
-          </header>
-          <CostLines item={item} loading={loading} />
-          <footer>
-            <span>{item.missing ? 'Known cost' : 'Total Cost'}</span>
-            <strong>{known ? compactSilver(item.total) : '—'}</strong>
-          </footer>
-        </Tooltip.Content>
-      </Tooltip.Portal>
-    </Tooltip.Root>
+        </button>
+      }
+    >
+      <header>
+        <SilverIcon item={item} />
+        <span>{item.name}</span>
+      </header>
+      <CostLines item={item} loading={loading} />
+      <footer>
+        <span>{item.missing ? 'Known cost' : 'Total Cost'}</span>
+        <strong>{known ? compactSilver(item.total) : '—'}</strong>
+      </footer>
+    </SilverDetails>
   )
 }
 
@@ -141,7 +161,9 @@ function CostLines({ item, loading }: { item: SilverItem; loading: boolean }) {
           )}
           {steps && upgrade.stacks?.some(Boolean) && (
             <div>
-              <span>Starting stacks<small>{upgrade.stacks.join(' → ')}</small></span>
+              <span>
+                Starting stacks<small>{upgrade.stacks.join(' → ')}</small>
+              </span>
               <b>{cost(upgrade.value)}</b>
             </div>
           )}
@@ -172,7 +194,7 @@ export default function RailSilver() {
   const request = useMemo(() => railRequests(b), [b])
   const prices = usePrices(request)
   const { prices: basic, variants, variantSids, manual, region } = prices.book
-  const { total, groups, preset, empty, shares, missing } = useMemo(
+  const { total, groups, preset, planned, empty, shares, missing } = useMemo(
     () => railSilver(b, { prices: basic, variants, variantSids, manual, region }),
     [b, basic, variants, variantSids, manual, region],
   )
@@ -188,7 +210,11 @@ export default function RailSilver() {
     <>
       <div className="gear-rail-card gear-rail-valuation">
         <div className="gear-rail-total">
-          <TotalValue value={prices.loading && missing ? '…' : compactSilver(total)} preset={preset} />
+          <TotalValue
+            value={prices.loading && missing ? '…' : compactSilver(total)}
+            preset={preset}
+            planned={planned}
+          />
           <Tip text="Material prices">
             <Button size="icon" aria-label="Material prices" onClick={() => open('prices')}>
               <Settings size={16} />
@@ -212,8 +238,10 @@ export default function RailSilver() {
             ))}
           </>
         )}
-        {[...groups,preset].some(group=>group.items.some(item=>item.badge==='REF')) && (
-          <p className="gear-rail-missing">REF uses EU builder prices from December 2026 for items absent from the market.</p>
+        {[...groups, preset].some((group) => group.items.some((item) => item.badge === 'REF')) && (
+          <p className="gear-rail-missing">
+            REF uses EU builder prices from December 2026 for items absent from the market.
+          </p>
         )}
         {!prices.loading && missing > 0 && (
           <p className="gear-rail-missing" role="status">

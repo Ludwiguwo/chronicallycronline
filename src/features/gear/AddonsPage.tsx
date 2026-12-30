@@ -15,10 +15,10 @@ import {
   SortableContext,
   arrayMove,
   sortableKeyboardCoordinates,
-  useSortable,
   verticalListSortingStrategy,
 } from '@dnd-kit/sortable'
 import { CSS } from '@dnd-kit/utilities'
+import { usePlannerSortable } from './usePlannerDrag'
 import {
   Archive,
   ArrowLeftRight,
@@ -76,7 +76,7 @@ function SkillRow({ index }: { index: number }) {
   const hints = searchSkills(b.cls, b.spec)
   const duplicate = !!current.skill && b.addons.some((row,i)=>i!==index&&addonKey(row)===addonKey(current))
   const locked = index >= availableSkills(b.level)
-  const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({
+  const { attributes, listeners, setNodeRef, setActivatorNodeRef, transform, transition, isDragging } = usePlannerSortable({
     id: rowIds[index],
   })
   const save = (patch: Partial<Addon>) => change({ addons: b.addons.toSpliced(index, 1, editAddon(current,patch)) })
@@ -99,6 +99,7 @@ function SkillRow({ index }: { index: number }) {
             variant="ghost"
             size="icon"
             className="gear-grip"
+            ref={setActivatorNodeRef}
             {...attributes}
             {...listeners}
             aria-label={'Move skill ' + (index + 1)}
@@ -404,7 +405,7 @@ function CompactSkillRow({ index }: { index: number }) {
   const row = b.addons[index]
   const locked = index >= availableSkills(b.level)
   const duplicate = !!row.skill && b.addons.slice(0, index).some((r) => addonKey(r) === addonKey(row))
-  const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id: rowIds[index] })
+  const { attributes, listeners, setNodeRef, setActivatorNodeRef, transform, transition, isDragging } = usePlannerSortable({ id: rowIds[index] })
   return (
     <div
       ref={setNodeRef}
@@ -420,6 +421,7 @@ function CompactSkillRow({ index }: { index: number }) {
         size="icon"
         variant="ghost"
         className="gl-handle"
+        ref={setActivatorNodeRef}
         {...attributes}
         {...listeners}
         aria-label={'Move skill ' + (index + 1)}

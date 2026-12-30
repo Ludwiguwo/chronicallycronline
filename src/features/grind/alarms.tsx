@@ -17,19 +17,45 @@ export function enableChime() {
     return false
   }
 }
-export function chime() {
-  if (!audio || audio.state !== 'running') return
+// Short, original single-oscillator sound effects. No network or media files
+// are needed to play reminders after the app goes offline.
+const alertProfiles: ReadonlyArray<[OscillatorType, number, number, number]> = [
+  ['sine', 880, 880, 0.5],
+  ['triangle', 570, 1040, 0.36],
+  ['sine', 1240, 630, 0.7],
+  ['sine', 1400, 1660, 0.25],
+  ['triangle', 230, 610, 0.55],
+  ['sine', 1020, 1500, 0.32],
+  ['triangle', 370, 130, 0.65],
+  ['triangle', 490, 820, 0.58],
+  ['sine', 680, 88, 0.43],
+  ['triangle', 1540, 730, 0.25],
+  ['sine', 570, 1360, 0.28],
+  ['triangle', 790, 1860, 0.24],
+  ['sine', 450, 1850, 0.54],
+  ['triangle', 156, 630, 0.75],
+  ['triangle', 275, 103, 0.18],
+  ['sine', 210, 72, 0.19],
+  ['sine', 430, 330, 0.3],
+  ['triangle', 360, 680, 0.4],
+  ['sine', 270, 790, 0.17],
+]
+export function chime(tone = 0, volume = 50, delay = 0) {
+  if (!audio || audio.state !== 'running' || !volume) return
   try {
     const oscillator = audio.createOscillator(),
       gain = audio.createGain()
-    const t = audio.currentTime
-    oscillator.frequency.value = 880
+    const [wave, from, to, duration] = alertProfiles[tone] ?? alertProfiles[0]
+    const t = audio.currentTime + delay
+    oscillator.type = wave
+    oscillator.frequency.setValueAtTime(from, t)
+    oscillator.frequency.exponentialRampToValueAtTime(to, t + duration * 0.75)
     gain.gain.setValueAtTime(0, t)
-    gain.gain.linearRampToValueAtTime(0.14, t + 0.012)
-    gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.5)
+    gain.gain.linearRampToValueAtTime((0.14 * volume) / 50, t + 0.012)
+    gain.gain.exponentialRampToValueAtTime(0.0001, t + duration)
     oscillator.connect(gain).connect(audio.destination)
     oscillator.start(t)
-    oscillator.stop(t + 0.51)
+    oscillator.stop(t + duration + 0.01)
   } catch {
     /* The toast is always available when audio is blocked. */
   }
@@ -90,7 +116,10 @@ export function GrindAlarms() {
         duration: 15000,
         action: { label: 'View timer', onClick: () => navigate('/grind-timer') },
       })
-      if (clock.sound) chime()
+      if (clock.sound)
+        [...new Set(due.map((alarm) => alarm.tone ?? 0))].forEach((tone, index) =>
+          chime(tone, clock.volume, 0.22 * index),
+        )
       if (
         clock.notify &&
         document.hidden &&

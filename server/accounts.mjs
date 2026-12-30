@@ -7,6 +7,7 @@ import { ipKeyGenerator, rateLimit } from 'express-rate-limit'
 import { z } from 'zod'
 import { attachRecords } from './records.mjs'
 import { acceptReport } from './grind-reports.mjs'
+import { seasonEpoch } from '../src/features/grind/rounds.ts'
 import { attachSurvey } from './surveys.mjs'
 import { attachPlayers, initPlayerTables, featuredBy } from './players.mjs'
 import { attachMarketDelivery } from './market/delivery.mjs'
@@ -417,6 +418,22 @@ export function accountRouter(db, delivery, limits) {
         return reject(res, 'Choose up to 100 post IDs.')
       query += ' AND e.id IN (SELECT value FROM json_each(?))'
       args.push(JSON.stringify(list))
+    }
+    if (req.params.kind==='grind' && req.query.league==='1') {
+      if (!region || req.query.ranked!=='1') return reject(res,'Choose a region for ranked sessions.')
+      query+=" AND e.created >= ? AND json_extract(e.data,'$.mode') IN ('pve','life')"
+      args.push(seasonEpoch)
+      const { before, cursor }=req.query
+      if (before!==undefined || cursor!==undefined) {
+        if (typeof before!=='string' || !/^\d{13}$/.test(before) || typeof cursor!=='string' || !/^[\w-]{1,80}$/.test(cursor))
+          return reject(res,'Invalid league page.')
+        query+=' AND (e.created < ? OR (e.created = ? AND e.id < ?))'
+        args.push(Number(before), Number(before), cursor)
+      }
+      const records=db.prepare(query+' ORDER BY e.created DESC,e.id DESC LIMIT ?').all(...args,size+1)
+      const rows=records.slice(0,size)
+      const next = records.length>size?{before:rows.at(-1).createdAt,cursor:rows.at(-1).id}:undefined
+      return res.json({entries:rows.map(row=>publicPost(row,user)),next})
     }
     const rows = db.prepare(query + ' ORDER BY e.created DESC,e.rowid DESC LIMIT ?').all(...args, size)
     res.json({ entries: rows.map((row) => publicPost(row, user)) })

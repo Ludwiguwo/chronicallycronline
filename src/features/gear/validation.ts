@@ -4,8 +4,10 @@ import { lifeGearSchema, emptyLifeGear } from './lifeGear'
 import { horseSchema, shipSchema, emptyHorse, emptyShip } from './vehicles'
 import { nodeSchema, emptyNode } from './nodeWar'
 import { classNames } from '@/lib/classes'
+import { validReturnEnhancement } from './weaponTransfer'
 import {
   isHunting,
+  isTrinaAxe,
   huntingStats,
   available,
   canReforge,
@@ -24,7 +26,7 @@ import { byEffect, type Addon } from './addons'
 import { hasSkillVariant } from './addonPopularity'
 import { journalSchema, passiveSchema, treasures } from './character'
 import { statKeys } from './stats'
-import { caphrasDetails } from './enhancing'
+import { caphrasDetails, dormantInfusion } from './enhancing'
 import { blankBuild, maxBuilds, type Build, type Library } from './build'
 import {
   weaponSlots,
@@ -57,6 +59,7 @@ const piece = z
     key: clean.max(50),
     listing: bounded(999999, 1).optional(),
     level: bounded(20, -15),
+    returnEnhancement: bounded(25, 1).optional(),
     name: clean.max(60).optional(),
     custom: stats.refine((s) => Object.keys(s).length <= 12).optional(),
     reforges: reforgeList.optional(),
@@ -89,7 +92,7 @@ const piece = z
       (Object.hasOwn(g.levels, p.level) || (g.models && Object.keys(g.models).some(cls=>Object.hasOwn(profileFor(g,cls).levels,p.level)))) &&
       (!p.reforges?.length || canReforge(g)) &&
       (!p.solare || (g.sockets && g.name.startsWith("[AoS]") && p.solare.every(i=>i===0||arenaChoices(g.type).some(c=>c.key===i)))) &&
-      (!p.caphras || !!caphrasDetails(g, p)) &&
+      (!p.caphras || !!caphrasDetails(g, p) || dormantInfusion(g, p.level)) &&
       (!p.cup || (canUseCup(g) && cups.some((c) => c.id === p.cup && c.type === g.type)))
     )
   }, 'Invalid enhancement or reform').transform(canonicalPiece)
@@ -187,7 +190,7 @@ const buildSchema = z
     character: clean.max(40),
     gear,
     extras: z.partialRecord(z.enum(['book','outfit_armor','back']),piece)
-      .refine(rows=>Object.entries(rows).every(([slot,entry])=>entry && pieceByKey.get(entry.key)?.type===slot))
+      .refine(rows=>Object.entries(rows).every(([slot,entry])=>entry && entry.returnEnhancement === undefined && pieceByKey.get(entry.key)?.type===slot))
       .optional(),
     ...artifactFields,
     ...crystalFields,
@@ -219,12 +222,19 @@ const buildSchema = z
       slots.every((slot) => {
         const p = b.gear[slot]
         if (!p) return true
+        if (!validReturnEnhancement(p, b.cls)) return false
         if (p.key === 'custom') return !p.listing || validListing(p, slot, b.cls)
         const g = pieceByKey.get(p.key)
         return !!g && g.type === slotType[slot] && available(g, b.cls) && Object.hasOwn(profileFor(g,b.cls).levels,p.level)
       }),
     'Equipment does not fit the slot or class.',
   )
+  .transform((build) => {
+    // Older builds could save the axe and a shield together. Validate both
+    // records first, then resolve the conflict without rejecting the library.
+    if (build.gear.sub && isTrinaAxe(build.gear.main)) delete build.gear.sub
+    return build
+  })
 export const librarySchema = z
   .strictObject({
     active: id,

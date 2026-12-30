@@ -75,7 +75,8 @@ export function sameRun(previous: GrindClock, current: GrindClock) {
     a?.region === b?.region &&
     a?.mode === b?.mode &&
     a?.date === b?.date &&
-    a?.spot === b?.spot
+    a?.spot === b?.spot &&
+    a?.trackerSpot === b?.trackerSpot
   )
 }
 export function sameDraft(previous: unknown, current: unknown) {

@@ -144,3 +144,14 @@ test('unfinished and revised private drafts restore with validated metadata', ()
   assert.deepEqual(plan.skipped, ['guides.draft.invalid'])
   assert.equal(backup({ 'guides.draft': { ...draft, data: { ...draft.data, art: '../data' } } }).ready.length, 0)
 })
+test('tracker benchmarks and private display preferences round trip without affecting the active timer',()=>{
+ const data={
+   'grind.benchmarks.EU': {amount:450,rate:300,tier:'high',archive:true,personal:{'194-450':12345}},
+   'grind.sessionBuffs.EU': {pins:['gm1','user-item'],custom:[{id:'user-item',name:'Drop boost',rate:10,amount:0}]},
+   'grind.tierLikes':['netherax-comfort'],
+   'grind.tierIcons':true,
+   'grind.league.priceNotice':true,
+ }
+ assert.deepEqual(Object.fromEntries(backup(data).ready),data)
+ assert.deepEqual(backup({'grind.benchmarks.EU':{...data['grind.benchmarks.EU'],amount:-50}}).skipped,['grind.benchmarks.EU'])
+})

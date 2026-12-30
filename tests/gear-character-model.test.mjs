@@ -367,3 +367,31 @@ test('the Trina axe stages are mutually exclusive and can both be cleared', () =
   assert.deepEqual(toggleTreasure(pen, axe, '13-1'), [])
   assert.deepEqual(toggleTreasure(pen, axe, 'invalid'), pen)
 })
+
+test('all 18 treasure cards, 56 sprites and 105 guest clicks preserve the reference order and counts', async () => {
+  const { readFile } = await import('node:fs/promises')
+  const reference = JSON.parse(await readFile(new URL('../docs/sources/gear-treasure-checks.json', import.meta.url)))
+  const label = text => text.replaceAll('’', "'").replaceAll('×', 'x').replaceAll(/(?<=\d),(?=\d)/g, '')
+  const cards = treasureCards.map(card => {
+    const title = label(card.name)
+    const buttons = card.stages
+      ? [title + ': TET', title + ': PEN']
+      : [title + ': I own the finished treasure', ...card.parts.map((p, i) => label(partLabel(card, p, i)))]
+    const icons = [card.item, ...card.parts.map(part => part.item)].map(item => item.iconFile)
+    return [title, card.guide ? '/guides/post/' + card.guide : null, icons, buttons]
+  })
+  assert.deepEqual(cards, reference.cards)
+  let keys = []
+  for (const [i, j, count, percent, states] of reference.actions) {
+    const card = treasureCards[i]
+    const key = card.stages ? card.tokens[j] : j ? card.parts[j - 1].key : undefined
+    keys = toggleTreasure(keys, card, key)
+    const current = collectionProgress(keys)
+    const pressed = [
+      ...(card.stages ? [] : [current.cards[i].complete]),
+      ...(card.stages || card.parts.length ? card.tokens.map(token => keys.includes(token)) : []),
+    ]
+    assert.deepEqual([current.collected, current.percent, pressed.map(Number).join('')], [count, percent, states], card.name)
+  }
+  assert.deepEqual(decode({ ...blank(), treasures: keys }, true).treasures, keys)
+})

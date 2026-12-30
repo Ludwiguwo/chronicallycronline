@@ -15,6 +15,9 @@ export const labels: Partial<Record<Stat, string>> = {
   critLevel: 'Critical Hit Level',
   moveLevel: 'Movement Level',
   lucky: 'Luck',
+  species: 'Extra AP Against All Species',
+  fishing: 'Fishing Level',
+  gather: 'Gathering Level',
   bSr: 'Black Spirit Rage',
   rage: 'Black Spirit Recovery',
   back: 'Additional Back Attack Damage',
@@ -22,6 +25,9 @@ export const labels: Partial<Record<Stat, string>> = {
   air: 'Additional Air Attack Damage',
   recovery: 'HP Recovery Per Hit',
   jumpMeters: 'Jump Height',
+  delusiveLight: 'Talent (Delusive Light) Movement Speed reduction',
+  sunMoonStars: 'Talent (Sun Moon Stars) All Speed increase',
+  mistyHaze: 'Talent (Misty Haze) All Evasion Rate DP reduction effect',
 }
 export function expanded(data: Stats) {
   // Keep the display order from the catalog, including paired speed effects.
@@ -44,7 +50,10 @@ export function equipmentLines(stats: Stats, signed = true) {
   return entries(expanded(stats)).map(([key, n]) => ({
     key,
     label: labels[key] ?? statNames[key],
-    amount: amount(key, n, signed),
+    amount: amount(key, n, signed)
+      .replaceAll(',', '')
+      .replace(' LT', 'LT')
+      .replace(/(\d)s$/, '$1 sec'),
   }))
 }
 export function buffHeading(item: Buff) {
@@ -62,8 +71,6 @@ export function buffLines(item: Buff) {
   if (values.hiddenDr) values.dr = (values.dr ?? 0) - values.hiddenDr
   if (values.hiddenEva) values.eva = (values.eva ?? 0) - values.hiddenEva
   const names: Record<string, string> = {
-    fishing: 'Fishing Level',
-    gather: 'Gathering Level',
     mastery: 'All Mastery',
     autoFish: 'Auto Fishing Time',
     mpRecovery: 'MP/WP/SP per hit',
@@ -71,9 +78,5 @@ export function buffLines(item: Buff) {
   return equipmentLines(values, false).map((line) => ({
     ...line,
     label: names[line.key] ?? line.label,
-    amount: line.amount
-      .replaceAll(',', '')
-      .replace(' LT', 'LT')
-      .replace(/(\d)s$/, '$1 sec'),
   }))
 }
