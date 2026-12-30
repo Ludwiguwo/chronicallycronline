@@ -26,6 +26,8 @@ Every entry reads the shared `Planner` context. Direct editors skip the saved pr
 
 The board holds 12 ordinary, two quest, two awakening weapon and one outfit socket, plus six Dawn sockets for matching Kharazad or Ekleta accessories. Switching between those two families keeps the socket and its effects active, including when a cup is applied. A locked crystal stays visible and priced. Its effects stay inactive until unlocked. Choosing a saved preset keeps the receiving character’s unlocks. **Save & equip** also applies unlock changes made in the draft.
 
+Arena of Solare crystals live in equipment sockets. Hoom and Macalod grant their two-piece and four-piece bonuses once each across all equipped Arena items. Regular presets have separate counts, so a single Arena Hoom and a regular Hoom do not form a pair. Two Arena Corrupted Light Crystals grant 22% critical damage. [Focused checks](../tests/gear-rail.test.mjs) cover up to six crystals, mixed presets, item removal and the source breakdown.
+
 The [catalog](../src/features/gear/crystals.ts) has 159 standard crystals, three Ancient Spirit crystals and 23 Dawn variants. Group caps include planned sockets. Replacing the current crystal frees its place before the limit check. Basic, HAN and Ultimate grades share a family’s two- and four-piece thresholds. Each threshold applies once. Ultimate pieces have a separate socket cap. Dawn AP costs affect hidden AP. Hidden damage reduction and evasion are included once in their corresponding totals.
 
 ### Consumables

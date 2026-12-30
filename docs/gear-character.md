@@ -2,6 +2,12 @@
 
 These pages share the selected [gear build](gear.md). Full build links include the character name, notes, family progress, mastery, passives and treasure checklist. Use separate builds to compare different progress.
 
+## Builds on one character
+
+**Create New Build** and **Clone** keep the same character unless you choose **Use a separate character**. Class, specialization, name, level, fitness, mastery ranks, journals, blessings, passives, fame and treasures update together. Each build retains its equipment, crystals, consumables, rotation, adjustments and build notes. A class change checks the other builds for incompatible weapons and skill rotations. One undo restores every affected build.
+
+**Character Info** shows the number of builds sharing progress. **Separate this build** keeps a copy of the current values for independent edits. Older libraries, imports and templates start independently. The [library model](../src/features/gear/characterBuilds.ts) records links by build ID so renaming or reordering a build cannot break the group. Sharing a build never exports the links.
+
 ## Character Info
 
 Open `/character/default/character-info` to change the character name, level, class or specialization. Search for a class by name. When a change would reset a loadout, review the confirmation before proceeding. Class changes clear class passives and skill add-ons, keep guild passives and remove incompatible weapons. The Shai awakening slot uses the planner’s Sol conversion. Changing class selects Awakening for Archer, Scholar and Wukong. All other classes start in Succession on a class change. The initial blank Warrior starts in Awakening. Shai, Archer, Scholar, Deadeye, Wukong and Seraph have one available style. A saved legacy choice is retained until edited.
