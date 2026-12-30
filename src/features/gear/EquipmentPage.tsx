@@ -1,8 +1,7 @@
-import { useMemo, useState } from 'react'
+import { useState } from 'react'
 import { Tabs, ToggleGroup } from 'radix-ui'
 import { BuilderViewport, useBuilderViewport, useSingleColumn, type BuilderView } from './plannerViewport'
 import { ChartNoAxesColumn, Pencil, Sword } from 'lucide-react'
-import { useSaved } from '@/lib/state'
 import { usePlanner } from './shared'
 import { BuilderTabs } from './BuilderTabs'
 import { withPiece, withArtifact } from './build'
@@ -17,7 +16,7 @@ import { CrystalPanel } from './CrystalPage'
 import { ArtifactPanel } from './ArtifactsPage'
 import { ConsumablePanel } from './ConsumablesPage'
 import { AddonPanel } from './AddonsPage'
-import { activeLoadout, currentId, readShelf } from './loadoutPresets'
+import { useCrystalName } from './LoadoutPanel'
 import LifeBuilder from './LifeBuilder'
 import StatsRail from './StatsRail'
 import './builder.css'
@@ -36,8 +35,7 @@ function CombatBuilder({ active, setActive }: { active: Panel; setActive: (v: Pa
   const [opened, markOpen] = useState<string | undefined>(b.id)
   if (opened && opened !== b.id) markOpen(undefined)
   const [selection, setSelection] = useState(0)
-  const [rawShelf] = useSaved<unknown>('gear.loadouts.crystals.v1', null)
-  const crystal = useMemo(() => activeLoadout(readShelf(rawShelf, 'crystals', b), b, 'crystals'), [rawShelf, b])
+  const crystalName = useCrystalName()
   const open = (slot: WheelSlot, socket?: 0 | 1 | 2 | 3) => {
     edit?.()
     markOpen(b.id)
@@ -78,7 +76,7 @@ function CombatBuilder({ active, setActive }: { active: Panel; setActive: (v: Pa
             }}
             onClearStone={(i) => change({ stones: b.stones.toSpliced(i, 1, 0) })}
             onUnequip={remove}
-            crystalName={crystal && crystal.id !== currentId ? crystal.build.name : undefined}
+            crystalName={crystalName}
             onBlessing={(key) =>
               change({ blessings: { sun: false, moon: false, ...b.blessings, [key]: !b.blessings?.[key] } })
             }

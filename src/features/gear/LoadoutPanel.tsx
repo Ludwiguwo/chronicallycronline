@@ -123,6 +123,11 @@ function useShelf(kind: LoadoutKind, b: Build) {
   }
   return [shelf, persist] as const
 }
+export function useCrystalName() {
+  const { b } = usePlanner()
+  const [shelf] = useShelf('crystals', b)
+  return linkedLoadout(shelf, b, 'crystals')?.build.name
+}
 function compatible(b: Build, other: Build, kind: LoadoutKind) {
   return kind !== 'addons' || b.cls === other.cls
 }

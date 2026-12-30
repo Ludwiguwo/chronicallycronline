@@ -1,5 +1,6 @@
 import { createContext, useContext, useEffect, useMemo, useReducer, useRef, useState, type ReactNode } from 'react'
-import { Collapsible } from 'radix-ui'
+import { Collapsible, ToggleGroup } from 'radix-ui'
+import { PiArrowsLeftRightBold, PiSquaresFourBold } from 'react-icons/pi'
 import { useLocation } from 'react-router-dom'
 import { CopyPlus, FileUp, Gem, Plus, RotateCcw, SlidersHorizontal, Swords, UserRoundPen } from 'lucide-react'
 import { toast } from 'sonner'
@@ -20,8 +21,10 @@ import { BuffIcon, SkillIcon } from './LoadoutIcons'
 import { CrystalPanel } from './CrystalPage'
 import { ConsumablePanel } from './ConsumablesPage'
 import { AddonPanel } from './AddonsPage'
+import { useCrystalName } from './LoadoutPanel'
 import { snapshotShelves } from './loadoutHistory'
 import { createPlannerSession } from './plannerSession'
+import { useSingleColumn } from './plannerViewport'
 import { buffPresetOrder } from './presetCodes'
 import { ArtifactPanel } from './ArtifactsPage'
 import { classEmblemUrl } from './itemArtwork'
@@ -362,7 +365,13 @@ export function AnalysisLoadout({
 }) {
   const context = usePlanner()
   const { b, change } = context
+  const crystalName=useCrystalName()
   const [editor, setEditor] = useState<EditPanel>()
+  const [selectedSlot,selectSlot]=useState<WheelSlot>('main')
+  const openSlot=(slot:WheelSlot,panel:EditPanel)=>{
+    selectSlot(slot)
+    setEditor(panel)
+  }
   const [character, editCharacter] = useState(false)
   const life=b.kind==='life'
   const ids = buffPresetOrder(b.session.ids)
@@ -431,19 +440,12 @@ export function AnalysisLoadout({
         :<>
         <GearWheel
           build={b}
-          selected={
-            editor?.type === 'piece'
-              ? editor.slot
-              : editor?.type === 'artifact'
-                ? editor.slot
-                  ? 'artifact2'
-                  : 'artifact1'
-                : undefined
-          }
-          onSlot={(slot) => setEditor({ type: 'piece', slot })}
-          onExtra={(slot) => setEditor({ type: 'piece', slot })}
-          onArtifact={(slot) => setEditor({ type: 'artifact', slot: slot ? 1 : 0 })}
-          onStone={(socket) => setEditor({ type: 'artifact', slot: socket > 1 ? 1 : 0, socket })}
+          selected={compact || editor?.type==='piece'||editor?.type==='artifact'?selectedSlot:undefined}
+          crystalName={crystalName}
+          onSlot={(slot) => openSlot(slot,{ type: 'piece', slot })}
+          onExtra={(slot) => openSlot(slot,{ type: 'piece', slot })}
+          onArtifact={(slot) => openSlot(slot?'artifact2':'artifact1',{ type: 'artifact', slot: slot ? 1 : 0 })}
+          onStone={(socket) => openSlot(socket>1?'artifact2':'artifact1',{ type: 'artifact', slot: socket > 1 ? 1 : 0, socket })}
           onCrystals={() => setEditor({ type: 'crystals' })}
           onBlessing={toggleBlessing}
           onClearStone={i=>change({stones:b.stones.toSpliced(i,1,0)})} onUnequip={(slot) => change(removeSlot(b, slot))}
@@ -505,6 +507,8 @@ export function ComparisonWorkspace({
   const { second, id, setChosen, choices, linked, edited, change, clone, removeRight, reorderRight, editPresets,
     previewShelves, previewSession, toggleLink, reset, library:rightLibrary } = useComparison()
   const [sharing, open] = useState(false)
+  const mobile=useSingleColumn()
+  const [panel,setPanel]=useState('results')
   const right: PlannerContext = { ...outer, library:rightLibrary, b: second, summary: calculate(second), change,
     pick:setChosen, insert:clone,remove:removeRight,reorder:reorderRight,updateOthers:undefined,changeSaved:undefined,separateCharacter:undefined,
     session:previewSession??outer.session, previewShelves,saveLoadouts:editPresets }
@@ -554,18 +558,29 @@ export function ComparisonWorkspace({
           {controls}
         </Collapsible.Content>
       </Collapsible.Root>
-      <div className="ga-compare">
+      <div className="ga-compare" data-panel={mobile?panel:undefined}>
         <aside className="ga-left">
           <AnalysisLoadout key={outer.b.id} compact showCreate={false} label={duel ? 'Attacker' : 'Active loadout'} hideBuffs={hideBuffs}/>
         </aside>
         <section className={'ga-middle' + (controls?' ga-result':' panel')}>{children}</section>
         <aside className="ga-right">
           <Planner.Provider value={right}>
-            <AnalysisLoadout key={id} compact comparison linked={linked} label={duel ? 'Defender' : 'Comparison loadout'} hideBuffs={hideBuffs}/>
+            <AnalysisLoadout key={id} compact comparison linked={linked} label={duel ? 'Defender' : 'Comparison loadout'} hideBuffs={hideBuffs}
+              heading={id.startsWith('@')?<div className="ga-temporary-title">{choices.find(c=>c.value===id)?.label}</div>:undefined}/>
             <BuildList selectedId={id} onPick={setChosen} temporary={!linked} showCreate={false} />
           </Planner.Provider>
         </aside>
       </div>
+      {mobile&&<ToggleGroup.Root type="single" className="ga-mobile-tabs" aria-label="Comparison panels" value={panel}
+        onValueChange={next=>{
+          if(!next)return
+          setPanel(next)
+          window.scrollTo({top:0,behavior:'instant'})
+        }}>
+        <ToggleGroup.Item value="left" aria-label="Left build"><PiSquaresFourBold size={24}/></ToggleGroup.Item>
+        <ToggleGroup.Item value="results" aria-label="Comparison results"><PiArrowsLeftRightBold size={24}/></ToggleGroup.Item>
+        <ToggleGroup.Item value="right" aria-label="Right build"><PiSquaresFourBold size={24}/></ToggleGroup.Item>
+      </ToggleGroup.Root>}
       {sharing && <SharedDialog close={() => open(false)} />}
     </div>
   )
