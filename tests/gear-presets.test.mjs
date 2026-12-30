@@ -50,7 +50,7 @@ test('combo preset applies only compatible reforge slots and keeps target unlock
   const target = templateBuild('blackstar', 'destination')
   target.gear.main = { key: 'sov-main', level: 10, price: 888, custom: { accuracy: 4 }, reforges: [3] }
   target.gear.sub = { key: 'sov-sub', level: 4, reforges: [7] }
-  target.unlocks = { heart: 0, quest: 0, outfit: false }
+  target.unlocks = { heart: 0, quest: 0, outfit: false, numberedDawn: true }
   target.session.prices = { 795: 50, 735: 200 }
   target.session.inventory = { 795: 8 }
   target.session.durations = { 795: 300, 735: 59 }

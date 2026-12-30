@@ -110,7 +110,7 @@ export function blankBuild(name: string, id: string): Build {
     artifacts: ['', ''],
     stones: [0, 0, 0, 0],
     crystals: Array<number>(crystalCount).fill(0),
-    unlocks: { quest: 0, heart: 0, outfit: false },
+    unlocks: { quest: 0, heart: 0, outfit: false, numberedDawn:true },
     session: { ids: [], minutes: 120, prices: {}, durations: {}, inventory: {} },
     addons: Array.from({ length: 6 }, blankAddon),
     buffsOn: true,
@@ -132,7 +132,7 @@ export function templateBuild(template: Template, id = uniqueId(), name: string 
   }
   // The guest planner starts with Battle Fortune and the outfit socket active.
   // Saved builds and imported presets keep their own unlock state.
-  b.unlocks = { quest: 2, heart: 0, outfit: true }
+  b.unlocks = { quest: 2, heart: 0, outfit: true, numberedDawn:true }
   if (template === 'empty') return b
   if (template === 'life' || template === 'hunting' || template === 'sniper') {
     equip('alchemy', 'khan-life')
@@ -170,7 +170,7 @@ export function templateBuild(template: Template, id = uniqueId(), name: string 
     b.crystals.splice(0, 12, ...crystalPresets[5].ids)
     b.session.ids = [9692, 1051, 1411]
     b.journal = ['bartali', 'main', 'kzarka']
-    b.unlocks = { heart: 0, quest: 2, outfit: false }
+    b.unlocks = { heart: 0, quest: 2, outfit: false, numberedDawn:true }
     return b
   }
   const boss = template === 'blackstar'
@@ -194,7 +194,7 @@ export function templateBuild(template: Template, id = uniqueId(), name: string 
   if (!boss) b.crystals.fill(15261, 17)
   b.session.ids = [9692, 795, 734]
   b.journal = boss ? ['main'] : ['bartali', 'main', 'kzarka']
-  b.unlocks = { heart: 0, quest: 2, outfit: false }
+  b.unlocks = { heart: 0, quest: 2, outfit: false, numberedDawn:true }
   return b
 }
 export const initialLibrary: Library = { active: 'first', builds: [templateBuild('empty','first','Build #1')] }

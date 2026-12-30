@@ -108,6 +108,7 @@ const crystalFields = {
     quest: bounded(2),
     heart: z.union([z.literal(0), z.literal(1), z.literal(2)]),
     outfit: z.boolean(),
+    numberedDawn: z.literal(true).optional(),
   }),
 }
 const buffKey = z.string().refine((k) => String(Number(k)) === k && buffById.has(Number(k)))
@@ -238,7 +239,15 @@ export const librarySchema = z
   .refine((s) => s.builds.some((b) => b.id === s.active) && distinct(s.builds.map((b) => b.id)))
 export function readLibrary(data: unknown): Library | null {
   const result = librarySchema.safeParse(data)
-  return result.success ? result.data : null
+  if (!result.success) return null
+  for (const build of result.data.builds) adoptDawnLayout(build)
+  return result.data
+}
+// A save without assigned Dawn crystals can start using the new sockets
+// immediately. Keep occupied legacy layouts until the player converts them.
+function adoptDawnLayout<T extends {crystals:number[];unlocks: {numberedDawn?:true}}>(build:T) {
+  if (!build.crystals.slice(17).some(Boolean)) build.unlocks.numberedDawn = true
+  return build
 }
 
 export const shareKind = 'gear'
@@ -277,7 +286,7 @@ export function readDocument(data: unknown): { part: PresetPart; build: Build } 
   const { part, name, payload } = parsed.data
   if (part === 'build') {
     const result = buildSchema.safeParse(payload)
-    return result.success ? { part, build: result.data } : null
+    return result.success ? { part, build: adoptDawnLayout(result.data) } : null
   }
   const result = partSchema[part].safeParse(payload)
   if (!result.success) return null
@@ -286,7 +295,7 @@ export function readDocument(data: unknown): { part: PresetPart; build: Build } 
     const { reforms, ...fields } = result.data
     return { part, build: { ...blank, ...fields, gear: reforms } }
   }
-  return { part, build: { ...blank, ...result.data } }
+  return { part, build: adoptDawnLayout({ ...blank, ...result.data }) }
 }
 export const sizeOf = (value: unknown) => new TextEncoder().encode(JSON.stringify(value)).byteLength
 

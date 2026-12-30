@@ -1,6 +1,6 @@
 import { applyPart, partNames, partPaths, type Build, type Part } from './build'
 import { canReforge, pieceByKey, slotNames, type Equipment } from './equipment'
-import { lockReason } from './crystals'
+import { lockReason, presetUnlocks } from './crystals'
 import type { SessionPlan } from './consumables'
 
 export const utilityParts = ['lifeGear', 'horse', 'ship', 'nodeWar'] as const
@@ -114,7 +114,7 @@ export function mergePreset(b: Build, source: Build, part: PresetPart, options: 
     build = { ...build, session, buffsOn: source.buffsOn }
   }
   if (part === 'crystals' || part === 'loadout') {
-    build = { ...build, crystals: source.crystals, unlocks: options.unlocks ? source.unlocks : b.unlocks }
+    build = { ...build, crystals: source.crystals, unlocks: options.unlocks ? source.unlocks : presetUnlocks(b.unlocks,source.unlocks,source.crystals) }
     const dormant = build.crystals.filter((id, i) => id && lockReason(i, build.gear, build.unlocks)).length
     if (dormant) warnings.push(dormant + ' locked crystal' + (dormant === 1 ? ' remains' : 's remain') + ' inactive.')
   }

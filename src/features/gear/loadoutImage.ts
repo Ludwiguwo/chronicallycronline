@@ -19,7 +19,7 @@ export function loadoutImageRows(b: Build, kind: LoadoutKind) {
         ? [
             {
               name: item.name,
-              detail: crystalSlotLabel(i) + (lockReason(i, b.gear, b.unlocks) ? ' · Inactive' : ''),
+              detail: crystalSlotLabel(i,b.unlocks) + (lockReason(i, b.gear, b.unlocks) ? ' · Inactive' : ''),
               src: gearItemUrl(crystalIconId(id)),
             },
           ]

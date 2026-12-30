@@ -13,6 +13,7 @@ import { silver } from '@/lib/format'
 import {
   activeCrystals,
   awakeningHeartSlots,
+  numberDawnSlots,
   crystalPositions,
   crystalBonuses,
   crystalById,
@@ -123,7 +124,7 @@ function CrystalSocket({plan,mini,open,i,x,y}:BoardProps & {i:number;x?:number;y
   const {selected,pick,edit,reason,active,prices}=plan
   const c=crystalById.get(b.crystals[i])
   const locked=reason(i)
-  const name=crystalSlotLabel(i)
+  const name=crystalSlotLabel(i,b.unlocks)
   const input={id:name,data:{index:i}}
   const movable=!!c&&!locked&&i!==16
   const {setNodeRef:drag,attributes,listeners,transform,isDragging}=useDraggable({...input,disabled:!movable})
@@ -212,7 +213,7 @@ function SocketBoard({plan,mini=false,open}:BoardProps){
       </section>
       <section className="gl-box">
         <div className="gl-bar">
-          <span>Kharazad &amp; Ekleta</span>
+          <span>Kharazad crystals</span>
           <span className="gl-counter">{b.crystals.slice(17).filter(Boolean).length} / 6</span>
         </div>
         <div className="gl-dawn">{Array.from({ length: 6 }, (_, n) => socket(17 + n))}</div>
@@ -274,12 +275,17 @@ function CrystalControls({ plan }: { plan: Plan }) {
           <small className="muted">
             <Source id={10989}>Olvia Academy</Source> awards two Vials of Battle Fortune, formerly Kkebiwater. A Fiery
             awakening weapon opens both Heart sockets. Storm Devoured opens the left one. To plan a reform, set a
-            minimum with an awakening weapon equipped. The center slot takes an Ancient Spirit crystal. Dawn slots need matching{' '}
+            minimum with an awakening weapon equipped. The center slot takes an Ancient Spirit crystal. Each{' '}
             <Link className="gear-source" to={partPaths.build} target="_blank" rel="noopener noreferrer">
-              Kharazad or Ekleta accessories
+              Kharazad, Ekleta or Apeiron accessory
             </Link>
-            .
+            {' '}opens one Dawn socket. {unlocks.numberedDawn ? 'Slots unlock from left to right.' : 'This older preset assigns each crystal to one accessory.'}
           </small>
+          {!unlocks.numberedDawn && (
+            <Button size="sm" onClick={()=>change({ crystals:numberDawnSlots(b.crystals,b.gear,unlocks), unlocks:{...unlocks,numberedDawn:true} })}>
+              Use numbered sockets
+            </Button>
+          )}
         </Collapsible.Content>
       </Collapsible.Root>
       {plan.blocked > 0 && <Hint>{plan.blocked} locked crystals are planned but inactive. Pricing includes them.</Hint>}
@@ -456,10 +462,11 @@ function Bonuses({ plan }: { plan: Plan }) {
   )
 }
 function Current({ plan }: { plan: Plan }) {
+  const {b}=usePlanner()
   return (
     <div className={clsx("gl-selected-slot",plan.current&&"gl-rarity-"+crystalRarity(plan.current.id))} aria-live="polite">
       <span className="gl-caption">
-        Selected slot<span className="gl-sr-only"> · {crystalSlotLabel(plan.selected)} · {plan.type}</span>
+        Selected slot<span className="gl-sr-only"> · {crystalSlotLabel(plan.selected,b.unlocks)} · {plan.type}</span>
       </span>
       <strong>{plan.current?.name ?? 'None'}</strong>
       {plan.current && <small>{detail(plan.current)}</small>}

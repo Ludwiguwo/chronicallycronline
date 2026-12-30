@@ -383,7 +383,7 @@ export function optimize(
       for (const c of crystals) {
         if (c.id === previous || crystalError(b.crystals, i, c.id)) continue
         const next = b.crystals.toSpliced(i, 1, c.id)
-        check('Crystal', c.name, crystalSlotLabel(i) + ' · ' + (crystalById.get(previous)?.name ?? 'empty'), {
+        check('Crystal', c.name, crystalSlotLabel(i,b.unlocks) + ' · ' + (crystalById.get(previous)?.name ?? 'empty'), {
           ...b,
           crystals: next,
         })

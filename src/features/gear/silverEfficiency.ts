@@ -127,9 +127,9 @@ export function swapEffects(b: Build, next: Build) {
   const after = activeGearSets(next.gear)
   const previous = activeCrystals(b.crystals, b.gear, b.unlocks)
   const current = activeCrystals(next.crystals, next.gear, next.unlocks)
-  const list = (gear: typeof before, other: typeof before, old: number[], now: number[]) => [
+  const list = (gear: typeof before, other: typeof before, old: number[], now: number[], source:Build) => [
     ...gear.filter((set) => !other.includes(set)).map((set) => set.family + ' · ' + set.size + ' pieces'),
-    ...old.flatMap((id, i) => (id && !now[i] ? [crystalSlotLabel(i) + ' · ' + crystalById.get(id)?.name] : [])),
+    ...old.flatMap((id, i) => (id && !now[i] ? [crystalSlotLabel(i, source.unlocks) + ' · ' + crystalById.get(id)?.name] : [])),
   ]
-  return { lost: list(before, after, previous, current), gained: list(after, before, current, previous) }
+  return { lost: list(before, after, previous, current, b), gained: list(after, before, current, previous, next) }
 }

@@ -1,6 +1,7 @@
 import { blankBuild, uniqueId, type Build, type Library } from './build'
 import { blankAddon, effectTier } from './addons'
 import { skillGroups } from './loadoutArtwork'
+import {presetUnlocks} from './crystals'
 import { mergePreset } from './presets'
 import { publicDocumentFor, readDocument } from './validation'
 
@@ -64,7 +65,7 @@ export function exampleLoadout(b: Build, kind: LoadoutKind): Build {
 // The build remains self-contained for calculations, exports and undo.
 // Identity is explicit. Equality only checks that a stored link is current.
 export function sameLoadout(a: Build, b: Build, kind: LoadoutKind) {
-  if (kind === 'crystals') return a.crystals.every((n, i) => n === b.crystals[i])
+  if (kind === 'crystals') return a.crystals.every((n, i) => n === b.crystals[i]) && (a.unlocks.numberedDawn===b.unlocks.numberedDawn || !a.crystals.slice(17).some(Boolean))
   if (kind === 'consumables')
     return (
       a.session.minutes === b.session.minutes &&
@@ -90,7 +91,10 @@ export function sameLoadout(a: Build, b: Build, kind: LoadoutKind) {
 }
 
 export function loadoutPatch(b: Build, src: Build, kind: LoadoutKind, editing = false): Partial<Build> | null {
-  if (kind === 'crystals') return { crystals: src.crystals, ...(editing ? { unlocks: src.unlocks } : {}) }
+  if (kind === 'crystals') {
+    const unlocks=editing ? src.unlocks : presetUnlocks(b.unlocks,src.unlocks,src.crystals)
+    return {crystals:src.crystals,...(editing || unlocks!==b.unlocks?{unlocks}:{})}
+  }
   // The preset's specialization selects the skill catalog. The character
   // keeps its own damage specialization when equipping that rotation.
   if (kind === 'addons')

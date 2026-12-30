@@ -43,7 +43,7 @@ import { calculate, partPaths, type Build } from './build'
 import { publicDocumentFor, readDocument } from './validation'
 import { entries, matches, type Stats } from './stats'
 import {formatStat,presetStatGroups} from './railModel'
-import { activeCrystals, crystalById, crystalEffects } from './crystals'
+import { activeCrystals, presetUnlocks, crystalById, crystalEffects } from './crystals'
 import { buffById, buffEffects, buffLabel, shopping, type PriceMap } from './consumables'
 import { addonEffects, effectTier } from './addons'
 import { effectText } from './addonEffects'
@@ -127,7 +127,7 @@ function PresetDetails({
   const items: { key: string; icon: ReactNode; tip: ReactNode }[] = []
   let total: ReactNode = null
   if (kind === 'crystals') {
-    const equipped = activeCrystals(b.crystals,active.gear,active.unlocks)
+    const equipped = activeCrystals(b.crystals,active.gear,presetUnlocks(active.unlocks,b.unlocks,b.crystals))
     let value = 0,
       missing = 0
     for (const [i, id] of b.crystals.entries()) {
@@ -715,7 +715,7 @@ function PresetManager({ kind, editor: Editor, initial, restored, suspend, takeD
           <div className="gl-edit-footer">
             {changesUnlocks && <div className="gl-between gl-unlock-warning">
               <small>Equipping will also change socket unlocks.</small>
-              <Button variant="ghost" size="sm" onClick={()=>edit({unlocks:b.unlocks})}>Use build unlocks</Button>
+              <Button variant="ghost" size="sm" onClick={()=>edit({unlocks:presetUnlocks(b.unlocks,draft.unlocks,draft.crystals)})}>Use build unlocks</Button>
             </div>}
             <Button variant="ghost" size="sm" onClick={() => guard(close)}>
               Cancel

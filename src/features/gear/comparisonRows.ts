@@ -160,7 +160,7 @@ export function equipmentRows(b: Build, groups=activeGroups(b)): ItemLine[] {
     append(
       'crystal' + i,
       'Crystals',
-      crystalSlotLabel(i),
+      crystalSlotLabel(i,b.unlocks),
       crystalById.get(id)?.name,
       crystalArt(id),
       !!lockReason(i, b.gear, b.unlocks),

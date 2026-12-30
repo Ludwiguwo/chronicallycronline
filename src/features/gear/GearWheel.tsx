@@ -50,7 +50,7 @@ function MiniCrystals({build:b,onClick,name}:{build:Build;onClick?:()=>void;name
     if(i===null)return <span key={index}/>
     const c=crystalById.get(b.crystals[i])
     const locked=!!lockReason(i,b.gear,b.unlocks)
-    return <span key={index} data-socket={crystalSlotLabel(i)} data-grade={c&&crystalRarity(c.id)}
+    return <span key={index} data-socket={crystalSlotLabel(i,b.unlocks)} data-grade={c&&crystalRarity(c.id)}
       className={clsx('gp-crystal',locked&&'gp-locked',c&&'gp-filled')}/>
   }
   const summary=items.size ? <span className="gp-crystal-summary">

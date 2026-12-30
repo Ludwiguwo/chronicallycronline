@@ -47,14 +47,14 @@ const {
   removeLoadout,
 } = await gear('loadoutPresets')
 const blank = () => blankBuild('My build', 'current-build')
-test('Ekleta opens exactly its own Dawn socket and keeps the selected crystal active on a Kharazad swap',async()=>{
+test('Ekleta in each of the six positions keeps the first Dawn socket active on a Kharazad swap',async()=>{
   const {dawnSlots,lockReason}=await gear('crystals')
   const {slotType,cupVariant}=await gear('equipment')
   const {withPiece,calculate}=await gear('build')
-  for(const [offset,slot] of dawnSlots.entries()){
-    const type=slotType[slot],index=17+offset
+  for(const slot of dawnSlots){
+    const type=slotType[slot],index=17
     const equip=(b,family)=>withPiece(b,slot,{key:family+'-'+type,level:0})
-    for(const first of ['ek','kh']){
+    for(const first of ['ek','kh','ap']){
       const b=equip(blank(),first)
       assert.equal(lockReason(index,b.gear,b.unlocks),'',slot)
       assert.equal(crystalError(b.crystals,index,15261),'',slot)
@@ -68,7 +68,7 @@ test('Ekleta opens exactly its own Dawn socket and keeps the selected crystal ac
       const reformed=withPiece(ek,slot,{key:cupVariant.get('ek-'+type).key,level:5})
       assert.equal(calculate(reformed).sources.Crystals.ap,4)
       for(const other of [equip(ek,'deb'),withPiece(ek,slot,undefined)]){
-        assert.match(lockReason(index,other.gear,other.unlocks),/Kharazad or Ekleta/)
+        assert.match(lockReason(index,other.gear,other.unlocks),/Kharazad, Ekleta or Apeiron/)
         assert.equal(other.crystals[index],15261)
         assert.equal(activeCrystals(other.crystals,other.gear,other.unlocks)[index],0)
         assert.equal(calculate(other).sources.Crystals.ap??0,0)
@@ -602,7 +602,7 @@ test('new PCs have the two quest sockets and outfit, and both Corrupted crystals
   assert.equal(crystalShare(15741),-65)
   assert.equal(crystalHeading(crystalList[0]),'Increased Extra Damage')
   assert.match(crystalDescription(15741),/Critical Hit Damage \+10%/)
-  assert.deepEqual(b.unlocks,{quest:2,heart:0,outfit:true})
+  assert.deepEqual(b.unlocks,{quest:2,heart:0,outfit:true,numberedDawn:true})
   assert.deepEqual(b.crystals.flatMap((id,i)=>!lockReason(i,b.gear,b.unlocks)?i:[]),[0,1,2,3,4,5,6,7,8,9,10,11,12,13,16])
   for(const a of [15672,15741])for(const c of [15672,15741]){
     assert.equal(crystalEffects([a,c]).critDmg,22)
@@ -694,4 +694,65 @@ test('swapping compatible crystal slots keeps the original build and excludes lo
   b.gear.belt={key:'kh-belt',level:5}
   assert.deepEqual(swap(17,18).slice(17,19),[0,15261])
   assert.equal(swap(17,1),b.crystals)
+})
+
+test('every accessory and cup variant matches the Dawn socket count observed in the public picker',async()=>{
+  const {equipmentFor,slotType}=await gear('equipment')
+  const {dawnSlots,dawnCount,lockReason,crystalSlotLabel}=await gear('crystals')
+  const reference=JSON.parse(read('docs/sources/gear-dawn-checks.json'))
+  const b=blank()
+  const opened=()=>dawnSlots.flatMap((_,i)=>lockReason(17+i,b.gear,b.unlocks)?[]:[crystalSlotLabel(17+i,b.unlocks)])
+  for(const slot of dawnSlots) {
+    const type=slotType[slot]
+    const observed=reference.slots[type]
+    const choices=equipmentFor(type,'Warrior')
+    assert.equal(choices.filter(x=>x.family!=='Preonne').length,observed.choices,slot)
+    for(const item of choices) {
+      b.gear={[slot]:{key:item.key,level:0}}
+      const unlocked=observed.unlock.includes(item.name)
+      assert.equal(dawnCount(b.gear),Number(unlocked),item.name)
+      assert.deepEqual(opened(),unlocked?['Dawn 1']:[],slot+' '+item.name)
+    }
+  }
+  b.gear={}
+  b.crystals.fill(15261,17)
+  const names=[]
+  for(const [i,slot] of ['ear2','ear1','belt','ring2','necklace','ring1'].entries()){
+    b.gear[slot]={key:['ap','kh','ek'][i%3]+'-'+slotType[slot],level:0}
+    names.push('Dawn '+(i+1))
+    assert.deepEqual(opened(),names)
+    assert.equal(activeCrystals(b.crystals,b.gear,b.unlocks).filter(Boolean).length,i+1)
+  }
+  delete b.gear.ear2
+  assert.deepEqual(opened(),names.slice(0,-1))
+  assert.equal(activeCrystals(b.crystals,b.gear,b.unlocks)[22],0)
+  assert.equal(b.crystals[22],15261)
+})
+
+test('old accessory assignments retain all effects and convert without activating dormant crystals',async()=>{
+  const {numberDawnSlots,crystalSlotLabel}=await gear('crystals')
+  const {readLibrary}=await gear('validation')
+  const saved=blank()
+  delete saved.unlocks.numberedDawn
+  const load=(b)=>readLibrary({builds:[b],active:b.id}).builds[0]
+  assert.equal(load(saved).unlocks.numberedDawn,true)
+  saved.gear={ring2:{key:'ek-ring',level:0},ear2:{key:'kh-ear',level:2},necklace:{key:'deb-necklace',level:4}}
+  saved.crystals.splice(17,6,15261,0,0,-4,0,15270)
+  const old=load(saved)
+  assert.deepEqual(old,saved)
+  assert.equal(crystalSlotLabel(20,old.unlocks),'Ring II')
+  const upgrade={...old,crystals:numberDawnSlots(old.crystals,old.gear,old.unlocks),unlocks:{...old.unlocks,numberedDawn:true}}
+  assert.deepEqual(upgrade.crystals.slice(17),[-4,15270,15261,0,0,0])
+  for(const b of [old,upgrade,load(upgrade)]) {
+    assert.deepEqual(activeCrystals(b.crystals,b.gear,b.unlocks).filter(Boolean),[-4,15270])
+    const saved=readDocument(publicDocumentFor(b,'crystals')).build
+    const target={...blank(),gear:b.gear,unlocks:{...b.unlocks,quest:2,numberedDawn:b===old?true:undefined}}
+    const equipped={...target,...loadoutPatch(target,saved,'crystals')}
+    assert.equal(equipped.unlocks.quest,2)
+    assert.equal(equipped.unlocks.numberedDawn,b.unlocks.numberedDawn)
+    assert.deepEqual(activeCrystals(equipped.crystals,equipped.gear,equipped.unlocks).filter(Boolean),[-4,15270])
+    assert.equal(sameLoadout(equipped,saved,'crystals'),true)
+  }
+  assert.equal(sameLoadout(old,{...old,unlocks:upgrade.unlocks},'crystals'),false)
+  assert.equal(numberDawnSlots(upgrade.crystals,upgrade.gear,upgrade.unlocks),upgrade.crystals)
 })

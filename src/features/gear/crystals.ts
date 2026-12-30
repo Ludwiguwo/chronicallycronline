@@ -1,5 +1,5 @@
 import { add, type Stats } from './stats'
-import { canonicalPiece, pieceByKey, slotNames, type Equipment, type Piece, type Slot } from './equipment'
+import { canUseCup, canonicalPiece, pieceByKey, slotNames, slotType, type Equipment, type Piece, type Slot } from './equipment'
 
 export interface Crystal {
   id: number
@@ -60,7 +60,7 @@ export const crystalArtwork: Record<number, string> = {
   [-8]: '00015285_1',
 }
 export const crystalIconId = (id: number) => (id < 0 && crystalArtwork[id] ? 90_000_000 + Math.abs(id) : id)
-export type Unlocks = { quest: number; heart: 0 | 1 | 2; outfit: boolean }
+export type Unlocks = { quest: number; heart: 0 | 1 | 2; outfit: boolean; numberedDawn?: true }
 export const dawnSlots: Slot[] = ['necklace', 'belt', 'ring1', 'ring2', 'ear1', 'ear2']
 export const crystalCount = 17 + dawnSlots.length
 // Socket indices in saves are stable. The full editor and the small wheel
@@ -296,9 +296,9 @@ export function fitsCrystal(index: number, c: Crystal) {
     crystalType(index) === (c.group === 'Dawn' || c.group === 'Ancient Spirit' ? c.group : 'Standard')
   )
 }
-export function crystalSlotLabel(index: number) {
+export function crystalSlotLabel(index: number, unlocks?: Unlocks) {
   return index >= 17
-    ? slotNames[dawnSlots[index - 17]]
+    ? unlocks && !unlocks.numberedDawn ? slotNames[dawnSlots[index - 17]] : 'Dawn ' + (index - 16)
     : index === 16
       ? 'Outfit'
       : index >= 14
@@ -317,12 +317,37 @@ export function awakeningHeartSlots(piece: Piece | undefined): Unlocks['heart'] 
   if (name.startsWith('Fiery ')) return 2
   return name.startsWith('Storm Devoured ') ? 1 : 0
 }
+function opensDawn(gear: Equipment, slot: Slot) {
+  const piece = gear[slot]
+  const item = piece && pieceByKey.get(canonicalPiece(piece).key)
+  return !!item && item.type === slotType[slot] && canUseCup(item)
+}
+export function dawnCount(gear: Equipment) {
+  return dawnSlots.filter(slot=>opensDawn(gear,slot)).length
+}
+// The old layout tied each socket to a specific accessory. Retain the
+// unlocked and dormant groups separately when converting an existing save.
+export function numberDawnSlots(ids: number[], gear: Equipment, unlocks: Unlocks) {
+  if (unlocks.numberedDawn) return ids
+  const unlocked:number[]=[], locked:number[]=[]
+  dawnSlots.forEach((slot,i)=>(opensDawn(gear,slot)?unlocked:locked).push(ids[17+i]))
+  return [...ids.slice(0,17), ...unlocked, ...locked]
+}
+// Layout travels with the preset. Manual Heart, outfit and quest settings
+// remain the receiver's unless the user explicitly imports those as well.
+export function presetUnlocks(target: Unlocks, source: Unlocks, crystals: number[]): Unlocks {
+  if (target.numberedDawn === source.numberedDawn || !crystals.slice(17).some(Boolean)) return target
+  const {heart, quest, outfit} = target
+  return source.numberedDawn ? {...target, numberedDawn:true} : {heart,quest,outfit}
+}
 export function lockReason(index: number, gear: Equipment, unlocks: Unlocks) {
   if (index >= 17) {
     const slot = dawnSlots[index - 17]
-    const piece = gear[slot]
-    const family = piece && pieceByKey.get(canonicalPiece(piece).key)?.family
-    return family === 'Kharazad' || family === 'Ekleta' ? '' : 'Equip Kharazad or Ekleta in ' + slotNames[slot]
+    if (!slot) return 'Invalid Dawn socket'
+    if (!unlocks.numberedDawn)
+      return opensDawn(gear,slot) ? '' : 'Equip Kharazad, Ekleta or Apeiron in ' + slotNames[slot]
+    const needed = index - 16
+    return dawnCount(gear) >= needed ? '' : 'Requires ' + needed + ' Kharazad, Ekleta or Apeiron ' + (needed === 1 ? 'accessory' : 'accessories')
   }
   if (index === 16) return unlocks.outfit ? '' : 'Requires a socketed outfit'
   if (index >= 14) {

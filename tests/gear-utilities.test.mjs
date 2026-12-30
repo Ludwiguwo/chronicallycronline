@@ -328,7 +328,7 @@ test('silver swap warnings identify lost and reactivated Dawn crystals and disab
   const noSocket = withPiece(original, 'necklace', { key: 'deb-necklace', level: 5 })
   const lost = swapEffects(original, noSocket)
   assert.equal(lost.lost.length, 1)
-  assert.match(lost.lost[0], /Necklace.*Dawn/i)
+  assert.match(lost.lost[0], /Dawn 6.*Dawn/i)
   assert.deepEqual(swapEffects(noSocket, original).gained, lost.lost)
   const noSet = withPiece(original, 'chest', { key: 'red', level: 5 })
   assert.deepEqual(swapEffects(original, noSet).lost, ["Dead God's Armor · 4 pieces"])

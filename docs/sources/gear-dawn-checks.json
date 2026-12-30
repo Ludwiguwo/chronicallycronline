@@ -1,0 +1,50 @@
+{
+  "source": "https://garmoth.com/character/default",
+  "method": "Public combat picker with five Deboreka accessories. Count of bright Dawn sockets after selecting each item and None. Each listed unlock gave one, all others gave zero.",
+  "slots": {
+    "ring": {
+      "choices": 104,
+      "unlock": [
+        "Kharazad Ring",
+        "Sunstarved Kharazad Ring",
+        "Ekleta Ring",
+        "Sunstarved Ekleta Ring",
+        "Apeiron Ring",
+        "Sunstarved Apeiron Ring"
+      ]
+    },
+    "ear": {
+      "choices": 91,
+      "unlock": [
+        "Kharazad Earring",
+        "Moonhushed Kharazad Earring",
+        "Ekleta Earring",
+        "Moonhushed Ekleta Earring",
+        "Apeiron Earring",
+        "Moonhushed Apeiron Earring"
+      ]
+    },
+    "necklace": {
+      "choices": 94,
+      "unlock": [
+        "Kharazad Necklace",
+        "Dawnbound Kharazad Necklace",
+        "Ekleta Necklace",
+        "Dawnbound Ekleta Necklace",
+        "Apeiron Necklace",
+        "Dawnbound Apeiron Necklace"
+      ]
+    },
+    "belt": {
+      "choices": 95,
+      "unlock": [
+        "Kharazad Belt",
+        "Duskborne Kharazad Belt",
+        "Ekleta Belt",
+        "Duskborne Ekleta Belt",
+        "Apeiron Belt",
+        "Duskborne Apeiron Belt"
+      ]
+    }
+  }
+}
