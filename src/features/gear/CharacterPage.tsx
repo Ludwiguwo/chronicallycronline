@@ -11,6 +11,7 @@ import { CharacterClassPicker, SpecializationTabs } from './CharacterControls'
 import { JournalPanel } from './CharacterJournalsPanel'
 import { CharacterPassivesPanel } from './CharacterPassivesPanel'
 import { CharacterTreasuresPanel } from './CharacterTreasuresPanel'
+import {characterBuilds} from './characterBuilds'
 import './character.css'
 
 export { JournalPanel }
@@ -149,13 +150,18 @@ function CombatDetails() {
 }
 
 function CharacterSettings() {
-  const { b, change } = usePlanner()
+  const { b, change,library,separateCharacter } = usePlanner()
+  const siblings=library?characterBuilds(library,b.id):[]
   return (
     <section className="char-panel">
       <header className="char-panel-header">
         <h2>Character Settings</h2>
       </header>
       <div className="char-panel-body char-settings">
+        {siblings.length>1&&separateCharacter&&<div className="char-linked-builds">
+          <small>Character progress shared by {siblings.length} builds</small>
+          <Button size="sm" variant="ghost" onClick={separateCharacter}>Separate this build</Button>
+        </div>}
         <Input
           label="Character Name"
           maxLength={40}

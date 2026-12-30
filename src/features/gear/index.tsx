@@ -55,6 +55,7 @@ import {
   type Part,
 } from './build'
 import { readLibrary, sizeOf } from './validation'
+import {addBuild,characterBuilds,detachCharacter,editBuild,restoreRevision,revision,type Revision} from './characterBuilds'
 import { Menu, Numeric, Planner, Tip, options, route, usePlanner, type DialogType, type PlannerContext } from './shared'
 import { LibraryDialogs, downloadJSON } from './LibraryDialogs'
 import { PriceButton } from './MaterialPrices'
@@ -141,9 +142,12 @@ function Topbar({ view, undo, redo }: { view: string; undo?: () => void; redo?: 
   const inputCls = (cls: string) => {
     if (cls === b.cls) return
     if (
-      b.addons.some((a) => a.skill || a.effects.some(Boolean)) ||
-      incompatibleWeapons(b, cls).length ||
-      ((b.cls === 'Shai' || cls === 'Shai') && b.gear.awake)
+      characterBuilds(library,b.id).some(build=>
+        build.addons.some((a) => a.skill || a.note || a.effects.some(Boolean)) ||
+        Object.keys(build.passives??{}).length ||
+        incompatibleWeapons(build, cls).length ||
+        ((build.cls === 'Shai' || cls === 'Shai') && build.gear.awake)
+      )
     )
       setNextClass(cls)
     else change(withClass(b, cls))
@@ -267,7 +271,7 @@ function Topbar({ view, undo, redo }: { view: string; undo?: () => void; redo?: 
           if (!v) setNextClass('')
         }}
         title={'Change class to ' + nextClass + '?'}
-        description="Changing class clears the skill rotation and unequips incompatible market weapons. Shai uses a Sol, so switching to or from Shai also changes the awakening slot."
+        description="This changes every build on this character. It clears class passives and skill rotations, and unequips incompatible weapons. Switching to or from Shai also changes the awakening slot."
       >
         <div className="gear-actions">
           <Button onClick={() => setNextClass('')}>Cancel</Button>
@@ -309,7 +313,7 @@ function Workspace({ library, save }: { library: Library; save: (next: Library) 
   const [search, setSearch] = useSearchParams()
   const share = search.get('share') ?? ''
   const [dialog, open] = useState<DialogType>('')
-  const [history, historySet] = useState<{ past: Build[]; future: Build[] }>({ past: [], future: [] })
+  const [history, historySet] = useState<{ past: Revision[]; future: Revision[] }>({ past: [], future: [] })
   const { part, view } = routeInfo(path)
   const summary = useMemo(() => calculate(b), [b])
   const commit = (next: Library) => {
@@ -324,42 +328,46 @@ function Workspace({ library, save }: { library: Library; save: (next: Library) 
     save(next)
     return true
   }
-  const writeBuild = (value: Build) =>
-    commit({ ...library, builds: library.builds.map((x) => (x.id === value.id ? value : x)) })
+  const edit = (next: Library, message?: string) => {
+    if(!commit(next))return false
+    const previous=revision(library,next)
+    historySet(h=>({past:[...h.past.slice(-29),previous],future:[]}))
+    if(message)toast.success(message)
+    return true
+  }
   const changeSaved = (id: string, patch: Partial<Build>, message?: string) => {
     const original = library.builds.find(x=>x.id===id)
-    if (!original || !writeBuild({ ...original, ...patch, id })) return false
-    historySet((h) => ({ past: [...h.past.slice(-29), original], future: [] }))
-    if (message) toast.success(message)
-    return true
+    return !!original&&edit(editBuild(library,{...original,...patch,id}),message)
   }
   const change: PlannerContext['change'] = (patch, message) => changeSaved(b.id, patch, message)
   const jump = (back: boolean) => {
     const { past, future } = history
     const to = back ? past.at(-1) : future[0]
-    const current = library.builds.find(x=>x.id===to?.id)
-    if (!to || !current || !writeBuild(to)) return
+    if(!to)return
+    const next=restoreRevision(library,to)
+    if(!commit(next))return
+    const current=revision(library,next)
     historySet(
       back ? { past: past.slice(0, -1), future: [current, ...future] } : { past: [...past, current], future: future.slice(1) },
     )
   }
-  const switchTo = (active: string, builds = library.builds) => {
-    if (!commit({ active, builds })) return false
+  const switchLibrary = (next:Library) => {
+    if (!commit(next)) return false
     historySet({ past: [], future: [] })
     return true
   }
-  const insert = (copy: Build) => {
+  const switchTo = (active:string)=>switchLibrary({...library,active})
+  const insert:PlannerContext['insert'] = (copy,characterOf) => {
     if (library.builds.length >= maxBuilds) {
       toast.error('You can save up to ' + maxBuilds + ' builds.')
       return false
     }
-    return switchTo(copy.id, [...library.builds, copy])
+    return switchLibrary(addBuild(library,copy,characterOf))
   }
   const remove = () => {
-    const remaining = library.builds.filter((o) => o.id !== b.id)
-    if (remaining.length) switchTo(remaining[0].id, remaining)
-    else switchTo(initialLibrary.active, initialLibrary.builds)
-    toast.success('Build deleted')
+    const builds = library.builds.filter((o) => o.id !== b.id)
+    const next=builds.length?{...detachCharacter(library,b.id),builds,active:builds[0].id}:initialLibrary
+    if(switchLibrary(next))toast.success('Build deleted')
   }
   const close = () => {
     open('')
@@ -369,8 +377,13 @@ function Workspace({ library, save }: { library: Library; save: (next: Library) 
       setSearch(next, { replace: true })
     }
   }
-  const updateOthers=(edit:(other:Build)=>Build)=>commit({...library,
-    builds:library.builds.map(other=>other.id===b.id?other:{...edit(other),id:other.id})})
+  const separateCharacter=()=>edit(detachCharacter(library,b.id),'This build now has independent character settings')
+  const updateOthers=(update:(other:Build)=>Build)=>edit({...library,
+    builds:library.builds.map(other=>{
+      if(other.id===b.id)return other
+      const next=update(other)
+      return next===other?other:{...next,id:other.id}
+    })})
   const reorder=(from:string,to:string)=>{
     const a=library.builds.findIndex(o=>o.id===from)
     const z=library.builds.findIndex(o=>o.id===to)
@@ -380,14 +393,14 @@ function Workspace({ library, save }: { library: Library; save: (next: Library) 
   const redo=history.future.length ? () => jump(false) : undefined
   const integrated=part==='build'
   return (
-    <Planner.Provider value={{ b, library, summary, part, change, changeSaved, insert, pick: switchTo, remove, open, reorder, updateOthers, undo, redo }}>
+    <Planner.Provider value={{ b, library, summary, part, change, changeSaved, insert, pick: switchTo, remove, open, reorder, updateOthers, separateCharacter, undo, redo }}>
       <Tooltip.Provider delayDuration={350}>
         <section className={clsx("gear-root",integrated&&'gp-shell',integrated&&!view&&'gp-builder-shell')}>
           {integrated?<PlannerNav view={view}/>:<Topbar view={view} undo={undo} redo={redo}/>}
           <ComparisonProvider>
           <div className="gear-content">
             {integrated&&<h1 className="gp-sr">{plannerTitle(view)}</h1>}
-            <Page key={view.startsWith('compare/')?'compare':b.id} part={part} view={view} />
+            <Page key={view.startsWith('compare/')?'compare':integrated&&!view?'builder':b.id} part={part} view={view} />
           </div>
           </ComparisonProvider>
           {(dialog || share) && (

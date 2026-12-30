@@ -89,6 +89,8 @@ function CharacterDialog({
   const [cls, setCls] = useState(build.cls)
   const [spec, setSpec] = useState(build.spec)
   const [level, setLevel] = useState(build.level)
+  const {library}=usePlanner()
+  const shared=library.characterGroups?.find(ids=>ids.includes(build.id))?.length??1
   return (
     <Modal
       open
@@ -96,7 +98,8 @@ function CharacterDialog({
       onOpenChange={(v) => !v && close()}
       title={comparison ? 'Change comparison character' : 'Edit active character'}
       description={
-        comparison && !linked ? 'Only the comparison on the right will change.' : 'Changes are saved to ' + build.name + '.'
+        comparison && !linked ? 'Only the comparison on the right will change.'
+          : shared>1 ? 'Changes apply to all '+shared+' builds on this character.' : 'Changes are saved to ' + build.name + '.'
       }
     >
       <div className="gear-tight">
@@ -420,7 +423,7 @@ export function ComparisonWorkspace({
   const { second, id, setChosen, choices, linked, edited, change, toggleLink, reset, library:rightLibrary } = useComparison()
   const [sharing, open] = useState(false)
   const right: PlannerContext = { ...outer, library:rightLibrary, b: second, summary: calculate(second), change,
-    pick:setChosen, updateOthers:undefined,changeSaved:undefined }
+    pick:setChosen, updateOthers:undefined,changeSaved:undefined,separateCharacter:undefined }
   const full = library.builds.length >= maxBuilds
   function save() {
     const name = edited || !id.startsWith('@') || linked ? second.name.slice(0, 68) + ' · Copy' : second.name

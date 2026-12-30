@@ -1,6 +1,7 @@
 import { templates, templateBuild, type Build, type Library, type Template } from './build'
 import { withoutPersonalData } from './presets'
 import { readLibrary } from './validation'
+import { editBuild } from './characterBuilds'
 
 // A saved build always keeps its real ID, even when both columns select it.
 // The @ prefix is reserved for examples and read-only imported originals.
@@ -46,8 +47,20 @@ export function changeComparison(state: Session, action: Action): Session {
       drafts,
     }
   }
-  if (action.type === 'reset') drafts.delete(action.id)
-  else if (state.detached) drafts.set(action.id, action.build)
+  const snapshot = state.detached
+  const original = snapshot?.builds.find(b=>b.id===action.id)
+  if (snapshot && original && snapshot.characterGroups?.some(group=>group.includes(action.id))) {
+    // The detached column represents the complete character, including
+    // progress shared with its other builds. Never write into the saved side.
+    const builds = snapshot.builds.map(b=>drafts.get(b.id)??b)
+    const next = editBuild({...snapshot,builds},action.type==='reset'?original:action.build)
+    for (const [index, build] of next.builds.entries()) {
+      if (build===builds[index]) continue
+      if (build===snapshot.builds[index]) drafts.delete(build.id)
+      else drafts.set(build.id,build)
+    }
+  } else if (action.type === 'reset') drafts.delete(action.id)
+  else if (snapshot) drafts.set(action.id, action.build)
   return { ...state, chosen: action.id, drafts }
 }
 
@@ -80,6 +93,6 @@ export function comparisonSource(session: Session, b: Build, library: Library) {
   const toggle: Action = linked ? { type: 'unlink', id, library } : { type: 'link' }
   return {
     second, id, choices, edited: drafts.has(id), linked, toggle,
-    library: { active: id, builds },
+    library: { ...(detached ?? library), active: id, builds },
   }
 }

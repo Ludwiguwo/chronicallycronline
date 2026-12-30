@@ -284,7 +284,7 @@ function asChoice(item:LifeItem,slot:LifeSlot):ItemChoice{
   }
 }
 
-export function LifeEditor({slot,socket}:{slot:LifeSlot;socket?:number}){
+export function LifeEditor({slot,socket,autoOpen=true}:{slot:LifeSlot;socket?:number;autoOpen?:boolean}){
   const {b,change}=usePlanner()
   const [clone,showClone]=useState(false)
   const [sort,setSort]=useSaved<SortBy>('gear.equipment.sort','Rarity')
@@ -311,7 +311,7 @@ export function LifeEditor({slot,socket}:{slot:LifeSlot;socket?:number}){
     </div>}>
       <div className="gp-life-picker">
         <ItemSelector label={name} current={current} options={choices}
-          onChange={key=>save(lifeItemByKey.get(key))} onRemove={()=>save()} autoOpen={!piece}
+          onChange={key=>save(lifeItemByKey.get(key))} onRemove={()=>save()} autoOpen={autoOpen&&!piece}
           artwork={<LifeArt item={item} level={piece?.level} empty={lifeEmptyUrl(slot)}/>}/>
         <Tip text={'Clone '+name.toLowerCase()}>
           <Button className="gp-life-clone" variant="ghost" size="icon" aria-label="Clone" disabled={!item}
@@ -342,9 +342,11 @@ export function LifeEditor({slot,socket}:{slot:LifeSlot;socket?:number}){
   </div>
 }
 
-function LifeColumns({builds}:{builds:ReactNode}){
+type ColumnProps={builds:ReactNode;panel:Panel;setPanel:(v:Panel)=>void}
+function LifeColumns({builds,panel,setPanel}:ColumnProps){
   const {b,change}=usePlanner()
-  const [panel,setPanel]=useState<Panel>('Equipment')
+  const [opened,markOpen]=useState<string|undefined>(b.id)
+  if(opened&&opened!==b.id)markOpen(undefined)
   const {view,edit}=useBuilderViewport()
   const [selection,select]=useState<{slot:LifeSlot;socket?:number;revision:number}>({slot:'armor',revision:0})
   const skill=lifeSkill(b)
@@ -353,23 +355,25 @@ function LifeColumns({builds}:{builds:ReactNode}){
   const slot=isSharedSlot(selection.slot)||skillSlots(skill).includes(selection.slot)?selection.slot:'armor'
   const open=(slot:LifeSlot,socket?:number)=>{
     edit?.()
+    markOpen(b.id)
     select(prev=>({slot,socket,revision:prev.revision+1}))
     setPanel('Equipment')
   }
   const choose=(skill:LifeSkill)=>{
+    markOpen(b.id)
     if(change({lifeGear:{...(b.lifeGear??emptyLifeGear),skill}}))
       select(prev=>({slot:'armor',revision:prev.revision+1}))
   }
   const missing:Partial<Record<Panel,boolean>>={Crystals:!b.crystals.some(Boolean),Consumables:!b.session.ids.length}
   return <>
     <div className="gp-builder-left">
-      <LifeWheel selected={panel==='Equipment'?slot:undefined} open={open} choose={choose}/>
+      <LifeWheel selected={slot} open={open} choose={choose}/>
       {builds}
     </div>
     {(!view||view==='Edit')&&<Tabs.Root value={panel} onValueChange={v=>setPanel(v as Panel)} className="gp-center gp-life-center">
       <BuilderTabs names={tabs} missing={missing}/>
       <Tabs.Content value="Equipment" className="gp-center-panel">
-        <LifeEditor key={skill+'-'+selection.revision} slot={slot} socket={selection.socket}/>
+        <LifeEditor key={b.id+'-'+skill+'-'+selection.revision} slot={slot} autoOpen={!!opened} socket={opened?selection.socket:undefined}/>
       </Tabs.Content>
       <Tabs.Content value="Crystals" className="gp-center-panel"><CrystalPanel/></Tabs.Content>
       <Tabs.Content value="Consumables" className="gp-center-panel"><ConsumablePanel/></Tabs.Content>
@@ -377,9 +381,8 @@ function LifeColumns({builds}:{builds:ReactNode}){
   </>
 }
 
-export default function LifeBuilder({builds}:{builds:ReactNode}){
-  const {b}=usePlanner()
+export default function LifeBuilder(props:ColumnProps){
   return <Tooltip.Provider delayDuration={180}>
-    <LifeColumns key={b.id} builds={builds}/>
+    <LifeColumns {...props}/>
   </Tooltip.Provider>
 }

@@ -225,7 +225,16 @@ const buildSchema = z
     'Equipment does not fit the slot or class.',
   )
 export const librarySchema = z
-  .strictObject({ active: id, builds: z.array(buildSchema).min(1).max(maxBuilds) })
+  .strictObject({
+    active: id,
+    builds: z.array(buildSchema).min(1).max(maxBuilds),
+    characterGroups:z.array(z.array(id).min(2).max(maxBuilds)).max(maxBuilds/2).optional(),
+  })
+  .refine(({characterGroups,builds})=>{
+    if(!characterGroups)return true
+    const members=characterGroups.flat()
+    return distinct(members)&&members.every(id=>builds.some(b=>b.id===id))
+  })
   .refine((s) => s.builds.some((b) => b.id === s.active) && distinct(s.builds.map((b) => b.id)))
 export function readLibrary(data: unknown): Library | null {
   const result = librarySchema.safeParse(data)

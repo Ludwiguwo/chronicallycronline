@@ -1,3 +1,4 @@
+import {CloneEquipment} from './CloneEquipment'
 import { useState, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import { ExternalLink, Plus, Star } from 'lucide-react'
@@ -221,8 +222,8 @@ export function ArtifactSockets({side,socket,children,ids,active,save}:{
   </>
 }
 
-type ArtifactProps = { slot?: Side; socket?: Socket }
-export function ArtifactPanel({ slot, socket }: ArtifactProps = {}) {
+type ArtifactProps = { slot?: Side; socket?: Socket;autoOpen?:boolean }
+export function ArtifactPanel({ slot, socket,autoOpen=true }: ArtifactProps = {}) {
   const [selected, select] = useState<Side>(0)
   const side = slot ?? (socket !== undefined ? (socket < 2 ? 0 : 1) : selected)
   return (
@@ -238,7 +239,7 @@ export function ArtifactPanel({ slot, socket }: ArtifactProps = {}) {
           ]}
         />
       )}
-      <ArtifactControls key={side + '-' + socket} slot={side} socket={socket} />
+      <ArtifactControls key={side + '-' + socket} slot={side} socket={socket} autoOpen={autoOpen} />
     </section>
   )
 }
@@ -264,7 +265,7 @@ function ArtifactEffects({item}:{item:Artifact}){
   </>
 }
 
-function ArtifactControls({slot,socket}:{slot:Side;socket?:Socket}){
+function ArtifactControls({slot,socket,autoOpen}:{slot:Side;socket?:Socket;autoOpen:boolean}){
   const {b,change}=usePlanner()
   const [sort,setSort]=useSaved<SortBy>('gear.equipment.sort','Rarity')
   const sortBy=sorting.includes(sort)?sort:'Rarity'
@@ -287,10 +288,12 @@ function ArtifactControls({slot,socket}:{slot:Side;socket?:Socket}){
       <span>Sort</span>
       <Select aria-label="Sort artifacts" value={sortBy} options={options(sorting)} onChange={v=>setSort(v as SortBy)}/>
     </div>}>
+      <CloneEquipment slot={slot===0?'artifact1':'artifact2'}>
       <ItemSelector label={'Artifact '+(slot+1)} options={rows} current={item&&artifactChoice(item)}
-        onChange={pick} onRemove={()=>pick('none')} autoOpen={!item}
+        onChange={pick} onRemove={()=>pick('none')} autoOpen={autoOpen&&!item}
         artwork={<ArtTile slot={'artifact'+(slot+1)} id={item?.icon??item?.id}
           name={item?.name??'Artifact'} grade={item&&artifactGrade(item)}/>}/>
+      </CloneEquipment>
       {!item&&<div className="gp-pick-space" aria-hidden/>}
     </Section>
     {variants.length>1&&<Section title="Variants">

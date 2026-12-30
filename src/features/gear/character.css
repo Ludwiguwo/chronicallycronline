@@ -1258,3 +1258,5 @@
     padding-inline: 5px;
   }
 }
+.char-linked-builds{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:6px;color:var(--muted)}
+.char-linked-builds .ui-btn{font-size:12px;min-height:28px;height:auto;padding:3px 6px}

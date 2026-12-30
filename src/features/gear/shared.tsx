@@ -17,7 +17,8 @@ export type PlannerContext = {
   part: Part
   change: (patch: Partial<Build>, message?: string) => boolean
   changeSaved?: (id: string, patch: Partial<Build>, message?: string) => boolean
-  insert: (build: Build) => boolean
+  insert: (build: Build, characterOf?: string) => boolean
+  separateCharacter?: () => void
   pick: (id: string) => void
   remove: () => void
   updateOthers?: (edit:(other:Build)=>Build)=>boolean

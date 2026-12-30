@@ -132,3 +132,13 @@
 .gp-preview-numbers [data-core=true] b {font-size:18px}
 .gp-caph-effects {margin-top:8px;color:#a6a7ab}
 .gp-caph-effects .gp-effects>div {background:none;padding:0}
+.gp-copy-equipment .gp-life-clone-item{background:#151618;border-radius:6px;padding:8px}
+.gp-copy-equipment .ui-toggle{transition:background .15s;border:1px solid #303236;cursor:pointer}
+.gp-copy-equipment .ui-toggle:has([data-state=checked]){background:#18342d;border-color:#37a275}
+.gp-copy-equipment .gp-life-copy-list .ui-toggle>span{display:flex;gap:10px;align-items:center;flex:1}
+.gp-copy-equipment .gp-life-copy-list .gp-art{height:40px;width:40px}
+.gp-copy-labels,.gp-copy-summary{display:grid;grid-template-columns:repeat(4,1fr);align-items:center;min-width:0;text-align:center}
+.gp-copy-labels{padding-left:88px;padding-right:10px;font-size:10px;text-transform:uppercase;color:#b1b2b5}
+.gp-copy-summary{flex:1;font-size:14px;font-weight:600}
+.gp-copy-summary strong{font-size:12px;grid-column:1/-1;text-align:left;overflow-wrap:anywhere}
+.gp-copy-summary>span:last-child{color:#bec0c5}

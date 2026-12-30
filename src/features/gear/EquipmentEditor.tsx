@@ -1,3 +1,4 @@
+import {CloneEquipment} from './CloneEquipment'
 import {useMemo,useState, type ReactNode} from 'react'
 import {Link} from 'react-router-dom'
 import {ToggleGroup} from 'radix-ui'
@@ -33,7 +34,7 @@ function LevelSelector({title,levels,value,pick,preview,format,tooltip,right}:{t
 }
 const toChoice=(g:Gear,cls:string):ItemChoice=>({
   key:g.key,name:equipmentName(g,cls),icon:gearIcon(g,cls),grade:gearGrade(g,cls),
-  subtitle:[categoryNames[g.type],...(g.sets??[])].join(' · '),
+  subtitle:[({main:'Main Weapon',sub:'Sub Weapon',awake:'Awakening weapon',alchemy:'Alchemy Stone'} as Partial<Record<Category,string>>)[g.type]??categoryNames[g.type],...(g.sets??[])].join(' · '),
   keywords:[g.family,marketId(g,cls)].filter(Boolean).join(' '),
 })
 export function EquipmentEditor({slot,close,autoOpen=true}:EditorProps){
@@ -88,8 +89,10 @@ export function EquipmentEditor({slot,close,autoOpen=true}:EditorProps){
       <span>Sort</span>
       <Select aria-label="Sort equipment" value={sortBy} options={options(sorting)} onChange={v=>setSort(v as SortBy)}/>
     </div>}>
+      <CloneEquipment slot={slot}>
       <ItemSelector key={slot} label={name} current={article} options={rows} onChange={choose} onRemove={()=>save()} autoOpen={autoOpen&&!piece}
         artwork={<ArtTile piece={piece} slot={slot} id={article?.icon} grade={gearGrade(item,b.cls)} name={article?.name??name}/>}/>
+      </CloneEquipment>
       {!piece&&<div className="gp-pick-space" aria-hidden/>}
     </Section>
     {item&&base&&piece&&<>

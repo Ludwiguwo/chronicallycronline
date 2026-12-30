@@ -64,6 +64,7 @@ export interface Build {
 export interface Library {
   active: string
   builds: Build[]
+  characterGroups?: string[][]
 }
 export type Part = 'build' | 'artifacts' | 'crystals' | 'consumables' | 'addons'
 export const partNames: Record<Part, string> = {

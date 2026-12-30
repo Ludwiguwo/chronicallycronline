@@ -7,6 +7,7 @@ import { incompatibleWeapons, withClass, withSpecialization } from './build'
 import { guildRanks, characterOptions,plannerClassOrder } from './character'
 import { classEmblemUrl } from './itemArtwork'
 import { usePlanner } from './shared'
+import {characterBuilds} from './characterBuilds'
 
 export function SpecializationTabs() {
   const { b, change } = usePlanner()
@@ -22,19 +23,20 @@ export function SpecializationTabs() {
 }
 
 export function CharacterClassPicker() {
-  const { b, change } = usePlanner()
+  const { b, change,library } = usePlanner()
+  const siblings=library?characterBuilds(library,b.id):[b]
   const [open, setOpen] = useState(false)
   const [pending, setPending] = useState('')
   const pick = (cls: string) => {
     setOpen(false)
     if (cls === b.cls) return
-    const retained = guildRanks(b.passives)
-    if (
-      b.addons.some((a) => a.skill || a.note || a.effects.some(Boolean)) ||
-      Object.keys(b.passives ?? {}).some((key) => !retained?.[key]) ||
-      incompatibleWeapons(b, cls).length ||
-      ((b.cls === 'Shai' || cls === 'Shai') && b.gear.awake)
-    )
+    if (siblings.some(build => {
+      const retained = guildRanks(build.passives)
+      return build.addons.some((a) => a.skill || a.note || a.effects.some(Boolean)) ||
+      Object.keys(build.passives ?? {}).some((key) => !retained?.[key]) ||
+      incompatibleWeapons(build, cls).length ||
+      ((build.cls === 'Shai' || cls === 'Shai') && build.gear.awake)
+    }))
       setPending(cls)
     else change(withClass(b, cls))
   }
@@ -81,7 +83,7 @@ export function CharacterClassPicker() {
           if (!v) setPending('')
         }}
         title={'Change class to ' + pending + '?'}
-        description="Changing class resets class skills and skill add-ons, and unequips incompatible market weapons. Switching to or from Shai also changes the awakening slot. Guild passives are kept."
+        description={(siblings.length>1?'Applies to all '+siblings.length+' builds on this character. ':'')+'Changing class resets class skills and skill add-ons, and unequips incompatible market weapons. Switching to or from Shai also changes the awakening slot. Guild passives are kept.'}
       >
         <div className="gear-actions">
           <Button onClick={() => setPending('')}>Cancel</Button>

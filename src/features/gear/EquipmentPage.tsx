@@ -28,17 +28,19 @@ export { PieceIcon,StatEditor } from './EquipmentAdjustments'
 const tabs=['Equipment','Journals','Crystals','Consumables','Addons'] as const
 type Panel=typeof tabs[number]
 
-function CombatBuilder(){
+function CombatBuilder({active,setActive}:{active:Panel;setActive:(v:Panel)=>void}){
   const {b,change}=usePlanner()
   const {view,edit}=useBuilderViewport()
   const [selected,select]=useState<WheelSlot>(isHunting(b.gear.main?.listing)?'main':'helmet')
   const [socket,setSocket]=useState<0|1|2|3>()
-  const [active,setActive]=useState<Panel>('Equipment')
+  const [opened,markOpen]=useState<string|undefined>(b.id)
+  if(opened&&opened!==b.id)markOpen(undefined)
   const [selection,setSelection]=useState(0)
   const [rawShelf]=useSaved<unknown>('gear.loadouts.crystals.v1',null)
   const crystal=useMemo(()=>activeLoadout(readShelf(rawShelf,'crystals',b),b,'crystals'),[rawShelf,b])
   const open=(slot:WheelSlot,socket?:0|1|2|3)=>{
     edit?.()
+    markOpen(b.id)
     select(slot)
     setSocket(socket)
     setActive('Equipment')
@@ -60,7 +62,7 @@ function CombatBuilder(){
     <div className="gp-builder-left">
       <section className="gp-combat-card gear-loadout">
         <BuildHeader/>
-        <GearWheel build={b} selected={active==='Equipment'?selected:undefined} onSlot={open} onExtra={open}
+        <GearWheel build={b} selected={selected} onSlot={open} onExtra={open}
           onArtifact={i=>open(i===0?'artifact1':'artifact2')} onStone={i=>open(i<2?'artifact1':'artifact2',i)}
           onCrystals={()=>{edit?.();setActive('Crystals')}} onClearStone={i=>change({stones:b.stones.toSpliced(i,1,0)})} onUnequip={remove}
           crystalName={crystal&&crystal.id!==currentId?crystal.build.name:undefined}
@@ -72,9 +74,9 @@ function CombatBuilder(){
     </div>
     {(!view||view==='Edit')&&<Tabs.Root value={active} onValueChange={v=>setActive(v as Panel)} className="gp-center">
       <BuilderTabs names={tabs} missing={missing}/>
-      <Tabs.Content value="Equipment" className="gp-center-panel" key={selection}>
-        {selected==='artifact1'||selected==='artifact2'?<ArtifactPanel slot={selected==='artifact1'?0:1} socket={socket}/>:
-          <EquipmentEditor slot={selected as Slot|ExtraSlot}/>}
+      <Tabs.Content value="Equipment" className="gp-center-panel" key={b.id+'-'+selection}>
+        {selected==='artifact1'||selected==='artifact2'?<ArtifactPanel slot={selected==='artifact1'?0:1} socket={opened?socket:undefined} autoOpen={!!opened}/>:
+          <EquipmentEditor autoOpen={!!opened} slot={selected as Slot|ExtraSlot}/>}
       </Tabs.Content>
       <Tabs.Content value="Journals" className="gp-center-panel"><JournalPanel/></Tabs.Content>
       <Tabs.Content value="Crystals" className="gp-center-panel"><CrystalPanel/></Tabs.Content>
@@ -85,7 +87,11 @@ function CombatBuilder(){
 }
 
 export default function EquipmentPage(){
-  const {b}=usePlanner()
+  const {b,library}=usePlanner()
+  const [active,setActive]=useState<Panel>('Equipment')
+  const lifePanel=active==='Crystals'||active==='Consumables'?active:'Equipment'
+  if(b.kind==='life'&&lifePanel!==active)setActive(lifePanel)
+  const count=library.builds.length
   const mobile=useSingleColumn()
   const [view,setView]=useState<BuilderView>('Gear')
   const [fromSlot,setFromSlot]=useState(false)
@@ -96,7 +102,9 @@ export default function EquipmentPage(){
   }
   return <BuilderViewport.Provider value={mobile?{view,fromSlot,edit:()=>go('Edit',true)}:{}}>
     <div className="gp-desk" data-kind={b.kind??'combat'} data-view={mobile?view:undefined}>
-      {b.kind==='life'?<LifeBuilder builds={<BuildList/>}/>:<CombatBuilder/>}
+      {b.kind==='life'
+        ?<LifeBuilder key={count} builds={<BuildList/>} panel={lifePanel} setPanel={setActive}/>
+        :<CombatBuilder key={count} active={active} setActive={setActive}/>}
       <StatsRail/>
       {mobile&&<ToggleGroup.Root type="single" className="gp-mobile-tabs" value={view} aria-label="Gear planner panels"
         onValueChange={value=>{if(value)go(value as BuilderView)}}>

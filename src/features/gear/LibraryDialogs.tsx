@@ -68,12 +68,13 @@ function Create({ mode, close }: { mode: 'new' | 'copy' } & Dismiss) {
   const creating=mode==='new'
   const [name,setName]=useState(creating?defaultBuildName(library.builds):b.name.slice(0,68)+' · copy')
   const [kind, setKind] = useState<Build['kind']>()
+  const [independent,setIndependent]=useState(false)
   const [cls, setCls] = useState(b.cls)
   const [template, setTemplate] = useState<Template>('empty')
   const draft = useMemo(() => withClass(templateBuild(template, 'draft'), cls), [template, cls])
   if (creating && !kind) {
     const create = (kind: NonNullable<Build['kind']>) => {
-      if (insert({ ...draft, kind, id: uniqueId(), name })) close()
+      if (insert({ ...draft, kind, id: uniqueId(), name },independent?undefined:b.id)) close()
     }
     return <Modal open onOpenChange={v=>!v&&close()} title="What kind of build?" className="gp-choose-build">
       <div className="gp-kinds">
@@ -83,6 +84,7 @@ function Create({ mode, close }: { mode: 'new' | 'copy' } & Dismiss) {
         <Button onClick={()=>create('life')} variant="ghost">
           <Sprout size={23}/><span><b>Lifeskill</b><small>A separate gear loadout for each lifeskill. Scored on mastery.</small></span>
         </Button>
+        <Switch label="Use a separate character" checked={independent} onChange={setIndependent}/>
         <Button size="sm" variant="ghost" onClick={()=>setKind('combat')}>Start from a template</Button>
       </div>
     </Modal>
@@ -93,14 +95,14 @@ function Create({ mode, close }: { mode: 'new' | 'copy' } & Dismiss) {
       open
       onOpenChange={(v) => !v && close()}
       title={creating ? 'New build' : 'Save a copy'}
-      description="Each build has its own equipment, crystals, consumables, rotation and character progress."
+      description={creating?"Templates start a separate character with their own progress.":"This copy shares character progress and has its own equipment and presets."}
     >
       <form
         className="stack"
         onSubmit={(e) => {
           e.preventDefault()
           if (!name.trim()) return
-          const saved = insert({ ...(creating ? { ...draft, kind: template === 'life' ? 'life' as const : kind } : b), id: uniqueId(), name: name.trim() })
+          const saved = insert({ ...(creating ? { ...draft, kind: template === 'life' ? 'life' as const : kind } : b), id: uniqueId(), name: name.trim() },creating?undefined:b.id)
           if (saved) {
             toast.success('Build saved')
             close()

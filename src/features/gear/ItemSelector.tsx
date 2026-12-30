@@ -1,7 +1,7 @@
 import {useRef,useState, type ReactNode} from 'react'
 import {Command} from 'cmdk'
 import {Popover} from 'radix-ui'
-import {Check,ChevronDown,Plus,X} from 'lucide-react'
+import {Check,ChevronDown,ChevronUp,Plus,X} from 'lucide-react'
 import clsx from 'clsx'
 import {Button} from '@/components/ui'
 import {gearItemUrl} from './itemArtwork'
@@ -62,7 +62,7 @@ export function ItemSelector({options,current,label,onChange,onRemove,autoOpen=f
             <b>{current?.name??emptyText}</b>
             {current?.subtitle&&<small>{current.subtitle}</small>}
           </span>
-          <ChevronDown size={17} aria-hidden/>
+          <ChevronUp size={17} aria-hidden/>
         </Button>
       </Popover.Trigger>
       <Popover.Portal>
