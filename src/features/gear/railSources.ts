@@ -10,7 +10,7 @@ import {
   rankBonuses,
 } from './characterPassives'
 import { bartaliChapters, journals, questRows, journalTotals } from './characterJournals'
-import { buffById } from './consumables'
+import { buffContributions } from './consumables'
 import { activeCrystals, arenaBonuses, crystalBonuses, crystalById, crystalIconId } from './crystals'
 import { classEmblemUrl, gearItemUrl } from './itemArtwork'
 import { caphrasDetails, caphrasId } from './enhancing'
@@ -139,7 +139,9 @@ export function railSources(b: Build, s: Summary) {
     Lightstones: [
       ...stones.flatMap((id) => {
         const stone = socketItem(id)
-        return stone ? [{ name: stone.name, stats: stone.stats, icon: stoneIconId(id), effects:socketSpecial(id) }] : []
+        return stone
+          ? [{ name: stone.name, stats: stone.stats, icon: stoneIconId(id), effects: socketSpecial(id) }]
+          : []
       }),
       ...(set ? [set] : []),
     ],
@@ -151,19 +153,12 @@ export function railSources(b: Build, s: Summary) {
       ...crystalBonuses(crystals).map((x) => ({ name: x.group + ' ' + x.count + '-Set', stats: x.stats })),
     ],
     Consumables: b.buffsOn
-      ? b.session.ids.flatMap((id) => {
-          const item = buffById.get(id)
-          return item
-            ? [
-                {
-                  name: item.name,
-                  stats: item.stats,
-                  icon: id > 0 ? id : undefined,
-                  image: id < 0 ? buffIconUrl(id) : undefined,
-                },
-              ]
-            : []
-        })
+      ? buffContributions(b.session.ids).map(({ item, stats }) => ({
+          name: item.name,
+          stats,
+          icon: item.id > 0 ? item.id : undefined,
+          image: item.id < 0 ? buffIconUrl(item.id) : undefined,
+        }))
       : [],
     'Skill add-ons': b.addonsOn
       ? addonEffects(b.addons, b.level).unique.flatMap((k) => {

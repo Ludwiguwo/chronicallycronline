@@ -5,10 +5,13 @@ import { Button, Empty, Input, Modal, Select, Switch, Tabs } from '@/components/
 import { silver } from '@/lib/format'
 import {
   buffLabel,
+  buffUses,
+  buffValuationNote,
   doseTimes,
   durationLabel,
   elapsedLabel,
   foodPresets,
+  foodStacking,
   selectBuff,
   shopping,
   type Buff,
@@ -114,6 +117,7 @@ export default function ConsumablesPage() {
               totals.
             </Hint>
           )}
+          {rows.filter(r=>r.item.section==='Food').length>1 && <Hint>{foodStacking}</Hint>}
           <PriceNote prices={prices} />
           <div className="gear-between">
             <h3>Selected · {rows.length}</h3>
@@ -128,7 +132,7 @@ export default function ConsumablesPage() {
                 <div>
                   <h4>{buffLabel(r.item)}</h4>
                   <small className="muted">
-                    {r.count} × {durationLabel(r.duration)} · {display(r.total)}
+                    {r.applications} × {durationLabel(r.duration)} · {display(r.total)}
                   </small>
                 </div>
                 <Button
@@ -218,7 +222,7 @@ export default function ConsumablesPage() {
               Shopping list
             </TitleRow>
             <small className="muted">
-              A full dose is charged at the start of each interval. Hourly cost is prorated. Enter your unit price to
+              Session cost counts purchases. Each furnishing can cover multiple uses. Enter your unit price to
               override a quote. Enter whole minutes to change the duration, or clear either field to restore its
               default. Items with no duration are counted once and have no recurring hourly cost.
             </small>
@@ -230,7 +234,9 @@ export default function ConsumablesPage() {
                     <div>
                       <h4>{buffLabel(r.item)}</h4>
                       <small className="muted">
-                        {r.count} required · {r.need} to buy
+                        {r.count} required · {r.need} to buy · {r.source}
+                        {buffUses(r.item)>1 && ' · '+r.applications+' uses'}
+                        {buffValuationNote(r.item) && ' · '+buffValuationNote(r.item)}
                       </small>
                     </div>
                     <b>{display(r.buy)}</b>

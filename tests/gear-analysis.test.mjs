@@ -196,6 +196,10 @@ test('the comparison highlights item adjustments, debuffs and locked or duplicat
   assert.equal(debuff.right, -20)
   assert.ok(debuff.lower)
   right.session.ids = [9691, 3025]
+  // The Swamp Ornament lists fall protection in Codex but contributes no
+  // Fall Damage row in either the guest preset or the equipped Stats tab.
+  assert.equal(statChanges(b,right).find(row=>row.name==='Fall Damage').right,0)
+  right.gear.main.custom.fall = -20
   for (const name of ['Cooking Time', 'Alchemy Time', 'Fall Damage']) {
     const reduction = statChanges(b, right).find((row) => row.name === name)
     assert.ok(reduction.right < reduction.left && reduction.lower, name)

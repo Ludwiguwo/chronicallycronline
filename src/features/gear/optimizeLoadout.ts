@@ -41,7 +41,7 @@ export const standardSearch: SearchOptions = {
   buffLimit: 1,
 }
 const candidates = new Map(buffFamilies.map(family=>[family,buffs.filter(item=>
-  buffCategory(item)===family && !item.name.includes('Immortal:') && Object.keys(item.stats).length
+  buffCategory(item)===family && !item.name.includes('Immortal:') && !item.tooltipOnly && Object.keys(item.stats).length
 )]))
 const limitFor = (limit=1) => Math.max(1,Math.min(8,Math.floor(limit)||1))
 function selectedBuffs(b: Build) {

@@ -9,10 +9,14 @@ import {
   buffConflicts,
   buffCategory,
   buffFamilies,
+  buffHourly,
+  buffQuote,
+  regionalBuffPrices,
   buffLabel,
   buffs,
   durationLabel,
   foodPresets,
+  foodStacking,
   selectBuff,
   shopping,
   type Buff,
@@ -30,7 +34,10 @@ const buyIds = buffs
   .map((i) => i.id)
   .sort((a, b) => a - b)
   .join(',')
-export const useBuffPrices = () => usePrices({ basic: buyIds, variants: '' })
+export function useBuffPrices(){
+  const prices = usePrices({basic:buyIds,variants:''})
+  return {...prices,book:{...prices.book,prices:regionalBuffPrices(prices.book.prices,prices.region)}}
+}
 const details = new Map(buffs.map((item) => [item.id, [describe(item.stats), item.detail].filter(Boolean).join(' · ')]))
 const sections = [...new Set(buffs.map((item) => item.section ?? item.group))]
 const take = 8
@@ -45,8 +52,8 @@ export function BuffCatalog({ quotes, compact = false }: { quotes: PriceMap; com
   const [expanded, setExpanded] = useState<string[]>([])
   const selected = plan.ids.map((id) => buffById.get(id)!)
   const duration = (item: Buff) => plan.durations[item.id] ?? item.minutes
-  const price = (item: Buff) => plan.prices[item.id] ?? item.fixed ?? quotes[item.id]
-  const hourly = (item: Buff) => duration(item) ? ((price(item) ?? Infinity) * 60) / duration(item) : 0
+  const quote = (item: Buff) => buffQuote(item,quotes,plan.prices)
+  const hourly = (item: Buff) => buffHourly(item,quote(item).price,duration(item)) ?? Infinity
   const visible = buffs.filter(
     (item) =>
       (!group || buffCategory(item) === group) &&
@@ -62,7 +69,7 @@ export function BuffCatalog({ quotes, compact = false }: { quotes: PriceMap; com
     const replaced = active ? [] : selected.filter((prev) => buffConflicts(prev, item))
     const replace = replaced.length > 3 ? replaced.length+' selected items' : replaced.map(buffLabel).join(', ')
     return (
-      <Tip item key={item.id} text={<BuffPreview item={item} price={price(item)} duration={duration(item)} replace={replace} />}>
+      <Tip item key={item.id} text={<BuffPreview item={item} {...quote(item)} duration={duration(item)} replace={replace} />}>
         <Button
           className={clsx('gl-buff-choice', 'gl-rarity-' + (item.rarity ?? 1), replace && 'is-replacement')}
           variant="ghost"
@@ -200,9 +207,10 @@ export function ConsumableEditor() {
               Clear all
             </Button>
           </div>
+          {rows.filter(r=>r.item.section==='Food').length>1 && <small className="muted">{foodStacking}</small>}
           <div className="gl-selected-buffs">
             {rows.map((r) => (
-              <Tip item key={r.item.id} text={<BuffPreview item={r.item} price={r.price} duration={r.duration} />}>
+              <Tip item key={r.item.id} text={<BuffPreview item={r.item} price={r.price} source={r.source} duration={r.duration} />}>
                 <Button
                   variant="ghost"
                   aria-label={'Remove ' + buffLabel(r.item)}
@@ -227,10 +235,10 @@ export function ConsumableEditor() {
           <div className="gl-cost-items">
             {rows.map(r=><div key={r.item.id}>
               <BuffIcon item={r.item} size={24}/>
-              <span>{buffLabel(r.item)}</span><b>{r.hourly===undefined?'—':silver(r.hourly,true)+'/hr'}</b>
+              <span title={r.source}>{buffLabel(r.item)}</span><b>{r.hourly===undefined?'—':silver(r.hourly,true)+'/hr'}</b>
             </div>)}
           </div>
-          <small className="muted">Totals include every selection. Check stacking limits in game.</small>
+          <small className="muted">{foodStacking}</small>
           <PriceNote prices={prices} />
         </PresetCost>
         <Collapsible.Root className="gl-session-options">

@@ -47,7 +47,7 @@ import { formatStat } from './railModel'
 import { crystalStacks, pairedStats, type PricedPreset } from './presetDifferences'
 import { PresetComparison } from './PresetComparison'
 import { activeCrystals, presetUnlocks, crystalById, crystalEffects } from './crystals'
-import { buffById, buffEffects, buffLabel, shopping, type PriceMap } from './consumables'
+import { buffById, buffEffects, buffLabel, buffQuote, buffMarketId, regionalBuffPrices, shopping, type PriceMap } from './consumables'
 import { addonEffects, effectTier } from './addons'
 import { effectText } from './addonEffects'
 import { builderTabIcons, classEmblemUrl } from './itemArtwork'
@@ -107,11 +107,12 @@ function useShelfPrices(kind: LoadoutKind, shelf: LoadoutShelf, b: Build) {
       : [
           ...new Set(
             [b, ...shelf.entries.map((e) => e.build)]
-              .flatMap((x) => (kind === 'crystals' ? x.crystals : x.session.ids))
+              .flatMap((x) => (kind === 'crystals' ? x.crystals : x.session.ids.map(buffMarketId)))
               .filter((id) => id > 0),
           ),
         ]
-  return usePrices({ basic: ids.sort((a, b) => a - b).join(','), variants: '' }).book.prices
+  const { book, region } = usePrices({ basic: ids.sort((a, b) => a - b).join(','), variants: '' })
+  return kind === 'consumables' ? regionalBuffPrices(book.prices, region) : book.prices
 }
 
 function PresetDetails({
@@ -163,7 +164,7 @@ function PresetDetails({
             <BuffPreview
               item={item}
               duration={b.session.durations[id] ?? item.minutes}
-              price={active.session.prices[id] ?? item.fixed ?? quotes[id]}
+              {...buffQuote(item,quotes,active.session.prices)}
             />
           ),
         })

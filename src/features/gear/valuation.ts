@@ -1,3 +1,4 @@
+import {buffMarketId} from './consumables'
 import type { Build } from './build'
 import { enhanceMark, gearGrade, pieceByKey, pieceLabel, type Slot } from './equipment'
 import { lifeEquipment, type LifeSource } from './lifeGear'
@@ -39,7 +40,7 @@ function lifeQuote(entry:LifeSource, book:QuoteBook):ValueRow {
 export function valuationRequests(builds:Build[], hourly=false) {
   const requests=builds.map(railRequests)
   const ids=(key:'basic'|'variants')=>requests.flatMap(r=>r[key].split(',').map(Number).filter(Boolean))
-  const buffs=hourly?builds.flatMap(b=>b.buffsOn?b.session.ids:[]):[]
+  const buffs=hourly?builds.flatMap(b=>b.buffsOn?b.session.ids.map(buffMarketId):[]):[]
   return priceRequests([], [...ids('basic'),...buffs],ids('variants'))
 }
 

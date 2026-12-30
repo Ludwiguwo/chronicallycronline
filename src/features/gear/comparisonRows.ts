@@ -268,7 +268,7 @@ export function buildCosts(b: Build, book: QuoteBook, estimates = false) {
   const costs = priceGroups.map((group) => ({ group, ...valueSubtotal(rows.filter((r) => priceGroup(r) === group)) }))
   // Hourly consumables are a running cost, separate from the acquisition
   // total. A disabled session keeps its selection without consuming it.
-  const buffs = shopping(b.buffsOn ? b.session : { ...b.session, ids: [] }, book.prices)
+  const buffs = shopping(b.buffsOn ? b.session : { ...b.session, ids: [] }, book.prices,book.region)
   const art = new Map(equipmentRows(b).map((r) => [r.key, r.id]))
   return {
     caphras,
@@ -283,19 +283,6 @@ export function buildCosts(b: Build, book: QuoteBook, estimates = false) {
   }
 }
 export type CostRow = ReturnType<typeof buildCosts>['rows'][number]
-type BuffQuote = ReturnType<typeof shopping>['rows'][number]
-function hourlyQuote(b: Build, row: BuffQuote) {
-  const { item, price } = row
-  const source =
-    b.session.prices[item.id] !== undefined
-      ? 'Build override'
-      : item.fixed !== undefined
-        ? 'Fixed price'
-        : price === undefined
-          ? 'Unpriced'
-          : 'Market'
-  return { ...row, source }
-}
 function difference(left?: { price?: number }, right?: { price?: number }) {
   // An empty slot has no acquisition cost. An equipped piece without a
   // price is unknown, even when the item on the opposite side is quoted.
@@ -331,11 +318,9 @@ export function compareCosts(a: Build, b: Build, book: QuoteBook, estimates = fa
   const leftBuffs = new Map(left.buffs.rows.map((row) => [row.item.group, row]))
   const rightBuffs = new Map(right.buffs.rows.map((row) => [row.item.group, row]))
   const hourly = activeGroups(a, b).flatMap((group) => {
-    const l = leftBuffs.get(group)
-    const r = rightBuffs.get(group)
-    if (!l && !r) return []
-    const x = l && hourlyQuote(a, l),
-      y = r && hourlyQuote(b, r)
+    const x = leftBuffs.get(group)
+    const y = rightBuffs.get(group)
+    if (!x && !y) return []
     return [
       {
         group,

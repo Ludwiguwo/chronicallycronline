@@ -4,7 +4,7 @@ import { artifactByKey, stoneById } from './lightstones'
 import { crystalById } from './crystals'
 import { statNames } from './stats'
 import { reforgeRows } from './equipment'
-import type { PriceMap } from './consumables'
+import {buffMarketId,type PriceMap} from './consumables'
 import { caphrasDetails, caphrasId } from './enhancing'
 import { materials, quote, type Prices as SharedPrices } from '@/features/enhance/prices'
 
@@ -186,7 +186,7 @@ export function priceRequests(builds: Build[], ids: number[] = [], extraVariants
     }
     for (const r of bill(b, emptyPrices))
       if (r.id && (r.part !== 'Gear' || !b.gear[r.key as keyof Build['gear']]?.level)) basic.add(r.id)
-    for (const id of b.session.ids) if (id > 0) basic.add(id)
+    for (const id of b.session.ids) basic.add(buffMarketId(id))
   }
   return {
     basic: Array.from(basic)

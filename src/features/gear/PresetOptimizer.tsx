@@ -38,7 +38,7 @@ function ShoppingList({ proposed }: { proposed: Build }) {
   const { b } = usePlanner()
   const prices = usePrices(priceRequests([proposed]))
   const items = presetPurchases(b, proposed, prices.book)
-  const buffs = shopping(proposed.session, prices.book.prices)
+  const buffs = shopping(proposed.session, prices.book.prices,prices.region)
   const art = new Map(equipmentRows(proposed).map((r) => [r.key, r]))
   const missing = buffs.rows.filter((r) => r.buy === undefined).length
   return (
@@ -71,7 +71,7 @@ function ShoppingList({ proposed }: { proposed: Build }) {
             .filter((r) => r.need > 0)
             .map((r) => (
               <div key={r.item.id}>
-                <span className="ga-item-label">
+                <span className="ga-item-label" title={r.source}>
                   <BuffIcon item={r.item} size={28} />
                   {r.need} × {r.item.name}
                 </span>

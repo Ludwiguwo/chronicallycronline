@@ -1,6 +1,6 @@
 import { z } from 'zod'
 import type { Loot } from '@/features/grind/session'
-import { buffById,buffLabel, type SessionPlan } from '@/features/gear/consumables'
+import { buffById,buffLabel, buffMarketId, type SessionPlan } from '@/features/gear/consumables'
 import type { Listing } from '@/features/market/model'
 
 const elapsed = z.int().nonnegative().max(604800)
@@ -29,7 +29,8 @@ export function supplyChoice(
   const item = buffById.get(id)!
   const minutes = plan?.durations[id] ?? item.minutes
   const fromPlan = plan?.prices[id]
-  const market = prices.get(id)?.basePrice
+  const basePrice = prices.get(buffMarketId(id))?.basePrice
+  const market = basePrice!==undefined && item.doublePriceOf ? 2*basePrice : basePrice
   const price = fromPlan ?? item.fixed ?? market ?? 0
   const source =
     fromPlan !== undefined
@@ -37,7 +38,7 @@ export function supplyChoice(
       : item.fixed !== undefined
         ? 'Fixed cost'
         : market
-          ? 'Market price'
+          ? item.doublePriceOf ? '2 × '+buffById.get(item.doublePriceOf)!.name : 'Market price'
           : 'Enter cost'
   const quantity = minutes ? Math.min(1000, Math.max(1, Math.ceil(seconds / Math.round(minutes * 60)))) : 1
   return { item, source, row: { id, minutes, price, quantity, start: 0 } as Supply }

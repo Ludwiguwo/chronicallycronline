@@ -3,7 +3,7 @@ import { ArrowLeftRight } from 'lucide-react'
 import { Button, Modal, Select, Switch } from '@/components/ui'
 import { silver } from '@/lib/format'
 import type { Build } from './build'
-import { buffById, buffLabel, type PriceMap } from './consumables'
+import { buffById, buffLabel, buffQuote, type PriceMap } from './consumables'
 import { crystalById, crystalRarity } from './crystals'
 import { BuffIcon, CrystalIcon } from './LoadoutIcons'
 import { BuffPreview, CrystalPreview } from './LoadoutPreview'
@@ -59,7 +59,7 @@ export function PresetComparison({ kind, entries, initial, current, target, quot
       <BuffPreview
         item={buff}
         duration={build.session.durations[id] ?? buff.minutes}
-        price={target.session.prices[id] ?? buff.fixed ?? quotes[id]}
+        {...buffQuote(buff, quotes, target.session.prices)}
       />
     ) : (
       name

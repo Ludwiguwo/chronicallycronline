@@ -4,6 +4,8 @@ import {armorSets, familyCount, profileFor, type Gear,type Piece} from './equipm
 import {caphrasDetails} from './enhancing'
 import {add,amount,entries,statNames, type Stat,type Stats} from './stats'
 import {usePlanner} from './shared'
+import {labels, expanded} from './itemEffects'
+export {equipmentLines} from './itemEffects'
 
 export function Section({title,right,children,className}:{title:string;right?:ReactNode;children:ReactNode;className?:string}){
   return <section className={clsx("gp-section",className)}>
@@ -11,31 +13,10 @@ export function Section({title,right,children,className}:{title:string;right?:Re
   </section>
 }
 
-const labels:Partial<Record<Stat,string>>={crit:'Critical Hit Chance',edania:'Extra AP Against Edania',ap:'Hidden AP',hp:'Health Points',resource:'MP/WP/SP',stamina:'Stamina',dr:'Damage Reduction',eva:'Evasion',
-  special:'All Special Attack Extra Damage',demi:'Extra AP Against Demihumans',kama:'Extra AP Against Kamasylvian Monsters',
-  critLevel:'Critical Hit Level',moveLevel:'Movement Level',lucky:'Luck', bSr:'Black Spirit Rage',rage:'Black Spirit Recovery',
-  back:'Additional Back Attack Damage',down:'Additional Down Attack Damage',air:'Additional Air Attack Damage',
-  recovery:'HP Recovery Per Hit',jumpMeters:'Jump Height'}
 function difference(current:number,next:number|undefined,key?:Stat) {
   if(next===undefined||current===next)return null
   const d=next-current
   return <em className={d>0?'gp-rise':'gp-drop'}>{key?amount(key,d):(d>0?'+':'')+d}</em>
-}
-function expanded(data:Stats){
-  // Keep the display order from the catalog, including paired speed effects.
-  const result:Stats={}
-  const addKey=(key:Stat,n:number)=>{result[key]=(result[key]??0)+n}
-  for(const [key,n] of entries(data)){
-    if(key==='speed'){addKey('attackSpeed',n);addKey('castSpeed',n)}
-    else if(key==='speedLevel'){addKey('attackLevel',n);addKey('castLevel',n)}
-    else addKey(key,n)
-  }
-  return result
-}
-export function equipmentLines(stats:Stats,signed=true) {
-  return entries(expanded(stats)).map(([key,n])=>({
-    key,label:labels[key]??statNames[key],amount:amount(key,n,signed),
-  }))
 }
 export function Effects({stats,preview}:{stats:Stats;preview?:Stats}){
   const shown=expanded(stats)

@@ -190,6 +190,7 @@ function statSections(sources: Details[],includeCombat:boolean,b?:Build,includeE
   stat('accuracy', 'All Accuracy', b ? typedAccuracy : [])
   many(typedAccuracy)
   stat('accuracyRate', 'Accuracy Rate')
+  stat('nullifyBack')
 
   section('Defense (Damage Reduction)')
   if (b) for (const type of damageTypes)
@@ -199,6 +200,7 @@ function statSections(sources: Details[],includeCombat:boolean,b?:Build,includeE
       type === 'Magic' ? 'magicClassDr' : 'classDr',
       defenseKeys[type][0],
     ])
+  if (!b) many(['meleeDr', 'rangedDr', 'magicDr'])
   stat('dr', 'Damage Reduction')
   many(['hiddenDr', 'monsterDr'])
   if (b) for (const type of damageTypes)
@@ -235,14 +237,16 @@ function statSections(sources: Details[],includeCombat:boolean,b?:Build,includeE
   }
   stat('ignoreResist', 'Ignore All Resistance')
   stat('ignoreStun')
-  stat('resistMonsters')
   section('Additional')
-  stat('critDmg', 'Critical Hit Damage', ['special'])
-  show('Additional Speed Attack Damage', ['special'], '%')
-  stat('back', 'Additional Back Attack Damage', ['special'])
-  stat('down', 'Additional Down Attack Damage', ['special'])
-  stat('air', 'Additional Air Attack Damage', ['special'])
-  show('Additional Counter Attack Damage', ['special'], '%')
+  // A preset lists the special multiplier once. The equipped Stats tab
+  // also includes it in every applicable damage line.
+  const special: RailKey[] = b ? ['special'] : []
+  stat('critDmg', 'Critical Hit Damage', special)
+  if (b) show('Additional Speed Attack Damage', special, '%')
+  stat('back', 'Additional Back Attack Damage', special)
+  stat('down', 'Additional Down Attack Damage', special)
+  stat('air', 'Additional Air Attack Damage', special)
+  if (b) show('Additional Counter Attack Damage', special, '%')
   stat('special', 'All Special Attack Extra Damage')
   show('Special Attack Evasion Rate', ['effect:Special Attack Evasion Rate'], '%')
   many(['monster', 'human'])
@@ -268,13 +272,15 @@ function statSections(sources: Details[],includeCombat:boolean,b?:Build,includeE
   stat('move')
   stat('critLevel', 'Critical Hit Level')
   stat('crit', 'Critical Hit Chance')
+  stat('nullifyCrit')
+  stat('lucky')
   stat('gather', 'Gathering Level')
   stat('fishing', 'Fishing Level')
-  stat('lucky')
   section('Survival')
-  many(['hpRegen','resourceRegen'])
+  stat('hpRegen')
   stat('recovery', 'HP Recovery Per Hit')
-  stat('mpRecovery', 'MP/WP/SP Recovery Per Hit')
+  many(['hpOnCrit', 'resourceRegen'])
+  stat('mpRecovery', 'MP/WP/SP per hit')
   many(['climateResist', 'karma'])
   section('Combat effects')
   many([
@@ -318,7 +324,7 @@ function statSections(sources: Details[],includeCombat:boolean,b?:Build,includeE
   stat('farmingMastery', 'Farming Mastery', b?['mastery']:[])
   stat('barterMastery')
   section('Life')
-  many(['lifeExp', 'combatExp', 'skillExp'])
+  many(['lifeExp', 'energy', 'energyRecovery', 'combatExp', 'skillExp'])
   show('Gathering Time', ['gatheringTime'], ' sec')
   stat('gatherRate')
   stat('autoFish', 'Auto Fishing Time')
@@ -331,13 +337,12 @@ function statSections(sources: Details[],includeCombat:boolean,b?:Build,includeE
     'processRate',
     'harvestTime',
   ])
-  many(['gatheringExp','fishingExp','huntingExp','cookingExp','alchemyExp','processingExp','trainingExp','tradingExp','farmingExp','sailingExp'])
+  many(['gatheringExp','fishingExp','huntingExp','cookingExp','alchemyExp','processingExp','trainingExp','mountExp','tradingExp','farmingExp','sailingExp'])
   stat('barterExp', 'Bartering EXP')
-  stat('mountExp')
   show('Horse Capture Rate', ['effect:Horse Capture Rate'], '%')
   show('Mount Skill EXP', ['effect:Mount Skill EXP'], '%')
   for (const key of statKeys) {
-    if (!covered.has(key) && (key.endsWith('Exp') || key.endsWith('Mastery'))) stat(key)
+    if (!covered.has(key) && key.endsWith('Mastery')) stat(key)
   }
   for (const source of sources) {
     for (const key of Object.keys(source.stats) as RailKey[]) {
@@ -351,12 +356,13 @@ function statSections(sources: Details[],includeCombat:boolean,b?:Build,includeE
   section('Other')
   stat('weight')
   show('Inventory Slots', ['effect:Inventory Slots'])
+  stat('underwater')
   stat('jump')
   stat('jumpMeters', 'Jump Height')
   many(['vision', 'durabilityResist', 'deathResist', 'fall', 'drop', 'knowledge', 'rareKnowledge', 'amity'])
   stat('reload')
   stat('mermaid', "Mermaid's Wish")
-  stat('underwater')
+  many(['strengthExp', 'breathExp', 'healthExp', 'resistMonsters'])
   // Character adjustments and new catalog effects stay discoverable even
   // before their own section has been added to the reference.
   for (const key of statKeys) if (!covered.has(key)) stat(key)
