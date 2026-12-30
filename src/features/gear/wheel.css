@@ -196,12 +196,22 @@
 .gp-crystal {
   display: block;
   aspect-ratio: 1;
-  background: #24272b;
+  background: #202225cc;
   border-radius: 2px;
-  border: 1px solid #4b4d51;
+  border: 1px solid #5e6165;
 }
-.gp-crystal.gp-locked { opacity: .42; }
-.gp-crystal.gp-filled { background: #101113; border: none; }
-.gp-mini:not(:disabled):is(:hover,:focus-visible) .gp-crystal { border-color: #abaeb3; }
+.gp-crystal.gp-locked { opacity: .4; }
+.gp-crystal.gp-filled { background: color-mix(in srgb, var(--grade) 35%, transparent); border-color: var(--grade); }
+.gp-mini:not(:disabled):is(:hover,:focus-visible) .gp-crystal:not(.gp-filled) { border-color: #abaeb3; }
+.gear-tooltip:has(.gp-crystal-summary) { background: #202225; border: 2px solid #35383e; padding: 8px; border-radius: 5px; pointer-events: none; }
+.gp-crystal-summary { display: grid; width: min(240px, 76vw); gap: 4px; }
+.gp-crystal-summary > span { display: flex; align-items: center; gap: 8px; min-width: 0; color: var(--grade); }
+.gp-crystal-summary img { flex: none; border: 2px solid var(--grade); border-radius: 4px; }
+.gp-crystal-summary b { color: #a7aaaf; }
+.gp-crystal-summary > span > span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+@media (min-width: 680px) {
+  .gp-crystal-summary:has(> span:nth-child(13)) { width: min(490px, 78vw); grid-template-columns: repeat(2, minmax(0,1fr)); }
+  .gear-tooltip:has(.gp-crystal-summary > span:nth-child(13)) { max-width: 84vw; }
+}
 .gp-mini small { font-size: 3.1cqw; line-height: 1.15; font-weight: 500; text-overflow: ellipsis; overflow: hidden; max-width: 96%; }
 .gp-mini .gp-none { color: #f07876; }

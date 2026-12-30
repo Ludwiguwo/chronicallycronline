@@ -8,6 +8,8 @@ import { Button, Check, Empty, Modal, Select, Switch } from '@/components/ui'
 import { silver } from '@/lib/format'
 import {
   activeCrystals,
+  awakeningHeartSlots,
+  crystalPositions,
   crystalBonuses,
   crystalById,
   crystalError,
@@ -29,31 +31,11 @@ import { CrystalIcon, Usage } from './LoadoutIcons'
 import { crystalList, crystalDescription, crystalHeading, crystalShare } from './crystalPicker'
 import { LoadoutPanel, LoadoutStats, LoadoutTotals, PresetCost } from './LoadoutPanel'
 
-const labels = ['None', 'Heart of Karanda · 1', 'Garmoth’s Heart · 2']
 const priceIds = crystals
   .filter((c) => c.id > 0)
   .map((c) => c.id)
   .sort((a, b) => a - b)
   .join(',')
-const positions = [
-  [14, 1, 1],
-  [0, 3, 1],
-  [15, 5, 1],
-  [1, 2, 2],
-  [2, 3, 2],
-  [3, 4, 2],
-  [4, 1, 3],
-  [5, 2, 3],
-  [16, 3, 3],
-  [6, 4, 3],
-  [7, 5, 3],
-  [8, 2, 4],
-  [9, 3, 4],
-  [10, 4, 4],
-  [12, 1, 5],
-  [11, 3, 5],
-  [13, 5, 5],
-]
 const detail = (c: Crystal) => crystalDescription(c.id) || [describe(c.stats), c.detail].filter(Boolean).join(' · ') || 'Set bonus only'
 
 function useCrystals(standalone = false) {
@@ -202,7 +184,7 @@ function SocketBoard({ plan, mini = false, open }: { plan: Plan; mini?: boolean;
               </g>
             </svg>
           )}
-          {positions.map(([i, x, y]) => socket(i, x, y))}
+          {crystalPositions.map(([i, x, y]) => socket(i, x, y))}
         </div>
       </section>
       <section className="gl-box">
@@ -219,6 +201,8 @@ function SocketBoard({ plan, mini = false, open }: { plan: Plan; mini?: boolean;
 function CrystalControls({ plan }: { plan: Plan }) {
   const { b, change } = usePlanner()
   const { unlocks } = b
+  const automatic = awakeningHeartSlots(b.gear.awake)
+  const labels = ['Use weapon · ' + automatic, 'Heart of Karanda · 1', 'Garmoth’s Heart · 2']
   const update = (patch: Partial<typeof unlocks>) => change({ unlocks: { ...unlocks, ...patch } })
   return (
     <>
@@ -253,7 +237,7 @@ function CrystalControls({ plan }: { plan: Plan }) {
               options={['None', '1 unlocked', '2 unlocked'].map((label, i) => ({ label, value: String(i) }))}
             />
             <Select
-              label="Weapon reform"
+              label="Minimum Heart slots"
               value={String(unlocks.heart)}
               onChange={(v) => update({ heart: +v as 0 | 1 | 2 })}
               options={labels.map((label, i) => ({ label, value: String(i) }))}
@@ -264,8 +248,9 @@ function CrystalControls({ plan }: { plan: Plan }) {
             <Switch checked={plan.showLocked} onChange={plan.setShowLocked} label="Show locked" />
           </div>
           <small className="muted">
-            <Source id={10989}>Olvia Academy</Source> awards two Vials of Battle Fortune, formerly Kkebiwater. Heart
-            sockets need an awakening weapon. The center slot takes an Ancient Spirit crystal. Dawn slots need matching{' '}
+            <Source id={10989}>Olvia Academy</Source> awards two Vials of Battle Fortune, formerly Kkebiwater. A Fiery
+            awakening weapon opens both Heart sockets. Storm Devoured opens the left one. To plan a reform, set a
+            minimum with an awakening weapon equipped. The center slot takes an Ancient Spirit crystal. Dawn slots need matching{' '}
             <Link className="gear-source" to={partPaths.build} target="_blank" rel="noopener noreferrer">
               Kharazad or Ekleta accessories
             </Link>

@@ -611,3 +611,43 @@ test('new PCs have the two quest sockets and outfit, and both Corrupted crystals
   }
   assert.equal(crystalBonuses([15672,15254]).some(x=>x.group==='Corrupted'),false)
 })
+
+test('all class-specific awakening variants open the matching Heart slots and keep planned crystals while locked', async () => {
+  const {equipmentFor, equipmentName} = await gear('equipment')
+  const {awakeningHeartSlots, crystalPositions, crystalOrder} = await gear('crystals')
+  const {templateBuild, calculate} = await gear('build')
+  const b = templateBuild('empty','hearts','Heart slots')
+  b.crystals[14] = 15672
+  b.crystals[15] = 15741
+  assert.deepEqual(crystalPositions.filter(([,x,y])=>y===1&&x!==3).map(([i])=>i),[14,15])
+  assert.deepEqual(crystalPositions.filter(([,x,y])=>y===5&&x!==3).map(([i])=>i),[12,13])
+  assert.deepEqual(crystalOrder.toSorted((a,c)=>a-c),b.crystals.map((_,i)=>i))
+  const projected=()=>activeCrystals(b.crystals,b.gear,b.unlocks).slice(14,16)
+  const totals=[0,0,0]
+  for(const cls of classNames){
+    b.cls=cls
+    for(const item of equipmentFor('awake',cls)){
+      const name=equipmentName(item,cls)
+      const count=name.includes('Fiery ')?2:name.includes('Storm Devoured ')?1:0
+      b.gear.awake={key:item.key,level:Number(Object.keys(item.levels)[0])}
+      assert.equal(awakeningHeartSlots(b.gear.awake),count,cls+' '+name)
+      assert.deepEqual(projected(),[count?15672:0,count===2?15741:0],cls+' '+name)
+      totals[count]++
+    }
+  }
+  assert.deepEqual(totals,[698,189,186])
+  b.cls='Warrior'
+  for(const [name,damage] of [['Fiery Sovereign Greatsword',22],['Storm Devoured Sovereign Greatsword',10],['Sovereign Greatsword',0]]){
+    const g=equipmentFor('awake',b.cls).find(g=>equipmentName(g,b.cls)===name)
+    b.gear.awake={key:g.key,level:5}
+    assert.equal(calculate(b).sources.Crystals.critDmg??0,damage,name)
+    assert.equal(b.unlocks.heart,0)
+    assert.deepEqual(b.crystals.slice(14,16),[15672,15741])
+  }
+  b.unlocks.heart=1
+  assert.deepEqual(projected(),[15672,0])
+  delete b.gear.awake
+  assert.deepEqual(projected(),[0,0])
+  const sub=equipmentFor('sub','Warrior').find(item=>item.name.includes('Fiery'))
+  assert.equal(awakeningHeartSlots({key:sub.key,level:5}),0)
+})

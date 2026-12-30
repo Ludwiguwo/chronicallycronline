@@ -1,5 +1,5 @@
 import { add, type Stats } from './stats'
-import { canonicalPiece, pieceByKey, slotNames, type Equipment, type Slot } from './equipment'
+import { canonicalPiece, pieceByKey, slotNames, type Equipment, type Piece, type Slot } from './equipment'
 
 export interface Crystal {
   id: number
@@ -63,6 +63,29 @@ export const crystalIconId = (id: number) => (id < 0 && crystalArtwork[id] ? 90_
 export type Unlocks = { quest: number; heart: 0 | 1 | 2; outfit: boolean }
 export const dawnSlots: Slot[] = ['necklace', 'belt', 'ring1', 'ring2', 'ear1', 'ear2']
 export const crystalCount = 17 + dawnSlots.length
+// Socket indices in saves are stable. The full editor and the small wheel
+// share the displayed columns and rows, including the two upper Heart slots.
+export const crystalPositions = [
+  [14, 1, 1],
+  [0, 3, 1],
+  [15, 5, 1],
+  [1, 2, 2],
+  [2, 3, 2],
+  [3, 4, 2],
+  [4, 1, 3],
+  [5, 2, 3],
+  [16, 3, 3],
+  [6, 4, 3],
+  [7, 5, 3],
+  [8, 2, 4],
+  [9, 3, 4],
+  [10, 4, 4],
+  [12, 1, 5],
+  [11, 3, 5],
+  [13, 5, 5],
+] as const
+// The hover list follows the builder’s numbered slots (1–17, 30–35).
+export const crystalOrder = [14, 15, 0, 1, 2, 3, 4, 5, 11, 6, 7, 8, 9, 10, 16, 12, 13, ...dawnSlots.map((_, i) => i + 17)]
 // Positive IDs matched by exact name against the local market directory.
 // Distinguish single-speed effects from combined attack/casting speed bonuses.
 // prettier-ignore
@@ -284,6 +307,16 @@ export function crystalSlotLabel(index: number) {
           ? 'Battle Fortune ' + (index - 11)
           : 'Socket ' + (index + 1)
 }
+// Weapon variants share one catalog key across class-specific models.
+// Derive sockets from the equipped item every time, leaving a preset intact
+// when a weapon changes. An explicit planned reform can open extra slots.
+export function awakeningHeartSlots(piece: Piece | undefined): Unlocks['heart'] {
+  const item = piece && pieceByKey.get(piece.key)
+  if (item?.type !== 'awake') return 0
+  const name = item.name.replace(/^\[REFORMED\] /, '')
+  if (name.startsWith('Fiery ')) return 2
+  return name.startsWith('Storm Devoured ') ? 1 : 0
+}
 export function lockReason(index: number, gear: Equipment, unlocks: Unlocks) {
   if (index >= 17) {
     const slot = dawnSlots[index - 17]
@@ -292,7 +325,12 @@ export function lockReason(index: number, gear: Equipment, unlocks: Unlocks) {
     return family === 'Kharazad' || family === 'Ekleta' ? '' : 'Equip Kharazad or Ekleta in ' + slotNames[slot]
   }
   if (index === 16) return unlocks.outfit ? '' : 'Requires a socketed outfit'
-  if (index >= 14) return index < 14 + unlocks.heart && gear.awake ? '' : 'Requires a reformed awakening weapon'
+  if (index >= 14) {
+    const hearts = gear.awake ? Math.max(unlocks.heart, awakeningHeartSlots(gear.awake)) : 0
+    return index < 14 + hearts ? '' : index === 14
+      ? 'Requires a Fiery or Storm Devoured awakening weapon'
+      : 'Requires a Fiery awakening weapon'
+  }
   if (index >= 12) return index < 12 + unlocks.quest ? '' : 'Requires a Vial of Battle Fortune'
   return ''
 }

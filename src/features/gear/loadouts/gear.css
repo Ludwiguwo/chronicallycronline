@@ -87,12 +87,12 @@
 }
 .gl-item.ui-item {border-color:color-mix(in srgb,var(--gl-rarity,var(--muted)) 52%,var(--surface)); box-shadow:none; border-radius:4px}
 .gl-class-icon {padding:4px; background:var(--surface-2)}
-.gl-rarity-1 {--gl-rarity:#d7dce0}
-.gl-rarity-2 {--gl-rarity:#86d792}
-.gl-rarity-3 {--gl-rarity:#7fb7f5}
-.gl-rarity-4 {--gl-rarity:#f2d074}
-.gl-rarity-5 {--gl-rarity:#ff9e59}
-.gl-rarity-6 {--gl-rarity:#ff767b}
+.gl-rarity-1 {--gl-rarity:#e6eaef}
+.gl-rarity-2 {--gl-rarity:#48bb78}
+.gl-rarity-3 {--gl-rarity:#4299e1}
+.gl-rarity-4 {--gl-rarity:#ecc94b}
+.gl-rarity-5 {--gl-rarity:#f56565}
+.gl-rarity-6 {--gl-rarity:#9f7aea}
 .gl-tip {gap:5px}
 .gl-tip strong {font-size:13px}
 .gl-icon-wrap {display:inline-flex; flex:none}

@@ -170,7 +170,7 @@ export function templateBuild(template: Template, id = uniqueId(), name: string 
     b.crystals.splice(0, 12, ...crystalPresets[5].ids)
     b.session.ids = [9692, 1051, 1411]
     b.journal = ['bartali', 'main', 'kzarka']
-    b.unlocks = { heart: 2, quest: 2, outfit: false }
+    b.unlocks = { heart: 0, quest: 2, outfit: false }
     return b
   }
   const boss = template === 'blackstar'
@@ -194,7 +194,7 @@ export function templateBuild(template: Template, id = uniqueId(), name: string 
   if (!boss) b.crystals.fill(15261, 17)
   b.session.ids = [9692, 795, 734]
   b.journal = boss ? ['main'] : ['bartali', 'main', 'kzarka']
-  b.unlocks = { heart: 2, quest: 2, outfit: false }
+  b.unlocks = { heart: 0, quest: 2, outfit: false }
   return b
 }
 export const initialLibrary: Library = { active: 'first', builds: [templateBuild('empty','first','Build #1')] }

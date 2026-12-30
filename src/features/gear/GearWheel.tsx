@@ -4,7 +4,7 @@ import { TriangleAlert } from 'lucide-react'
 import clsx from 'clsx'
 import { Button } from '@/components/ui'
 import { type Build } from './build'
-import { crystalById, crystalIconId, lockReason } from './crystals'
+import { crystalById, crystalIconId, crystalOrder, crystalPositions, crystalRarity, crystalSlotLabel, dawnSlots, lockReason } from './crystals'
 import { reforgeName, gearGrade, pieceByKey, pieceIcon, pieceLabel, pieceStats, slotNames, slots, cupVariant, type Slot } from './equipment'
 import { classEmblemUrl, gearItemUrl } from './itemArtwork'
 import { artifactByKey, artifactGrade, stoneById, stoneIconId } from './lightstones'
@@ -35,21 +35,36 @@ const layout: Record<WheelSlot, Point> = {
 const position = ([x,y,size=48]:Point):CSSProperties => ({
   left:x / 386 * 100 + '%', top:y / 399 * 100 + '%', width:size / 386 * 100 + '%',
 })
-const crystalPattern = [12,null,0,null,13,null,1,2,3,null,4,5,16,6,7,null,8,9,10,null,14,null,11,null,15] as const
+const crystalPattern = Array<number|null>(25).fill(null)
+for(const [i,x,y] of crystalPositions) crystalPattern[(y-1)*5+x-1]=i
+const dawnPattern = dawnSlots.map((_,i)=>17+i)
+
 function MiniCrystals({build:b,onClick,name}:{build:Build;onClick?:()=>void;name?:string}){
   const count=b.crystals.filter(Boolean).length
+  const items = new Map<number,number>()
+  for(const slot of crystalOrder){
+    const id=b.crystals[slot]
+    if(id) items.set(id, (items.get(id)??0)+1)
+  }
   const dot=(i:number|null,index:number)=>{
     if(i===null)return <span key={index}/>
     const c=crystalById.get(b.crystals[i])
     const locked=!!lockReason(i,b.gear,b.unlocks)
-    const icon=c ? crystalIconId(c.id) : 0
-    return <span key={index} className={clsx('gp-crystal',locked&&'gp-locked',c&&'gp-filled')} title={c?.name}>
-      {icon>0&&<img src={gearItemUrl(icon)} alt=""/>}
-    </span>
+    return <span key={index} data-socket={crystalSlotLabel(i)} data-grade={c&&crystalRarity(c.id)}
+      className={clsx('gp-crystal',locked&&'gp-locked',c&&'gp-filled')}/>
   }
-  return <Tip text={count ? count+' crystals selected' : 'Set up crystals'}>
+  const summary=items.size ? <span className="gp-crystal-summary">
+    {[...items].map(([id,quantity])=>{
+      const c=crystalById.get(id)
+      return c&&<span key={id} data-grade={crystalRarity(id)}>
+        <img src={gearItemUrl(crystalIconId(id))} alt="" width={32} height={32}/>
+        <span>{quantity>1&&<b>{quantity}x </b>}{c.name}</span>
+      </span>
+    })}
+  </span>:'Set up crystals'
+  return <Tip item text={summary}>
     <Button className="gp-mini" variant="ghost" aria-label="Crystal preset" disabled={!onClick} onClick={onClick}>
-      <span>{crystalPattern.map(dot)}</span><span>{[17,18,19,20,21,22].map(dot)}</span>
+      <span aria-hidden="true">{crystalPattern.map(dot)}</span><span aria-hidden="true">{dawnPattern.map(dot)}</span>
       <small className={count?'':'gp-none'}>{name || (count ? count+' crystals' : 'None')}</small>
     </Button>
   </Tip>
