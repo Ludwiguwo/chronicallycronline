@@ -14,9 +14,8 @@ import { usePlanner } from './shared'
 import type { AddonSkillStyle } from './loadoutSkills'
 
 export { effectText } from './addonEffects'
-export function AddonEffect({ label }: { label: string }) {
-  return <span className="gl-effect-text">{label.split(/([+-]?\d+(?:%| sec)?)/g).map((token,i)=>i%2?<em key={i}>{token}</em>:token)}</span>
-}
+import { AddonEffect } from './AddonPreview'
+export { AddonEffect } from './AddonPreview'
 
 type Step = 'skill' | 0 | 1
 type PickerProps = { index: number; close: () => void }

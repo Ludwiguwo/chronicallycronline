@@ -1,4 +1,13 @@
-import { createContext, useContext, useLayoutEffect, useMemo, useRef, useState, type ComponentType, type ReactNode } from 'react'
+import {
+  createContext,
+  useContext,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ComponentType,
+  type ReactNode,
+} from 'react'
 import { Link } from 'react-router-dom'
 import { RadioGroup, Collapsible } from 'radix-ui'
 import {
@@ -39,7 +48,7 @@ import clsx from 'clsx'
 import { toast } from 'sonner'
 import { Button, Input, Modal, Select } from '@/components/ui'
 import { useSaved } from '@/lib/state'
-import { silver } from '@/lib/format'
+import { compactSilver } from './railSilver'
 import { calculate, partPaths, type Build } from './build'
 import { publicDocumentFor, readDocument } from './validation'
 import { entries, matches, type Stats } from './stats'
@@ -58,8 +67,8 @@ import {
   shopping,
   type PriceMap,
 } from './consumables'
-import { addonEffects, effectTier } from './addons'
-import { effectText } from './addonEffects'
+import { addonEffects } from './addons'
+import { AddonPreview } from './AddonPreview'
 import { builderTabIcons, classEmblemUrl } from './itemArtwork'
 import { specLabel } from './character'
 import { ImportPreset, ExportPreset } from './PresetTransfer'
@@ -94,6 +103,8 @@ import {
 import './loadouts/gear.css'
 
 const DraftPreset = createContext<string | undefined>(undefined)
+const presetIcon = (kind: LoadoutKind) =>
+  builderTabIcons[kind === 'crystals' ? 'Crystals' : kind === 'addons' ? 'Addons' : 'Consumables']
 const glyphs = { crystals: Gem, consumables: FlaskConical, addons: Swords }
 const fullMessage = 'You have 20 presets. Delete a preset to make room.'
 function useShelf(kind: LoadoutKind, b: Build) {
@@ -147,19 +158,19 @@ function PresetDetails({
   kind,
   b,
   quotes,
-  mode = 'active',
+  mode,
 }: {
   kind: LoadoutKind
   b: Build
   quotes: PriceMap
-  mode?: 'active' | 'row' | 'library'
+  mode: 'row' | 'library' | { name: string; actions: ReactNode }
 }) {
   const { b: active } = usePlanner()
   const small = mode === 'row'
   const library = mode === 'library'
   const { ref, slots } = usePresetSpace(small)
   const size = small ? 28 : library ? 32 : 44
-  const items: { key: string; icon: ReactNode; tip: ReactNode; count?: number }[] = []
+  const items: { key: string; icon: ReactNode; tip: ReactNode; count?: number; dawn?: boolean }[] = []
   let total: ReactNode = null
   if (kind === 'crystals') {
     const equipped = activeCrystals(b.crystals, active.gear, presetUnlocks(active.unlocks, b.unlocks, b.crystals))
@@ -173,6 +184,7 @@ function PresetDetails({
       items.push({
         key: String(id),
         count,
+        dawn: c.group === 'Dawn',
         icon: <CrystalIcon item={c} size={size} />,
         tip: <CrystalPreview item={c} active={equipped} price={quotes[id]} />,
       })
@@ -180,8 +192,9 @@ function PresetDetails({
     if (b.crystals.filter(Boolean).length > missing)
       total = (
         <span className="gl-price" title={missing ? missing + ' crystals without prices' : 'Silver cost'}>
-          {silver(value, true)}
+          {compactSilver(value)}
           {missing ? '*' : ''}
+          <span> Silver</span>
         </span>
       )
   } else if (kind === 'consumables') {
@@ -203,55 +216,101 @@ function PresetDetails({
     const bill = !library && items.length ? shopping({ ...b.session, prices: active.session.prices }, quotes) : null
     total = bill ? (
       <span className="gl-price" title={bill.missing ? bill.missing + ' items without prices' : 'Silver per hour'}>
-        {bill.missing === items.length ? '—' : silver(bill.hourly, true) + (bill.missing ? '*' : '')}
+        {bill.missing === items.length ? '—' : compactSilver(bill.hourly) + (bill.missing ? '*' : '')}
         <span>/hr</span>
       </span>
     ) : null
   } else {
     for (const [i, row] of b.addons.entries())
       if (row.skill.trim()) {
-        const details = row.effects.map((key, n) => effectText(key, effectTier(row, n))).filter(Boolean)
         items.push({
           key: String(i),
           icon: <SkillIcon cls={b.cls} skill={row.skill} size={size} />,
-          tip: [row.skill, 'Tier ' + row.tier, ...details].join(' · '),
+          tip: <AddonPreview cls={b.cls} row={row} />,
         })
       }
   }
-  const count = kind === 'crystals' ? b.crystals.filter(Boolean).length : items.length
-  const label = kind === 'addons' ? 'skill' : kind === 'crystals' ? 'crystal' : 'buff'
   const visible = small && slots < items.length ? Math.max(0, slots - 1) : items.length
-  return (
-    <span className={clsx('gl-preview', small && 'gl-preview-sm', library && 'gl-preview-library')}>
-      <span className="gl-preview-art" ref={ref}>
-        {items.slice(0, visible).map(({ key, icon, tip, count }) => (
-          <Tip item={kind !== 'addons'} text={tip} key={key}>
-            <span className="gl-icon-wrap" {...(mode === 'active' ? { tabIndex: 0 } : {})}>
-              {icon}
-              {count && count > 1 ? <b className="gl-stack-count">{count}</b> : null}
-            </span>
-          </Tip>
-        ))}
-        {items.length > visible && <span className="gl-more">+{items.length - visible}</span>}
+  const tile = ({ key, icon, tip, count }: (typeof items)[number]) => (
+    <Tip item text={tip} key={key}>
+      <span className="gl-icon-wrap" {...(!small && !library ? { tabIndex: 0 } : {})}>
+        {icon}
+        {count && count > 1 ? <b className="gl-stack-count">{count}</b> : null}
       </span>
-      {library ? null : small ? total : count ? (
-        <span className="gl-preview-meta">
-          {kind === 'addons' && (
-            <>
-              {b.cls} ({specLabel(b.cls, b.spec)}) ·{' '}
-            </>
-          )}
-          {count} {label}
-          {count !== 1 ? 's' : ''}
-          {total && ' · '}
-          {total}
+    </Tip>
+  )
+  const icons = (
+    <span className="gl-preview-art" ref={ref}>
+      {items.slice(0, visible).map(tile)}
+      {items.length > visible && <span className="gl-more">+{items.length - visible}</span>}
+    </span>
+  )
+  const count = items.length
+  const skills = count + (count === 1 ? ' skill' : ' skills')
+  if (library) return <span className="gl-preview gl-preview-library">{icons}</span>
+  if (small)
+    return (
+      <span className="gl-preview gl-preview-sm">
+        {icons}
+        {kind === 'addons' && count ? <span className="gl-preview-meta">{skills}</span> : total}
+      </span>
+    )
+  const crystalGroup = (dawn: boolean) => {
+    const group = items.filter((item) => item.dawn === dawn)
+    if (!group.length) return null
+    return (
+      <span className="gl-stack gl-inline-crystals">
+        <span className="gl-between gl-caption">
+          {dawn ? 'Kharazad' : 'Crystals'}
+          <span>
+            {group.reduce((sum, item) => sum + (item.count ?? 1), 0)} / {dawn ? 6 : 17}
+          </span>
         </span>
-      ) : (
+        <span className="gl-preview-art">{group.map(tile)}</span>
+      </span>
+    )
+  }
+  return (
+    <div className="gl-current">
+      <div className="gl-between">
+        <span
+          aria-hidden="true"
+          className="gl-preset-glyph"
+          style={{ backgroundImage: 'url(' + presetIcon(kind) + ')' }}
+        />
+        <span className="gl-preset-title">
+          <strong title={mode.name}>{mode.name}</strong>
+          {!!count && (
+            <span className="gl-preview-meta">
+              {kind === 'addons' && (
+                <>
+                  {b.cls} ({specLabel(b.cls, b.spec)}) · {skills}
+                </>
+              )}
+              {kind === 'consumables' && (
+                <>
+                  {count} {count === 1 ? 'buff' : 'buffs'} ·{' '}
+                </>
+              )}
+              {total}
+            </span>
+          )}
+        </span>
+        {mode.actions}
+      </div>
+      {!count ? (
         <span className="gl-preview-empty">
           No {kind === 'addons' ? 'Addons' : kind === 'crystals' ? 'Crystals' : 'Buffs'}
         </span>
+      ) : kind === 'crystals' ? (
+        <>
+          {crystalGroup(false)}
+          {crystalGroup(true)}
+        </>
+      ) : (
+        icons
       )}
-    </span>
+    </div>
   )
 }
 
@@ -359,26 +418,27 @@ export function LoadoutPanel({ kind, editor, toolbar = false }: Props) {
   return (
     <div className="gl-loadout" data-kind={kind}>
       {selected ? (
-        <div className="gl-current">
-          <div className="gl-between">
-            <span className="gl-preset-title">
-              <Glyph size={18} />
-              <strong>{selected.build.name}</strong>
-            </span>
-            <div className="gl-row">
-              <Button size="sm" onClick={() => begin(selected)}>
-                <Pencil size={14} />
-                Edit
-              </Button>
-              <Tip text="Unlink this preset">
-                <Button size="icon" aria-label="Unlink preset" onClick={() => equip()}>
-                  <Link2Off size={15} />
+        <PresetDetails
+          b={kind === 'addons' ? selected.build : b}
+          kind={kind}
+          quotes={prices}
+          mode={{
+            name: selected.build.name,
+            actions: (
+              <div className="gl-row">
+                <Button size="sm" onClick={() => begin(selected)}>
+                  <Pencil size={14} />
+                  Edit
                 </Button>
-              </Tip>
-            </div>
-          </div>
-          <PresetDetails b={kind === 'addons' ? selected.build : b} kind={kind} quotes={prices} />
-        </div>
+                <Tip text="Unlink this preset">
+                  <Button size="icon" aria-label="Unlink preset" onClick={() => equip()}>
+                    <Link2Off size={15} />
+                  </Button>
+                </Tip>
+              </div>
+            ),
+          }}
+        />
       ) : (
         <div className="gl-none">
           <Glyph size={25} aria-hidden />
@@ -595,7 +655,7 @@ function PresetManager({
   const targets = linked.filter((other) => other.id !== b.id && compatible(other, draft, kind))
   const replacement = shelf.entries.find((other) => other.id !== entry.id && compatible(b, other.build, kind))
   const title = loadoutNames[kind] + ' presets'
-  const icon = builderTabIcons[kind === 'crystals' ? 'Crystals' : kind === 'addons' ? 'Addons' : 'Consumables']
+  const icon = presetIcon(kind)
   const name = draft.name.trim()
   const validated = () => {
     if (!name) {

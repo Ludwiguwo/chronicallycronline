@@ -315,7 +315,10 @@ export function screenshotData(
         stats: options.stats && !life ? statsFor(summary, b.cls) : undefined,
         buffs:
           options.consumables && b.buffsOn
-            ? buffPresetOrder(b.session.ids).map((id) => ({ label: buffLabel(buffById.get(id)!), src: buffIconUrl(id) }))
+            ? buffPresetOrder(b.session.ids).map((id) => ({
+                label: buffLabel(buffById.get(id)!),
+                src: buffIconUrl(id),
+              }))
             : [],
         silver: options.silver ? silver : undefined,
       }

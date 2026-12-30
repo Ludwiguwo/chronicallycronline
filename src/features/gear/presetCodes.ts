@@ -61,7 +61,8 @@ function orderPreset(ids: readonly number[]) {
     if (!buffPosition.has(id)) continue
     // Insert at the end of a tie. Avoid a non-transitive Array.sort
     // comparator between the two kinds of elixir at the same rank.
-    let start = 0, end = ordered.length
+    let start = 0,
+      end = ordered.length
     while (start < end) {
       const mid = (start + end) >>> 1
       if (inOrder(ordered[mid], id)) start = mid + 1
