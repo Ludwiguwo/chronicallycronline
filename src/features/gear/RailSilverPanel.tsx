@@ -59,7 +59,7 @@ function TotalValue({ value, preset }: { value: string; preset: SilverGroup }) {
           {preset.items.map((item) => (
             <div key={item.key}>
               <SilverIcon item={item} />
-              <span>{item.name}</span>
+              <span>{item.name}{item.badge==='REF'?' · REF':''}</span>
               <b>{item.missing ? 'Unpriced' : compactSilver(item.total)}</b>
             </div>
           ))}

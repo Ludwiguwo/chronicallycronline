@@ -227,14 +227,14 @@ function lifeItems(b: Build): EquippedItem[] {
 function crystalRows(b: Build) {
   // The image lists the complete preset. Only the calculated summary
   // excludes gems in locked sockets.
-  return crystalStacks(b.crystals).map(({id, count})=> {
-      const icon = crystalIconId(id)
-      return {
-        label: (count > 1 ? count + 'x ' : '') + crystalById.get(id)!.name,
-        color: grades[crystalRarity(id)],
-        id: icon > 0 ? icon : undefined,
-      }
-    })
+  return crystalStacks(b.crystals).map(({ id, count }) => {
+    const icon = crystalIconId(id)
+    return {
+      label: (count > 1 ? count + 'x ' : '') + crystalById.get(id)!.name,
+      color: grades[crystalRarity(id)],
+      id: icon > 0 ? icon : undefined,
+    }
+  })
 }
 
 export function screenshotSilver(b: Build, book: QuoteBook) {

@@ -388,5 +388,10 @@
     ]
   ],
   "steps": 162,
-  "mixStats": "8d594462c09b7e8792e73cc08eaae5ba2de1600453ffa5f208d8cdc43f49c2ac"
+  "mixStats": "8d594462c09b7e8792e73cc08eaae5ba2de1600453ffa5f208d8cdc43f49c2ac",
+  "limits": {
+    "method": "Repeated each of the 159 standard choices starting in socket 3 with a Fiery awakening weapon. After the last copy, selected socket 14 and recorded which choices were hidden.",
+    "placed": 899,
+    "digest": "eb8df19ce432d00dc7c6cc09692e7f264b898ebb0549fd2a839d58551c354857"
+  }
 }

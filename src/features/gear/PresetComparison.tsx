@@ -36,9 +36,9 @@ export function PresetComparison({ kind, entries, initial, current, target, quot
   const { a, b, cost, higher, lower, equal, shared } = result
   const costLabel = kind === 'crystals' ? 'Silver cost' : 'Hourly cost'
   const missing = a.missing + b.missing
-  const allItems=[...a.items,...b.items]
+  const allItems = [...a.items, ...b.items]
   const planned = allItems.some((row) => row.inactive)
-  const reference=kind==='crystals'&&allItems.some(row=>row.id<0&&quotes[row.id]!==undefined)
+  const reference = kind === 'crystals' && allItems.some((row) => row.id < 0 && quotes[row.id] !== undefined)
   const groupRows = result.groups
     .map((group) => ({ ...group, rows: group.rows.filter((row) => !differences || row.diff) }))
     .filter((g) => g.rows.length)

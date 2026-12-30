@@ -85,7 +85,7 @@ function useCrystals(standalone = false) {
   const edit = (id: number, index = selected) => {
     const repeat = id !== 0 && id === b.crystals[index]
     if (repeat) {
-      const empty = duplicateCrystalSlot(b.crystals,index,b.gear,b.unlocks)
+      const empty = duplicateCrystalSlot(b.crystals, index, b.gear, b.unlocks)
       if (empty === undefined) return
       index = empty
     }
@@ -397,8 +397,7 @@ function CrystalCatalog({ plan, compact = false }: { plan: Plan; compact?: boole
       matches(query, c.name, c.group, crystalHeading(c), detail(c), describe(c.stats)) &&
       (!hideFull || !crystalError(b.crystals, selected, c.id)),
   )
-  if (sort === 'price')
-    shown.sort((a, b) => (quotes[a.id] ?? Infinity) - (quotes[b.id] ?? Infinity))
+  if (sort === 'price') shown.sort((a, b) => (quotes[a.id] ?? Infinity) - (quotes[b.id] ?? Infinity))
   if (sort === 'ap')
     shown.sort((a, b) => (b.stats.ap ?? 0) + (b.stats.monster ?? 0) - (a.stats.ap ?? 0) - (a.stats.monster ?? 0))
   if (sort === 'name') shown.sort((a, b) => a.name.localeCompare(b.name))
@@ -537,13 +536,16 @@ function Cost({ plan }: { plan: Plan }) {
           return (
             <div key={row.key}>
               {crystal && <CrystalIcon item={crystal} size={24} />}
-              <span>{row.name}{row.source===crystalReferenceLabel?' · REF':''}</span>
+              <span>
+                {row.name}
+                {row.source === crystalReferenceLabel ? ' · REF' : ''}
+              </span>
               <b>{row.price === undefined ? '—' : silver(row.price, true)}</b>
             </div>
           )
         })}
       </div>
-      {rows.some(row=>row.source===crystalReferenceLabel)&&<small>REF · {crystalReferenceLabel}</small>}
+      {rows.some((row) => row.source === crystalReferenceLabel) && <small>REF · {crystalReferenceLabel}</small>}
       <PriceNote prices={plan.prices} />
     </PresetCost>
   )

@@ -38,7 +38,10 @@ export function CrystalPreview({ item, active, slot, price, reason }: CrystalPre
       {reason && <small className="gl-warning">{reason}</small>}
       {item.id < 0 && price !== undefined && (
         <span className="gp-preview-market">
-          <span>{crystalReferenceLabel}<b>{number(price)}</b></span>
+          <span>
+            {crystalReferenceLabel}
+            <b>{number(price)}</b>
+          </span>
         </span>
       )}
       {item.id > 0 && <MarketPreview id={item.id} fallback={price} />}
