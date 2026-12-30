@@ -1,7 +1,7 @@
 import type { Build } from './build'
 import { buffEffects, shopping, type PriceMap } from './consumables'
 import { activeCrystals, crystalEffects, presetUnlocks } from './crystals'
-import { crystalPresetId } from './presetCodes'
+import { buffPresetOrder, crystalPresetId } from './presetCodes'
 import { presetStatGroups, statRowKey } from './railModel'
 import type { Stats } from './stats'
 
@@ -78,7 +78,7 @@ function summarize(kind: PricedPreset, preset: Build, target: Build, prices: Pri
     }
     return { ids, active, stats: crystalEffects(ids), items: crystalStacks(ids, active), cost, missing }
   }
-  const { ids } = preset.session
+  const ids = buffPresetOrder(preset.session.ids)
   const bill = shopping({ ...preset.session, prices: target.session.prices }, prices)
   const items: PresetItem[] = ids.map((id) => ({ id, count: 1 }))
   return {

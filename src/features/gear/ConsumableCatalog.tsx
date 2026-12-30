@@ -23,6 +23,7 @@ import {
   type PriceMap,
 } from './consumables'
 import { describe, matches } from './stats'
+import { buffPresetOrder, selectPresetBuff } from './presetCodes'
 import { usePrices } from './usePrices'
 import { Numeric, PriceNote, SearchBox, Tip, usePlanner } from './shared'
 import { LoadoutPanel, LoadoutStats, PresetCost } from './LoadoutPanel'
@@ -75,7 +76,7 @@ export function BuffCatalog({ quotes, compact = false }: { quotes: PriceMap; com
           variant="ghost"
           aria-pressed={active}
           aria-label={buffLabel(item) + (replace ? ', replaces ' + replace : '')}
-          onClick={() => change({ session: { ...plan, ids: selectBuff(plan.ids, item.id) } })}
+          onClick={() => change({ session: { ...plan, ids: (compact ? selectPresetBuff : selectBuff)(plan.ids, item.id) } })}
         >
           <BuffIcon item={item} size={grid ? 40 : 28} />
           {!grid && (
@@ -192,7 +193,7 @@ export function ConsumableEditor() {
   const { b, change } = usePlanner()
   const plan = b.session
   const prices = useBuffPrices()
-  const { rows, hourly, missing, total } = shopping(plan, prices.book.prices)
+  const { rows, hourly, missing, total } = shopping({ ...plan, ids: buffPresetOrder(plan.ids) }, prices.book.prices)
   const ids = (ids: number[]) => change({ session: { ...plan, ids } })
   const cost = (n: number) => (rows.length && missing === rows.length ? '—' : silver(n, true) + (missing ? '*' : ''))
   return (
@@ -214,7 +215,7 @@ export function ConsumableEditor() {
                 <Button
                   variant="ghost"
                   aria-label={'Remove ' + buffLabel(r.item)}
-                  onClick={() => ids(selectBuff(plan.ids, r.item.id))}
+                  onClick={() => ids(selectPresetBuff(plan.ids, r.item.id))}
                 >
                   <BuffIcon item={r.item} size={44} />
                   <X size={14} />

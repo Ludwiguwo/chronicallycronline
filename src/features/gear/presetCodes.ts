@@ -4,7 +4,7 @@ import { effectTier, addonKey, type Addon } from './addons'
 import { addonEffectKeys } from './addonEffects'
 import { addonChoices } from './addonPopularity'
 import { plannerClassOrder, type Spec } from './character'
-import { buffs } from './consumables'
+import { buffs, selectBuff } from './consumables'
 import { crystalOrder, crystals, numberDawnSlots } from './crystals'
 import { skillGroups } from './loadoutArtwork'
 import type { AddonSkillStyle } from './loadoutSkills'
@@ -36,6 +36,48 @@ function itemCodes(rows: { id: number }[], exceptions: Record<string, number>) {
 const crystalCodes = itemCodes(crystals, codes.crystals)
 export const crystalPresetId = (id: number) => crystalCodes.external.get(id)
 const buffCodes = itemCodes(buffs, codes.consumables)
+// The selector and the public export put categories in catalog order, then
+// sort each category by its export code. Offensive elixirs and enhancers
+// share a position, so adding one need not move all of the other kind.
+const sections = [...new Set(buffs.map((item) => item.section))]
+const buffPosition = new Map(
+  buffs.map(({ id, section }) => [
+    id,
+    {
+      section,
+      rank: sections.indexOf(section === 'Elixir Enhancer' ? 'Elixir (Offensive)' : section),
+      code: buffCodes.external.get(id) ?? id,
+    },
+  ]),
+)
+function inOrder(previous: number, current: number) {
+  const prior = buffPosition.get(previous)!
+  const item = buffPosition.get(current)!
+  return item.section === prior.section ? item.code >= prior.code : item.rank >= prior.rank
+}
+function orderPreset(ids: readonly number[]) {
+  const ordered: number[] = []
+  for (const id of ids) {
+    if (!buffPosition.has(id)) continue
+    // Insert at the end of a tie. Avoid a non-transitive Array.sort
+    // comparator between the two kinds of elixir at the same rank.
+    let start = 0, end = ordered.length
+    while (start < end) {
+      const mid = (start + end) >>> 1
+      if (inOrder(ordered[mid], id)) start = mid + 1
+      else end = mid
+    }
+    ordered.splice(start, 0, id)
+  }
+  return ordered
+}
+export function buffPresetOrder(ids: readonly number[]) {
+  // Keep the relative order of ties in an already sorted imported preset.
+  return ids.every((id, i) => buffPosition.has(id) && (!i || inOrder(ids[i - 1], id))) ? [...ids] : orderPreset(ids)
+}
+export function selectPresetBuff(ids: number[], id: number) {
+  return orderPreset(selectBuff(ids, id))
+}
 const socketCodes = crystalOrder.map((slot, i) => [slot, slot >= 17 ? slot + 13 : i + 1] as const)
 const localSocket = new Map(socketCodes.map(([key, code]) => [code, key]))
 
@@ -179,8 +221,8 @@ export function garmothPresetCode(b: Build, part: LoadoutKind): string | undefin
     return JSON.stringify({ name, export: sockets })
   }
   if (part === 'consumables') {
-    const ids = b.session.ids.map((id) => buffCodes.external.get(id))
-    if (ids.some((id) => !id)) return
+    const ids = buffPresetOrder(b.session.ids).map((id) => buffCodes.external.get(id))
+    if (ids.length !== b.session.ids.length || ids.some((id) => !id)) return
     return JSON.stringify({ name, export: ids.join(',') })
   }
   const class_id = plannerClassOrder.indexOf(b.cls)

@@ -2,6 +2,7 @@ import { activeArtifacts, socketedStones, type Build, type Summary } from './bui
 import { buffById, buffLabel } from './consumables'
 import { activeCrystals, crystalById, crystalIconId, crystalRarity } from './crystals'
 import { crystalStacks } from './presetDifferences'
+import { buffPresetOrder } from './presetCodes'
 import { buildCosts } from './comparisonRows'
 import {
   gearGrade,
@@ -314,7 +315,7 @@ export function screenshotData(
         stats: options.stats && !life ? statsFor(summary, b.cls) : undefined,
         buffs:
           options.consumables && b.buffsOn
-            ? b.session.ids.map((id) => ({ label: buffLabel(buffById.get(id)!), src: buffIconUrl(id) }))
+            ? buffPresetOrder(b.session.ids).map((id) => ({ label: buffLabel(buffById.get(id)!), src: buffIconUrl(id) }))
             : [],
         silver: options.silver ? silver : undefined,
       }

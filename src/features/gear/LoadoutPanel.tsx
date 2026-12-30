@@ -1,4 +1,4 @@
-import { createContext, useContext, useMemo, useState, type ComponentType, type ReactNode } from 'react'
+import { createContext, useContext, useLayoutEffect, useMemo, useRef, useState, type ComponentType, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import { RadioGroup, Collapsible } from 'radix-ui'
 import {
@@ -63,6 +63,7 @@ import { effectText } from './addonEffects'
 import { builderTabIcons, classEmblemUrl } from './itemArtwork'
 import { specLabel } from './character'
 import { ImportPreset, ExportPreset } from './PresetTransfer'
+import { buffPresetOrder } from './presetCodes'
 import { usePrices } from './usePrices'
 import { Planner, SearchBox, StatRows, Tip, usePlanner } from './shared'
 import { BuffIcon, CrystalIcon, SkillIcon } from './LoadoutIcons'
@@ -126,19 +127,38 @@ function useShelfPrices(kind: LoadoutKind, shelf: LoadoutShelf, b: Build) {
   return kind === 'consumables' ? regionalBuffPrices(book.prices, region) : book.prices
 }
 
+// The width left after the actual name and regional price determines how
+// many 28px icons fit. Keep one position for the overflow count if needed.
+function usePresetSpace(measure: boolean) {
+  const ref = useRef<HTMLSpanElement>(null)
+  const [slots, setSlots] = useState(9)
+  useLayoutEffect(() => {
+    const node = ref.current
+    if (!measure || !node || typeof ResizeObserver === 'undefined') return
+    const resize = () => setSlots(Math.floor((node.clientWidth + 4) / 32))
+    resize()
+    const observer = new ResizeObserver(resize)
+    observer.observe(node)
+    return () => observer.disconnect()
+  }, [measure])
+  return { ref, slots }
+}
 function PresetDetails({
   kind,
   b,
   quotes,
-  small = false,
+  mode = 'active',
 }: {
   kind: LoadoutKind
   b: Build
   quotes: PriceMap
-  small?: boolean
+  mode?: 'active' | 'row' | 'library'
 }) {
   const { b: active } = usePlanner()
-  const size = small ? 28 : 42
+  const small = mode === 'row'
+  const library = mode === 'library'
+  const { ref, slots } = usePresetSpace(small)
+  const size = small ? 28 : library ? 32 : 44
   const items: { key: string; icon: ReactNode; tip: ReactNode; count?: number }[] = []
   let total: ReactNode = null
   if (kind === 'crystals') {
@@ -165,7 +185,7 @@ function PresetDetails({
         </span>
       )
   } else if (kind === 'consumables') {
-    for (const id of b.session.ids) {
+    for (const id of buffPresetOrder(b.session.ids)) {
       const item = buffById.get(id)
       if (item)
         items.push({
@@ -180,8 +200,8 @@ function PresetDetails({
           ),
         })
     }
-    const bill = shopping({ ...b.session, prices: active.session.prices }, quotes)
-    total = items.length ? (
+    const bill = !library && items.length ? shopping({ ...b.session, prices: active.session.prices }, quotes) : null
+    total = bill ? (
       <span className="gl-price" title={bill.missing ? bill.missing + ' items without prices' : 'Silver per hour'}>
         {bill.missing === items.length ? '—' : silver(bill.hourly, true) + (bill.missing ? '*' : '')}
         <span>/hr</span>
@@ -200,41 +220,36 @@ function PresetDetails({
   }
   const count = kind === 'crystals' ? b.crystals.filter(Boolean).length : items.length
   const label = kind === 'addons' ? 'skill' : kind === 'crystals' ? 'crystal' : 'buff'
+  const visible = small && slots < items.length ? Math.max(0, slots - 1) : items.length
   return (
-    <span className={clsx('gl-preview', small && 'gl-preview-sm')}>
-      <span className="gl-preview-art">
-        {items.slice(0, small ? 4 : items.length).map(({ key, icon, tip, count }) => (
+    <span className={clsx('gl-preview', small && 'gl-preview-sm', library && 'gl-preview-library')}>
+      <span className="gl-preview-art" ref={ref}>
+        {items.slice(0, visible).map(({ key, icon, tip, count }) => (
           <Tip item={kind !== 'addons'} text={tip} key={key}>
-            <span className="gl-icon-wrap" {...(!small ? { tabIndex: 0 } : {})}>
+            <span className="gl-icon-wrap" {...(mode === 'active' ? { tabIndex: 0 } : {})}>
               {icon}
               {count && count > 1 ? <b className="gl-stack-count">{count}</b> : null}
             </span>
           </Tip>
         ))}
-        {small && items.length > 4 && <span className="gl-more">+{items.length - 4}</span>}
+        {items.length > visible && <span className="gl-more">+{items.length - visible}</span>}
       </span>
-      {count ? (
+      {library ? null : small ? total : count ? (
         <span className="gl-preview-meta">
-          {!small && kind === 'addons' && (
+          {kind === 'addons' && (
             <>
               {b.cls} ({specLabel(b.cls, b.spec)}) ·{' '}
             </>
           )}
-          {(!small || !total) && (
-            <>
-              {count} {label}
-              {count !== 1 ? 's' : ''}
-            </>
-          )}
-          {!small && total && ' · '}
+          {count} {label}
+          {count !== 1 ? 's' : ''}
+          {total && ' · '}
           {total}
         </span>
       ) : (
-        !small && (
-          <span className="gl-preview-empty">
-            No {kind === 'addons' ? 'Addons' : kind === 'crystals' ? 'Crystals' : 'Buffs'}
-          </span>
-        )
+        <span className="gl-preview-empty">
+          No {kind === 'addons' ? 'Addons' : kind === 'crystals' ? 'Crystals' : 'Buffs'}
+        </span>
       )}
     </span>
   )
@@ -401,7 +416,7 @@ export function LoadoutPanel({ kind, editor, toolbar = false }: Props) {
                     <span className="gl-choice-title">
                       <strong>{entry.build.name}</strong>
                     </span>
-                    <PresetDetails b={entry.build} kind={kind} small quotes={prices} />
+                    <PresetDetails b={entry.build} kind={kind} mode="row" quotes={prices} />
                   </RadioGroup.Item>
                   <Tip text="Edit preset">
                     <Button
@@ -482,7 +497,7 @@ function SavedPresetRow({
           )}
         </span>
         {filledLoadout(entry.build, kind) ? (
-          <PresetDetails b={entry.build} kind={kind} small quotes={quotes} />
+          <PresetDetails b={entry.build} kind={kind} mode="library" quotes={quotes} />
         ) : (
           <span className="gl-preview-empty">
             No {kind === 'addons' ? 'Addons' : kind === 'crystals' ? 'Crystals' : 'Buffs'}
