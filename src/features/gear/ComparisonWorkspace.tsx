@@ -10,15 +10,19 @@ import { specLabel, characterOptions, preferredSpec,plannerClassOrder } from './
 import { slots, slotNames, type Slot } from './equipment'
 import { GearWheel, extraNames, type ExtraSlot, type WheelSlot } from './GearWheel'
 import { BuildList, BuildScore } from './BuildList'
+import { removeBuild } from './characterBuilds'
 import { LifeWheel, LifeEditor } from './LifeBuilder'
 import { lifeSlots, type LifeSlot } from './lifeBuilderItems'
 import { emptyLifeGear } from './lifeGear'
 import { EquipmentEditor } from './EquipmentEditor'
 import { buffById } from './consumables'
 import { BuffIcon, SkillIcon } from './LoadoutIcons'
-import { CrystalEditor } from './CrystalPage'
-import { ConsumableEditor } from './ConsumablesPage'
-import { AddonEditor } from './AddonsPage'
+import { CrystalPanel } from './CrystalPage'
+import { ConsumablePanel } from './ConsumablesPage'
+import { AddonPanel } from './AddonsPage'
+import { snapshotShelves } from './loadoutHistory'
+import { createPlannerSession } from './plannerSession'
+import { buffPresetOrder } from './presetCodes'
 import { ArtifactPanel } from './ArtifactsPage'
 import { classEmblemUrl } from './itemArtwork'
 import { readDocument, shareKind } from './validation'
@@ -33,11 +37,12 @@ import {
 import { Hint, Numeric, Planner, Tip, options, usePlanner, type PlannerContext } from './shared'
 
 function useComparisonState() {
-  const { b, library, changeSaved } = usePlanner()
+  const { b, library, changeSaved, saveLoadouts, insert, remove, reorder } = usePlanner()
   const comparing = useLocation().pathname.includes('/compare/')
   const [session, dispatch] = useReducer(changeComparison, undefined, newComparison)
   const source = useMemo(() => comparisonSource(session, b, library), [session, b, library])
   const { id, second, toggle } = source
+  const previewSession = useMemo(() => source.linked ? undefined : createPlannerSession(), [source.linked])
   // Fix the right selection when entering Compare, not on every left-side pick.
   useEffect(()=>{
     if (comparing && session.chosen !== id) dispatch({ type:'select',id })
@@ -53,12 +58,48 @@ function useComparisonState() {
     if (message) toast.success('Comparison · ' + message)
     return true
   }
+  const clone: PlannerContext['insert'] = (copy, original) => {
+    if (!original || source.library.builds.length >= maxBuilds) return false
+    if (source.linked) {
+      if (!insert(copy, original, true, true)) return false
+      dispatch({ type:'select',id:copy.id })
+    } else dispatch({ type:'clone',id:original,copy })
+    return true
+  }
+  function removeRight(target = id) {
+    if (source.linked) {
+      if (remove(target) === false) return false
+      if (id === target) dispatch({ type:'select',id:removeBuild(source.library,target).active })
+    } else dispatch({ type:'remove',id:target })
+    return true
+  }
+  function reorderRight(from: string, to: string) {
+    if (source.linked) reorder?.(from,to)
+    else dispatch({ type:'reorder',from,to })
+  }
+  const editPresets:PlannerContext['saveLoadouts']=(kind,value,patch)=>{
+    if(source.linked)return saveLoadouts?.(kind,value,patch,id)??false
+    if(patch&&!comparisonDraft(second,patch)){
+      toast.error('The comparison could not be updated. Check the selected preset.')
+      return false
+    }
+    dispatch({type:'shelf',kind,value,patch})
+    return true
+  }
   return {
     ...source,
     change,
-    setChosen: (chosen: string) => dispatch({ type: 'select', id:chosen, library:{...library,active:id} }),
-    toggleLink: () => dispatch(toggle),
-    loadShare: (build: Build) => dispatch({ type: 'share', build, library:{...library,active:id} }),
+    clone,
+    removeRight,
+    reorderRight,
+    editPresets,
+    previewSession,
+    previewShelves:source.linked?undefined:session.shelves,
+    setChosen: (chosen: string) => dispatch({ type: 'select', id:chosen, library:{...library,active:id},
+      shelves: source.linked&&chosen.startsWith('@')?snapshotShelves(second):undefined }),
+    toggleLink: () => dispatch(toggle.type==='unlink'?{...toggle,shelves:snapshotShelves(second)}:toggle),
+    loadShare: (build: Build) => dispatch({ type: 'share', build, library:{...library,active:id},
+      shelves:source.linked?snapshotShelves(second):undefined }),
     reset: () => dispatch({ type: 'reset', id }),
   }
 }
@@ -213,7 +254,7 @@ type EditPanel =
   | { type: 'artifact'; slot: 0 | 1; socket?: 0 | 1 | 2 | 3 }
   | { type: 'consumables' | 'crystals' | 'addons' }
 function LoadoutEditor({ editor, close }: { editor: EditPanel; close: () => void }) {
-  const { b } = usePlanner()
+  const { b, previewShelves } = usePlanner()
   const slot = editor.type === 'piece' ? editor.slot : undefined
   const name = editor.type==='life'? lifeSlots[editor.slot]:slot
     ? (slotNames[slot as Slot] ?? extraNames[slot as ExtraSlot])
@@ -224,26 +265,28 @@ function LoadoutEditor({ editor, close }: { editor: EditPanel; close: () => void
         : editor.type === 'addons'
           ? 'Skill add-ons'
           : 'Crystals'
+  const preset=editor.type==='crystals'||editor.type==='addons'||editor.type==='consumables'
   return (
     <Modal
       open
       title={name}
       onOpenChange={(v) => !v && close()}
-      description={b.name + ' · ' + b.cls + ' · ' + specLabel(b.cls, b.spec)}
-      className={'ga-modal ga-editor gear-root ' + (slot || editor.type === 'life'|| editor.type === 'artifact' ? 'ga-piece-editor' : '')}
+      description={preset ? undefined : b.name + ' · ' + b.cls + ' · ' + specLabel(b.cls, b.spec)}
+      className={'ga-modal ga-editor gear-root ' + (preset?'ga-preset-editor':'ga-piece-editor')}
     >
       {editor.type==='life'?<LifeEditor slot={editor.slot} socket={editor.socket}/>:editor.type === 'piece' ? (
         <EquipmentEditor slot={editor.slot} close={close} />
       ) : editor.type === 'artifact' ? (
         <ArtifactPanel slot={editor.slot} socket={editor.socket} />
       ) : (
-        <div className="gl-editor-scroll ga-loadout-dialog">
+        <div className="ga-preset-panel">
+          {previewShelves&&<small className="ga-temporary">Comparison only · Relinking discards these edits</small>}
           {editor.type === 'crystals' ? (
-            <CrystalEditor />
+            <CrystalPanel />
           ) : editor.type === 'addons' ? (
-            <AddonEditor />
+            <AddonPanel />
           ) : (
-            <ConsumableEditor />
+            <ConsumablePanel />
           )}
         </div>
       )}
@@ -268,6 +311,7 @@ export function AnalysisLoadout({
   compact = false,
   linked = true,
   comparison = false,
+  showCreate = true,
 }: {
   heading?: ReactNode
   children?: ReactNode
@@ -277,13 +321,14 @@ export function AnalysisLoadout({
   compact?: boolean
   linked?: boolean
   comparison?: boolean
+  showCreate?: boolean
 }) {
   const context = usePlanner()
   const { b, change } = context
   const [editor, setEditor] = useState<EditPanel>()
   const [character, editCharacter] = useState(false)
   const life=b.kind==='life'
-  const ids = b.session.ids
+  const ids = buffPresetOrder(b.session.ids)
   const inactive = !b.buffsOn || hideBuffs
   function toggleBlessing(key: 'moon' | 'sun') {
     const current = b.blessings ?? { moon: false, sun: false }
@@ -398,7 +443,7 @@ export function AnalysisLoadout({
         {children}
         {editor && <LoadoutEditor editor={editor} close={() => setEditor(undefined)} />}
       </section>
-      {!comparison && <BuildList />}
+      {!comparison && <BuildList showCreate={showCreate} />}
     </>
   )
 }
@@ -420,10 +465,12 @@ export function ComparisonWorkspace({
 }) {
   const outer = usePlanner()
   const { library, insert } = outer
-  const { second, id, setChosen, choices, linked, edited, change, toggleLink, reset, library:rightLibrary } = useComparison()
+  const { second, id, setChosen, choices, linked, edited, change, clone, removeRight, reorderRight, editPresets,
+    previewShelves, previewSession, toggleLink, reset, library:rightLibrary } = useComparison()
   const [sharing, open] = useState(false)
   const right: PlannerContext = { ...outer, library:rightLibrary, b: second, summary: calculate(second), change,
-    pick:setChosen, updateOthers:undefined,changeSaved:undefined,separateCharacter:undefined,saveLoadouts:undefined }
+    pick:setChosen, insert:clone,remove:removeRight,reorder:reorderRight,updateOthers:undefined,changeSaved:undefined,separateCharacter:undefined,
+    session:previewSession??outer.session, previewShelves,saveLoadouts:editPresets }
   const full = library.builds.length >= maxBuilds
   function save() {
     const name = edited || !id.startsWith('@') || linked ? second.name.slice(0, 68) + ' · Copy' : second.name
@@ -462,20 +509,23 @@ export function ComparisonWorkspace({
             <Button size="icon" aria-label="Revert comparison" title="Revert comparison" disabled={!edited} onClick={reset}>
               <RotateCcw size={15} />
             </Button>
-            <small>{linked?'Both columns save changes. Unlink to try a change on the right.':'The right column is a copy. Relinking discards its changes.'}</small>
+            <div className="ga-library-actions">
+              <small>{linked?'Both columns save changes. Unlink to try a change on the right.':'The right column is a copy. Relinking discards its changes.'}</small>
+              <Button size="sm" disabled={full} aria-label="Create New Build" onClick={()=>outer.open('new')}><Plus size={14}/>Create New Build</Button>
+            </div>
           </div>
           {controls}
         </Collapsible.Content>
       </Collapsible.Root>
       <div className="ga-compare">
         <aside className="ga-left">
-          <AnalysisLoadout key={outer.b.id} compact label={duel ? 'Attacker' : 'Active loadout'} hideBuffs={hideBuffs}/>
+          <AnalysisLoadout key={outer.b.id} compact showCreate={false} label={duel ? 'Attacker' : 'Active loadout'} hideBuffs={hideBuffs}/>
         </aside>
         <section className={'ga-middle' + (controls?' ga-result':' panel')}>{children}</section>
         <aside className="ga-right">
           <Planner.Provider value={right}>
             <AnalysisLoadout key={id} compact comparison linked={linked} label={duel ? 'Defender' : 'Comparison loadout'} hideBuffs={hideBuffs}/>
-            <BuildList selectedId={id} onPick={setChosen} />
+            <BuildList selectedId={id} onPick={setChosen} temporary={!linked} showCreate={false} />
           </Planner.Provider>
         </aside>
       </div>

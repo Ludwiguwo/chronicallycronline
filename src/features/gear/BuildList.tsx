@@ -1,5 +1,5 @@
 import {useMemo,useState} from 'react'
-import {DndContext,KeyboardSensor,PointerSensor,closestCenter,useSensors,useSensor} from '@dnd-kit/core'
+import {DndContext,KeyboardSensor,PointerSensor,closestCenter,useSensors,useSensor,type Announcements} from '@dnd-kit/core'
 import {SortableContext,sortableKeyboardCoordinates,useSortable,verticalListSortingStrategy} from '@dnd-kit/sortable'
 import {CSS} from '@dnd-kit/utilities'
 import {Check as CheckIcon,Copy,EllipsisVertical,GripVertical,Pencil,Plus,Settings,Shield,StickyNote,Trash2} from 'lucide-react'
@@ -13,6 +13,7 @@ import {gearGrade,pieceIcon,pieceByKey,pieceLabel} from './equipment'
 import {ArtTile} from './GearWheel'
 import {lifeScores,lifeSkill,lifeSkillUrl} from './lifeGear'
 import {Menu,Tip,usePlanner} from './shared'
+import {BuildRemoval} from './BuildRemoval'
 import './builder.css'
 
 function useDisplay(){
@@ -43,7 +44,7 @@ function DisplayControls(){
     set({score:key==='score',adventure:key==='adventure',species:Object.hasOwn(species,key)?key as keyof typeof species:'none'})
     toggle(false)
   }
-  const option=(key:string,name:string)=><RadioGroup.Item key={key} value={key} data-kind={key}>
+  const option=(key:string,name:string)=><RadioGroup.Item key={key} value={key} data-kind={key} onClick={()=>{if(key===value)toggle(false)}}>
     <span><RadioGroup.Indicator/></span>{name}
   </RadioGroup.Item>
   return <>
@@ -55,7 +56,7 @@ function DisplayControls(){
     <Modal open={show} onOpenChange={toggle} title="Stat Display Settings" className="gp-dialog gp-display-options">
       <RadioGroup.Root value={value} onValueChange={choose} className="gp-display-modes" aria-label="Stat display">
         {option('score','Gear Score')}
-        <strong>Total Stats</strong>
+        <Check className="gp-total-label" label="Total Stats" checked disabled onChange={()=>{}}/>
         <div className="gp-display-detail">
           <small>Additional Stats</small>
           <Check label="Extra AP Against Monsters" checked disabled onChange={()=>{}}/>
@@ -69,11 +70,12 @@ function DisplayControls(){
     </Modal>
   </>
 }
-type Props={selectedId?:string;onPick?:(id:string)=>void}
-function Row({build,selectedId,onPick,mode}:{build:Build;mode:Display}&Props){
+type Props={selectedId?:string;onPick?:(id:string)=>void;temporary?:boolean;showCreate?:boolean}
+function Row({build,selectedId,onPick,mode,requestDelete}:{build:Build;mode:Display;requestDelete:(id:string)=>void}&Props){
   const {b,library,pick,open,insert}=usePlanner()
   const active=(selectedId??b.id)===build.id
-  const {setNodeRef,attributes,listeners,transform,transition,isDragging}=useSortable({id:build.id,disabled:!!onPick})
+  const {setNodeRef,setActivatorNodeRef,attributes,listeners,transform,transition,isDragging}=useSortable({id:build.id,disabled:library.builds.length<2})
+  const select=()=>{if(!active)(onPick??pick)(build.id)}
   const summary=useMemo(()=>calculate(build),[build])
   const life=build.kind==='life'
   const skill=lifeSkill(build)
@@ -83,17 +85,18 @@ function Row({build,selectedId,onPick,mode}:{build:Build;mode:Display}&Props){
   const [ap,aap,dp,score]=useMemo(()=>displayScores(build,summary,mode),[build,summary,mode])
   const manage=(op:'rename'|'copy'|'delete')=>{
     if(op==='copy'){
-      const name=/^Build #\d+$/.test(build.name)?defaultBuildName(library.builds):build.name
+      const name=build.name===defaultBuildName(library.builds,build.id)?defaultBuildName(library.builds):build.name
       insert({...build,id:uniqueId(),name},build.id,true)
       return
     }
+    if(op==='delete')return requestDelete(build.id)
     if(build.id!==b.id)pick(build.id)
     open(op)
   }
   return <div ref={setNodeRef} className="gp-build-row" data-active={active} data-mode={mode.score?undefined:mode.adventure?"adventure":mode.species}
     style={{transform:CSS.Transform.toString(transform),transition,zIndex:isDragging?5:undefined}}>
-    {!onPick&&library.builds.length>1&&<Button aria-label={'Move '+build.name} variant="ghost" size="icon" className="gp-order" {...attributes} {...listeners}><GripVertical size={14}/></Button>}
-    <Button className="gp-pick-build" variant="ghost" aria-pressed={active} onClick={()=>{if(onPick)onPick(build.id);else if(!active)pick(build.id)}}>
+    {library.builds.length>1&&<Button ref={setActivatorNodeRef} aria-label={'Move '+build.name} variant="ghost" size="icon" className="gp-order" onClick={select} {...attributes} {...listeners}><GripVertical size={18}/></Button>}
+    <Button className="gp-pick-build" variant="ghost" aria-pressed={active} onClick={select}>
       {life?<img className="gp-life-main" src={lifeSkillUrl(skill)} alt={skill}/>:<ArtTile id={p&&pieceIcon(p,build.cls)} name={pieceLabel(p,build.cls)} slot="main" piece={p} grade={gearGrade(item,build.cls)}/>}
       <span className="gp-build-text">
         <b>{build.name}{build.notes&&<StickyNote size={13} className="gp-row-note" aria-label="Has note"/>}{life&&<small className="gp-life-tag">Lifeskill</small>}</b>
@@ -107,32 +110,44 @@ function Row({build,selectedId,onPick,mode}:{build:Build;mode:Display}&Props){
       </span>
       {!life&&<span className="gp-build-gs"><b>{score}</b> GS</span>}
     </Button>
-    {!onPick&&<Menu label={'Manage '+build.name} iconOnly items={[
-      {label:'Rename',icon:<Pencil size={15}/>,action:()=>manage('rename')},
+    <Menu label={'Manage '+build.name} iconOnly items={[
+      ...(onPick?[]:[{label:'Rename',icon:<Pencil size={15}/>,action:()=>manage('rename')}]),
       {label:'Clone',icon:<Copy size={15}/>,action:()=>manage('copy'),disabled:library.builds.length>=maxBuilds},
       {label:'Delete',icon:<Trash2 size={15}/>,action:()=>manage('delete'),danger:true}
-    ]}><EllipsisVertical size={16}/></Menu>}
+    ]}><EllipsisVertical size={16}/></Menu>
   </div>
 }
-export function BuildList({selectedId,onPick}:Props={}){
+export function BuildList({selectedId,onPick,temporary=false,showCreate=true}:Props={}){
   const {library,open,reorder}=usePlanner()
   const [mode]=useDisplay()
+  const [deleting,requestDelete]=useState<string>()
   const [mouse,keyboard]=[useSensor(PointerSensor,{activationConstraint:{distance:4}}),useSensor(KeyboardSensor,{coordinateGetter:sortableKeyboardCoordinates})]
   const sensors=useSensors(mouse,keyboard)
   const ids=library.builds.map(o=>o.id)
+  const announcements=useMemo<Announcements>(()=>{
+    const name=(key:string|number)=>library.builds.find(x=>x.id===key)?.name??'Build'
+    const position=(key:string|number)=>'position '+(library.builds.findIndex(x=>x.id===key)+1)+' of '+library.builds.length
+    return {
+      onDragStart:({active})=>'Picked up '+name(active.id)+'.',
+      onDragOver:({active,over})=>over?name(active.id)+' at '+position(over.id)+'.':undefined,
+      onDragEnd:({active,over})=>over?name(active.id)+' dropped at '+position(over.id)+'.':'Move cancelled.',
+      onDragCancel:()=>'Move cancelled.',
+    }
+  },[library.builds])
   return <div className="gp-builds">
     <div className="gp-builds-heading">
       <h3>Builds</h3><span>({ids.length}/{maxBuilds})</span><DisplayControls/>
     </div>
-    <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={({active,over})=>{
-      if(!onPick&&over&&over.id!==active.id)reorder?.(String(active.id),String(over.id))
+    <DndContext sensors={sensors} accessibility={{announcements}} collisionDetection={closestCenter} onDragEnd={({active,over})=>{
+      if(over&&over.id!==active.id)reorder?.(String(active.id),String(over.id))
     }}>
       <SortableContext items={ids} strategy={verticalListSortingStrategy}>
         <div className="gp-build-rows">
-          {library.builds.map(build=><Row key={build.id} build={build} mode={mode} selectedId={selectedId} onPick={onPick}/>)}
+          {library.builds.map(build=><Row key={build.id} build={build} mode={mode} selectedId={selectedId} onPick={onPick} requestDelete={requestDelete}/>)}
         </div>
       </SortableContext>
     </DndContext>
-    {!onPick&&<Button className="gp-create" aria-label="Create New Build" disabled={ids.length>=maxBuilds} onClick={()=>open('new')}><Plus size={18}/>Create New Build</Button>}
+    {showCreate&&<Button className="gp-create" aria-label="Create New Build" disabled={ids.length>=maxBuilds} onClick={()=>open('new')}><Plus size={18}/>Create New Build</Button>}
+    {deleting&&<BuildRemoval id={deleting} temporary={temporary} close={()=>requestDelete(undefined)}/>}
   </div>
 }

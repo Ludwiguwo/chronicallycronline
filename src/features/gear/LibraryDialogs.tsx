@@ -33,6 +33,7 @@ import { knots } from './lifeGear'
 import { utilityNames, hullName } from './vehicles'
 import { nodeRows } from './nodeWar'
 import {defaultBuildName} from './buildDisplay'
+import { BuildRemoval } from './BuildRemoval'
 import { listingStage } from './equipment'
 
 export function downloadJSON(value: unknown, name: string) {
@@ -595,40 +596,14 @@ function Apply({ close }: Dismiss) {
   )
 }
 export function LibraryDialogs({ which, share, close }: { which: DialogType; share: string } & Dismiss) {
-  const { b, remove, library } = usePlanner()
+  const { b } = usePlanner()
   if (which === 'prices') return <MaterialPrices close={close} />
   if(which==='rename')return <EditBuild close={close}/>
   if (which === 'new' || which === 'copy') return <Create mode={which} close={close} />
   if (which === 'share') return <Share close={close} />
   if (which === 'import') return <Import close={close} share={share} />
   if (which === 'apply') return <Apply close={close} />
-  if (which === 'delete')
-    return (
-      <Modal
-        open
-        onOpenChange={(v) => !v && close()}
-        title="Delete build?"
-        description={
-          'This removes ' +
-          b.name +
-          ' and all of its presets. ' +
-          (library.builds.length === 1 ? 'An empty build will take its place.' : 'This cannot be undone.')
-        }
-      >
-        <div className="gear-actions">
-          <Button onClick={close}>Cancel</Button>
-          <Button
-            variant="danger"
-            onClick={() => {
-              remove()
-              close()
-            }}
-          >
-            Delete build
-          </Button>
-        </div>
-      </Modal>
-    )
+  if (which === 'delete') return <BuildRemoval id={b.id} close={close} />
   return (
     <Modal open onOpenChange={(v) => !v && close()} title="Data & calculations">
       <div className="stack gear-copy">

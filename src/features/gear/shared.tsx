@@ -8,7 +8,7 @@ import { Button, Input, Select } from '@/components/ui'
 import { type Build, type Library, type Part, type Summary, partPaths, templates } from './build'
 import { amount, entries, statNames, type Stats } from './stats'
 import type { Prices } from './usePrices'
-import type { LoadoutKind, LoadoutShelf } from './loadoutPresets'
+import type { LoadoutKind, LoadoutShelf, LoadoutShelves } from './loadoutPresets'
 import type { createPlannerSession } from './plannerSession'
 
 export type DialogType = 'new' | 'rename' | 'copy' | 'delete' | 'import' | 'share' | 'apply' | 'about' | 'prices' | ''
@@ -20,11 +20,12 @@ export type PlannerContext = {
   part: Part
   change: (patch: Partial<Build>, message?: string) => boolean
   changeSaved?: (id: string, patch: Partial<Build>, message?: string) => boolean
-  insert: (build: Build, characterOf?: string, clonePresets?: boolean) => boolean
-  saveLoadouts?: (kind: LoadoutKind, shelf: LoadoutShelf, patch?: Partial<Build>) => boolean
+  insert: (build: Build, characterOf?: string, clonePresets?: boolean, keepActive?: boolean) => boolean
+  previewShelves?: LoadoutShelves
+  saveLoadouts?: (kind: LoadoutKind, shelf: LoadoutShelf, patch?: Partial<Build>, target?: string) => boolean
   separateCharacter?: () => void
   pick: (id: string) => void
-  remove: () => void
+  remove: (id?: string) => boolean | void
   updateOthers?: (edit:(other:Build)=>Build)=>boolean
   reorder?: (from: string, to: string) => void
   undo?: () => void

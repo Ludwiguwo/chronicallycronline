@@ -12,6 +12,7 @@ export const loadoutLimit = 20
 export const loadoutNames = { crystals: 'Crystal', consumables: 'Consumable', addons: 'Skill add-on' }
 export type LoadoutEntry = { id: string; build: Build }
 export type LoadoutShelf = { entries: LoadoutEntry[]; links: Record<string, string> }
+export type LoadoutShelves = Partial<Record<LoadoutKind, LoadoutShelf>>
 export const currentId = 'current'
 export const noneId = 'none'
 export const newId = 'new'

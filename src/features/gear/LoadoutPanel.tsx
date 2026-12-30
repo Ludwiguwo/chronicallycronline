@@ -111,11 +111,12 @@ const presetIcon = (kind: LoadoutKind) =>
 const glyphs = { crystals: Gem, consumables: FlaskConical, addons: Swords }
 const fullMessage = 'You have 20 presets. Delete a preset to make room.'
 function useShelf(kind: LoadoutKind, b: Build) {
-  const { saveLoadouts, change } = usePlanner()
+  const { saveLoadouts, change, previewShelves } = usePlanner()
   const [raw, setRaw] = useSaved<unknown>(loadoutKey(kind), null)
-  const shelf = useMemo(() => readShelf(raw, kind, b), [raw, kind, b])
+  const shelf = useMemo(() => previewShelves?.[kind] ?? readShelf(raw, kind, b), [previewShelves, raw, kind, b])
   const persist = (value: LoadoutShelf, patch?: Partial<Build>) => {
     if (saveLoadouts) return saveLoadouts(kind, value, patch)
+    if (previewShelves) return false
     if (patch && !change(patch)) return false
     setRaw(saveShelf(value, kind))
     return true

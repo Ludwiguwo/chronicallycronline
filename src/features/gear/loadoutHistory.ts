@@ -9,15 +9,25 @@ import {
   saveShelf,
   type LoadoutKind,
   type LoadoutShelf,
+  type LoadoutShelves,
 } from './loadoutPresets'
 
 export type ShelfChange = { key: string; before: unknown; after: unknown }
 
+export function snapshotShelves(b: Build) {
+  const shelves: LoadoutShelves = {}
+  for (const kind of loadoutKinds) shelves[kind] = readShelf(readSaved(loadoutKey(kind), null), kind, b)
+  return shelves
+}
+
 export function shelfEdit(library: Library, b: Build, kind: LoadoutKind, value: LoadoutShelf, patch?: Partial<Build>) {
   const key = loadoutKey(kind)
   const before = readSaved<unknown>(key, null)
-  const result = applyShelf(library, kind, readShelf(before, kind, b), value, patch)
-  return { next: result.library, change: { key, before, after: saveShelf(result.shelf, kind) } }
+  const result = applyShelf({ ...library, active: b.id }, kind, readShelf(before, kind, b), value, patch)
+  return {
+    next: { ...result.library, active: library.active },
+    change: { key, before, after: saveShelf(result.shelf, kind) },
+  }
 }
 
 // Keep links outside the portable build documents. Most edits affect

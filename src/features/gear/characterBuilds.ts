@@ -1,4 +1,5 @@
-import {withClass, type Build, type Library} from './build'
+import { arrayMove } from '@dnd-kit/sortable'
+import {initialLibrary, withClass, type Build, type Library} from './build'
 
 // Group membership belongs to the local library. A build shared as JSON or
 // imported by another user never contains references to any other save.
@@ -35,6 +36,30 @@ export function detachCharacter(library:Library,id:string):Library {
   if(!characterGroups)return library
   const kept=characterGroups.map(group=>group.filter(key=>key!==id)).filter(group=>group.length>1)
   return kept.length?{...rest,characterGroups:kept}:rest
+}
+
+// Default names describe the position in the list. A custom name stays with
+// the same build when it moves, even if it happens to contain a number.
+function numbered(previous:Build[], next:Build[]){
+  return next.map((build,index)=>{
+    const oldIndex=previous.indexOf(build)
+    if(index===oldIndex || build.name!=='Build #'+(oldIndex+1))return build
+    return {...build,name:'Build #'+(index+1)}
+  })
+}
+export function reorderBuilds(library:Library,from:string,to:string):Library{
+  const a=library.builds.findIndex(o=>o.id===from)
+  const z=library.builds.findIndex(o=>o.id===to)
+  if(a<0||z<0||a===z)return library
+  return {...library,builds:numbered(library.builds,arrayMove(library.builds,a,z))}
+}
+export function removeBuild(library: Library, id: string): Library {
+  const index = library.builds.findIndex(build => build.id === id)
+  if (index < 0) return library
+  if (library.builds.length === 1) return initialLibrary
+  const builds = numbered(library.builds,library.builds.toSpliced(index, 1))
+  const active = library.active === id ? builds[Math.min(index, builds.length - 1)].id : library.active
+  return { ...detachCharacter(library, id), active, builds }
 }
 export function editBuild(library:Library,value:Build):Library {
   const original=library.builds.find(b=>b.id===value.id)

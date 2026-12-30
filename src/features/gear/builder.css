@@ -38,27 +38,33 @@
 .gp-builds-heading .ui-btn{width:28px;height:28px;min-height:0;min-width:0;border-radius:5px;padding:0;background:var(--surface);border:1px solid var(--border)}
 .gp-builds-heading .ui-btn:hover{filter:brightness(1.3)}
 .gp-builds-heading .gp-shield[aria-pressed=true]{background:#399963;border-color:#50c47f;color:white}
-.gp-build-rows{display:grid;gap:9px}
+.gp-build-rows{display:grid;gap:6px}
 .gp-build-row{
-  position:relative;display:flex;gap:4px;align-items:center;min-width:0;min-height:54px;padding:6px 5px 6px 8px;
+  --handleSize:36px;--pad:7px;
+  position:relative;display:flex;gap:9px;align-items:center;min-width:0;min-height:51px;padding:6px 2px 6px var(--pad);
   outline:0 solid transparent;background:var(--surface);border:1px solid var(--border);border-radius:6px;
 }
-.gp-build-row[data-active=true]{outline:2px solid var(--gp-active);background:#25272b}
+.gp-build-row[data-active=true]{outline:2px solid var(--gp-active);outline-offset:1px;background:#25272b;box-shadow:0 0 10px #f5656559}
 .gp-build-row:not([data-active=true]):hover{background:#22252a}
 .gp-build-row .ui-btn{padding:0;min-width:0;background:none;border:0;height:auto;color:var(--text);min-height:0}
 .gp-build-row .ui-btn:hover{background:transparent}
 .gp-build-row .gp-pick-build{display:flex;align-items:center;flex:1;gap:9px;justify-content:flex-start;line-height:1.25}
-.gp-pick-build .gp-art{height:36px;width:36px}
+.gp-pick-build .gp-art,.gp-pick-build .gp-life-main{height:var(--handleSize);width:var(--handleSize)}
+.gp-pick-build .gp-art img.gp-empty-art{opacity:.3;padding:2px}
 .gp-pick-build .gp-art b{font-size:14px}
 .gp-build-text{flex:1;display:grid;gap:2px;min-width:0;line-height:1.25;text-align:left}
-.gp-build-text> b{font-size:14px;font-weight:600}
-.gp-build-text > span,.gp-build-gs{font-size:10px;color:#a6a8ad;font-weight:480;white-space:nowrap}
+.gp-build-text> b{font-size:13.5px;font-weight:600}
+.gp-build-text > span,.gp-build-gs{font-size:11px;color:#a6a8ad;font-weight:440;white-space:nowrap}
 .gp-build-text > span b,.gp-build-gs b{font-size:13px;color:var(--text);font-weight:550}
 .gp-build-text > span b:not(:first-child){margin-left:5px}
 .gp-build-gs b{font-size:16px;font-weight:630}
-.gp-build-row .ui-btn-icon{width:21px;height:33px;flex-shrink:0}
+.gp-build-row .ui-btn-icon{width:28px;height:28px;flex-shrink:0}
 .gp-build-row .ui-btn-icon:hover{background:#ffffff12}
-.gp-build-row .gp-order{width:15px;cursor:grab;color:#999da4;touch-action:none}
+.gp-build-row .gp-order{position:absolute;z-index:1;left:var(--pad);top:50%;transform:translateY(-50%);
+  width:var(--handleSize);height:var(--handleSize);border-radius:3px;cursor:grab;color:white;touch-action:none;opacity:0}
+.gp-build-row:hover .gp-order,.gp-build-row .gp-order:is(:focus-visible,[aria-pressed=true]){
+  opacity:1;background:rgb(10 11 12/.67)
+}
 .gp-build-row .gp-order:active{cursor:grabbing}
 .gp-builds .gp-create{margin-top:11px;width:100%;height:40px;padding:0 6px;background:var(--surface);border:1px solid var(--border);border-radius:5px;font-size:14px;font-weight:510}
 .gp-builds .gp-create:hover{background:#282b30;border-color:#55575d}
@@ -97,8 +103,8 @@
 @container(max-width:320px){
  .gp-build-text > span b{font-size:12px}
  .gp-build-row .gp-pick-build{gap:5px}
- .gp-build-row{padding-left:4px}
- .gp-pick-build .gp-art{height:31px;width:31px}
+ .gp-build-row{--pad:4px;--handleSize:31px;gap:4px}
+ .gp-build-row .gp-build-gs b{font-size:14px}
 }
 @media(min-width:1856px){.gp-builder-shell > .gear-content{max-width:1560px;width:100%;margin-inline:auto}.gp-desk{grid-template-columns:407px minmax(0,1fr) 288px}}
 @media(min-width:1440px) and (max-width:1855px){.gp-desk{grid-template-columns:407px minmax(0,1fr) 288px}}
@@ -162,18 +168,23 @@
 .gp-edit-fields .gp-notes{resize:vertical;min-height:156px}
 .gp-edit-fields input.ui-input{height:48px;font-size:18px}
 .gp-display-options.ui-modal{background:#141617}
-.gp-display-options .ui-modal-head,.gp-display-options footer{background:var(--surface)}
+.gp-display-options .ui-modal-head{background:var(--surface);min-height:45px}
+.gp-display-options footer{padding:12px}
 .gp-display-options .ui-modal-head h2{text-align:center;padding-left:28px}
 .gp-display-options footer .ui-btn{width:100%}
 .gp-display-detail,.gp-display-modes{display:flex;flex-direction:column;gap:6px}
 .gp-display-modes{padding:12px}
-.gp-display-modes strong{font-weight:500;line-height:24px;color:#dedee0;margin-top:3px}
-.gp-display-modes small{color:#ffd75a;font-size:12px;font-weight:500}
+.gp-display-modes small{color:#ecc94b;font-size:12px;line-height:16px;font-weight:500}
 .gp-display-detail{margin-left:8px;border-color:#365b44;padding-left:12px}
 .gp-display-modes :is([role=radio],.ui-toggle){background:var(--surface);display:flex;align-items:center;text-align:left;gap:10px;padding:7px 12px;min-height:38px;border:1px solid transparent;border-radius:5px;font:400 14px/1.4 var(--font);color:var(--tint,var(--text))}
 .gp-display-modes [role=radio]>span{width:16px;height:16px;border:1px solid #505359;background:#0b0c0d;border-radius:2px;display:grid;place-items:center;flex:none}
-.gp-display-modes [role=radio]>span>span{width:9px;height:9px;background:currentColor;border-radius:1px}
-.gp-display-modes .ui-toggle{opacity:.72}
+.gp-display-modes [role=radio]>span>span,.gp-display-modes .ui-checkbox>span{width:8px;height:8px;background:#d7d7d9;border-radius:1px}
+.gp-display-modes .ui-toggle{opacity:.8;cursor:default}
+.gp-display-modes .ui-toggle.gp-total-label{min-height:20px;margin-top:4px;padding:0 4px;opacity:1;background:transparent;
+  border:0;font-weight:500;line-height:20px;color:#d7d7d9}
+.gp-display-modes .ui-checkbox[data-state=checked]{width:16px;height:16px;border:1px solid #505359;background:#0b0c0d;border-radius:2px}
+.gp-display-modes .ui-checkbox>span{background:#82858a}
+.gp-display-modes .ui-checkbox svg{display:none}
 .gp-display-modes [role=radio]:hover{background:#27292d}
 .gp-display-modes [role=radio][aria-checked=true]{border-color:#398055;background:#20372c}
 .gp-display-modes [data-kind=none],.gp-build-row[data-mode=none]{--tint:#cb875f}

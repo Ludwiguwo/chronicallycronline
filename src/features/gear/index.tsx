@@ -55,7 +55,7 @@ import {
   type Part,
 } from './build'
 import { readLibrary, sizeOf } from './validation'
-import {addBuild,characterBuilds,detachCharacter,editBuild,restoreRevision,revision,type Revision} from './characterBuilds'
+import {addBuild,characterBuilds,detachCharacter,editBuild,removeBuild,reorderBuilds,restoreRevision,revision,type Revision} from './characterBuilds'
 import {changedLinks,isCurrent,reverseChanges,shelfEdit,type ShelfChange} from './loadoutHistory'
 import {createPlannerSession} from './plannerSession'
 import { Menu, Numeric, Planner, Tip, options, route, usePlanner, type DialogType, type PlannerContext } from './shared'
@@ -68,7 +68,6 @@ import ConsumablesPage from './ConsumablesPage'
 import AddonsPage from './AddonsPage'
 import CharacterPage from './CharacterPage'
 import ComparisonPage,{ComparisonProvider} from './ComparisonPage'
-import {arrayMove} from '@dnd-kit/sortable'
 import ScreenshotPage from './ScreenshotPage'
 import {PlannerNav,plannerTitle} from './PlannerNav'
 import UpgradePage from './UpgradePage'
@@ -347,8 +346,10 @@ function Workspace({ library, save }: { library: Library; save: (next: Library) 
     if(message)toast.success(message)
     return true
   }
-  const saveLoadouts:PlannerContext['saveLoadouts']=(kind,shelf,patch)=>{
-    const {next,change}=shelfEdit(library,b,kind,shelf,patch)
+  const saveLoadouts:PlannerContext['saveLoadouts']=(kind,shelf,patch,id=b.id)=>{
+    const target=library.builds.find(x=>x.id===id)
+    if(!target)return false
+    const {next,change}=shelfEdit(library,target,kind,shelf,patch)
     return edit(next,undefined,[change])
   }
   const changeSaved = (id: string, patch: Partial<Build>, message?: string) => {
@@ -367,26 +368,32 @@ function Workspace({ library, save }: { library: Library; save: (next: Library) 
       back ? { past: past.slice(0, -1), future: [current, ...future] } : { past: [...past, current], future: future.slice(1) },
     )
   }
-  const switchLibrary = (next:Library,cloneOf?:string) => {
-    if (!commit(next,changedLinks(library,next,cloneOf))) return false
+  const switchLibrary = (next:Library,cloneOf?:string,keepActive=false) => {
+    // The newly inserted ID identifies the recipient of cloned preset links.
+    // A copy made on the right must leave the saved left selection alone.
+    const links=changedLinks(library,next,cloneOf)
+    if (!commit(keepActive?{...next,active:library.active}:next,links)) return false
     historySet({ past: [], future: [] })
     return true
   }
   const switchTo = (active:string)=>switchLibrary({...library,active})
-  const insert:PlannerContext['insert'] = (copy,characterOf,clonePresets) => {
+  const insert:PlannerContext['insert'] = (copy,characterOf,clonePresets,keepActive) => {
     if (library.builds.length >= maxBuilds) {
       toast.error('You can save up to ' + maxBuilds + ' builds.')
       return false
     }
-    return switchLibrary(addBuild(library,copy,characterOf),clonePresets?characterOf:undefined)
+    return switchLibrary(addBuild(library,copy,characterOf),clonePresets?characterOf:undefined,keepActive)
   }
-  const remove = () => {
-    const builds = library.builds.filter((o) => o.id !== b.id)
-    const next=builds.length?{...detachCharacter(library,b.id),builds,active:builds[0].id}:initialLibrary
-    if(switchLibrary(next)){
-      session.setState(state=>({drafts:state.drafts.filter(x=>x.buildId!==b.id)}))
-      toast.success('Build deleted')
-    }
+  const remove = (id = b.id) => {
+    const next=removeBuild(library,id)
+    if(!library.builds.some(o=>o.id===id)||!switchLibrary(next))return false
+    session.setState(state=>{
+      const screenshotMasteries=new Map(state.screenshotMasteries)
+      screenshotMasteries.delete(id)
+      return {drafts:state.drafts.filter(x=>x.buildId!==id),screenshotMasteries}
+    })
+    toast.success('Build deleted')
+    return true
   }
   const close = () => {
     open('')
@@ -404,9 +411,8 @@ function Workspace({ library, save }: { library: Library; save: (next: Library) 
       return next===other?other:{...next,id:other.id}
     })})
   const reorder=(from:string,to:string)=>{
-    const a=library.builds.findIndex(o=>o.id===from)
-    const z=library.builds.findIndex(o=>o.id===to)
-    if(a>=0&&z>=0&&a!==z)commit({...library,builds:arrayMove(library.builds,a,z)})
+    const next=reorderBuilds(library,from,to)
+    if(next!==library)commit(next)
   }
   const undo=history.past.length ? () => jump(true) : undefined
   const redo=history.future.length ? () => jump(false) : undefined
