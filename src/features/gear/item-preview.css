@@ -18,3 +18,19 @@
 .gp-preview-market>span:first-child b{color:#f3cd68}
 
 [data-radix-popper-content-wrapper]:has(> .gear-tooltip .gp-life-preview){pointer-events:none}
+
+.gp-item-preview:is(.gp-crystal-preview,.gp-buff-preview) .gp-life-preview-name > small {
+  max-width: 154px;
+  overflow-wrap: normal;
+}
+.gp-item-preview .gp-life-preview-numbers > .gp-buff-time > span:first-child b { font-size: inherit; }
+.gp-buff-time b { margin-left: 3px; }
+.gp-item-preview:is(.gp-crystal-preview,.gp-buff-preview) > .gp-preview-market {
+  color: #919499;
+  font-size: 14px;
+  gap: 0;
+}
+.gp-item-preview:is(.gp-crystal-preview,.gp-buff-preview) .gp-preview-market > span b {
+  font-weight: 400;
+  color: #d7d9de;
+}

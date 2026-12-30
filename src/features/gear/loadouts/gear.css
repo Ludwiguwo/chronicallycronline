@@ -483,6 +483,10 @@
 }
 .gl-socket.is-special {background:color-mix(in srgb,var(--surface-3) 68%,var(--gl-face))}
 .gl-socket.ui-btn.is-locked {border-style:dashed}
+.gl-socket.can-move {cursor:grab; touch-action:none; user-select:none}
+.gl-socket.can-move img {pointer-events:none; -webkit-user-drag:none}
+.gl-socket.ui-btn.is-dragging {cursor:grabbing; z-index:4; transition:none; pointer-events:none; opacity:.87}
+.gl-socket.ui-btn.is-target {border-color:#f6cb50; box-shadow:0 0 0 3px #f6cb5077}
 .gl-socket .gl-placeholder {width:75%; height:75%; object-fit:contain; opacity:.42}
 .gl-socket.ui-btn.has-crystal {background:var(--bg)}
 .gl-socket.ui-btn .gl-item {border:none; border-radius:4px; background:transparent; max-width:100%; max-height:100%}

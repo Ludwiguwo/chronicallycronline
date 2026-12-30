@@ -18,18 +18,21 @@ function getQuote(region:string,id:number){
   quotes.set(key,{expires:Date.now()+120000,result})
   return result
 }
-export function MarketPreview({id}:{id:number}){
+export function MarketPreview({id, fallback}:{id:number; fallback?:number}){
   const region=useRegion()
   const [quote,setQuote]=useState<PreviewQuote>()
   useEffect(()=>{
+    if(id<=0)return
     let live=true
     const timer=setTimeout(()=>{getQuote(region,id).then(q=>{if(live)setQuote(q)})},110)
     return ()=>{live=false;clearTimeout(timer)}
   },[region,id])
-  if(quote?.key!==region+':'+id||!quote.value)return null
-  const {basePrice,currentStock}=quote.value
+  const value=quote?.key===region+':'+id ? quote.value : undefined
+  const basePrice=value?.basePrice??fallback
+  const currentStock=value?.currentStock
+  if(!basePrice)return null
   return <span className="gp-preview-market">
     <span>Price<b>{basePrice.toLocaleString('en-US')}</b></span>
-    {Number.isSafeInteger(currentStock)&&<span>Stock<b>{currentStock.toLocaleString('en-US')}</b></span>}
+    {currentStock!==undefined&&Number.isSafeInteger(currentStock)&&<span>Stock<b>{currentStock.toLocaleString('en-US')}</b></span>}
   </span>
 }

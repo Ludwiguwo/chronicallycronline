@@ -23,6 +23,7 @@ import { usePrices } from './usePrices'
 import { Numeric, PriceNote, SearchBox, Tip, usePlanner } from './shared'
 import { LoadoutPanel, LoadoutStats, PresetCost } from './LoadoutPanel'
 import { BuffIcon } from './LoadoutIcons'
+import {BuffPreview} from './LoadoutPreview'
 
 const buyIds = buffs
   .filter((i) => i.id > 0)
@@ -33,30 +34,6 @@ export const useBuffPrices = () => usePrices({ basic: buyIds, variants: '' })
 const details = new Map(buffs.map((item) => [item.id, [describe(item.stats), item.detail].filter(Boolean).join(' · ')]))
 const sections = [...new Set(buffs.map((item) => item.section ?? item.group))]
 const take = 8
-
-function BuffTip({
-  item,
-  price,
-  duration,
-  replace,
-}: {
-  item: Buff
-  price?: number
-  duration: number
-  replace?: string
-}) {
-  return (
-    <span className={'gl-tip gl-rarity-' + (item.rarity ?? 1)}>
-      <strong>{buffLabel(item)}</strong>
-      <span>
-        {durationLabel(duration)} ·{' '}
-        {price === undefined ? 'No quote' : !duration ? price ? silver(price, true)+' silver each' : 'No hourly cost' : silver((price * 60) / duration, true) + ' silver / hr'}
-      </span>
-      <span>{details.get(item.id)}</span>
-      {replace && <span className="gl-warning">Replaces {replace}</span>}
-    </span>
-  )
-}
 
 export function BuffCatalog({ quotes, compact = false }: { quotes: PriceMap; compact?: boolean }) {
   const { b, change } = usePlanner()
@@ -85,7 +62,7 @@ export function BuffCatalog({ quotes, compact = false }: { quotes: PriceMap; com
     const replaced = active ? [] : selected.filter((prev) => buffConflicts(prev, item))
     const replace = replaced.length > 3 ? replaced.length+' selected items' : replaced.map(buffLabel).join(', ')
     return (
-      <Tip key={item.id} text={<BuffTip item={item} price={price(item)} duration={duration(item)} replace={replace} />}>
+      <Tip item key={item.id} text={<BuffPreview item={item} price={price(item)} duration={duration(item)} replace={replace} />}>
         <Button
           className={clsx('gl-buff-choice', 'gl-rarity-' + (item.rarity ?? 1), replace && 'is-replacement')}
           variant="ghost"
@@ -225,7 +202,7 @@ export function ConsumableEditor() {
           </div>
           <div className="gl-selected-buffs">
             {rows.map((r) => (
-              <Tip key={r.item.id} text={<BuffTip item={r.item} price={r.price} duration={r.duration} />}>
+              <Tip item key={r.item.id} text={<BuffPreview item={r.item} price={r.price} duration={r.duration} />}>
                 <Button
                   variant="ghost"
                   aria-label={'Remove ' + buffLabel(r.item)}

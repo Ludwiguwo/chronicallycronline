@@ -41,7 +41,7 @@ import { useSaved } from '@/lib/state'
 import { silver } from '@/lib/format'
 import { calculate, partPaths, type Build } from './build'
 import { publicDocumentFor, readDocument } from './validation'
-import { describe, entries, matches, type Stats } from './stats'
+import { entries, matches, type Stats } from './stats'
 import {formatStat,presetStatGroups} from './railModel'
 import { activeCrystals, crystalById, crystalEffects } from './crystals'
 import { buffById, buffEffects, buffLabel, shopping, type PriceMap } from './consumables'
@@ -53,6 +53,7 @@ import { fileName, download } from './imageCard'
 import { usePrices } from './usePrices'
 import { Planner, SearchBox, StatRows, Tip, usePlanner } from './shared'
 import { BuffIcon, CrystalIcon, SkillIcon } from './LoadoutIcons'
+import {BuffPreview,CrystalPreview} from './LoadoutPreview'
 import {useSessionField,type PresetDraft} from './plannerSession'
 import {
   activeLoadout,
@@ -123,9 +124,10 @@ function PresetDetails({
 }) {
   const { b: active } = usePlanner()
   const size = small ? 28 : 42
-  const items: { key: string; icon: ReactNode; tip: string }[] = []
+  const items: { key: string; icon: ReactNode; tip: ReactNode }[] = []
   let total: ReactNode = null
   if (kind === 'crystals') {
+    const equipped = activeCrystals(b.crystals,active.gear,active.unlocks)
     let value = 0,
       missing = 0
     for (const [i, id] of b.crystals.entries()) {
@@ -136,7 +138,7 @@ function PresetDetails({
       items.push({
         key: String(i),
         icon: <CrystalIcon item={c} size={size} />,
-        tip: [c.name, describe(c.stats), c.detail].filter(Boolean).join(' · '),
+        tip: <CrystalPreview item={c} active={equipped} price={quotes[id]}/>,
       })
     }
     if (items.length > missing)
@@ -153,7 +155,8 @@ function PresetDetails({
         items.push({
           key: String(id),
           icon: <BuffIcon item={item} size={size} />,
-          tip: [buffLabel(item), describe(item.stats), item.detail].filter(Boolean).join(' · '),
+          tip: <BuffPreview item={item} duration={b.session.durations[id]??item.minutes}
+            price={active.session.prices[id]??item.fixed??quotes[id]}/>,
         })
     }
     const bill = shopping({ ...b.session, prices: active.session.prices }, quotes)
@@ -180,7 +183,7 @@ function PresetDetails({
     <span className={clsx('gl-preview', small && 'gl-preview-sm')}>
       <span className="gl-preview-art">
         {items.slice(0, small ? 4 : items.length).map(({ key, icon, tip }) => (
-          <Tip text={tip} key={key}>
+          <Tip item={kind!=='addons'} text={tip} key={key}>
             <span className="gl-icon-wrap" {...(!small ? { tabIndex: 0 } : {})}>
               {icon}
             </span>

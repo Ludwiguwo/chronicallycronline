@@ -651,3 +651,47 @@ test('all class-specific awakening variants open the matching Heart slots and ke
   const sub=equipmentFor('sub','Warrior').find(item=>item.name.includes('Fiery'))
   assert.equal(awakeningHeartSlots({key:sub.key,level:5}),0)
 })
+
+test('crystal cards keep public effect order and values and count each projected set once',async()=>{
+  const {crystalLines,crystalDescription,crystalList}=await gear('crystalPicker')
+  const {crystalSetPreview}=await gear('crystals')
+  let rows=0
+  for(const crystal of crystalList){
+    const lines=crystalLines(crystal.id)
+    rows+=lines.length
+    const compact=lines.map(r=>{
+      assert.match(r.amount,/^-?[\d.]+(%| sec|m|LT)?$/)
+      return r.label+' '+(r.amount.startsWith('-')?'':'+')+r.amount
+    }).join(', ')
+    assert.equal(compact,crystalDescription(crystal.id),crystal.name)
+  }
+  assert.equal(rows,429)
+  assert.deepEqual(crystalLines(15270),[
+    {label:'Health Points',amount:'150'},
+    {label:'Hidden AP',amount:'-60'},
+    {label:'Hidden Damage Reduction',amount:'27'},
+  ])
+  const view=(item,active)=>crystalSetPreview(item,active).map(s=>[s.family,s.count,s.size])
+  assert.deepEqual(view(15667,[15253,15667]),[['Hoom',2,2],['Hoom',2,4]])
+  assert.deepEqual(view(15672,[15672,15741]),[['Corrupted Magic Crystal',2,2]])
+  assert.deepEqual(view(15254,[15254,15741]),[])
+})
+test('swapping compatible crystal slots keeps the original build and excludes locked slots',async()=>{
+  const {swapCrystals}=await gear('crystals')
+  const {templateBuild}=await gear('build')
+  const b=templateBuild('empty','crystals','Swap')
+  b.crystals[0]=15677
+  b.crystals[1]=15672
+  b.crystals[14]=15667
+  b.crystals[16]=-1
+  b.crystals[17]=15261
+  const swap=(from,to)=>swapCrystals(b.crystals,from,to,b.gear,b.unlocks)
+  assert.deepEqual(swap(0,1).slice(0,3),[15672,15677,0])
+  assert.deepEqual(swap(1,2).slice(0,3),[15677,0,15672])
+  assert.deepEqual(b.crystals.slice(0,3),[15677,15672,0])
+  for(const [a,c] of [[0,14],[14,0],[0,16],[16,1],[0,17],[17,18],[0,24],[0,-1],[0,0],[3,0]])assert.equal(swap(a,c),b.crystals)
+  b.gear.necklace={key:'ek-necklace',level:5}
+  b.gear.belt={key:'kh-belt',level:5}
+  assert.deepEqual(swap(17,18).slice(17,19),[0,15261])
+  assert.equal(swap(17,1),b.crystals)
+})

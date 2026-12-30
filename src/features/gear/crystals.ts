@@ -344,6 +344,18 @@ export function crystalError(items: number[], index: number, id: number) {
   if (crystalGroupCount(items, c.group, index) >= c.max) return c.group + ' is limited to ' + c.max + ' per preset.'
   return ''
 }
+// Swapping unlocked sockets of the same kind preserves the preset's group
+// counts. Locked sockets may still be planned explicitly through the picker.
+export function swapCrystals(items:number[], from:number, to:number, gear:Equipment, unlocks:Unlocks) {
+  if (!Number.isInteger(from) || !Number.isInteger(to) || !items[from] ||
+      from < 0 || from >= crystalCount || to < 0 || to >= crystalCount ||
+      items[from] === items[to] || crystalType(from) !== crystalType(to) ||
+      lockReason(from,gear,unlocks) || lockReason(to,gear,unlocks)) return items
+  const next = [...items]
+  next[to] = items[from]
+  next[from] = items[to]
+  return next
+}
 export function activeCrystals(items: number[], gear: Equipment, unlocks: Unlocks) {
   return items.map((id, i) => (lockReason(i, gear, unlocks) ? 0 : id))
 }
@@ -380,6 +392,14 @@ export function crystalSetCount(ids: number[], group: string) {
   if (group === 'Corrupted') return ids.filter(id=>id===15672 || id===15741).length
   const base = crystalGroupCount(ids, group)
   return group.startsWith('HAN ') ? base + crystalGroupCount(ids, group.replace('HAN ', 'Ultimate ')) : base
+}
+export function crystalSetPreview(id:number,ids:number[]) {
+  // A socket limit can be narrower or broader than its set (for example
+  // Corrupted crystals share a group with other special-attack crystals).
+  return crystalSets.filter(s=>crystalSetCount([id],s.group)>0).map(s=>({
+    family:s.group==='Corrupted'?'Corrupted Magic Crystal':s.group.replace(/^HAN /,''),
+    count:crystalSetCount(ids,s.group), size:s.count, stats:s.stats,
+  }))
 }
 export function crystalBonuses(ids: number[]) {
   return crystalSets.filter((b) => crystalSetCount(ids, b.group) >= b.count)

@@ -187,7 +187,7 @@ function ItemTip({children,text}:TipProps) {
   return <Tooltip.Root disableHoverableContent delayDuration={180} onOpenChange={open=>setPosition(open?pointer.current:null)}>
     <Tooltip.Trigger asChild onPointerMove={remember} onPointerLeave={()=>{pointer.current=null}}>{children}</Tooltip.Trigger>
     <Tooltip.Portal>
-      <Tooltip.Content className="gear-tooltip" side="right" sideOffset={7} align="start" sticky="always" collisionPadding={14} {...position}>
+      <Tooltip.Content className="gear-tooltip" style={{pointerEvents:'none'}} side="right" sideOffset={7} align="start" sticky="always" collisionPadding={14} {...position}>
         {text}
       </Tooltip.Content>
     </Tooltip.Portal>

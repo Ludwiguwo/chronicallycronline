@@ -22,7 +22,7 @@ import './item-preview.css'
 const kinds:Partial<Record<Category,string>>={
   main:'Main Weapon',sub:'Sub Weapon',awake:'Awakening Weapon',alchemy:'Alchemy Stone',book:'Tome',outfit_armor:'Artifact',
 }
-function Heading({name,kind,art,values}:{name:string;kind:string;art:ReactNode;values?:DisplayStats}){
+export function Heading({name,kind,art,values}:{name:string;kind:string;art:ReactNode;values?:DisplayStats}){
   const hasMain=values&&Object.values(values.main).some(n=>n!==undefined)
   return <span className={clsx('gp-life-preview-name',hasMain&&'gp-life-preview-stats')}>
     {!hasMain&&art}
@@ -37,7 +37,7 @@ function Lines({stats,heading,signed=true}:{stats:Stats;heading?:string;signed?:
     {lines.map(row=><span key={row.key}>{row.label}<b>{row.amount}</b></span>)}
   </>:null
 }
-function SetEffect({family,count,size,stats,signed=true}:{family:string;count:number;size:number;stats:Stats;signed?:boolean}){
+export function SetEffect({family,count,size,stats,signed=true}:{family:string;count:number;size:number;stats:Stats;signed?:boolean}){
   const active=count>=size
   return <span className="gp-life-preview-set" data-active={active}>
     <small>{active&&<Check size={12}/>} – {family} · {size}-Set Effect
