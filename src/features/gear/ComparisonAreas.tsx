@@ -161,7 +161,7 @@ export function MonsterTarget({
   const area = areaByName.get(t.zone)
   const build = { ...b, spec: spec ?? b.spec }
   const summary = calculate(build)
-  const { raw, effective } = project(build, t, summary, extraAP)
+  const { raw, effective } = project(build, t, summary, extraAP, spec ? 'zoneAP' : undefined)
   return (
     <div className="ga-stack">
       <div className="gear-between">

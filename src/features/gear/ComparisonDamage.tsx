@@ -1,5 +1,6 @@
 import { Activity, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
+import { Collapsible } from 'radix-ui'
 import { ArrowDown, ArrowUp, RotateCcw } from 'lucide-react'
 import { Button, Check, Empty, Input, Select, Switch, Tabs } from '@/components/ui'
 import { classNames } from '@/lib/classes'
@@ -13,6 +14,7 @@ import {
   guestDuel,
   defaultTarget,
   duel,
+  duelProfile,
   project,
   relativeDamage,
   speciesPower,
@@ -171,19 +173,48 @@ const exampleModifiers: Partial<Record<Modifier, number>> = { back: 10 }
 function Duel() {
   const { b } = usePlanner()
   const { second } = useComparison()
-  const [values, setValues] = useState<DuelSettings>(guestDuel)
+  const [inputs, setValues] = useState<Partial<DuelSettings>>(guestDuel)
+  const [magic, setMagic] = useState<Pick<DuelSettings, 'dr' | 'evasion'>>({})
   const [bonuses, setBonuses] = useState(exampleModifiers)
-  const edit = (patch: Partial<DuelSettings>) => setValues((prev) => ({ ...prev, ...patch }))
+  const type = duelProfile(b).type
+  const values = {
+    ...defaultDuel,
+    ...inputs,
+    ...(type === 'Magic' && { dr: magic.dr, evasion: magic.evasion }),
+  }
+  const edit = (patch: Partial<DuelSettings>) =>
+    setValues((prev) => {
+      const next = { ...prev, ...patch }
+      for (const key of Object.keys(patch) as (keyof DuelSettings)[]) {
+        if (patch[key] === undefined) delete next[key]
+      }
+      return next
+    })
   const result = duel(b, second, { ...values, extraDamage: bonuses[values.modifier] })
   const base = duel(b, second, { ...defaultDuel, skill: values.skill, modifier: values.modifier })
-  const type = result.attacker.type ?? 'All'
-  type Editable = 'accuracy' | 'evasion' | 'crit' | 'critDamage' | 'health' | 'dr' | 'extraDamage'
+  const damage = Math.max(1, result.damage)
+  const portion = result.health > 0 ? (100 * damage) / result.health : undefined
+  type Editable =
+    | 'accuracy'
+    | 'evasion'
+    | 'crit'
+    | 'critDamage'
+    | 'health'
+    | 'dr'
+    | 'extraDamage'
+    | 'skillPercent'
+    | 'hits'
+    | 'pvpPercent'
+    | 'reduction'
   const field = (key: Editable, label: string, max: number, min = 0) => {
-    const value = key === 'extraDamage' ? bonuses[values.modifier] : values[key]
-    const percent = ['critDamage', 'crit', 'extraDamage'].includes(key)
-    const fallback = formatValue(base[key], percent ? '%' : '')
+    const skill = key === 'skillPercent' || key === 'hits' || key === 'pvpPercent'
+    const value = key === 'extraDamage' ? bonuses[values.modifier] : skill ? inputs[key] : values[key]
+    const percent = ['critDamage', 'crit', 'extraDamage', 'pvpPercent', 'reduction'].includes(key)
+    const fallback =
+      String(skill ? defaultDuel[key] : Number(base[key].toFixed(2))) + (percent ? '%' : key === 'hits' ? 'x' : '')
     const change = (n?: number) => {
       if (key === 'extraDamage') setBonuses((v) => ({ ...v, [values.modifier]: n }))
+      else if ((key === 'dr' || key === 'evasion') && type === 'Magic') setMagic((v) => ({ ...v, [key]: n }))
       else edit({ [key]: n })
     }
     return (
@@ -195,7 +226,7 @@ function Duel() {
         max={max}
         value={value ?? ''}
         placeholder={fallback}
-        title={'Clear to use ' + fallback + ' from equipment'}
+        title={'Clear to use ' + fallback + (skill ? ' by default' : ' from equipment')}
         onChange={(e) => {
           if (e.currentTarget.value === '') change()
           else if (Number.isFinite(e.currentTarget.valueAsNumber))
@@ -211,7 +242,7 @@ function Duel() {
           <div key={i}>
             <small>{i ? 'Defender' : 'Attacker'}</small>
             <span>
-              <b>{build.cls}</b> {specLabel(build.cls, build.spec).replace('Awakening', 'Awak')}
+              <b>{build.cls}</b> {build.spec === 'Awakening' ? 'Awak' : 'Succ'}
             </span>
             <span>{(i ? result.defender : result.attacker).role ?? 'Unlisted role'}</span>
           </div>
@@ -239,12 +270,7 @@ function Duel() {
           {field('critDamage', 'Critical Hit Damage %', 1000, -100)}
           {field('health', 'Health Points', 1000000)}
           {field('crit', 'Critical Hit Chance %', 100)}
-          <Numeric
-            label="Damage Reduction Rate %"
-            max={100}
-            value={result.reduction}
-            onChange={(reduction) => edit({ reduction })}
-          />
+          <Input label="Damage Reduction Rate %" disabled value={formatValue(result.reduction, '%')} />
           <Select
             label="Combat Modifier"
             options={choices(modNames)}
@@ -253,12 +279,6 @@ function Duel() {
           />
           {field('dr', type + ' Damage Reduction (PvP)', 20000)}
           {values.modifier !== 'none' && field('extraDamage', modNames[values.modifier] + ' %', 1000, -100)}
-          <Switch
-            label={'Super Armor' + (result.defender.armor ? ' · ' + result.defender.armor + '%' : '')}
-            checked={values.protected}
-            onChange={(v) => edit({ protected: v })}
-            disabled={!result.defender.armor}
-          />
         </div>
       </div>
       <div className="ga-duel-block">
@@ -270,42 +290,48 @@ function Duel() {
             onChange={(v) => edit({ skill: v as DuelSettings['skill'] })}
           />
           <div>
-            <Numeric
-              label="Skill Modifier %"
-              max={1000000}
-              value={values.skillPercent}
-              onChange={(skillPercent) => edit({ skillPercent })}
-            />
-            <Numeric label="Multiplier" min={1} max={1000} value={values.hits} onChange={(hits) => edit({ hits })} />
+            {field('skillPercent', 'Skill Modifier %', 1000000)}
+            {field('hits', 'Multiplier', 1000)}
           </div>
-          <Numeric
-            label="Skill PvP Modifier %"
-            max={100}
-            step={0.1}
-            value={values.pvpPercent}
-            onChange={(pvpPercent) => edit({ pvpPercent })}
-          />
+          {field('pvpPercent', 'Skill PvP Modifier %', 100)}
         </div>
       </div>
       <div className="ga-duel-result">
         <output className="ga-output" aria-live="polite">
-          Total Damage · {result.damage.toFixed(2)} Health Points
+          Total Damage · {damage.toFixed(2)} Health Points
         </output>
-        {result.portion !== undefined && (
+        {portion !== undefined && (
           <>
-            <Meter label="Portion of defender HP" value={result.portion} />
-            <b>{formatValue(result.portion, '%')} of defender HP</b>
+            <Meter label="Portion of defender HP" value={portion} />
+            <b>{formatValue(portion, '%')} of defender HP</b>
           </>
         )}
         <small>
           Estimated skill damage · Class advantage {result.classBonus}% · Super Armor {result.armor}%
         </small>
       </div>
+      <Collapsible.Root className="ga-duel-defense">
+        <Collapsible.Trigger asChild>
+          <Button size="sm" variant="ghost">
+            Defensive modifiers
+          </Button>
+        </Collapsible.Trigger>
+        <Collapsible.Content className="gear-fields">
+          {field('reduction', 'Override damage reduction rate %', 100)}
+          <Switch
+            label={'Super Armor' + (result.defender.armor ? ' · ' + result.defender.armor + '%' : '')}
+            checked={values.protected}
+            onChange={(v) => edit({ protected: v })}
+            disabled={!result.defender.armor}
+          />
+        </Collapsible.Content>
+      </Collapsible.Root>
       <div className="ga-duel-reset">
         <Button
           size="sm"
           onClick={() => {
             setValues({ ...defaultDuel, skill: b.spec })
+            setMagic({})
             setBonuses({})
           }}
         >
@@ -315,6 +341,7 @@ function Duel() {
           size="sm"
           onClick={() => {
             setValues(guestDuel)
+            setMagic({})
             setBonuses(exampleModifiers)
           }}
         >
@@ -322,9 +349,9 @@ function Duel() {
         </Button>
       </div>
       <Hint>
-        Starts with example combat stats. Clear any override to use equipment values. Non-Absolute skills include 30%
-        from the other weapon. This estimate uses public Warrior examples and <Source id={225}>class matchups</Source>.
-        Actual hits can vary by skill and target.
+        Clear overrides to use equipped stats and default skill values. Magic and Melee keep separate defense inputs.
+        Non-Absolute skills include 30% from the other weapon. Estimates follow public calculator readings across all
+        classes. See the <Source id={225}>class guide</Source> for in-game matchups.
       </Hint>
     </div>
   )
@@ -400,8 +427,8 @@ function PveDamage({
     [right, setRight] = useState(tuning)
   const [debuff, setDebuff] = useState('20'),
     [extra, setExtra] = useState(0)
-  const a = speciesPower(b, t, s, left.extraAP),
-    c = speciesPower(second, t, d, right.extraAP)
+  const a = speciesPower(b, t, s, left.extraAP, 'damageAP'),
+    c = speciesPower(second, t, d, right.extraAP, 'damageAP')
   const rows = capRows(b, t, s, left.extraAP, {
     order: 'name',
     query,

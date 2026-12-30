@@ -2400,6 +2400,8 @@
   color:var(--text);
 }
 .ga-duel-reset{display:flex;flex-wrap:wrap;justify-content:center;gap:6px}
+.ga-duel-defense{display:grid;justify-items:center;gap:5px}
+.ga-duel-defense .gear-fields{width:100%;align-items:center;margin-bottom:8px}
 @container analysis (max-width:1250px){
   .ga-duel-fields {column-gap:8px!important}
   .ga-result .ga-pve-stats .ga-pair {grid-template-columns:minmax(0,1fr) minmax(0,3fr) minmax(0,1fr);font-size:13px}

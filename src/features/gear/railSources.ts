@@ -24,7 +24,7 @@ import {
   pieceLabel,
   pieceIcon,
   pieceStats,
-  profileFor,
+  awakeningOffset,
   reforgeBonus,
   reforgeIcon,
   reforgeRows,
@@ -64,22 +64,12 @@ function passiveSources(b: Build) {
 }
 
 function equipmentSources(piece: Piece, cls: string): StatSource[] {
-  const gear = pieceByKey.get(piece.key)
-  // The Stats breakdown reports one less than the sheet for these exact
-  // Sovereign awakening ranges. The Fiery ranges, Caps and the build's
-  // raw midpoint are unaffected. Keep this a display-only difference.
-  const range =
-    gear?.family === 'Sovereign' && gear.type === 'awake' ? profileFor(gear, cls).ranges?.[piece.level] : undefined
-  const offset =
-    range && range[0] === 128 + 2 * piece.level && range[1] === range[0] + 11 && [8, 9, 10].includes(piece.level)
-      ? -1
-      : 0
   const sources: StatSource[] = [
     {
       name: itemName(piece, cls),
       icon: pieceIcon(piece, cls),
       derivedSource: 'Equipment',
-      awakeningOffset: offset,
+      awakeningOffset: awakeningOffset(piece, cls),
       stats: pieceStats({ ...piece, caphras: undefined, cup: undefined, reforges: undefined, solare: undefined }, cls),
     },
   ]

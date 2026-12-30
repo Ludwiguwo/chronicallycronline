@@ -144,6 +144,16 @@ export function profileFor(g: Gear, cls?: string): Profile {
   const model = cls && g.models?.[cls]
   return model ? profiles[model[3]] : g
 }
+// Stats, Caps and the damage calculators use one less AP for these
+// three Sovereign awakening ranges. The sheet, bracket, and Fiery
+// variants keep their actual weapon values.
+export function awakeningOffset(piece: Piece | undefined, cls: string) {
+  if (!piece || piece.level < 8 || piece.level > 10) return 0
+  const gear = pieceByKey.get(piece.key)
+  if (gear?.family !== 'Sovereign' || gear.type !== 'awake') return 0
+  const range = profileFor(gear, cls).ranges?.[piece.level]
+  return range && range[0] === 128 + 2 * piece.level && range[1] === range[0] + 11 ? -1 : 0
+}
 export function equipmentFor(type:Category, cls:string){
   const rows=gear.filter(g=>g.type===type&&available(g,cls))
   if (isWeapon(type)) rows.sort((a,b)=>(a.models?.[cls]?.[4]??0)-(b.models?.[cls]?.[4]??0))

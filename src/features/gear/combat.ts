@@ -144,14 +144,15 @@ const clampRate = (n: number) => Math.min(100, Math.max(0, n))
  * Sensitivity model only. Baseline hit, crit and back attack chances are
  * inputs. No claims are made about the game engine's hidden damage formula.
  */
-export function project(b: Build, t: Target, s = calculate(b), extraAP = 0) {
+export function project(b: Build, t: Target, s = calculate(b), extraAP = 0, readout?: 'zoneAP' | 'damageAP') {
   const { stats } = s
   const species = t.pvp || t.species === 'normal' ? 0 : stats[t.species as Stat]
   // Sensitivity analysis for skills which use a contribution from the other
   // weapon. Brackets still use the displayed stat of the active specialization.
   const other = b.spec === 'Awakening' ? s.ap : s.aap
   const blend = ((other - s.sheet) * clampRate(t.otherWeapon ?? 0)) / 100
-  const raw = Math.max(0, (t.pvp ? s.pvp : s.pve) + blend + species + stats.species + extraAP)
+  const attack = t.pvp ? s.pvp : readout ? weaponTotals(s, b.spec === 'Awakening')[readout] : s.pve
+  const raw = Math.max(0, attack + blend + species + stats.species + extraAP)
   const effective = t.pvp ? raw : cappedAp(raw, t.cap, t.carry)
   const attacker = combatProfile(b.cls, b.spec)
   const defender = combatProfile(t.defender, t.spec)
@@ -229,12 +230,19 @@ export function initialTarget(pvp = false) {
   return pvp ? t : areaTarget(t, areaByName.get(t.zone))
 }
 export const speciesOrder = ['normal', 'human', 'kama', 'demi', 'edania'] as const
-export function speciesPower(b: Build, t: Target, s = calculate(b), extraAP = 0) {
+export function speciesPower(
+  b: Build,
+  t: Target,
+  s = calculate(b),
+  extraAP = 0,
+  readout: 'zoneAP' | 'damageAP' = 'zoneAP',
+) {
   const base = project(b, { ...t, pvp: false, species: 'normal' }, s, extraAP)
+  const attack = weaponTotals(s, b.spec === 'Awakening')[readout] + base.blend + extraAP
   const power = (species: Species) =>
-    Math.max(0, s.pve + base.blend + s.stats.species + extraAP + (species === 'normal' ? 0 : s.stats[species]))
+    Math.max(0, attack + s.stats.species + (species === 'normal' ? 0 : s.stats[species]))
   return {
-    monster: Math.max(0, s.pve + base.blend + extraAP),
+    monster: Math.max(0, attack),
     human: power('human'),
     kama: power('kama'),
     normal: power('normal'),
@@ -271,7 +279,7 @@ export function areaProjection(
 ) {
   const t = areaTarget(target, a)
   if (a.name === target.zone) t.species = target.species
-  const p = project(b, { ...t, critical: side.critical, back: side.back }, s, side.extraAP)
+  const p = project(b, { ...t, critical: side.critical, back: side.back }, s, side.extraAP, 'damageAP')
   const gap = a.cap === undefined ? undefined : a.cap - p.raw
   const status = bandStatus(p.raw, a)
   const shred = (debuff ?? -s.stats.targetDr) + extraDebuff
@@ -310,37 +318,53 @@ export const defaultDuel: DuelSettings = {
 }
 // When the public calculator opens, several fields contain example values.
 // Clearing a field uses the corresponding equipped stat, even after switching builds.
-export const guestDuel:DuelSettings={
+export const guestDuel: DuelSettings = {
   ...defaultDuel,
-  skill:'Awakening',
-  accuracy:800,evasion:400,critDamage:15,crit:100,health:4000,dr:37,
+  skill: 'Awakening',
+  accuracy: 800,
+  evasion: 400,
+  critDamage: 15,
+  crit: 100,
+  health: 4000,
+  dr: 37,
 }
 export function duelHit(accuracy: number, evasion: number, bonus = 0) {
   return Math.max(10, Math.min(100, 67 + (accuracy - evasion) / 4 + bonus))
 }
-// Warrior guest calculator, TRI Sovereign Longsword, Awakening skill,
-// 110.7 adjusted attack, 99,999% x 99 hits at full PvP, 15% crit damage,
-// 100% critical hits and a down attack. Use the high-multiplier example
-// to reduce rounding error in the displayed result.
-const duelScale = 1_360_659 / (110.7 * 999.99 * 99 * 2.15 * 1.2)
+// The comparison page shows only Melee and Magic defense. Ranged
+// attackers still benefit from Ranged AP in calculate(). The guest
+// calculator places both Agent styles in Pulverizer.
+export function duelProfile(b: Pick<Build, 'cls' | 'spec'>) {
+  const profile = combatProfile(b.cls, b.spec)
+  return {
+    ...profile,
+    role: b.cls === 'Agent' ? ('Pulverizer' as const) : profile.role,
+    type: profile.type === 'Magic' ? ('Magic' as const) : ('Melee' as const),
+  }
+}
+// Fitted inside the rounding intervals of the public high-multiplier
+// observations (99,999% x 99). Keep the two scales separate from the
+// publisher's class bonus used in the generic projection.
+const duelScale = 0.04812282561
+const favoredDuelScale = 0.0508175745
 const duelOffset = 2
 export function duel(attacking: Build, defending: Build, settings: DuelSettings = defaultDuel) {
   const main = calculate({ ...attacking, spec: 'Succession' })
   const awake = calculate({ ...attacking, spec: 'Awakening' })
   const a = settings.skill === 'Awakening' ? awake : main
   const d = calculate(defending)
-  const attacker = combatProfile(attacking.cls, attacking.spec)
-  const defender = combatProfile(defending.cls, defending.spec)
+  const attacker = duelProfile(attacking)
+  const defender = duelProfile(defending)
   const armor = settings.protected ? (defender.armor ?? 0) : 0
-  const classBonus = advantage(attacker.role, defender.role)
-  const melee = attacker.type === 'Melee',
-    magic = attacker.type === 'Magic'
+  const scale = advantage(attacker.role, defender.role) ? favoredDuelScale : duelScale
+  const classBonus = Number(((scale / duelScale - 1) * 100).toFixed(2))
+  const magic = attacker.type === 'Magic'
   // calculate() has already included the damage-type AP and accuracy.
   // Weapon AP ranges can leave half a point under the displayed sheet.
   const pvpAP = weaponTotals(main, false).cappedPvp
   const pvpAAP = weaponTotals(awake, true).cappedPvp
-  const typeEvasion = melee ? d.stats.meleeEva : magic ? d.stats.magicEva : d.stats.rangedEva
-  const typeDR = melee ? d.stats.meleeDr : magic ? d.stats.magicDr + magicDrAdjustment(defending.cls) : d.stats.rangedDr
+  const typeEvasion = magic ? d.stats.magicEva : d.stats.meleeEva
+  const typeDR = magic ? d.stats.magicDr + magicDrAdjustment(defending.cls) : d.stats.meleeDr
   const accuracy = settings.accuracy ?? a.stats.accuracy + d.stats.targetAccuracyFlat
   const evasion = settings.evasion ?? d.stats.eva + typeEvasion + a.stats.targetEvaFlat
   const hit = duelHit(
@@ -366,17 +390,12 @@ export function duel(attacking: Build, defending: Build, settings: DuelSettings 
   const net = Math.max(floor, attack - Math.max(0, dr + a.stats.targetDr))
   // Evaded attacks are scaled by hit rate, with the same minimum damage
   // as a landed attack. Below that floor, changing evasion has no effect.
-  const rate = hit/100
-  const expected = net*rate + Math.max(floor,net*rate)*(1-rate)
-  const factor =
-    (1 + classBonus / 100) *
-    (1 - armor / 100) *
-    (1 - reduction / 100) *
-    (1 + (crit / 100) * (1 + critDamage / 100)) *
-    modifier
+  const rate = hit / 100
+  const expected = net * rate + Math.max(floor, net * rate) * (1 - rate)
+  const factor = (1 - armor / 100) * (1 - reduction / 100) * (1 + (crit / 100) * (1 + critDamage / 100)) * modifier
   const damage = Math.max(
     0,
-    ((((expected * duelScale * settings.skillPercent) / 100) * settings.hits * settings.pvpPercent) / 100) * factor,
+    ((((expected * scale * settings.skillPercent) / 100) * settings.hits * settings.pvpPercent) / 100) * factor,
   )
   return {
     main,
@@ -431,7 +450,7 @@ export function capRows(b: Build, t: Target, s = calculate(b), extraAP = 0, filt
     })
     .filter(({ area: a, status, gaps, starred, species }) => {
       if (filter.bandsOnly && !a.band) return false
-      if (filter.statuses?.length&&!filter.statuses.includes(status))return false
+      if (filter.statuses?.length && !filter.statuses.includes(status)) return false
       if (filter.region && filter.region !== a.region) return false
       if (filter.onlyFavorites && !starred) return false
       if (filter.known && a.cap === undefined) return false
@@ -449,33 +468,37 @@ export function capRows(b: Build, t: Target, s = calculate(b), extraAP = 0, filt
           : filter.order === 'gap'
             ? gap
             : 0
-  const regions=[...regionOrder]
-  if(filter.descending){
+  const regions = [...regionOrder]
+  if (filter.descending) {
     // The alternate group order places Morning Light before Ulukita.
-    const m=regions.indexOf('Morning Light')
-    const u=regions.indexOf('Ulukita')
-    if(m>=0&&u>=0){regions[m]='Ulukita';regions[u]='Morning Light'}
+    const m = regions.indexOf('Morning Light')
+    const u = regions.indexOf('Ulukita')
+    if (m >= 0 && u >= 0) {
+      regions[m] = 'Ulukita'
+      regions[u] = 'Morning Light'
+    }
   }
   return rows.sort((a, b) => {
     const pin = Number(b.starred) - Number(a.starred)
     if (pin) return pin
     const direction = filter.descending ? -1 : 1
-    const rank=(z:Area)=>softcapRank.get(z.name)??areaOrder.get(z.name)!
-    const tie=rank(a.area)-rank(b.area)
+    const rank = (z: Area) => softcapRank.get(z.name) ?? areaOrder.get(z.name)!
+    const tie = rank(a.area) - rank(b.area)
     if (!filter.order || filter.order === 'region') {
       const region = regions.indexOf(a.area.region) - regions.indexOf(b.area.region)
-      if(region) return direction*region
-      if(a.area.band&&b.area.band)return direction*(a.area.band.cap-b.area.band.cap)||tie
+      if (region) return direction * region
+      if (a.area.band && b.area.band) return direction * (a.area.band.cap - b.area.band.cap) || tie
       return areaOrder.get(a.area.name)! - areaOrder.get(b.area.name)!
     }
-    if(filter.order==='name')return direction*a.area.label.localeCompare(b.area.label,'en')
-    const x = value(a),y = value(b)
+    if (filter.order === 'name') return direction * a.area.label.localeCompare(b.area.label, 'en')
+    const x = value(a),
+      y = value(b)
     if ((x === undefined) !== (y === undefined)) return x === undefined ? 1 : -1
-    if(filter.order==='gap'&&x!==undefined&&y!==undefined){
+    if (filter.order === 'gap' && x !== undefined && y !== undefined) {
       // Still-reachable thresholds first, then completed zones by surplus.
-      return Number(x<0)-Number(y<0) || direction*(Math.abs(x)-Math.abs(y)) || tie
+      return Number(x < 0) - Number(y < 0) || direction * (Math.abs(x) - Math.abs(y)) || tie
     }
-    return direction*((x??0)-(y??0))||tie
+    return direction * ((x ?? 0) - (y ?? 0)) || tie
   })
 }
 

@@ -6,6 +6,7 @@ import { apBonus, dpFlat, dpReduction, monsterBonus } from '@/features/enhance/b
 import { add, totals, type Stats } from './stats'
 import {
   activeGearSets,
+  awakeningOffset,
   available,
   pieceByKey,
   levelChoices,
@@ -307,7 +308,12 @@ export function calculate(b: Build) {
   const damageType = combatProfile(b.cls, b.spec).type?.toLowerCase()
   if (damageType === 'melee' || damageType === 'ranged' || damageType === 'magic') {
     const raw = add(...Object.values(sources))
-    sources['Combat type'] = { ap: raw[`${damageType}Ap`] ?? 0, accuracy: raw[`${damageType}Accuracy`] ?? 0 }
+    // The builder's All Accuracy includes each typed artifact, even for
+    // a different class. Only matching AP enters the attack total.
+    sources['Combat type'] = {
+      ap: raw[`${damageType}Ap`] ?? 0,
+      accuracy: (raw.meleeAccuracy ?? 0) + (raw.rangedAccuracy ?? 0) + (raw.magicAccuracy ?? 0),
+    }
   }
   const critLevel = Math.min(5,Math.max(0,Math.floor(add(...Object.values(sources)).critLevel ?? 0)))
   sources['Critical Hit Level']={crit:[0,5,9,12,15,18][critLevel]}
@@ -333,6 +339,7 @@ export function calculate(b: Build) {
     common,
     pve,
     pvp,
+    awakeningOffset: awakeningOffset(b.gear.awake, b.cls),
     stats,
     sources,
     dr: stats.dr + dpFlat(dp),

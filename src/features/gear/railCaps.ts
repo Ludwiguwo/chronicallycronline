@@ -18,13 +18,20 @@ export function weaponTotals(s: Summary, awake: boolean) {
   // a sub-weapon such as Roaring Magical Shield (17–18). The bracket still
   // comes from the displayed sheet, including when those halves carry.
   const sharedEquipment = s.sources.Equipment?.sheet ?? 0
-  const midpoint = Math.max(0, (awake ? s.stats.awake : s.stats.main) + s.stats.sheet - (sharedEquipment % 1))
+  const key = awake ? 'awake' : 'main'
+  const midpoint = Math.max(0, s.stats[key] + s.stats.sheet - (sharedEquipment % 1) + (awake ? s.awakeningOffset : 0))
+  const fraction = (s.sources.Equipment?.[key] ?? 0) % 1
   const bracket = apBonus(sheet)
   const monsterBracket = monsterBonus(sheet)
+  const pveBonuses = bracket + monsterBracket + s.stats.ap + s.stats.monster
   return {
     bracket,
     monsterBracket,
     cappedPvp: midpoint + bracket + s.stats.ap + s.stats.pvp,
+    // Monster Zone AP Caps uses the integer Stats values. Compare
+    // PvE Damage keeps the attacking weapon's remaining half point.
+    zoneAP: Math.max(0, Math.floor(midpoint - fraction)) + pveBonuses,
+    damageAP: midpoint + pveBonuses,
   }
 }
 

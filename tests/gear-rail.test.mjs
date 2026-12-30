@@ -332,7 +332,7 @@ test('all four limit tables use independent required values and count each compa
     result = railCaps(rich, calculate(rich), 'Nodewar', 'Tier 1')
   assert.deepEqual(
     result.rows.slice(0, 2).map((row) => row.yours),
-    [686, 711.5],
+    [686, 710.5],
   )
   assert.equal(result.extraPvp, 28)
   assert.equal(result.met, 12)

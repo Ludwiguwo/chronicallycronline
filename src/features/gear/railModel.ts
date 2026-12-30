@@ -186,7 +186,9 @@ function statSections(sources: Details[],includeCombat:boolean,b?:Build):StatGro
   section('Offense')
   many(['meleeAp', 'rangedAp', 'magicAp'])
   stat('ap', 'Hidden AP')
-  many(['accuracy', 'meleeAccuracy', 'rangedAccuracy', 'magicAccuracy'])
+  const typedAccuracy: Stat[] = ['meleeAccuracy', 'rangedAccuracy', 'magicAccuracy']
+  stat('accuracy', 'All Accuracy', b ? typedAccuracy : [])
+  many(typedAccuracy)
   stat('accuracyRate', 'Accuracy Rate')
 
   section('Defense (Damage Reduction)')
