@@ -852,3 +852,5 @@
   overflow-y: auto;
   scrollbar-width: thin;
 }
+
+textarea.ui-input.gl-preset-code {width:100%; min-height:104px; resize:vertical; line-height:1.55; padding:10px; white-space:pre-wrap; overflow-wrap:anywhere; font-family:ui-monospace,monospace; font-size:12px}

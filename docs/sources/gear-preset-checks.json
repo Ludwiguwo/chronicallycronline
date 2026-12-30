@@ -1,0 +1,15 @@
+{
+  "source": "https://garmoth.com/character/default",
+  "capturedUTC": "2026-12-30",
+  "method": "T3 Preview. Select items in a temporary guest preset, then use Export. Match consumables by selection, crystals by socket and skills by class, style and picker row. Compare SHA-256 of compact JSON in picker order.",
+  "classes": 32,
+  "skillChoices": 1381,
+  "crystalChoices": 185,
+  "consumableChoices": 902,
+  "effectChoices": 60,
+  "sockets": "614fcf6e19cb7ef899d574da7a416ae2dbbdc286e9838ec5ba6b38383416f024",
+  "crystals": "0071e6696c783702e088d5b24815cb09e5953ce60ddd7f65550e80c471235863",
+  "consumables": "471f2503feb65ffc78582b3670a0af2fd9674aa6b1ab0989122cbe40b0997173",
+  "skills": "8ecf273bd36a0a29813f4b98ff90298baf05894aa4ad4e97a26192b631e1d61d",
+  "effects": "381de17531302e773877e4d6b362d2c3dcdd61808f85b34be47734d2600ec911"
+}

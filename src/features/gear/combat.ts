@@ -140,6 +140,12 @@ export function zoneProjection(b: Build, t: Target, z: Zone, s = calculate(b)) {
   return { ...zoneGaps(s, b.level, z, raw), raw, effective }
 }
 const clampRate = (n: number) => Math.min(100, Math.max(0, n))
+// The public rows include the special bonus in both damage modifiers.
+// Keep the displayed percentages and the expected damage factors together.
+export function damageBonuses({stats}:Summary) {
+  return {critical:stats.critDmg+stats.special, back:stats.back+stats.special}
+}
+
 /**
  * Sensitivity model only. Baseline hit, crit and back attack chances are
  * inputs. No claims are made about the game engine's hidden damage formula.
@@ -160,11 +166,14 @@ export function project(b: Build, t: Target, s = calculate(b), extraAP = 0, read
   const armor = t.pvp && t.protected ? (defender.armor ?? 0) : 0
   const reduction = clampRate(t.reduction)
   const dr = Math.max(0, t.dr + stats.targetDr)
-  const crit = clampRate(t.critical + stats.crit)
+  // The paired PvE calculator takes an absolute chance on each side.
+  // The independent attack index starts from a pre-bonus assumption.
+  const crit = clampRate(t.critical + (readout === 'damageAP' ? 0 : stats.crit))
   const hit = clampRate(t.hit + stats.accuracyRate - stats.targetEva)
   const back = clampRate(t.back)
-  const critFactor = 1 + (crit / 100) * (1 + (stats.critDmg + stats.special) / 100)
-  const backFactor = 1 + (back / 100) * ((t.pvp ? 0.2 : 0.5) + (stats.back + stats.special) / 100)
+  const bonuses = damageBonuses(s)
+  const critFactor = 1 + (crit / 100) * (1 + bonuses.critical / 100)
+  const backFactor = 1 + (back / 100) * ((t.pvp ? 0.2 : 0.5) + bonuses.back / 100)
   const factor =
     (hit / 100) * critFactor * backFactor * (1 + classBonus / 100) * (1 - armor / 100) * (1 - reduction / 100)
   const index = Math.max(0, effective - dr) * Math.max(0, factor)

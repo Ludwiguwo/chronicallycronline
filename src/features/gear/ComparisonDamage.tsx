@@ -10,6 +10,7 @@ import {
   areaProjection,
   areaTarget,
   capRows,
+  damageBonuses,
   defaultDuel,
   guestDuel,
   defaultTarget,
@@ -428,6 +429,7 @@ function PveDamage({
     [extra, setExtra] = useSessionField('extraDebuff')
   const a = speciesPower(b, t, s, left.extraAP, 'damageAP'),
     c = speciesPower(second, t, d, right.extraAP, 'damageAP')
+  const leftDamage = damageBonuses(s), rightDamage = damageBonuses(d)
   const rows = capRows(b, t, s, left.extraAP, {
     order: 'name',
     query,
@@ -472,8 +474,8 @@ function PveDamage({
           right={d.stats.special}
           suffix=" %"
         />
-        <DamageStat label="Critical Hit Damage" left={s.stats.critDmg} right={d.stats.critDmg} suffix=" %" />
-        <DamageStat label="Additional Back Attack Damage" left={s.stats.back} right={d.stats.back} suffix=" %" />
+        <DamageStat label="Critical Hit Damage" left={leftDamage.critical} right={rightDamage.critical} suffix=" %" />
+        <DamageStat label="Additional Back Attack Damage" left={leftDamage.back} right={rightDamage.back} suffix=" %" />
       </div>
       <div className="ga-duel-block ga-pve-adjust">
         <div className="gear-fields">

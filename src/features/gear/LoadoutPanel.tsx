@@ -1,4 +1,4 @@
-import { createContext, useContext, useMemo, useRef, useState, type ComponentType, type ReactNode } from 'react'
+import { createContext, useContext, useMemo, useState, type ComponentType, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import { RadioGroup, Collapsible } from 'radix-ui'
 import {
@@ -49,7 +49,7 @@ import { addonEffects, effectTier } from './addons'
 import { effectText } from './addonEffects'
 import { builderTabIcons, classEmblemUrl } from './itemArtwork'
 import { specLabel } from './character'
-import { fileName, download } from './imageCard'
+import {ImportPreset,ExportPreset} from './PresetTransfer'
 import { usePrices } from './usePrices'
 import { Planner, SearchBox, StatRows, Tip, usePlanner } from './shared'
 import { BuffIcon, CrystalIcon, SkillIcon } from './LoadoutIcons'
@@ -471,7 +471,7 @@ function PresetManager({ kind, editor: Editor, initial, restored, suspend, takeD
   const [dirty, setDirty] = useState(!!restored)
   const [confirm, ask] = useState<Confirm>()
   const [exporting, setExporting] = useState(false)
-  const file = useRef<HTMLInputElement>(null)
+  const [transfer,setTransfer] = useState<'import'|'export'>()
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 6 } }),
     useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }),
@@ -569,25 +569,6 @@ function PresetManager({ kind, editor: Editor, initial, restored, suspend, takeD
         else close()
       },
     })
-  const importFile = async (value?: File) => {
-    if (!value) return
-    try {
-      if (value.size > 450 * 1024) throw Error()
-      const doc = readDocument(JSON.parse(await value.text()))
-      if (!doc || doc.part !== kind) throw Error()
-      guard(() => create(doc.build))
-    } catch {
-      toast.error('Choose an exported ' + loadoutNames[kind].toLowerCase() + ' preset JSON file.')
-    }
-  }
-  const exportFile = () => {
-    const doc = validated()
-    if (doc)
-      download(
-        new Blob([JSON.stringify(doc, null, 2)], { type: 'application/json' }),
-        fileName(name) + '-' + kind + '.json',
-      )
-  }
   const exportPng = async () => {
     if (!validated()) return
     setExporting(true)
@@ -652,20 +633,10 @@ function PresetManager({ kind, editor: Editor, initial, restored, suspend, takeD
               <Plus size={15} />
               Create New
             </Button>
-            <Button size="sm" onClick={() => file.current?.click()}>
+            <Button size="sm" onClick={() => setTransfer('import')}>
               <Upload size={14} />
               Import
             </Button>
-            <input
-              ref={file}
-              type="file"
-              accept=".json,application/json"
-              hidden
-              onChange={(e) => {
-                void importFile(e.target.files?.[0])
-                e.target.value = ''
-              }}
-            />
           </div>
         </aside>
         <section className="gl-edit">
@@ -681,7 +652,7 @@ function PresetManager({ kind, editor: Editor, initial, restored, suspend, takeD
             <small aria-hidden>{100-draft.name.length}</small>
             </div>
             <div className="gl-row">
-              <Button size="sm" title="Export public preset JSON" onClick={exportFile}>
+              <Button size="sm" title="Export preset code or JSON" onClick={()=>{if(validated())setTransfer('export')}}>
                 <Download size={15} />
                 Export
               </Button>
@@ -735,6 +706,9 @@ function PresetManager({ kind, editor: Editor, initial, restored, suspend, takeD
           </div>
         </section>
       </div>
+      {transfer==='import'&&<ImportPreset kind={kind} build={b} close={()=>setTransfer(undefined)}
+        review={build=>{setTransfer(undefined);guard(()=>create(build))}}/>}
+      {transfer==='export'&&<ExportPreset kind={kind} build={{...draft,name}} close={()=>setTransfer(undefined)}/>}
       {confirm && (
         <Modal open onOpenChange={(v) => !v && ask(undefined)} title={confirm.title} description={confirm.description}>
           <div className="gear-actions">

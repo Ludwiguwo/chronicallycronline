@@ -1,4 +1,5 @@
 import { test } from 'node:test'
+import { createHash } from 'node:crypto'
 import assert from 'node:assert/strict'
 import { readFile, readdir } from 'node:fs/promises'
 import 'tsx/esm'
@@ -11,6 +12,7 @@ const {
   bandStatus,
   capRows,
   initialTarget,
+  damageBonuses,
   project,
   relativeDamage,
   speciesNames,
@@ -285,4 +287,33 @@ test('the 105 visible monster zones keep the comparison order in both directions
   const both=rows({statuses:['low','doable']})
   assert.equal(both.length,doable.length+low.length)
   assert.ok(both.every(row=>row.status!=='achieved'))
+})
+
+test('paired PvE uses final critical chance and inclusive damage bonuses in all 1,260 equipped public results',async()=>{
+  const {observations}=JSON.parse(await readFile(new URL('../docs/sources/gear-pve-checks.json',import.meta.url),'utf8'))
+  const b=templateBuild('empty'),s=calculate(b),t=initialTarget()
+  const base=speciesPower(b,t,s,0,'damageAP').monster
+  const sorted=areas.filter(a=>a.band).sort((a,b)=>a.label<b.label?-1:a.label>b.label?1:0)
+  assert.equal(sorted.length,105)
+  const summary=([,special,critDmg,back,crit])=>({...s,stats:{...s.stats,special,critDmg,back,crit}})
+  assert.deepEqual(damageBonuses(summary(observations[0].left)),{critical:12,back:10})
+  assert.deepEqual(damageBonuses(summary(observations[0].right)),{critical:15,back:5})
+  let total=0
+  for(const {character,left,right,groups} of observations){
+    const l=summary(left),r=summary(right)
+    for(const [[dr,critL,critR,backL,backR,apL,apR],digest] of groups){
+      const samples=sorted.map(area=>{
+        const side=(s,critical,back,ap)=>areaProjection(b,t,area,s,{critical,back,extraAP:ap-base},20,dr)
+        const x=side(l,critL,backL,left[0]+apL),y=side(r,critR,backR,right[0]+apR)
+        assert.equal(x.crit,critL)
+        assert.equal(y.crit,critR)
+        const delta=x.tooLow||y.tooLow?'Too low AP':relativeDamage(x.index,y.index).toFixed(1)+'%'
+        return [area.label,delta]
+      })
+      assert.equal(createHash('sha256').update(JSON.stringify(samples)).digest('hex'),digest,character+' '+critL+' '+critR)
+      total+=samples.length
+    }
+  }
+  assert.equal(total,1260)
+  assert.equal(project(b,{...t,critical:10},summary(observations[1].left)).crit,35)
 })

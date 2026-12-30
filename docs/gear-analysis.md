@@ -62,6 +62,8 @@ The blank Warrior had 53 total monster AP. The [zone fixtures](../tests/gear-ana
 |           200 |            300 |                  −20 |
 |           400 |            700 |                  +20 |
 
+The [geared comparisons](sources/gear-pve-checks.json) cover 1,260 further results with Ranger and Striker. A Ranger with +10% All Special Attack Extra Damage and +2% Critical Hit Damage shows 12% critical and 10% back attack damage. The paired calculator uses each entered critical chance as a final percentage, even with a fully trained Striker’s +25% passive. The separate Attack Index starts with the entered chance before bonuses.
+
 For a zone with a public band, the comparison adjusts species AP by −2 and applies the overflow rate above the cap. It subtracts the initial threshold and any additional target DR, then adds the chosen debuff. The lower bound is the integer part of 2% of the initial threshold. The expected damage factors apply to that result. Percentage change is `100 × (right / left − 1)`. The calculator shows a low-AP warning below the initial threshold and leaves an undefined percentage blank. This adjustment is specific to the paired PvE calculator.
 
 ### PvP observations

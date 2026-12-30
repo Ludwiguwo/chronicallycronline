@@ -6,6 +6,7 @@ import { Button, Input, Modal, Select, Switch } from '@/components/ui'
 import { api, errorMessage, json } from '@/lib/api'
 import { classNames } from '@/lib/classes'
 import { calculate, maxBuilds, templateBuild, templates, uniqueId, withClass, type Build, type Template } from './build'
+import {readPlannerInput} from './presetCodes'
 import { documentFor, publicDocumentFor, readDocument, shareKind, sizeOf } from './validation'
 import {
   hasPersonalData,
@@ -449,12 +450,12 @@ function Import({ close, share }: Dismiss & { share: string }) {
     setPreview(null)
     try {
       if (sizeOf(s) > 450000) throw new Error()
-      const doc = readDocument(JSON.parse(s))
+      const doc = readPlannerInput(JSON.parse(s),b)
       if (!doc) throw new Error()
       setPreview(doc)
       setName(doc.build.name)
     } catch {
-      setError('Choose a ChronicallyCronline gear JSON export with valid items and levels.')
+      setError('Choose a valid gear JSON export or paste a Garmoth preset code.')
     }
   }
   const full = library.builds.length >= maxBuilds
@@ -464,7 +465,7 @@ function Import({ close, share }: Dismiss & { share: string }) {
       open
       onOpenChange={(v) => !v && close()}
       title={share ? 'Shared loadout' : 'Import build or preset'}
-      description="Review the contents first. Importing always creates a separate build."
+      description="Review a gear JSON export or Garmoth preset code. Importing creates a separate build."
     >
       <div className="stack">
         {busy && (
