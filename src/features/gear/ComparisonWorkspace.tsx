@@ -13,8 +13,9 @@ import { GearWheel, extraNames, type ExtraSlot, type WheelSlot } from './GearWhe
 import { BuildList, BuildScore } from './BuildList'
 import { removeBuild } from './characterBuilds'
 import { LifeWheel, LifeEditor } from './LifeBuilder'
-import { lifeSlots, type LifeSlot } from './lifeBuilderItems'
-import { emptyLifeGear } from './lifeGear'
+import { isSharedSlot, lifeSlots, type LifeSlot } from './lifeBuilderItems'
+import { emptyLifeGear, lifeSkill } from './lifeGear'
+import { skillSlots } from './lifeBuilderModel'
 import { EquipmentEditor } from './EquipmentEditor'
 import { buffById } from './consumables'
 import { BuffIcon, SkillIcon } from './LoadoutIcons'
@@ -23,7 +24,7 @@ import { ConsumablePanel } from './ConsumablesPage'
 import { AddonPanel } from './AddonsPage'
 import { useCrystalName } from './LoadoutPanel'
 import { snapshotShelves } from './loadoutHistory'
-import { createPlannerSession } from './plannerSession'
+import { createPlannerSession, useSessionField } from './plannerSession'
 import { useSingleColumn } from './plannerViewport'
 import { buffPresetOrder } from './presetCodes'
 import { ArtifactPanel } from './ArtifactsPage'
@@ -367,7 +368,8 @@ export function AnalysisLoadout({
   const { b, change } = context
   const crystalName=useCrystalName()
   const [editor, setEditor] = useState<EditPanel>()
-  const [selectedSlot,selectSlot]=useState<WheelSlot>('main')
+  const [selectedSlot,selectSlot]=useSessionField('combatSlot')
+  const [lifeSlot,selectLife]=useSessionField('lifeSlot')
   const openSlot=(slot:WheelSlot,panel:EditPanel)=>{
     selectSlot(slot)
     setEditor(panel)
@@ -434,13 +436,13 @@ export function AnalysisLoadout({
           <Swords size={16}/>
         </Button></Tip>}
         </div>}
-        {life ? <LifeWheel compact selected={editor?.type==='life'?editor.slot:undefined}
-          open={(slot,socket)=>setEditor({type:'life',slot,socket})}
-          choose={skill=>change({lifeGear:{...(b.lifeGear??emptyLifeGear),skill}})}/>
+        {life ? <LifeWheel compact selected={isSharedSlot(lifeSlot)||skillSlots(lifeSkill(b)).includes(lifeSlot)?lifeSlot:'armor'}
+          open={(slot,socket)=>{selectLife(slot);setEditor({type:'life',slot,socket})}}
+          choose={skill=>{if(change({lifeGear:{...(b.lifeGear??emptyLifeGear),skill}}))selectLife('armor')}}/>
         :<>
         <GearWheel
           build={b}
-          selected={compact || editor?.type==='piece'||editor?.type==='artifact'?selectedSlot:undefined}
+          selected={selectedSlot??'helmet'}
           crystalName={crystalName}
           onSlot={(slot) => openSlot(slot,{ type: 'piece', slot })}
           onExtra={(slot) => openSlot(slot,{ type: 'piece', slot })}
@@ -511,7 +513,7 @@ export function ComparisonWorkspace({
   const [panel,setPanel]=useState('results')
   const right: PlannerContext = { ...outer, library:rightLibrary, b: second, summary: calculate(second), change,
     pick:setChosen, insert:clone,remove:removeRight,reorder:reorderRight,updateOthers:undefined,changeSaved:undefined,separateCharacter:undefined,
-    session:previewSession??outer.session, previewShelves,saveLoadouts:editPresets }
+    draftSession:previewSession, previewShelves,saveLoadouts:editPresets }
   const full = library.builds.length >= maxBuilds
   function save() {
     const name = edited || !id.startsWith('@') || linked ? second.name.slice(0, 68) + ' · Copy' : second.name

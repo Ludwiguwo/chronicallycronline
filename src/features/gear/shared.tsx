@@ -14,6 +14,7 @@ import type { createPlannerSession } from './plannerSession'
 export type DialogType = 'new' | 'rename' | 'copy' | 'delete' | 'import' | 'share' | 'apply' | 'about' | 'prices' | ''
 export type PlannerContext = {
   session?: ReturnType<typeof createPlannerSession>
+  draftSession?: ReturnType<typeof createPlannerSession>
   b: Build
   library: Library
   summary: Summary

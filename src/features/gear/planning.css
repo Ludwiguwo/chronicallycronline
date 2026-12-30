@@ -2457,21 +2457,53 @@
 }
 .ga-result .ga-numbers{grid-template-columns:minmax(0,1fr) minmax(0,2.4fr) minmax(0,1fr)}
 .ga-result .ga-numbers > :is(:first-child,:last-child){gap:0 6px}
+.ga-cost-list {container:costs / inline-size}
+.ga-cost-sheet,.ga-silver-totals{display:grid;grid-template-columns:minmax(0,1fr);gap:4px;padding:8px;border-radius:5px;background:#25282c}
+.ga-silver-totals{gap:8px;padding:8px 12px;background:var(--surface)}
 .ga-cost-list .ga-pair{min-height:31px;padding-inline:12px}
 .ga-cost-list .ga-pair.ga-value{grid-template-columns: minmax(0,1.15fr) minmax(0,1.2fr) minmax(0,1.15fr);background:var(--surface)}
-.ga-cost-list .ga-total {border-top:1px solid var(--border);margin-bottom:10px}
-.ga-cost-list .ga-total > b,.ga-cost-list .ga-total > :nth-child(2){font-weight:550;color:var(--text);text-decoration:underline}
+.ga-silver-totals .ga-pair.ga-value{
+  min-height:24px;padding:0;gap:8px;border:none;font-size:16px;line-height:24px
+}
+.ga-silver-totals .ga-numbers > :is(:first-child,:last-child){justify-content:start;gap:0 6px}
+.ga-silver-totals .ga-value small{font-size:15px}
+.ga-silver-totals .ga-value b{min-width:64px;text-align:left;font-weight:400}
+.ga-silver-totals .ga-value > :last-child b{text-align:right}
+.ga-silver-totals .ga-value.ga-total{border-top:1px solid var(--border);margin-top:4px;padding-top:8px}
+.ga-cost-list .ga-total > :nth-child(2),.ga-cost-list .ga-caphras-amount > :nth-child(2){font-weight:550;color:var(--text);text-decoration:underline}
 .ga-cost-list .ga-total b{color:var(--text)}
-.ga-cost-list .ga-pair.ga-cost-row{grid-template-columns: minmax(0,1fr) minmax(0,.82fr) minmax(0,1fr);margin:0 0 3px;padding:5px 8px;min-height:48px;border-radius:4px}
+.ga-cost-list .ga-pair.ga-cost-row{
+  grid-template-columns:minmax(0,1fr) minmax(0,.82fr) minmax(0,1fr);
+  margin:0;padding:4px 0;min-height:44px;border-radius:4px;border:none;background:#202226;
+}
+.ga-cost-list .ga-pair.ga-cost-row:hover{background:#2b2e33}
 .ga-cost-list .ga-quote{flex-direction:row;align-items:center;gap:10px;justify-content:flex-start;font-size:14px;color:var(--text)}
 .ga-cost-list .ga-quote:last-child{flex-direction:row-reverse}
-.ga-value-icon.gp-art{width:36px;height:36px;flex-shrink:0;display:grid;place-items:center}
+.ga-cost-list .ga-pair.ga-caphras-amount{
+  border:8px solid #25282c;border-radius:5px;background:var(--surface);padding:8px;
+  grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);font-size:16px
+}
+.ga-caphras-amount.ga-numbers > :is(:first-child,:last-child){justify-content:start;gap:0 8px}
+.ga-caphras-amount.ga-numbers b{min-width:64px;font-weight:400}
+.ga-caphras-amount.ga-numbers small{font-size:15px}
+.ga-value-icon.gp-art{width:36px;height:36px;flex-shrink:0;display:grid;place-items:center;border-width:2px}
 .ga-value-icon.gp-art .ui-item{max-width:100%;height:auto}
 .ga-result .ga-value-icon.gp-art b{font-size:14px;font-weight:650}
 .ga-cost-list .ga-cost-row span small{font-size:14px;font-weight:500}
-@container analysis (max-width: 555px){
+@container costs (max-width:475px){
+  .ga-cost-list .ga-silver-totals{gap:6px;padding:8px}
+  .ga-silver-totals .ga-value b,.ga-caphras-amount.ga-numbers b{min-width:0}
+  .ga-silver-totals .ga-pair.ga-value,.ga-cost-list .ga-pair.ga-caphras-amount{font-size:13px;gap:5px;line-height:1.45}
+  .ga-silver-totals .ga-pair.ga-value small,.ga-caphras-amount.ga-numbers small{font-size:12px}
   .ga-cost-list .ga-quote{flex-wrap:wrap;gap:4px;font-size:12px}
   .ga-cost-list .ga-pair{padding-inline:6px}
+  .ga-cost-list .ga-pair.ga-caphras-amount{grid-template-columns:repeat(3,minmax(0,1fr))}
+}
+@container costs (max-width:390px){
+  .ga-silver-totals .ga-numbers > :is(:first-child,:last-child){flex-direction:column;align-items:start}
+  .ga-silver-totals .ga-numbers > :last-child{align-items:end}
+  .ga-cost-list .ga-pair.ga-cost-row{grid-template-columns:minmax(0,1fr) minmax(0,.65fr) minmax(0,1fr)}
+  .ga-cost-list .ga-cost-row span small{font-size:12px}
 }
 
 /* Combat comparisons share the same width and scroll region as the build columns. */

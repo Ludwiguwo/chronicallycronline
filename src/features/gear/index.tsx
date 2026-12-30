@@ -373,6 +373,8 @@ function Workspace({ library, save }: { library: Library; save: (next: Library) 
     // A copy made on the right must leave the saved left selection alone.
     const links=changedLinks(library,next,cloneOf)
     if (!commit(keepActive?{...next,active:library.active}:next,links)) return false
+    if(path===partPaths.build&&next.builds.length!==library.builds.length)
+      session.setState({combatSlot:undefined,lifeSlot:'armor'})
     historySet({ past: [], future: [] })
     return true
   }

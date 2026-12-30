@@ -6,6 +6,7 @@ import { toast } from 'sonner'
 import { Button, Check, Modal, Select } from '@/components/ui'
 import { useSaved } from '@/lib/state'
 import {useBuilderViewport} from './plannerViewport'
+import {useSessionField} from './plannerSession'
 import { BuildHeader } from './BuildHeader'
 import { BuilderTabs } from './BuilderTabs'
 import { CrystalPanel } from './CrystalPage'
@@ -317,21 +318,25 @@ function LifeColumns({builds,panel,setPanel}:ColumnProps){
   const [opened,markOpen]=useState<string|undefined>(b.id)
   if(opened&&opened!==b.id)markOpen(undefined)
   const {view,edit}=useBuilderViewport()
-  const [selection,select]=useState<{slot:LifeSlot;socket?:number;revision:number}>({slot:'armor',revision:0})
+  const [selectedSlot,selectSlot]=useSessionField('lifeSlot')
+  const [selection,select]=useState<{socket?:number;revision:number}>({revision:0})
   const skill=lifeSkill(b)
   // Switching away and back through undo or a restored build must not leave
   // a fishing editor attached to a gathering loadout.
-  const slot=isSharedSlot(selection.slot)||skillSlots(skill).includes(selection.slot)?selection.slot:'armor'
+  const slot=isSharedSlot(selectedSlot)||skillSlots(skill).includes(selectedSlot)?selectedSlot:'armor'
   const open=(slot:LifeSlot,socket?:number)=>{
     edit?.()
     markOpen(b.id)
-    select(prev=>({slot,socket,revision:prev.revision+1}))
+    selectSlot(slot)
+    select(prev=>({socket,revision:prev.revision+1}))
     setPanel('Equipment')
   }
   const choose=(skill:LifeSkill)=>{
     markOpen(b.id)
-    if(change({lifeGear:{...(b.lifeGear??emptyLifeGear),skill}}))
-      select(prev=>({slot:'armor',revision:prev.revision+1}))
+    if(change({lifeGear:{...(b.lifeGear??emptyLifeGear),skill}})){
+      selectSlot('armor')
+      select(prev=>({revision:prev.revision+1}))
+    }
   }
   const missing:Partial<Record<Panel,boolean>>={Crystals:!b.crystals.some(Boolean),Consumables:!b.session.ids.length}
   return <>

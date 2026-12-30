@@ -17,6 +17,7 @@ import { ArtifactPanel } from './ArtifactsPage'
 import { ConsumablePanel } from './ConsumablesPage'
 import { AddonPanel } from './AddonsPage'
 import { useCrystalName } from './LoadoutPanel'
+import { useSessionField } from './plannerSession'
 import LifeBuilder from './LifeBuilder'
 import StatsRail from './StatsRail'
 import './builder.css'
@@ -30,7 +31,8 @@ type Panel = (typeof tabs)[number]
 function CombatBuilder({ active, setActive }: { active: Panel; setActive: (v: Panel) => void }) {
   const { b, change } = usePlanner()
   const { view, edit } = useBuilderViewport()
-  const [selected, select] = useState<WheelSlot>(isHunting(b.gear.main?.listing) ? 'main' : 'helmet')
+  const [combatSlot, select] = useSessionField('combatSlot')
+  const selected = combatSlot ?? (isHunting(b.gear.main?.listing) ? 'main' : 'helmet')
   const [socket, setSocket] = useState<0 | 1 | 2 | 3>()
   const [opened, markOpen] = useState<string | undefined>(b.id)
   if (opened && opened !== b.id) markOpen(undefined)

@@ -15,6 +15,7 @@ import { BuffIcon } from './LoadoutIcons'
 import { Hint, PriceNote, SearchBox, route, usePlanner } from './shared'
 import { AnalysisIcon, ComparisonWorkspace, PairedStat, useComparison } from './ComparisonWorkspace'
 import { compareSources } from './comparisonSources'
+import { priceMark, silverOverview, type SilverRow } from './comparisonSilver'
 import {
   buildCosts,
   changeValue,
@@ -22,7 +23,6 @@ import {
   compareEquipment,
   priceGroups,
   statChanges,
-  type CostRow,
   type ItemLine,
 } from './comparisonRows'
 export { ComparisonProvider, useComparison } from './ComparisonWorkspace'
@@ -146,19 +146,17 @@ function EquipmentRows({ first, second, only, query, reset }: CompareRowsProps) 
   )
 }
 
-function QuotedItem({ row }: { row?: CostRow }) {
-  if (!row) return <span className="muted">—</span>
+function QuotedItem({ row, build }: { row?: SilverRow; build:Build }) {
+  if (!row) return <span aria-label="Empty" />
   const value = row.price === undefined ? row.partial!==undefined?'≥ '+compactSilver(row.partial):'Unpriced' : compactSilver(row.price)
-  const title =
-    [row.mark,row.name].filter(Boolean).join(' ') +
-    (row.price !== undefined ? ' · ' + silver(row.price) + ' silver' : '') +
-    ' · ' +
-    (row.source ?? 'Unpriced')
+  const mark = priceMark(build,row.key,row.mark)
+  const title=(row.parts??[row]).map(part=>part.name+' · '+
+    (part.price!==undefined?silver(part.price)+' silver · ':'')+(part.source??'Unpriced')).join('\n')
   const item = (
     <>
       {row.art || row.image ? <span className="gp-art ga-value-icon" data-grade={row.grade}>
         <AnalysisIcon item={{id:row.art,art:row.image,name:row.name}} size={32} />
-        {row.mark&&<b>{row.mark}</b>}
+        {mark&&<b>{mark}</b>}
       </span>:<small>{row.name}</small>}
       <b>{value}</b>
     </>
@@ -235,11 +233,27 @@ function CostPair({
     </div>
   )
 }
-function Costs({ first, second, query, only, reset, estimates }: CompareRowsProps & {estimates:boolean}) {
+function CaphrasAmount({left,right}:{left:number;right:number}) {
+  const side=(value:number,delta:number)=>{
+    const n=Math.abs(delta)
+    const difference=n>=1000?(n/1000).toFixed(1)+' K':String(n)
+    return <span>
+      <ItemIcon id={caphrasId} name="Caphras Stone" size={24}/>
+      <b>{value.toLocaleString('en-US')}</b>
+      <small title={delta.toLocaleString('en-US')} className={delta<0?'gear-negative':'gear-positive'}>
+        {delta>0?'+':delta<0?'−':''}{difference}
+      </small>
+    </span>
+  }
+  return <div className="ga-pair ga-numbers ga-caphras-amount">
+    {side(left,left-right)}<span>Caphras amount</span>{side(right,right-left)}
+  </div>
+}
+function Costs({ first, second, query, only, reset, estimates, itemized }: CompareRowsProps & {estimates:boolean;itemized:boolean}) {
   const prices = usePrices(valuationRequests([first,second],true))
   return (
     <>
-      <CostRows first={first} second={second} query={query} only={only} reset={reset} book={prices.book} estimates={estimates} />
+      <CostRows first={first} second={second} query={query} only={only} reset={reset} book={prices.book} estimates={estimates} itemized={itemized}/>
       <PriceNote prices={prices} />
       <Hint>
         {estimates?'Includes estimated exchange, enhancement and reform costs.':'Known purchase values only.'}
@@ -254,47 +268,47 @@ function Costs({ first, second, query, only, reset, estimates }: CompareRowsProp
     </>
   )
 }
-export function CostRows({ first, second, query, only, reset, book, estimates=true }: CompareRowsProps & { book: QuoteBook; estimates?:boolean }) {
-  const { left, right, rows, hourly: buffs } = useMemo(()=>compareCosts(first, second, book,estimates),
+export function CostRows({ first, second, query, only, reset, book, estimates=true, itemized=false }: CompareRowsProps & { book: QuoteBook; estimates?:boolean; itemized?:boolean }) {
+  const comparison = useMemo(()=>compareCosts(first, second, book,estimates),
     [first,second,book.prices,book.variants,book.manual,book.variantSids,book.region,estimates])
-  const filtered = priceGroups.flatMap((group) =>
+  const {left,right,rows,hourly:buffs}=comparison
+  const grouped=useMemo(()=>silverOverview(comparison),[comparison])
+  const details=itemized||!!query.trim()
+  const leftCosts=details?left.costs:grouped.left
+  const rightCosts=details?right.costs:grouped.right
+  const filtered = details?priceGroups.flatMap((group) =>
     rows.filter(
       (r) => r.group === group && matches(query, r.group, r.label, r.left?.name, r.right?.name) && (!only || r.changed),
     ),
-  )
+  ):grouped.rows.filter(row=>!only||row.changed)
   const consumables = buffs.filter(
     (r) => matches(query, 'Consumables', r.group, r.left?.item.name, r.right?.item.name) && (!only || r.changed),
   )
   const hourly = ({ buffs }: typeof left) => ({ count: buffs.rows.length, missing: buffs.missing, value: buffs.hourly })
   return (
     <div className="ga-list ga-cost-list">
+      <div className="ga-cost-sheet">
       {filtered.length > 0 && <h3 className="gp-sr">Purchase values</h3>}
       {filtered.map(({ key, label, left, right, delta }) => (
         <div className="ga-pair ga-cost-row" key={key}>
-          <QuotedItem row={left} />
+          <QuotedItem row={left} build={first}/>
           <span title={label}>
             <span className="gp-sr">{label}</span>
             <PriceChange delta={delta===undefined?undefined:-delta} />
           </span>
-          <QuotedItem row={right} />
+          <QuotedItem row={right} build={second}/>
         </div>
       ))}
-      {!filtered.length && !consumables.length && (rows.length > 0 || buffs.length > 0) && <NoResults reset={reset} />}
+      {details&&!filtered.length && !consumables.length && (rows.length > 0 || buffs.length > 0) && <NoResults reset={reset} />}
+      <div className="ga-silver-totals">
       <h3 className="gp-sr">Silver by category</h3>
-      {left.costs.map((group, i) => i>4&&!group.count&&!right.costs[i].count?null:(
-        <CostPair key={group.group} label={group.group} left={group} right={right.costs[i]} />
+      {leftCosts.map((group, i) => i>4&&!group.count&&!rightCosts[i].count?null:(
+        <CostPair key={group.group} label={group.group} left={group} right={rightCosts[i]} />
       ))}
       <CostPair label="Total cost" left={left.total} right={right.total} total />
-      <PairedStat
-        label={
-          <>
-            <ItemIcon id={caphrasId} name="Caphras Stone" size={18} /> Caphras amount
-          </>
-        }
-        left={left.caphras}
-        right={right.caphras}
-        lower
-      />
+      </div>
+      </div>
+      <CaphrasAmount left={left.caphras} right={right.caphras}/>
       {consumables.length > 0 && <h3 className="ga-divider">Consumables per hour</h3>}
       {consumables.map(({ group, left, right, delta }) => (
         <div className="ga-pair" key={group}>
@@ -321,6 +335,7 @@ export default function ComparisonPage({ silverMode }: { silverMode: boolean }) 
   const [only, filter] = useState(true)
   const [buffs, setBuffs] = useState(true)
   const [estimates, setEstimates] = useState(true)
+  const [itemized, setItemized] = useState(false)
   const [mode, choose] = useState('stats')
   const showBuffs = silverMode || buffs
   const compare: CompareRowsProps = {
@@ -379,6 +394,7 @@ export default function ComparisonPage({ silverMode }: { silverMode: boolean }) 
         <div className="ga-controls-row">
           <Switch label="Differences only" checked={only} onChange={filter} />
           {silverMode && <Check label="Include enhancement estimates" checked={estimates} onChange={setEstimates}/>}
+          {silverMode && <Check label="Itemize sockets and materials" checked={itemized} onChange={setItemized}/>}
           {!silverMode && <Check label="Include enabled buffs" checked={buffs} onChange={setBuffs} />}
         </div>
         {linked && (
@@ -397,7 +413,7 @@ export default function ComparisonPage({ silverMode }: { silverMode: boolean }) 
       </div>
     }>
       {silverMode ? (
-        <Costs {...compare} estimates={estimates}/>
+        <Costs {...compare} estimates={estimates} itemized={itemized}/>
       ) : mode === 'details' ? (
         <StatRows {...compare} />
       ) : mode === 'sources'||mode==='stats' ? (
