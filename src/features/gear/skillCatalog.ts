@@ -55,6 +55,8 @@ export function skillSourceURL(id: SkillSource) {
 export type SkillStyle = Spec | 'Main weapon' | 'Talent' | 'Ascension'
 export interface SkillChoice {
   name: string
+  // Alternate publisher translations are search terms for the same skill.
+  aliases?: readonly string[]
   style: SkillStyle
   source: SkillSource
   // Only rank-independent or last-rank timings. An omitted reuse rule is unknown.
@@ -85,22 +87,32 @@ function timed(name: string, seconds: number, rank?: string): Skill {
 const magic = [
   ...succ(
     5753,
-    'Prime: Arrow of Earth',
-    'Prime: Flame Explosion: Scatter',
-    timed('Prime: Flame Explosion: Spread', 9, 'III'),
+    { name: 'Prime: Earth Arrow', aliases: ['Prime: Arrow of Earth'] },
+    {
+      name: 'Prime: Fireball Explosion: Spread',
+      aliases: ['Prime: Flame Explosion: Scatter', 'Prime: Flame Explosion: Spread'],
+      seconds: 9,
+      rank: 'III',
+    },
     'Prime: Meteor Shower: Areal',
     'Prime: Lightning Storm: Strike',
     'Prime: Lightning Storm: High Voltage',
     'Prime: Lightning',
     'Prime: Residual Lightning: Combo',
     'Prime: Residual Lightning: High Voltage',
-    'Prime: Frigid Fog: Disturbance',
-    'Prime: Frigid Fog: Deadly Restraint',
+    { name: 'Prime: Frigid Fog: Disrupt', aliases: ['Prime: Frigid Fog: Disturbance'] },
+    { name: 'Prime: Frigid Fog: Control', aliases: ['Prime: Frigid Fog: Deadly Restraint'] },
     "Prime: Earth's Response: Flow",
     "Prime: Earth's Response: Destruction",
   ),
   ...succ(5771, timed('Prime: Earthquake: Evade', 12), timed('Prime: Earthquake: Destruction', 12)),
-  ...succ(6213, 'Prime: Voltaic Pulse', 'Prime: Aqua Jail Explosion', 'Prime: Blizzard'),
+  ...succ(
+    6213,
+    'Prime: Voltaic Pulse',
+    'Prime: Aqua Jail Explosion',
+    'Prime: Blizzard: Domain',
+    'Prime: Blizzard: Storm',
+  ),
   ...main(
     6213,
     'Fireball Explosion',
@@ -419,8 +431,7 @@ export const skillCatalog: Readonly<Record<string, readonly SkillChoice[]>> = {
       'Prime: Air Strike',
       'Prime: Spirit Legacy',
     ),
-    ...awake(13143, timed('Trap of Vedir', 7)),
-    ...awake(12907, 'Flow: Darkness Outpouring'),
+    ...awake(13143, timed('Trap of Vedir', 7), timed('Flow: Darkness Outpouring', 0)),
     ...awake(
       5753,
       'Touch of Exploitation',
@@ -429,14 +440,13 @@ export const skillCatalog: Readonly<Record<string, readonly SkillChoice[]>> = {
       timed('Flow: Spirit Blaze', 5),
       'Shattering Darkness',
       'Flow: Bombardment',
-      'Seed of Catastrophe',
+      { name: 'Seed of Catastrophe', aliases: ['Seed of Void'], seconds: 7, rank: 'IV' },
       timed('Flow: Root of Catastrophe', 7),
       timed('Spirit Legacy', 7, 'III'),
       'Soul Snatch',
       timed('Cluster of Despair', 10),
       'Grip of Grudge',
       timed('Dark Nebula', 7),
-      timed('Seed of Void', 7),
     ),
   ],
   Striker: [
@@ -495,7 +505,7 @@ export const skillCatalog: Readonly<Record<string, readonly SkillChoice[]>> = {
       'Dragon Strike',
       'Raging Wind',
     ),
-    ...awake(12868, 'Tidal Burst', 'Swirling Sea', 'Earth Splitter'),
+    ...awake(12868, 'Tidal Burst', { name: 'Hurricane Sweep', aliases: ['Swirling Sea'] }, 'Earth Splitter'),
   ],
   Lahn: [
     ...succ(
@@ -511,7 +521,7 @@ export const skillCatalog: Readonly<Record<string, readonly SkillChoice[]>> = {
     ...awake(
       5753,
       'Taunting Death',
-      'Frenzy',
+      { name: 'Furor', aliases: ['Frenzy'] },
       'Tailspin',
       'Flow: Vice',
       'Bridled Despair',
@@ -578,7 +588,7 @@ export const skillCatalog: Readonly<Record<string, readonly SkillChoice[]>> = {
     ...succ(8109, timed('Prime: Sand Warp', 3)),
     ...awake(7730, timed('Flow: Condemnation', 7), timed('Ensnaring Sands', 7, 'IV')),
     ...succ(5753, 'Prime: Purge', 'Prime: Ridge Reaver', "Prime: Aal's Dominion", 'Prime: Descent'),
-    ...succ(6213, 'Prime: Shadow Splitter'),
+    ...awake(6213, 'Flow: Dune Strike'),
     ...awake(
       5753,
       'Inquisition',
@@ -660,13 +670,12 @@ export const skillCatalog: Readonly<Record<string, readonly SkillChoice[]>> = {
       "Prime: Ocean's Pearl",
       'Prime: Wipe Out',
       'Prime: Mareca: Jet Stream',
-      'Prime: Mareca: Spirited Watery Breeze',
       "Prime: Cap'n's Orders: Open Fire!",
     ),
     ...succ(
       12868,
       "Prime: Ocean's Allure",
-      'Prime: Mareca: Spiral Soak',
+      { name: 'Prime: Mareca: Spiral Soak', aliases: ['Prime: Mareca: Spirited Watery Breeze'] },
       'Prime: Mareca: Whale Song',
       'Prime: Mareca: Sea Stroll',
     ),
@@ -676,7 +685,7 @@ export const skillCatalog: Readonly<Record<string, readonly SkillChoice[]>> = {
       'Spare No Quarter!',
       "Crow's Mark",
       'Flow: Earth-render Patraca',
-      'Perilous Waltz',
+      { name: "Light 'Em Up", aliases: ['Perilous Waltz'] },
       "Pirate's Life For Me",
       "Ocean's Allure",
       'Entangling Vortex',
@@ -709,7 +718,7 @@ export const skillCatalog: Readonly<Record<string, readonly SkillChoice[]>> = {
       'Hexeblood: Storm Piercer',
       'Dragonblood: Tip of the Scale',
       'Dragonblood: Spiteful Soul',
-      "Dragonblood: Flow: Cloud's Strife",
+      { name: "Flow: Cloud's Strife", aliases: ["Dragonblood: Flow: Cloud's Strife"] },
       'Dragonblood: Storm Piercer',
     ),
   ],
@@ -885,7 +894,14 @@ export const skillCatalog: Readonly<Record<string, readonly SkillChoice[]>> = {
     ...group('Ascension', 13292, 'From Canary with Love', 'Absolute: Star-Spangled Barrage'),
   ],
   Wukong: [
-    ...group('Ascension', 12907, 'Tormenting Spike', 'Upheaval', 'Extend!'),
+    ...group(
+      'Ascension',
+      12907,
+      'Tormenting Spike',
+      'Upheaval',
+      { name: 'Extend!', aliases: ['Fighting Buddha: Extend'] },
+      { name: 'Pierce!', aliases: ['Fighting Buddha: Pierce'] },
+    ),
     ...group(
       'Ascension',
       19749,
@@ -899,10 +915,16 @@ export const skillCatalog: Readonly<Record<string, readonly SkillChoice[]>> = {
       13143,
       timed('Scorch It All!', 10),
       timed('Fighting Buddha: Scorch It All!', 10),
-      { name: "Fighting Buddha: Heaven's Pivot", seconds: 8, tier: 2 },
+      { name: "Heaven's Pivot", aliases: ["Fighting Buddha: Heaven's Pivot"], seconds: 8, tier: 2 },
+      'Move Outta My Way!',
+      'Once Again!',
+      'To Shreds You Say?!',
+      'Extend Longer!',
+      'Fighting Buddha: Extend Longer',
+      'Fighting Buddha: Tormenting Spike',
       timed('Monkey See, Monkey Do', 30),
     ),
-    ...group('Ascension', 7882, "Tusita's Gourd", 'Fighting Buddha', 'Pierce', 'Impale', "Heaven's Pivot"),
+    ...group('Ascension', 7882, "Tusita's Gourd", 'Fighting Buddha', 'Pierce', 'Impale'),
   ],
   Seraph: [
     ...group('Ascension', 12655, 'Grave Sundering', 'Culling the Dead'),
@@ -992,10 +1014,24 @@ export function matchesStyle(skill: SkillChoice, cls: string, spec: Spec) {
 export function hasSkillTiming(skill: SkillChoice) {
   return skill.seconds !== undefined || skill.tier !== undefined || skill.reusable !== undefined
 }
+// These Wukong skills use punctuation to distinguish the empowered version.
+// In particular, "Pierce I" and "Pierce!" have separate skills and images.
+export function empoweredName(value: string) {
+  return /^(?:crush|extend|hold it|impale|it ain['’‘]t over|pierce|scorch|stretch)!$/i.test(value.trim())
+}
+const lookupKey = (name: string) => searchText(name) + (empoweredName(name) ? '!' : '')
+const byName = new Map(
+  Object.entries(skillCatalog).map(([cls, skills]) => [
+    cls,
+    new Map(
+      skills.flatMap((skill) =>
+        [skill.name, ...(skill.aliases ?? [])].map((name) => [lookupKey(name), skill] as const),
+      ),
+    ),
+  ]),
+)
 export function findSkill(cls: string, name: string) {
-  const key = searchText(name)
-  if (!key || !Object.hasOwn(skillCatalog, cls)) return undefined
-  return skillCatalog[cls].find((skill) => searchText(skill.name) === key)
+  return byName.get(cls)?.get(lookupKey(name))
 }
 export function searchSkills(
   cls: string,
@@ -1008,8 +1044,10 @@ export function searchSkills(
   const rows = skillCatalog[cls].filter((skill) => {
     if (!allStyles && !matchesStyle(skill, cls, spec)) return false
     if (timedOnly && !hasSkillTiming(skill)) return false
-    const name = searchText(skill.name)
-    return terms.every((term) => name.includes(term))
+    return [skill.name, ...(skill.aliases ?? [])].some((value) => {
+      const name = searchText(value)
+      return terms.every((term) => name.includes(term))
+    })
   })
   // Keep the active style first even when browsing both specializations.
   const order = (skill: SkillChoice) => (skill.style === 'Main weapon' ? 1 : matchesStyle(skill, cls, spec) ? 0 : 2)

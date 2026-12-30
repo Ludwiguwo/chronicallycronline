@@ -169,7 +169,7 @@ function Sources() {
               The picker includes 185 crystals, 165 lightstone sets and 902 consumables from the public planner.
               Three older church blessings remain available for saved builds. Skill add-ons cover 1,381 rows,
               including four repeated Witch selections. Usage percentages reflect the observed lists. The detailed
-              skill search also links to 749 names from PC Asia updates, with 111 documented cooldowns and 13 tier
+              skill search also links to 753 names from PC Asia updates, with 112 documented cooldowns and 13 tier
               examples. Check current eligibility with a Skill Instructor.
             </p>
             <p>

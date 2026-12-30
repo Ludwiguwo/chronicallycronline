@@ -38,7 +38,7 @@ The tables cover 31 primary tools and the surrounding pages. Each row describes 
 | [Artifacts & Lightstones](http://localhost:5173/artifacts/combat/lightstone/sets) | Browse combat and life recipes, equip stones and compare active effects. | The builder offers 165 sets. The optional guide view lists 164. Only equipped artifacts activate their sockets. | [Sets](https://garmoth.com/artifacts/combat/lightstone/sets) |
 | [Consumable Planner](http://localhost:5173/consumable-planner/user) | Plan food, draughts and buffs for the session, then review cost in Companion. | Actual doses and their cost require player selection. | [Buffs](https://garmoth.com/consumable-planner/user) |
 | [Crystal Planner](http://localhost:5173/crystal-planner/user) | Unlock sockets, choose crystals and inspect group or equipment restrictions. | Kharazad and Ekleta enable matching Dawn sockets. Locked selections stay inactive. | [Crystals](https://garmoth.com/crystal-planner/user) |
-| [Skill Add-ons](http://localhost:5173/skill-addon-planner/user) | Search by class and specialization, assign up to six skills and record effects, tiers and timing. | The picker covers 1,381 rows across 32 classes. The historical search includes 749 names with partial cooldown evidence. | [Add-ons](https://garmoth.com/skill-addon-planner/user) |
+| [Skill Add-ons](http://localhost:5173/skill-addon-planner/user) | Search by class and specialization, assign up to six skills and record effects, tiers and timing. | The picker covers 1,381 rows across 32 classes. The historical search includes 753 names with partial cooldown evidence. | [Add-ons](https://garmoth.com/skill-addon-planner/user) |
 
 ## Enhancing
 

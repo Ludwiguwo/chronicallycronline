@@ -3,6 +3,8 @@ import type { Spec } from './character'
 import { gearItemUrl } from './itemArtwork'
 import { addonKey, blankAddon, skillKey, type Addon } from './addons'
 import { addonChoices } from './addonPopularity'
+import { findSkill } from './skillCatalog'
+import patchSkills from './catalog/patchSkills.json'
 export { skillKey }
 
 // Only known, local basenames are used. Build names and typed skill names
@@ -227,20 +229,49 @@ for (const [cls, groups] of Object.entries(addonSkills)) {
   indexed.set(cls, byName)
 }
 export const skillForName = (cls: string, name: string) => indexed.get(cls)?.get(skillKey(name))
+
+// Patch names, rank-specific artwork and freeform variants are independent
+// of the skills that accept a public add-on code. Keep them out of indexed.
+type PatchSkill = { id: number; sprite: string }
+const patchIndex = new Map<string, Map<string, PatchSkill>>()
+for (const [cls, entries] of Object.entries(patchSkills)) {
+  const rows = new Map<string, PatchSkill>()
+  for (const [name, id, sprite, rank] of entries as [string, number, string, string?][]) {
+    rows.set(skillKey(name) + (rank ? ':' + rank : ''), { id, sprite })
+  }
+  patchIndex.set(cls, rows)
+}
+
+export function patchSkillForName(cls: string, name: string) {
+  const rows = patchIndex.get(cls)
+  if (!rows) return
+  const key = skillKey(findSkill(cls, name)?.name ?? name)
+  const rank = name
+    .trim()
+    .match(/\s+(II|III|IV)$/i)?.[1]
+    .toUpperCase()
+  return (rank && rows.get(key + ':' + rank)) || rows.get(key)
+}
+
 export function skillIconUrl(cls: string, name: string) {
-  const skill = skillForName(cls, name)
+  const patch = patchSkillForName(cls, name)
+  if (patch) return '/gear/skills/patch/' + patch.sprite + '.webp'
+  const skill = skillForName(cls, name) ?? skillForName(cls, findSkill(cls, name)?.name ?? '')
   return skill ? '/gear/skills/' + skill[2] + '.webp' : undefined
 }
 
 // Changing the preset's specialization keeps shared skills in place. A
 // character switching weapon style can still use a preset unchanged.
-export function specializationAddons(cls:string, spec:Spec, rows:Addon[]) {
-  const available=new Set(skillGroups(cls,spec).flatMap(({style,skills})=>
-    addonChoices(cls,style,skills).map(({name,variant})=>addonKey({skill:name,variant}))))
-  return rows.map(row=>{
-    const skill=skillForName(cls,row.skill)
+export function specializationAddons(cls: string, spec: Spec, rows: Addon[]) {
+  const available = new Set(
+    skillGroups(cls, spec).flatMap(({ style, skills }) =>
+      addonChoices(cls, style, skills).map(({ name, variant }) => addonKey({ skill: name, variant })),
+    ),
+  )
+  return rows.map((row) => {
+    const skill = skillForName(cls, row.skill)
     // Keep custom rotation notes and legacy names with no catalog entry.
-    if(!skill||available.has(addonKey({skill:skill[0],variant:row.variant})))return row
+    if (!skill || available.has(addonKey({ skill: skill[0], variant: row.variant }))) return row
     return blankAddon()
   })
 }

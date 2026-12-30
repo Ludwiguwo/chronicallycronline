@@ -1,4 +1,4 @@
-import { skillCatalog, type SkillChoice } from './skillCatalog'
+import { empoweredName, skillCatalog, type SkillChoice } from './skillCatalog'
 import { add, type Stats } from './stats'
 
 export interface Addon {
@@ -55,15 +55,15 @@ export const byEffect = new Map(effects.map((e) => [e.key, e]))
 export function skillKey(text: string) {
   const name = text.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().trim()
   return (
-    name
+    (name
       .replace(/\s+(?:i{1,3}|iv|v|vi{1,3}|ix|x)$/, '')
       .replace(/[^\p{L}\p{N}]+/gu, ' ')
-      .trim() || name
+      .trim() || name) + (empoweredName(text) ? '!' : '')
   )
 }
-export function addonKey(row: Pick<Addon,'skill'|'variant'>) {
-  const name=skillKey(row.skill)
-  return name&&row.variant?name+'#'+row.variant:name
+export function addonKey(row: Pick<Addon, 'skill' | 'variant'>) {
+  const name = skillKey(row.skill)
+  return name && row.variant ? name + '#' + row.variant : name
 }
 export function addonEffects(rows: Addon[], level: number) {
   const seen = new Set<string>()
@@ -125,12 +125,14 @@ export function effectTier(row: Addon, index: number) {
   return row.effectTiers?.[index] ?? row.tier
 }
 export function editAddon(row: Addon, patch: Partial<Addon>): Addon {
-  const {effectTiers, ...updated} = {...row, ...patch}
-  if(updated.skill!==row.skill && !Object.hasOwn(patch,'variant'))delete updated.variant
-  if (!effectTiers || updated.skill !== row.skill || updated.variant!==row.variant || updated.tier !== row.tier) return updated
-  const tierAt = (i: number) => updated.effects[i] && updated.effects[i] === row.effects[i] ? effectTiers[i] : updated.tier
-  const tiers: [number, number] = [tierAt(0),tierAt(1)]
-  return tiers.every(t=>t===updated.tier) ? updated : {...updated, effectTiers: tiers}
+  const { effectTiers, ...updated } = { ...row, ...patch }
+  if (updated.skill !== row.skill && !Object.hasOwn(patch, 'variant')) delete updated.variant
+  if (!effectTiers || updated.skill !== row.skill || updated.variant !== row.variant || updated.tier !== row.tier)
+    return updated
+  const tierAt = (i: number) =>
+    updated.effects[i] && updated.effects[i] === row.effects[i] ? effectTiers[i] : updated.tier
+  const tiers: [number, number] = [tierAt(0), tierAt(1)]
+  return tiers.every((t) => t === updated.tier) ? updated : { ...updated, effectTiers: tiers }
 }
 
 export const addonTemplates = {
@@ -160,5 +162,7 @@ export const addonTemplates = {
   ],
 }
 export function applyAddonTemplate(rows: Addon[], name: keyof typeof addonTemplates): Addon[] {
-  return rows.map((row, i) => editAddon(row, { effects: [addonTemplates[name][i][0], addonTemplates[name][i][1]], effectTiers: undefined }))
+  return rows.map((row, i) =>
+    editAddon(row, { effects: [addonTemplates[name][i][0], addonTemplates[name][i][1]], effectTiers: undefined }),
+  )
 }

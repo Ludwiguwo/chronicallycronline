@@ -16,7 +16,7 @@ import {
 } from './skillCatalog'
 import { usePlanner } from './shared'
 import { SkillIcon } from './LoadoutIcons'
-import { skillForName, skillKey } from './loadoutArtwork'
+import { patchSkillForName, skillForName, skillKey } from './loadoutArtwork'
 import './addon-picker.css'
 
 export function SkillReference({ id, children }: { id: SkillSource; children?: ReactNode }) {
@@ -53,6 +53,7 @@ export function SkillEvidence({ index, setTier }: { index: number; setTier: (tie
   const current = b.addons[index]
   const skill = findSkill(b.cls, current.skill)
   const known = skillForName(b.cls, current.skill)
+  const artwork = patchSkillForName(b.cls, current.skill)
   if (!skill && known)
     return (
       <div className="gear-skill-evidence">
@@ -85,6 +86,17 @@ export function SkillEvidence({ index, setTier }: { index: number; setTier: (tie
         </span>
       )}
       <SkillReference id={skill.source} />
+      {artwork && (
+        <a
+          className="gear-source"
+          href={'https://bdocodex.com/us/skill/' + artwork.id + '/'}
+          target="_blank"
+          rel="noopener noreferrer"
+          title="Skill artwork and description"
+        >
+          BDO Codex <ArrowUpRight size={13} aria-hidden />
+        </a>
+      )}
       {compatible && tier !== undefined && current.tier !== tier && (
         <Button size="sm" onClick={() => setTier(tier)} aria-label={'Use tier ' + tier + ' for skill ' + (index + 1)}>
           Use tier {tier}

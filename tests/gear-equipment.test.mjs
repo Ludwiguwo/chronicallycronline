@@ -46,11 +46,16 @@ test('every planner image outside the item directory matches a reviewed source a
     .filter(entry=>entry.isFile())
     .map(entry=>(entry.parentPath+'/'+entry.name).replaceAll('\\','/').split('/public/').at(-1))
     .filter(path=>!path.startsWith('gear/items/')).map(path=>'/'+path).sort()
-  assert.equal(files.length,1401)
+  const supplemental=files.filter(path=>path.startsWith('/gear/skills/patch/'))
+  assert.equal(supplemental.length,373)
+  assert.equal(files.length-supplemental.length,1401)
   assert.deepEqual(files,Object.keys(artwork).sort())
   for(const path of files){
     const [url,sha256]=artwork[path]
-    assert.match(url,/^https:\/\/assets\.garmoth\.com\//)
+    if(path.startsWith('/gear/skills/patch/')){
+      assert.match(url,/^https:\/\/bdocodex\.com\/items\/new_icon\/04_pc_skill\/01_pc_skill\/[\w]+\/[\w]+\.webp$/)
+      assert.equal(path.split('/').at(-1),url.split('/').at(-1))
+    }else assert.match(url,/^https:\/\/assets\.garmoth\.com\//)
     assert.match(path,/\.(webp|png|svg)$/)
     assert.equal(digest(readFileSync(root('public'+path))),sha256,path+' from '+url)
   }

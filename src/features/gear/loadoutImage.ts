@@ -1,46 +1,44 @@
 import type { Build } from './build'
-import { byEffect, effectDuration, effectTier } from './addons'
-import { crystalById, crystalIconId, crystalSlotLabel, lockReason } from './crystals'
-import { buffById, buffLabel, durationLabel } from './consumables'
+import { effectTier } from './addons'
+import { effectText } from './addonEffects'
+import { crystalById, crystalIconId, crystalOrder, crystalSlotLabel, lockReason } from './crystals'
+import { buffById, buffCategory, buffLabel, durationLabel } from './consumables'
+import { buffPresetOrder } from './presetCodes'
 import { specLabel } from './character'
 import { gearItemUrl, classEmblemUrl } from './itemArtwork'
 import { buffIconUrl, skillIconUrl } from './loadoutArtwork'
 import { loadoutNames, type LoadoutKind } from './loadoutPresets'
 import { canvasPng, download, fileName, loadImage } from './imageCard'
-import { describe } from './stats'
 
 // A preset image is a shareable list. It deliberately omits character names,
 // private shopping quantities, silver overrides and skill rotation notes.
 export function loadoutImageRows(b: Build, kind: LoadoutKind) {
   if (kind === 'crystals')
-    return b.crystals.flatMap((id, i) => {
+    return crystalOrder.flatMap((i) => {
+      const id = b.crystals[i]
       const item = crystalById.get(id)
       return item
         ? [
             {
               name: item.name,
-              detail: crystalSlotLabel(i,b.unlocks) + (lockReason(i, b.gear, b.unlocks) ? ' · Inactive' : ''),
+              detail: crystalSlotLabel(i, b.unlocks) + (lockReason(i, b.gear, b.unlocks) ? ' · Inactive' : ''),
               src: gearItemUrl(crystalIconId(id)),
             },
           ]
         : []
     })
   if (kind === 'consumables')
-    return b.session.ids.map((id) => {
+    return buffPresetOrder(b.session.ids).map((id) => {
       const item = buffById.get(id)!
       return {
         name: buffLabel(item),
-        detail: item.group + ' · ' + durationLabel(b.session.durations[id] ?? item.minutes),
+        detail: (item.section ?? buffCategory(item)) + ' · ' + durationLabel(b.session.durations[id] ?? item.minutes),
         src: buffIconUrl(id),
       }
     })
   return b.addons.flatMap((row, i) => {
     if (!row.skill.trim()) return []
-    const effects = row.effects.flatMap((k,index) => {
-      const effect = byEffect.get(k),
-        seconds = effectDuration(k, effectTier(row,index))
-      return effect ? [describe(effect.stats) + (seconds ? ' · ' + seconds + 's' : '')] : []
-    })
+    const effects = row.effects.map((key, index) => effectText(key, effectTier(row, index))).filter(Boolean)
     return [
       {
         name: i + 1 + '. ' + row.skill + ' · Tier ' + row.tier,
@@ -53,23 +51,24 @@ export function loadoutImageRows(b: Build, kind: LoadoutKind) {
 
 // Large food and elixir selections need extra columns to stay inside the
 // canvas dimensions and pixel budgets of mobile browsers.
-export function loadoutSize(count:number){
-  const columns=count<=8?1:Math.max(2,Math.ceil(Math.sqrt(count*66/620)))
-  const cell=columns===1?720:510
-  const w=cell*columns+48,h=136+Math.max(1,Math.ceil(count/columns))*66
-  return {columns,cell,w,h,scale:Math.min(2,Math.sqrt(16_000_000/(w*h)),8192/Math.max(w,h))}
+export function loadoutSize(count: number) {
+  const columns = count <= 8 ? 1 : Math.max(2, Math.ceil(Math.sqrt((count * 66) / 620)))
+  const cell = columns === 1 ? 720 : 510
+  const w = cell * columns + 48,
+    h = 136 + Math.max(1, Math.ceil(count / columns)) * 66
+  return { columns, cell, w, h, scale: Math.min(2, Math.sqrt(16_000_000 / (w * h)), 8192 / Math.max(w, h)) }
 }
 
 export async function exportLoadout(b: Build, kind: LoadoutKind) {
   const rows = loadoutImageRows(b, kind)
   const icons = await Promise.all(rows.map((row) => loadImage(row.src)))
-  const {columns,cell,w,h,scale}=loadoutSize(rows.length)
+  const { columns, cell, w, h, scale } = loadoutSize(rows.length)
   const canvas = document.createElement('canvas')
   canvas.width = Math.floor(w * scale)
   canvas.height = Math.floor(h * scale)
   const ctx = canvas.getContext('2d')
   if (!ctx) throw Error('Canvas unavailable')
-  ctx.scale(scale,scale)
+  ctx.scale(scale, scale)
   ctx.fillStyle = '#141619'
   ctx.fillRect(0, 0, w, h)
   const line = (s: string, x: number, y: number, width: number, color: string, font: string) => {

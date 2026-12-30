@@ -16,8 +16,15 @@ test('the class skill picker keeps manual notes, warns about specialization and 
   await search.fill('dusk slash')
   await modal.getByRole('checkbox', { name: 'Timing available' }).check()
   await expect(modal.getByRole('option', { name: /Dusk Slash/ })).toContainText('13s cooldown')
+  const icon = modal.getByRole('img', { name: 'Dusk Slash' })
+  await expect(icon).toHaveAttribute('src', '/gear/skills/patch/phm_skill_4054.webp')
+  await expect(icon).toHaveJSProperty('naturalWidth', 44)
   await search.press('Enter')
   await expect(page.getByLabel('Skill 1 name', { exact: true })).toHaveValue('Dusk Slash')
+  await expect(page.getByRole('link', { name: 'BDO Codex', exact: true })).toHaveAttribute(
+    'href',
+    'https://bdocodex.com/us/skill/4054/',
+  )
   await expect(notes).toHaveValue('After the pull')
   await button(page, 'Find skill 2').click()
   await search.fill('Dusk Slash')
@@ -31,6 +38,7 @@ test('the class skill picker keeps manual notes, warns about specialization and 
   await button(page, 'After the pull').click()
   await expect(notes).toHaveValue('After the pull')
   await expect(page.getByLabel('Skill 2 name', { exact: true })).toHaveValue('Prime: Heavy Strike')
+  await expect(page.getByRole('img', { name: 'Prime: Heavy Strike' }).first()).toHaveJSProperty('naturalWidth', 44)
 })
 
 test('combat EXP uses the new party share only for raw kills and respects the explicit level cap', async ({ page }) => {
