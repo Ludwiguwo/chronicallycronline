@@ -63,7 +63,7 @@ Open the [Gear Planner](http://localhost:5173/character/default) to build a char
 
 ## Public observations
 
-Public Garmoth pages were inspected in the T3 preview browser on 28–29 December 2026 UTC. The first survey captured 75 public screens across the site. The follow-up captured individual planner controls, equipment states, mobile layouts and analysis tools. These screenshots are private research references. The running site uses local [catalogs](../src/features/gear/catalog/), [artwork](#artwork-verification) and calculations. The observations describe the visible planner. They cannot establish Garmoth’s private data feeds, refresh schedule or subscription algorithms.
+Public Garmoth pages were inspected in the T3 preview browser on 28–30 December 2026 UTC. The first survey captured 75 public screens across the site. The follow-up captured individual planner controls, equipment states, mobile layouts and analysis tools. These screenshots are private research references. The running site uses local [catalogs](../src/features/gear/catalog/), [artwork](#artwork-verification) and calculations. The observations describe the visible planner. They cannot establish Garmoth’s private data feeds, refresh schedule or subscription algorithms.
 
 | Public page | Capture and observation |
 | --- | --- |
