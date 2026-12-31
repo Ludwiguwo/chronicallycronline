@@ -3,7 +3,8 @@ import { useSearchParams } from 'react-router-dom'
 import { Button, Empty, Select, Switch, Tabs } from '@/components/ui'
 import { useSaved } from '@/lib/state'
 import { maxBuilds, uniqueId } from './build'
-import { areaByName, areaTarget, initialTarget, type Target } from './combat'
+import { areaByName, areaTarget, initialTarget, optimizerAreaByName, optimizerAreas, type Target } from './combat'
+import { PowerOptimizer } from './PowerOptimizer'
 import {
   objectives,
   optimize,
@@ -49,7 +50,7 @@ function Optimizer({ t }: { t: Target }) {
   return (
     <section className="panel ga-panel ga-optimizer">
       <header className="ga-page-heading">
-        <h2>Gear Optimizer</h2>
+        <h2>Loadout search</h2>
         <span className="muted">
           {preset
             ? 'Current ' + objectives[objective].toLowerCase() + ' · ' + number(base)
@@ -192,9 +193,12 @@ export default function TargetPage({ view }: { view: string }) {
   const { b } = usePlanner()
   const isOptimizer = view === 'gear-optimizer'
   const [mode, setMode] = useState('pve')
-  const pvp = view === 'compare/pvp-damage' || (isOptimizer && mode === 'pvp')
-  const [raw, set] = useSaved<Target>(pvp ? 'gear.target.pvp' : 'gear.target.pve', initialTarget(pvp))
   const [params, setParams] = useSearchParams()
+  const utility = b.kind === 'life' || isHunting(b.gear.main?.listing)
+  const advanced = params.get('view') === 'advanced' || (utility && !params.has('view') && !params.has('zone'))
+  const pvp = view === 'compare/pvp-damage' || (isOptimizer && advanced && mode === 'pvp')
+  const defaultScenario = useMemo(() => initialTarget(pvp), [pvp])
+  const [raw, set] = useSaved<Target>(pvp ? 'gear.target.pvp' : 'gear.target.pve', defaultScenario)
   const requested =
     view === 'pve/caps' || view === 'compare/pve-damage' ? areaByName.get(params.get('zone') ?? '') : undefined
   const saved = useMemo(() => {
@@ -204,7 +208,24 @@ export default function TargetPage({ view }: { view: string }) {
   // A link from a grind spot previews a target. Opening it never rewrites
   // a saved cap, selected species or favorites for this account.
   const preview = !!requested && saved.zone !== requested.name
-  const t = useMemo(() => (preview ? areaTarget(saved, requested) : saved), [preview, saved, requested])
+  const t = useMemo(() => {
+    if (isOptimizer && !pvp && saved.zone && !optimizerAreaByName.has(saved.zone))
+      return areaTarget(saved, optimizerAreas[0])
+    return preview ? areaTarget(saved, requested) : saved
+  }, [preview, saved, requested, isOptimizer, pvp])
+  const spot = optimizerAreaByName.get(params.get('zone') ?? '')
+  const [lastSpot, remember] = useState(spot)
+  const selectedSpot =
+    spot ?? lastSpot ?? (raw !== defaultScenario ? optimizerAreaByName.get(t.zone) : undefined) ?? optimizerAreas[0]
+  const tab = advanced ? 'advanced' : spot || params.get('view') === 'spots' ? 'spots' : 'price'
+  const switchTab = (value: string) => {
+    const next = new URLSearchParams()
+    if (spot) remember(spot)
+    if (value === 'spots') next.set('zone', selectedSpot.name)
+    else if (value !== 'price' || utility) next.set('view', value)
+    if (value !== 'advanced') setMode('pve')
+    setParams(next, { replace: true, preventScrollReset: true })
+  }
   function endPreview() {
     const next = new URLSearchParams(params)
     next.delete('zone')
@@ -237,29 +258,54 @@ export default function TargetPage({ view }: { view: string }) {
         </div>
       )}
       {isOptimizer ? (
-        <div className="ga-analysis">
-          <div className="ga-planner">
-            <aside className="ga-stack">
-              <AnalysisLoadout />
-              <div className="panel ga-panel">
-                <Tabs
-                  value={mode}
-                  onChange={setMode}
-                  aria-label="Optimization target"
-                  options={[
-                    { value: 'pve', label: 'PvE target' },
-                    { value: 'pvp', label: 'PvP target' },
-                  ]}
-                />
-                {t.pvp ? <Defender t={t} update={update} /> : <MonsterTarget t={t} update={update} />}
-                <Assumptions t={t} update={update} open />
-              </div>
-            </aside>
-            <Optimizer key={isHunting(b.gear.main?.listing) ? 'hunting' : 'combat'} t={t} />
-          </div>
+        <div className="ga-analysis ga-power-optimizer">
+          <header className="ga-page-heading ga-power-heading">
+            <h2>Gear Optimizer</h2>
+            <Tabs
+              value={tab}
+              onChange={switchTab}
+              aria-label="Optimizer view"
+              options={[
+                { value: 'price', label: 'Silver per AP' },
+                { value: 'spots', label: 'Grind spots' },
+                { value: 'advanced', label: 'Advanced' },
+              ]}
+            />
+          </header>
+          {!advanced ? (
+            <PowerOptimizer
+              t={t}
+              spots={tab === 'spots'}
+              area={selectedSpot}
+              select={(area) => {
+                remember(area)
+                setParams({ zone: area.name }, { replace: true, preventScrollReset: true })
+              }}
+            />
+          ) : (
+            <div className="ga-planner">
+              <aside className="ga-stack">
+                <AnalysisLoadout />
+                <div className="panel ga-panel">
+                  <Tabs
+                    value={mode}
+                    onChange={setMode}
+                    aria-label="Optimization target"
+                    options={[
+                      { value: 'pve', label: 'PvE target' },
+                      { value: 'pvp', label: 'PvP target' },
+                    ]}
+                  />
+                  {t.pvp ? <Defender t={t} update={update} /> : <MonsterTarget t={t} update={update} highEnd />}
+                  <Assumptions t={t} update={update} open />
+                </div>
+              </aside>
+              <Optimizer key={isHunting(b.gear.main?.listing) ? 'hunting' : 'combat'} t={t} />
+            </div>
+          )}
         </div>
       ) : view === 'pve/caps' ? (
-        <ZoneCaps t={t} update={update} preview={preview} />
+        <ZoneCaps t={t} update={update} preview={!!requested} />
       ) : (
         <DamageComparison key={view} t={t} update={update} />
       )}

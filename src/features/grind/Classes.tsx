@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
-import { ChartSpline, Info, Medal } from 'lucide-react'
+import { Info, Medal } from 'lucide-react'
 import { Button, Empty, PageTitle, Select, Switch } from '@/components/ui'
 import { silver } from '@/lib/format'
 import { FromPerformance, GrindLibrary } from '@/features/looks/GrindRanking'
@@ -223,21 +223,14 @@ export default function ClassesPage({ tier }: { tier: boolean }) {
         }
         actions={
           <>
-            <Button asChild>
-              <Link to={tracker + (tier ? '/class-popularity' : '/tier-list')}>
-                {tier ? (
-                  <>
-                    <ChartSpline size={15} />
-                    Class popularity
-                  </>
-                ) : (
-                  <>
-                    <Medal size={15} />
-                    Grind tiers
-                  </>
-                )}
-              </Link>
-            </Button>
+            {!tier && (
+              <Button asChild>
+                <Link to={tracker + '/tier-list'}>
+                  <Medal size={15} />
+                  Grind tiers
+                </Link>
+              </Button>
+            )}
             <AddSession />
           </>
         }

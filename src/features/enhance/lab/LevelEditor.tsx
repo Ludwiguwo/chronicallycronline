@@ -15,7 +15,7 @@ export const methodLabel: Record<Method, string> = { raw: 'Raw', cron: 'Cron', o
 export function StackLink({ lab, c, r }: { lab: Lab; c: Choice; r: Level }) {
   const location = useLocation()
   const p = new URLSearchParams({ fs: String(r.baseFS), choice: c.id, grade: r.rule.target })
-  if (/\/(?:costs(?:\/[a-z0-9-]+)?|workshop)$/.test(location.pathname))
+  if (/\/(?:costs(?:\/[a-z0-9-]+)?|workshop|upgrade-path)$/.test(location.pathname))
     p.set('back', location.pathname + location.search)
   return (
     <Link className="enh-source" to={'/enhancing-simulator/failstack-optimizer?' + p}>

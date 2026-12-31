@@ -15,7 +15,7 @@ export const worldSchema = z.object({
   cave: z.boolean(),
   timer: z.boolean(),
 })
-const defaults = { time: true, boss: true, edana: false, cave: false, timer: true }
+const defaults = { time: true, boss: true, edana: false, cave: false, timer: false }
 export function useWorldSettings() {
   const [raw, save] = useSaved('header.widgets', defaults)
   const parsed = worldSchema.safeParse(raw)

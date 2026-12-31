@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
-import { ArrowUpRight, ChevronLeft, ChevronRight, CircleHelp, SlidersHorizontal, Trophy } from 'lucide-react'
+import { ArrowUpRight, ChevronLeft, ChevronRight, CircleHelp, SlidersHorizontal } from 'lucide-react'
 import { Button, Empty, Modal, PageTitle, Select, Switch, Tabs } from '@/components/ui'
 import { silver } from '@/lib/format'
 import {
@@ -19,7 +19,7 @@ import { compareGroups, orderGroups, type InsightOrder, type InsightRow, type In
 import InsightChart from './InsightChart'
 import { SessionDetails } from './History'
 import { startOfDays, timeLabel, type Sample } from './insights'
-import { activities, specializations, type Session } from './session'
+import { activities, activeActivity, trackerChoice, specializations, type Session } from './session'
 import { useGrind, useSamples } from './state'
 import Nav from './Nav'
 
@@ -300,7 +300,7 @@ function Insights({ initial }: { initial: 'league' | 'personal' }) {
       data.samples.filter(
         (s) =>
           s.at >= start &&
-          (!mode || s.mode === mode) &&
+          (mode ? s.mode === mode : activeActivity(s.mode)) &&
           (!spot || s.spot === spot) &&
           (!className || (s.className || '_') === className) &&
           (!spec || (s.spec || '_') === spec),
@@ -326,14 +326,10 @@ function Insights({ initial }: { initial: 'league' | 'personal' }) {
     <>
       <PageTitle
         title="Grind insights"
-        description={'Compare earnings and consistency across your ' + region + ' runs or recent league reports.'}
+        description={
+          'Compare earnings and consistency across your ' + region + (league ? ' league reports.' : ' runs.')
+        }
       >
-        <Button asChild>
-          <Link to={tracker + '/league'}>
-            <Trophy size={15} />
-            League
-          </Link>
-        </Button>
         <AddSession />
       </PageTitle>
       <Nav active="insights" />
@@ -345,20 +341,27 @@ function Insights({ initial }: { initial: 'league' | 'personal' }) {
             onChange={(v) => set({ view: v, order: '', hours: '' })}
             options={views}
           />
-          <SourceChoice
-            query={{
-              ...data,
-              setDataSource: (value) => {
-                const next = typeof value === 'function' ? value(data.dataSource) : value
-                set({ source: next === 'league' ? 'league' : '', spot: '', class: '', spec: '' })
-              },
-            }}
-          />
+          {league && (
+            <SourceChoice
+              query={{
+                ...data,
+                setDataSource: (value) => {
+                  const next = typeof value === 'function' ? value(data.dataSource) : value
+                  set({ source: next === 'league' ? 'league' : '', spot: '', class: '', spec: '' })
+                },
+              }}
+            />
+          )}
         </div>
         <div className="gr-toolbar gr-insight-filters">
           <div className="row">
             <SlidersHorizontal size={15} className="muted" />
-            <Select aria-label="Activity" options={modes} value={mode} onChange={(mode) => set({ mode, spot: '' })} />
+            <Select
+              aria-label="Activity"
+              options={modes.filter(trackerChoice(mode))}
+              value={mode}
+              onChange={(mode) => set({ mode, spot: '' })}
+            />
             <Period value={period} onChange={(period) => set({ period })} />
             <Select
               aria-label="Spot or route"

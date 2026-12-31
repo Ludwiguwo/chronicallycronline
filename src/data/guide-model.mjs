@@ -52,6 +52,7 @@ export const relatedTools = [
   '/skill-addon-planner/user',
   '/enhancing-simulator',
   '/enhancing-simulator/workshop',
+  '/character/default/upgrade-path',
   '/enhancing-simulator/costs',
   '/enhancing-simulator/failstack-optimizer',
   '/enhancing-simulator/alchemy-stones',

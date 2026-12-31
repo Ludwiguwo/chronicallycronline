@@ -161,7 +161,6 @@ function AlertMenu() {
       title: 'Market Alerts',
       detail: alerts ? alerts + ' active in ' + region : 'Watch an item’s stock or price',
     },
-    { icon: Bookmark, path: '/grind-timer', title: 'Grind Timer', detail: 'Set reminders for your consumables' },
   ]
   return (
     <Popover.Root open={open} onOpenChange={setOpen}>

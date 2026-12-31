@@ -30,7 +30,7 @@ import {
 import { Axe, Castle, MapPinned, ScrollText, Skull, Swords, X } from 'lucide-react'
 import { Button, Input } from '@/components/ui'
 import { useCustomSpots, useGrind } from '../state'
-import type { Activity, Session } from '../session'
+import { activeActivity, type Activity, type Session } from '../session'
 import {
   customRoute,
   favoriteKey,
@@ -94,30 +94,32 @@ export function ModeSelector({
       className={vertical ? 'gt-rail' : 'gt-mode-switch'}
       aria-label={vertical ? 'Tracker activities' : 'Summary activities'}
     >
-      {modes.map((m) => {
-        const Icon = modesArt[m],
-          label = modeLabels[m]
-        const link = (
-          <Link
-            to={modePath(m)}
-            onClick={close}
-            className="gt-mode"
-            aria-current={m === mode ? 'page' : undefined}
-            aria-label={label}
-            key={m}
-          >
-            <Icon size={vertical ? 19 : 15} />
-            {!vertical && <span>{label}</span>}
-          </Link>
-        )
-        return vertical ? (
-          <Tip key={m} side="right" text={label}>
-            {link}
-          </Tip>
-        ) : (
-          link
-        )
-      })}
+      {modes
+        .filter((m) => activeActivity(m) || m === mode)
+        .map((m) => {
+          const Icon = modesArt[m],
+            label = modeLabels[m]
+          const link = (
+            <Link
+              to={modePath(m)}
+              onClick={close}
+              className="gt-mode"
+              aria-current={m === mode ? 'page' : undefined}
+              aria-label={label}
+              key={m}
+            >
+              <Icon size={vertical ? 19 : 15} />
+              {!vertical && <span>{label}</span>}
+            </Link>
+          )
+          return vertical ? (
+            <Tip key={m} side="right" text={label}>
+              {link}
+            </Tip>
+          ) : (
+            link
+          )
+        })}
     </nav>
   )
 }

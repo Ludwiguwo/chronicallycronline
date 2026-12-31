@@ -253,6 +253,8 @@ test('Planner hands off the equipped grade, slot and class and leaves the origin
   await page.getByRole('option', { name: 'Sovereign Longsword', exact: true }).click()
   await page.getByRole('radio', { name: 'SEP (VII)', exact: true }).click()
   await main(page).getByRole('link', { name: 'Enhancement costs', exact: true }).first().click()
+  await expect(page).toHaveURL(/\/character\/default\/upgrade-path\?/)
+  await expect(page.getByRole('combobox', { name: 'Planned equipment' })).toContainText('Sovereign Longsword')
   await expect(page.getByRole('combobox', { name: 'Starting level' })).toContainText('SEP')
   await expect(page.getByRole('combobox', { name: 'Goal level' })).toContainText('OCT')
   await selectChoice(page, 'Goal level', 'NOV')

@@ -1,6 +1,8 @@
 import {
   AlarmClock,
   Anvil,
+  Archive,
+  Castle,
   ArrowLeftRight,
   Award,
   Bell,
@@ -54,7 +56,9 @@ const tool = (name: string, path: string, icon: LucideIcon, detail: string, keyw
   detail,
   keywords,
 })
-export const groups: Group[] = [
+export const standaloneCosts = '/enhancing-simulator/costs'
+export const upgradePath = '/character/default/upgrade-path'
+const catalog: Group[] = [
   {
     name: 'Market',
     tools: [
@@ -180,8 +184,15 @@ export const groups: Group[] = [
         'enhancing journal tap log luck pity anvil history OBS',
       ),
       tool(
+        'Upgrade path',
+        upgradePath,
+        ChartColumnIncreasing,
+        'Plan gear upgrades with enhancement costs, stacks and success rates.',
+        'enhancement costs enhancing cost calculator failstacks FS pity cron weekly',
+      ),
+      tool(
         'Enhancement Costs',
-        '/enhancing-simulator/costs',
+        standaloneCosts,
         Coins,
         'Estimate an upgrade range and compare buying.',
         'enhancing cost calculator failstacks FS pity cron weekly',
@@ -295,7 +306,23 @@ export const groups: Group[] = [
     ],
   },
 ]
+// Keep existing URLs, guides and saved shortcuts valid even when a tool leaves the active directory.
+export const archivePath = '/tools?view=archive'
+export const archivedModes = ['scrolls', 'dungeon', 'bosses'] as const
+const retired = new Set([
+  '/grind-timer',
+  ...['combat-exp', 'league', 'leaderboard', 'class-popularity', 'custom-prices', 'monster-ap-caps'].map(
+    (view) => '/grind-tracker/' + view,
+  ),
+  ...archivedModes.map((mode) => '/grind-tracker/user/' + mode + '/summary'),
+])
+export const isArchivedTool = (path: string) => retired.has(path.split(/[?#]/)[0].replace(/\/+$/, ''))
+// The original calculator remains addressable from the workshop, market
+// and saved links. Navigation uses the planner for enhancement costs.
+const primary = (t: Tool) => !isArchivedTool(t.path) && t.path !== standaloneCosts
+export const groups = catalog.map((g) => ({ ...g, tools: g.tools.filter(primary) }))
 export const allTools = groups.flatMap((g) => g.tools)
+export const shortcutCatalog = catalog.flatMap((g) => g.tools)
 export const otherPages = [
   tool('All Tools', '/tools', LayoutGrid, 'Browse the full toolkit.'),
   tool('Guides', '/guides', BookOpenText, 'Browse guides and saved articles.', 'help tutorial adventure journals'),
@@ -329,6 +356,10 @@ export const defaultShortcuts = [
   '/checklist',
 ]
 export const subpages = [
+  tool('Archived tools', archivePath, Archive, 'Open archived Grind Tracker tools and activities.', 'archive'),
+  tool('Scrolls', '/grind-tracker/user/scrolls/summary', ScrollText, 'Review scroll runs, quantities and loot.'),
+  tool('Dungeon', '/grind-tracker/user/dungeon/summary', Castle, 'Review dungeon runs and rewards.'),
+  tool('Bosses', '/grind-tracker/user/bosses/summary', Skull, 'Review boss sessions and drops.'),
   tool('Node War caps', '/character/default/node-war', Shield, 'Compare your loadout to Tier 1 limits.'),
   tool('Life skill gear', '/character/default/life-gear', Boxes, 'Plan life tools, knots and the Evergreen Orb.'),
   tool('Horse gear', '/character/default/horse-gear', Shield, 'Plan equipment for your mount.'),
@@ -484,19 +515,30 @@ export const subpages = [
     'Set passive skills and guild bonuses.',
   ),
   tool('Treasure tracker', '/character/default/treasures', Trophy, 'Track rare drops and infinite potion pieces.'),
-  tool('Upgrade path', '/character/default/upgrade-path', ChartColumnIncreasing, 'Plan your next gear upgrades.'),
   tool(
     'Equipped AP & DP brackets',
     '/character/default/brackets',
     Target,
     'Find the next AP and DP thresholds for your current loadout.',
   ),
-  tool('Gear optimizer', '/character/default/gear-optimizer', WandSparkles, 'Compare gear options for a target.'),
+  tool(
+    'Gear optimizer',
+    '/character/default/gear-optimizer',
+    WandSparkles,
+    'Find the cheapest monster and total AP gains for your build and grind spots.',
+    'silver per AP crystals lightstones reforge',
+  ),
   tool('Compare stats', '/character/default/compare/stats', ArrowLeftRight, 'Check stat differences between builds.'),
   tool('Compare silver', '/character/default/compare/silver', HandCoins, 'Compare the cost of gear builds.'),
   tool('PvE damage calculator', '/character/default/compare/pve-damage', Swords, 'Estimate damage against a monster.'),
   tool('PvP damage calculator', '/character/default/compare/pvp-damage', Shield, 'Estimate damage against a player.'),
-  tool('Monster zone caps', '/character/default/pve/caps', Target, 'Compare your equipped AP to monster zone limits.'),
+  tool(
+    'Monster zone caps',
+    '/character/default/pve/caps',
+    Target,
+    'Compare your equipped AP to monster zone limits.',
+    'AP caps monster ap softcap',
+  ),
   tool('Enhancement plan', '/enhancing-simulator?tool=upgrade-plan', Anvil, 'Plan and share a sequence of upgrades.'),
   tool(
     'Workshop overlay',
@@ -526,5 +568,7 @@ export const subpages = [
   tool('Create a look', '/dressing-room/create', Shirt, 'Style a character and customize dyes.'),
   tool('Privacy & terms', '/privacy', Shield, 'See how your data is used.'),
 ]
-export const pages = [...allTools, ...otherPages, ...subpages]
+export const pages = [...shortcutCatalog, ...otherPages, ...subpages]
+export const activePages = pages.filter(primary)
+export const archivedTools = pages.filter((t) => isArchivedTool(t.path) && !t.path.includes('?'))
 export const pageFor = (path: string) => pages.find((t) => t.path === path)

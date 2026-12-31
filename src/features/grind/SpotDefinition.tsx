@@ -18,7 +18,7 @@ import {
   type Definition,
   type SpotPost,
 } from './community'
-import { activities, skills, type Activity } from './session'
+import { activities, trackerChoice, skills, type Activity } from './session'
 import { useCustomSpots, useGrind } from './state'
 import { SignIn } from './LeagueShare'
 import { dropIcons } from './dropIcons'
@@ -188,7 +188,12 @@ export function SpotForm({
             </div>
           )}
           <div className="gr-fields gr-two">
-            <Select label="Activity" value={draft.mode} options={activityChoices} onChange={changeMode} />
+            <Select
+              label="Activity"
+              value={draft.mode}
+              options={activityChoices.filter(trackerChoice(draft.mode))}
+              onChange={changeMode}
+            />
             {isLife && (
               <Select
                 label="Life skill"

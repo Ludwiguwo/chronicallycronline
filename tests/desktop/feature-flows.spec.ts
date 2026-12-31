@@ -77,6 +77,7 @@ test('orb and knots, separately equipped mounts and a horse-only snapshot surviv
 
 test('optimizer compares a loadout, creates a separate copy and keeps budget filters usable', async ({ page }) => {
   await go(page, '/character/default/gear-optimizer')
+  await page.getByRole('tab', { name: 'Advanced', exact: true }).click()
   await button(page, 'Optimize preset').click()
   await expect(button(page, 'Save as copy')).toBeVisible({ timeout: 20000 })
   await expect(main(page)).toContainText('options tested')
@@ -221,7 +222,11 @@ test('custom prices, private receipt, compact filters, insights and a shared lea
   await expect(main(page)).toContainText('Tshira Ruins')
   await go(page, '/grind-tracker/user/sessions')
   await menu.click()
-  await page.getByRole('menuitem', { name: 'Share with league' }).click()
+  await expect(page.getByRole('menuitem', { name: 'Share with league' })).toHaveCount(0)
+  await page.keyboard.press('Escape')
+  await go(page, '/grind-tracker/league?view=mine')
+  await button(page, 'Share a session').click()
+  await button(page, 'Preview report').click()
   await expect(dialog(page)).not.toContainText('Private name')
   await expect(dialog(page)).not.toContainText('Secret rotation')
   await dialog(page)

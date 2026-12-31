@@ -309,10 +309,21 @@ export function ScoreStrip({ s, compact = false }: { s: Summary; compact?: boole
     </div>
   )
 }
-export function ChangeNumber({ value, unit = '', digits = 1 }: { value: number; unit?: string; digits?: number }) {
+export function ChangeNumber({
+  value,
+  unit = '',
+  digits = 1,
+  lower = false,
+}: {
+  value: number
+  unit?: string
+  digits?: number
+  lower?: boolean
+}) {
   const n = Number(value.toFixed(digits))
+  const direction = lower ? -n : n
   return (
-    <span className={clsx(n > 0 ? 'gear-positive' : n < 0 ? 'gear-negative' : 'muted')}>
+    <span className={clsx(direction > 0 ? 'gear-positive' : direction < 0 ? 'gear-negative' : 'muted')}>
       {n > 0 ? '+' : ''}
       {n.toLocaleString('en-US')}
       {unit}

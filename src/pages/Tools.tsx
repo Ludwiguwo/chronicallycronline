@@ -1,6 +1,7 @@
 import { useNavigationLanguage, localTerms } from '@/lib/navigation'
-import { useSearchParams } from 'react-router-dom'
-import { allTools, groups } from '@/data/tools'
+import { Archive, ArrowLeft } from 'lucide-react'
+import { Link, useSearchParams } from 'react-router-dom'
+import { allTools, groups, archivePath, archivedTools } from '@/data/tools'
 import { Button, Empty, PageTitle } from '@/components/ui'
 import { ToolList } from '@/components/ToolList'
 import { Survey } from '@/components/Survey'
@@ -9,6 +10,29 @@ import { FilterInput } from '@/components/FilterInput'
 export default function Tools() {
   const { t: labelFor } = useNavigationLanguage()
   const [params, change] = useSearchParams()
+  if (params.get('view') === 'archive')
+    return (
+      <>
+        <PageTitle
+          title={labelFor('Archived tools')}
+          description="These Grind Tracker views still work with your saved data and bookmarks."
+        >
+          <Button asChild>
+            <Link to="/tools">
+              <ArrowLeft size={15} />
+              {labelFor('All tools')}
+            </Link>
+          </Button>
+        </PageTitle>
+        <ToolList
+          details
+          sections={[
+            { name: 'Activities', tools: archivedTools.filter((t) => t.path.includes('/user/')) },
+            { name: 'Grind Tracker', tools: archivedTools.filter((t) => !t.path.includes('/user/')) },
+          ]}
+        />
+      </>
+    )
   const q = params.get('q') ?? ''
   const search = (s: string) => change(s ? { q: s } : {}, { replace: true })
   const tokens = localTerms(q.trim()).split(/\s+/)
@@ -40,7 +64,19 @@ export default function Tools() {
           <Button onClick={() => search('')}>Clear search</Button>
         </Empty>
       )}
-      {!q.trim() && <Survey />}
+      {!q.trim() && (
+        <>
+          <div className="row">
+            <Button variant="ghost" asChild>
+              <Link to={archivePath}>
+                <Archive size={16} />
+                {labelFor('Archived tools')}
+              </Link>
+            </Button>
+          </div>
+          <Survey />
+        </>
+      )}
     </>
   )
 }

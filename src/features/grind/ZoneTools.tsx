@@ -152,14 +152,14 @@ export function AgrisPlanner({ spot, price, onPrice }: { spot: Spot; price: numb
   )
 }
 
-export function ZoneLoot({ spot }: { spot: Spot }) {
+export function ZoneLoot({ spot, archived }: { spot: Spot; archived: boolean }) {
   const region = useRegion()
   const { market, loading, error, reload } = useDropCatalog(region)
   const { lookup } = useDropPrices(region)
   const drops = spot.drops
     .map((name) => {
       const found = market.match({ item: name, id: 0 })
-      const custom = lookup(found?.id ?? 0, name)
+      const custom = archived ? lookup(found?.id ?? 0, name) : undefined
       const priority = found?.basePrice ? 2 : custom ? 1 : 0
       return { name, found, custom, priority }
     })
@@ -221,7 +221,7 @@ export function ZoneLoot({ spot }: { spot: Spot }) {
                 <tr>
                   <th>Item</th>
                   <th>PC {region} base</th>
-                  <th>Custom price</th>
+                  {archived && <th>Custom price</th>}
                 </tr>
               </thead>
               <tbody>
@@ -243,18 +243,20 @@ export function ZoneLoot({ spot }: { spot: Spot }) {
                         )}
                       </td>
                       <td>{found?.basePrice ? silver(found.basePrice) : '—'}</td>
-                      <td>
-                        <Link
-                          aria-label={'Journal price for ' + name}
-                          className="gr-reference"
-                          to={
-                            '/grind-tracker/custom-prices?' +
-                            (found ? 'item=' + found.id : 'drop=' + encodeURIComponent(name))
-                          }
-                        >
-                          {custom ? silver(custom.price) : 'Set price'}
-                        </Link>
-                      </td>
+                      {archived && (
+                        <td>
+                          <Link
+                            aria-label={'Journal price for ' + name}
+                            className="gr-reference"
+                            to={
+                              '/grind-tracker/custom-prices?' +
+                              (found ? 'item=' + found.id : 'drop=' + encodeURIComponent(name))
+                            }
+                          >
+                            {custom ? silver(custom.price) : 'Set price'}
+                          </Link>
+                        </td>
+                      )}
                     </tr>
                   )
                 })}

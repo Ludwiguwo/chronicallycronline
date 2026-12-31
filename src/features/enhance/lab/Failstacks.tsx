@@ -280,7 +280,11 @@ export function Failstacks() {
   const back = query.get('back'),
     choice = choiceOf(query.get('choice')),
     rule = choice?.steps.find((s) => s.target === query.get('grade'))
-  const canReturn = back && /^\/enhancing-simulator\/(?:costs(?:\/[a-z0-9-]+)?|workshop)(?:\?[^#]*)?$/.test(back)
+  const canReturn =
+    back &&
+    /^\/(?:enhancing-simulator\/(?:costs(?:\/[a-z0-9-]+)?|workshop)|character\/default\/upgrade-path)(?:\?[^#]*)?$/.test(
+      back,
+    )
   return (
     <>
       <Workbench tab="failstack-optimizer">
@@ -288,7 +292,10 @@ export function Failstacks() {
       </Workbench>
       {canReturn && (
         <div className="lab-context">
-          <Link to={back}>← Return to {back.includes('/workshop') ? 'Workshop' : 'costs'}</Link>
+          <Link to={back}>
+            ← Return to{' '}
+            {back.startsWith('/character/') ? 'Upgrade Path' : back.includes('/workshop') ? 'Workshop' : 'costs'}
+          </Link>
           {choice && rule && result && !!to && result.stack <= 520 && (
             <Button
               size="sm"

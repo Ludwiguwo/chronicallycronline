@@ -87,7 +87,9 @@ test('links preview the exact monster target and do not replace saved planner se
 test('a drop without a market listing supports a reviewed custom price and never borrows a regional quote', async ({
   page,
 }) => {
-  const from = '/grind-tracker/best-grind-spots?spot=Event%20Horizon&view=loot'
+  await go(page, '/grind-tracker/best-grind-spots?spot=Event%20Horizon&view=loot')
+  await expect(dialog(page)).not.toContainText('Custom price')
+  const from = '/grind-tracker/monster-ap-caps?spot=Event%20Horizon&view=loot'
   await go(page, from)
   const modal = dialog(page)
   await expect(modal).toContainText('EU cached prices')

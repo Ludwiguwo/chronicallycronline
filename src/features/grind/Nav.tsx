@@ -17,12 +17,13 @@ import {
   Timer,
   Trophy,
 } from 'lucide-react'
+import { isArchivedTool } from '@/data/tools'
 import { tracker } from './common'
 import type { Activity } from './session'
 import { BrowseSpots, useLibrary } from './tracker/Navigation'
 import { modePath, runMode } from './tracker/locations'
 
-const links = [
+const routes = [
   ['summary', 'Summary', '/user/summary', ChartNoAxesColumn],
   ['sessions', 'Sessions', '/user/sessions', ClipboardList],
   ['insights', 'Insights', '/insights', ChartNoAxesCombined],
@@ -37,7 +38,8 @@ const links = [
   ['caps', 'Monster Zone AP Caps', '/monster-ap-caps', ArrowUpToLine],
   ['leaderboard', 'Grind leaderboard', '/leaderboard', ListOrdered],
 ] as const
-export type Page = (typeof links)[number][0]
+export type Page = (typeof routes)[number][0]
+const links = routes.filter(([key, , route]) => !isArchivedTool(key === 'timer' ? route : tracker + route))
 
 export function getPage(path: string): Page {
   const clean = path.replace(/\/+$/, '')
@@ -45,7 +47,7 @@ export function getPage(path: string): Page {
   if (clean.endsWith('/leaderboard')) return 'league'
   if (clean.endsWith('/monster-ap-caps')) return 'spots'
   if (clean.endsWith('/sessions')) return 'sessions'
-  return links.find(([, , route]) => clean === tracker + route)?.[0] ?? 'summary'
+  return routes.find(([, , route]) => clean === tracker + route)?.[0] ?? 'summary'
 }
 
 export default function Nav({ active, activity }: { active: Page; activity?: Activity }) {
@@ -57,7 +59,7 @@ export default function Nav({ active, activity }: { active: Page; activity?: Act
   useLayoutEffect(() => {
     const element = nav.current!
     // Reserve room for More. The available width also changes with the spot button and page margins.
-    const fit = () => setLimit(Math.max(1, Math.min(10, Math.floor((element.clientWidth - 80) / 116))))
+    const fit = () => setLimit(Math.max(1, Math.min(links.length, Math.floor((element.clientWidth - 80) / 116))))
     fit()
     const observer = new ResizeObserver(fit)
     observer.observe(element)
@@ -86,27 +88,29 @@ export default function Nav({ active, activity }: { active: Page; activity?: Act
             {label}
           </Link>
         ))}
-        <DropdownMenu.Root>
-          <DropdownMenu.Trigger className="gr-nav-more" data-selected={extra.some(([key]) => key === selected)}>
-            More <ChevronDown size={14} />
-          </DropdownMenu.Trigger>
-          <DropdownMenu.Portal>
-            <DropdownMenu.Content className="cc-menu gr-nav-menu" align="end" sideOffset={6} collisionPadding={12}>
-              {extra.map(([key, label, route, Icon]) => (
-                <DropdownMenu.Item key={key} asChild>
-                  <Link
-                    className="cc-menu-item"
-                    to={href(key, route)}
-                    aria-current={key === selected ? 'page' : undefined}
-                  >
-                    <Icon size={16} />
-                    {label}
-                  </Link>
-                </DropdownMenu.Item>
-              ))}
-            </DropdownMenu.Content>
-          </DropdownMenu.Portal>
-        </DropdownMenu.Root>
+        {!!extra.length && (
+          <DropdownMenu.Root>
+            <DropdownMenu.Trigger className="gr-nav-more" data-selected={extra.some(([key]) => key === selected)}>
+              More <ChevronDown size={14} />
+            </DropdownMenu.Trigger>
+            <DropdownMenu.Portal>
+              <DropdownMenu.Content className="cc-menu gr-nav-menu" align="end" sideOffset={6} collisionPadding={12}>
+                {extra.map(([key, label, route, Icon]) => (
+                  <DropdownMenu.Item key={key} asChild>
+                    <Link
+                      className="cc-menu-item"
+                      to={href(key, route)}
+                      aria-current={key === selected ? 'page' : undefined}
+                    >
+                      <Icon size={16} />
+                      {label}
+                    </Link>
+                  </DropdownMenu.Item>
+                ))}
+              </DropdownMenu.Content>
+            </DropdownMenu.Portal>
+          </DropdownMenu.Root>
+        )}
       </nav>
       <BrowseSpots mode={mode} custom={custom} />
     </div>

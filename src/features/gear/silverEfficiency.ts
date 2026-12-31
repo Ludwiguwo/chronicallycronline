@@ -44,6 +44,39 @@ export function equipmentQuotes(b: Pick<Build, 'cls'>) {
     variants: [...variants].sort((a, b) => a - b).join(','),
   }
 }
+export type EquipmentChange = Pick<CostOption, 'slot' | 'next' | 'kind' | 'stones'>
+export function* equipmentChanges(b: Build): Generator<EquipmentChange> {
+  for (const slot of slots) {
+    const current = b.gear[slot]
+    for (const item of equipment) {
+      if (item.type !== slotType[slot] || !available(item, b.cls) || !marketId(item, b.cls)) continue
+      for (const level of levelChoices(item, b.cls)) {
+        if (item.key === current?.key && level === current.level) continue
+        const next = { key: item.key, level }
+        yield { slot, next, kind: 'Purchase' }
+      }
+    }
+    const g = pieceByKey.get(current?.key ?? '')
+    if (!g || !current) continue
+    const cap = caphrasDetails(g, current)
+    if (!cap) continue
+    let stones = 0
+    for (let i = current.caphras ?? 0; i < cap.costs.length; i++) {
+      stones += cap.costs[i]
+      yield { slot, next: { ...current, caphras: i + 1 }, kind: 'Caphras', stones }
+    }
+  }
+}
+export function priceEquipment(change: EquipmentChange, cls: string, book: QuoteBook) {
+  if (change.kind === 'Purchase') return lookupPiece(change.next, cls, book)
+  const { price, source } = baseQuote(caphrasId, book)
+  return {
+    price: price === undefined ? undefined : price * change.stones!,
+    source,
+    marketUrl: '/market/item/' + caphrasId + '/0',
+  }
+}
+
 // Gross cost is intentionally independent of sale proceeds and the current
 // piece's personal valuation. Only an explicit switch opts into shared rates.
 export function costOptions(b: Build, quotes: QuoteBook, shared = false) {
@@ -51,23 +84,17 @@ export function costOptions(b: Build, quotes: QuoteBook, shared = false) {
   const before = calculate(b)
   const rows: CostOption[] = []
   let missing = 0
-  function evaluate(
-    slot: Slot,
-    next: Piece,
-    kind: CostOption['kind'],
-    price: number | undefined,
-    source: string,
-    marketUrl?: string,
-    stones?: number,
-  ) {
+  for (const change of equipmentChanges(b)) {
+    const {slot,next,kind,stones}=change
+    const {price,source,marketUrl}=priceEquipment(change,b.cls,book)
     const summary = calculate(withPiece(b, slot, next))
     const ap = summary.ap - before.ap,
       aap = summary.aap - before.aap,
       dp = summary.dp - before.dp
-    if (Math.max(ap, aap, dp) <= 0) return
+    if (Math.max(ap, aap, dp) <= 0) continue
     if (price === undefined || !Number.isSafeInteger(price) || price < 0 || (!price && source !== 'Shared price')) {
       missing++
-      return
+      continue
     }
     rows.push({
       slot,
@@ -83,36 +110,6 @@ export function costOptions(b: Build, quotes: QuoteBook, shared = false) {
       dp,
       summary,
     })
-  }
-  for (const slot of slots) {
-    const current = b.gear[slot]
-    for (const item of equipment) {
-      if (item.type !== slotType[slot] || !available(item, b.cls) || !marketId(item, b.cls)) continue
-      for (const level of levelChoices(item, b.cls)) {
-        if (item.key === current?.key && level === current.level) continue
-        const next = { key: item.key, level }
-        const quote = lookupPiece(next, b.cls, book)
-        evaluate(slot, next, 'Purchase', quote.price, quote.source, quote.marketUrl)
-      }
-    }
-    const g = pieceByKey.get(current?.key ?? '')
-    if (!g || !current) continue
-    const cap = caphrasDetails(g, current)
-    if (!cap) continue
-    const quote = baseQuote(caphrasId, book)
-    let stones = 0
-    for (let i = current.caphras ?? 0; i < cap.costs.length; i++) {
-      stones += cap.costs[i]
-      evaluate(
-        slot,
-        { ...current, caphras: i + 1 },
-        'Caphras',
-        quote.price === undefined ? undefined : stones * quote.price,
-        quote.source,
-        '/market/item/' + caphrasId + '/0',
-        stones,
-      )
-    }
   }
   return { rows, missing }
 }

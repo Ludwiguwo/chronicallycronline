@@ -263,12 +263,24 @@ export function optimize(
   const base = merit(b, t, objective)
   const suggestions: Suggestion[] = []
   let tested = 0
-  const enabled = (name: Section) => !section || section === name
-  const check = (section: Section, title: string, detail: string, build: Build) => {
+  for (const edit of singleEdits(b, amp, han, section, replacementLevel)) {
     tested++
-    const summary = calculate(build)
-    const gain = merit(build, t, objective, summary) - base
-    if (gain > 1e-6) suggestions.push({ section, title, detail, build, summary, gain })
+    const summary = calculate(edit.build)
+    const gain = merit(edit.build, t, objective, summary) - base
+    if (gain > 1e-6) suggestions.push({ ...edit, summary, gain })
+  }
+  suggestions.sort((a, b) => b.gain - a.gain || b.summary.dp - a.summary.dp || b.summary.pve - a.summary.pve)
+  return { base, suggestions, tested }
+}
+
+// Share the legal socket, artifact, cup and buff changes with the price
+// optimizer, which evaluates equipment grades separately.
+export function singleEdits(b: Build,amp:boolean,han:boolean,section?:Section,replacementLevel?:number,loadoutOnly=false) {
+  const changes: Pick<Suggestion, 'section' | 'title' | 'detail' | 'build'>[] = []
+  const enabled = (name: Section) =>
+    loadoutOnly ? name !== 'Equipment' && name !== 'Enhancement' && name !== 'Caphras' : !section || section === name
+  const check = (section: Section, title: string, detail: string, build: Build) => {
+    changes.push({ section, title, detail, build })
   }
   if (enabled('Equipment')) {
     for (const slot of slots) {
@@ -430,6 +442,5 @@ export function optimize(
         )
       })
     }
-  suggestions.sort((a, b) => b.gain - a.gain || b.summary.dp - a.summary.dp || b.summary.pve - a.summary.pve)
-  return { base, suggestions, tested }
+  return changes
 }

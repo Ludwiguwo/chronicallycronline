@@ -3,7 +3,7 @@ import { savedGuideDraft, playerSlug } from '@/data/guide-model.mjs'
 import { worldSchema } from './world'
 import { navigationLocales } from './navigation'
 import { publisherLocales } from './publisher'
-import { allTools } from '@/data/tools'
+import { shortcutCatalog } from '@/data/tools'
 import { dropPricesSchema, lifePresetsSchema, pinnedBuffsSchema } from '@/features/grind/dropModel'
 import { customSpotsSchema, rivalsSchema } from '@/features/grind/community'
 import { benchmarkSchema, sessionPinsSchema } from '@/features/grind/tracker/preferences'
@@ -71,7 +71,7 @@ const entries: Record<string, z.ZodType> = {
       items.length > 0 &&
       items.length <= 6 &&
       new Set(items).size === items.length &&
-      items.every((path) => allTools.some((t) => t.path === path)),
+      items.every((path) => shortcutCatalog.some((t) => t.path === path)),
   ),
   'guides.draft': savedGuideDraft,
   'guides.bookmarks': strings,

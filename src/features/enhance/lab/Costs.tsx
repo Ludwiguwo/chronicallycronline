@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useMemo, useState, type ReactNode } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { ArrowRight, CalendarDays, ChevronRight, Copy, NotebookPen, PencilLine, RotateCcw } from 'lucide-react'
 import { toast } from 'sonner'
@@ -10,7 +10,7 @@ import { sessionSchema, totals, type Session } from '../../grind/session'
 import { Metric, More, NumberField } from '../shared'
 import { Workbench } from '../Workbench'
 import { choiceOf, choices, costUrl, defaultChoice, ekletaPreset, gradeNumber, ruleKey, type Choice } from './catalog'
-import { benchItems, itemForChoice, workshopUrl } from './items'
+import { benchItems, itemForChoice, workshopUrl, type Item } from './items'
 import { families, ladders } from './ladders'
 import { choiceIcon, keysFor, equipmentChoice, resources } from './resources'
 import { forecast, rangePrice, type Level, stepSettings, chancePercent, overPercent } from './cost'
@@ -251,17 +251,38 @@ function Row({ c, r, lab, open, market }: { c: Choice; r: Level; lab: Lab; open:
 
 const familyOptions = families.map((value) => ({ value, label: ladders[value].name }))
 export function Costs({ id }: { id?: string }) {
-  const [query] = useSearchParams(),
-    navigate = useNavigate()
+  const [query] = useSearchParams()
   const ladder = choiceOf(id ?? query.get('family')) ?? defaultChoice
-  const variants = choices.filter((x) => x.family === ladder.family)
-  const items = benchItems.filter((i) => i.choice === ladder)
   const item = itemForChoice(ladder, query.get('item'))
   const c = equipmentChoice(ladder, item)
   const from = c.stages.includes(query.get('from') ?? '') ? c.stages.indexOf(query.get('from')!) : c.start
   const to = c.stages.includes(query.get('to') ?? '') ? c.stages.indexOf(query.get('to')!) : c.steps.length
   const market = item?.market ?? c.market
   const lab = useLab(keysFor(c), market ? [market] : [])
+  return <CostPanel lab={lab} ladder={ladder} item={item} from={from} to={to} />
+}
+
+type PanelProps = {
+  lab: Lab
+  ladder: Choice
+  item?: Item
+  from: number
+  to: number
+  embedded?: {
+    equipment: ReactNode
+    change: (from: number, to: number) => void
+  }
+}
+
+// The planner supplies the selected equipment and its pricing context.
+// It uses the same range, level editor, recovery math and price overrides.
+export function CostPanel({ lab, ladder, item, from, to, embedded }: PanelProps) {
+  const [query] = useSearchParams()
+  const navigate = useNavigate()
+  const variants = choices.filter((x) => x.family === ladder.family)
+  const items = benchItems.filter((i) => i.choice === ladder)
+  const c = equipmentChoice(ladder, item)
+  const market = item?.market ?? c.market
   const [step, setStep] = useState<number>()
   const [fund, setFund] = useState(false)
   const [breakdown, setBreakdown] = useState(false)
@@ -295,6 +316,7 @@ export function Costs({ id }: { id?: string }) {
     if (back) params.return = back
     if (preferred && preferred === item?.id) Object.assign(params, context)
     setStep(undefined)
+    if (embedded) return embedded.change(start, goal)
     navigate(costUrl(choice, start, goal, params), { replace: true, preventScrollReset: true })
   }
   function reset() {
@@ -315,21 +337,26 @@ export function Costs({ id }: { id?: string }) {
     })
   }
   const last = rows[step ?? -1]
+  const copyRange = (
+    <Button
+      size="icon"
+      aria-label="Copy range link"
+      onClick={() =>
+        copyText(location.origin + endpoint, 'Range link copied without personal settings or planner links.')
+      }
+    >
+      <Copy size={16} />
+    </Button>
+  )
   return (
     <>
-      <Workbench tab="costs">
-        <Button
-          size="icon"
-          aria-label="Copy range link"
-          onClick={() =>
-            copyText(location.origin + endpoint, 'Range link copied without personal settings or planner links.')
-          }
-        >
-          <Copy size={16} />
-        </Button>
-        <PricesButton lab={lab} />
-      </Workbench>
-      {back && (
+      {!embedded && (
+        <Workbench tab="costs">
+          {copyRange}
+          <PricesButton lab={lab} />
+        </Workbench>
+      )}
+      {!embedded && back && (
         <Link className="enh-source" to={back}>
           ← Return to{' '}
           {back.startsWith('/market') ? 'Market' : back.startsWith('/character') ? 'Gear Planner' : 'Cron Stone Cost'}
@@ -337,30 +364,36 @@ export function Costs({ id }: { id?: string }) {
       )}
       <section className="panel enh-section lab-picker">
         <div className="lab-form">
-          <Select
-            label="Enhancing item"
-            value={c.family}
-            options={familyOptions}
-            onChange={(v) => choose(choiceOf(v)!)}
-          />
-          {variants.length > 1 && (
-            <Select
-              label="Variant"
-              value={c.id}
-              options={variants.map((v) => ({ label: v.subtype, value: v.id }))}
-              onChange={(v) => choose(choiceOf(v)!, from, to)}
-            />
-          )}
-          {items.length > 1 && item && (
-            <Select
-              label="Equipment"
-              value={item.id}
-              options={items.map((i) => ({
-                label: i.name + (i.subtype.endsWith('Evasion') ? ' · Evasion' : ''),
-                value: i.id,
-              }))}
-              onChange={(v) => choose(c, from, to, v)}
-            />
+          {embedded ? (
+            embedded.equipment
+          ) : (
+            <>
+              <Select
+                label="Enhancing item"
+                value={c.family}
+                options={familyOptions}
+                onChange={(v) => choose(choiceOf(v)!)}
+              />
+              {variants.length > 1 && (
+                <Select
+                  label="Variant"
+                  value={c.id}
+                  options={variants.map((v) => ({ label: v.subtype, value: v.id }))}
+                  onChange={(v) => choose(choiceOf(v)!, from, to)}
+                />
+              )}
+              {items.length > 1 && item && (
+                <Select
+                  label="Equipment"
+                  value={item.id}
+                  options={items.map((i) => ({
+                    label: i.name + (i.subtype.endsWith('Evasion') ? ' · Evasion' : ''),
+                    value: i.id,
+                  }))}
+                  onChange={(v) => choose(c, from, to, v)}
+                />
+              )}
+            </>
           )}
           <Select
             label="Starting level"
@@ -418,6 +451,7 @@ export function Costs({ id }: { id?: string }) {
                 </Link>
               </Button>
             )}
+            {embedded && copyRange}
             <AddRange choice={c} from={from} to={to} rows={rows} lab={lab} item={item} />
             <Button disabled={!has} onClick={() => setBreakdown(true)}>
               Range breakdown
@@ -449,7 +483,7 @@ export function Costs({ id }: { id?: string }) {
         {changes.length > 0 && (
           <div className="lab-context">
             <span>Edited levels · {changes.map((r) => r.target).join(', ')}</span>
-            <small>These recommendations also apply in your Workshop.</small>
+            <small>These settings apply in Upgrade Path and the Workshop.</small>
           </div>
         )}
         {has ? (

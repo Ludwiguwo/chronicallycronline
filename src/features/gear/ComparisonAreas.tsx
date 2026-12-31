@@ -11,6 +11,9 @@ import {
   areas,
   capRows,
   initialTarget,
+  optimizerAreaByName,
+  optimizerAreas,
+  spotLink,
   project,
   readinessLabels,
   speciesNames,
@@ -66,7 +69,8 @@ const areaOptions = [
   { value: '', label: 'Custom target' },
   ...areas.map((a) => ({ value: a.name, label: a.name })).sort((a, b) => a.label.localeCompare(b.label, 'en')),
 ]
-export function AreaPicker({ t, update }: TargetProps) {
+const optimizerOptions = [areaOptions[0],...optimizerAreas.map(a=>({value:a.name,label:a.name}))]
+export function AreaPicker({ t, update, highEnd }: TargetProps & {highEnd?:boolean}) {
   const area = areaByName.get(t.zone)
   return (
     <div className="ga-area-select">
@@ -74,7 +78,7 @@ export function AreaPicker({ t, update }: TargetProps) {
       <Select
         aria-label="Monster zone"
         value={area?.name ?? ''}
-        options={areaOptions}
+        options={highEnd?optimizerOptions:areaOptions}
         onChange={(name) => update(areaTarget(t, areaByName.get(name)))}
       />
     </div>
@@ -157,7 +161,8 @@ export function MonsterTarget({
   extraAP = 0,
   spec,
   compact = false,
-}: { compare?: string; extraAP?: number; spec?: 'Succession' | 'Awakening'; compact?: boolean } & TargetProps) {
+  highEnd = false,
+}: { highEnd?:boolean;compare?: string; extraAP?: number; spec?: 'Succession' | 'Awakening'; compact?: boolean } & TargetProps) {
   const { b } = usePlanner()
   const area = areaByName.get(t.zone)
   const build = { ...b, spec: spec ?? b.spec }
@@ -171,7 +176,14 @@ export function MonsterTarget({
           Reset target
         </Button>
       </div>
-      <AreaPicker t={t} update={update} />
+      <AreaPicker t={t} update={update} highEnd={highEnd}/>
+      {compare && optimizerAreaByName.has(t.zone) && (
+        <Button asChild size="sm" variant="primary">
+          <Link to={spotLink(optimizerAreaByName.get(t.zone)!)}>
+            Optimize for this spot <ArrowRight size={14} />
+          </Link>
+        </Button>
+      )}
       {compare && (
         <Button asChild size="sm">
           <Link to={compare}>
@@ -182,7 +194,7 @@ export function MonsterTarget({
       {!compact && area && <GuideDetails area={area} summary={summary} />}
       <div className="ga-target-value">
         <span>{formatValue(raw)} AP</span>
-        <span>{t.cap ? formatValue(effective) + ' effective' : 'Uncapped'}</span>
+        <span>{t.cap ? formatValue(effective) + ' after softcap' : 'Uncapped'}</span>
       </div>
       <Collapsible.Root defaultOpen={!compact} className="ga-options">
         <Collapsible.Trigger asChild>
@@ -276,7 +288,7 @@ export function ZoneCaps({ t, update, preview }: { preview: boolean } & TargetPr
   const [selection, setWeapon] = useState<typeof b.spec>()
   const weapon = selection ?? b.spec
   const [extra, setExtra] = useSessionField('zoneExtraAP')
-  const [filter, setFilter] = useState<AreaFilters>({ order: 'region', bandsOnly: !preview })
+  const [filter, setFilter] = useState<AreaFilters>({ order: 'cap', descending: true, bandsOnly: !preview })
   const query = filter.query ?? (preview ? t.zone : '')
   const edit = (patch: AreaFilters) => setFilter((old) => ({ ...old, ...patch }))
   const active = { ...b, spec: weapon }
@@ -289,8 +301,8 @@ export function ZoneCaps({ t, update, preview }: { preview: boolean } & TargetPr
   const compare = route('compare/pve-damage') + (preview ? '?zone=' + encodeURIComponent(t.zone) : '')
   const [showDetails, show] = useState(preview)
   const group = (row: (typeof rows)[number]) =>
-    row.starred ? 'Favorites' : filter.order === 'region' && !isFiltered && !query.trim() ? regionName(row.area.region) : ''
-  const reset = () => setFilter({ order: 'region', bandsOnly: true, query: '' })
+    row.starred && filter.order !== 'cap' ? 'Favorites' : filter.order === 'region' && !isFiltered && !query.trim() ? regionName(row.area.region) : ''
+  const reset = () => setFilter({ order: 'cap', descending: true, bandsOnly: true, query: '' })
   return (
     <div className="ga-analysis">
       <div className="ga-planner ga-zones">
@@ -323,7 +335,7 @@ export function ZoneCaps({ t, update, preview }: { preview: boolean } & TargetPr
               <SearchBox placeholder="Search for spot" value={query} onChange={(query) => edit({ query })} />
               <Select
                 aria-label="Sort zones"
-                value={filter.order ?? 'region'}
+                value={filter.order ?? 'cap'}
                 onChange={(v) => edit({ order: v as AreaFilters['order'], descending: v === 'cap' })}
                 options={choices(orders)}
               />
@@ -469,7 +481,7 @@ export function ZoneCaps({ t, update, preview }: { preview: boolean } & TargetPr
                           {z.band ? z.band.initial + 1 + ' - ' + z.band.cap : '—'}
                           {z.carry !== undefined && <span className="muted"> ({z.carry}%)</span>}
                         </td>
-                        <td title={[exactZoneAP(raw), effective !== undefined && formatValue(effective) + ' effective AP'].filter(Boolean).join(' · ')}>
+                        <td title={[exactZoneAP(raw), effective !== undefined && formatValue(effective) + ' AP after softcap'].filter(Boolean).join(' · ')}>
                           {whole} AP
                         </td>
                         <td>

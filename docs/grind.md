@@ -2,13 +2,15 @@
 
 Open [Summary](http://localhost:5173/grind-tracker/user/summary) in the running app. Choose the PC region before logging a session. Europe is the default. A guest can use the tracker without an account. Each activity has its own locations and history.
 
+**Grinding** and **Lifeskill** are the active choices. To reopen a previous view, choose **All tools → Archived tools**. The [archive](http://localhost:5173/tools?view=archive) contains Scrolls, Dungeon, Bosses, Combat EXP, Grind Timer, Grind League, Class Popularity, Custom Prices, Grind Leaderboard and Monster Zone AP Caps. Existing links, saved runs, price overrides and backup records still work. The separate [Gear Planner caps](http://localhost:5173/character/default/pve/caps) remain in the main planner sidebar.
+
 The [source register](sources/grind-tracker.json) records the public pages, capture date, counts and file checksums. The [journal guide](grind-journal.md) covers the additional calculators, CSV format, private drafts, receipts and historical zone research.
 
-The tracker uses the site navigation and your chosen accent. The tools below the page title move into **More** on smaller screens. While an activity has no entries, **Quick log** opens the session editor directly. Pinned spots appear here first. You can also start a timer or import a CSV. After the first entry, the summary shows your charts and an **Import / export** button.
+The tracker uses the site navigation and your chosen accent. The tools below the page title move into **More** on smaller screens. While an activity has no entries, **Quick log** opens the session editor directly. Pinned spots appear here first. You can also import a CSV. After the first entry, the summary shows your charts and an **Import / export** button.
 
 ## Log a session
 
-1. Choose **Grinding**, **Lifeskill**, **Scrolls**, **Dungeon** or **Bosses**. Use **Add** to find a recent spot or search by name. To open a location first, select **Browse spots** (the map icon on phones). The star on a spot page pins it to Favorites.
+1. Choose **Grinding** or **Lifeskill**. For other activities, open their summaries in the archive. Use **Add** to find a recent spot or search by name. To open a location first, select **Browse spots** (the map icon on phones). The star on a spot page pins it to Favorites.
 2. Enter hours, minutes, Agris and the quantities you actually received. The top strip scrolls independently. Expand it to see additional drops. The order follows the selected spot. Some drops share a name and have separate columns. Editing a run preserves these columns and existing split stacks.
 3. Review **Item Prices** and **Tax**. A change to this run stays with the run. Use [Custom prices](http://localhost:5173/grind-tracker/custom-prices) for future entries. A missing price triggers a review. A recorded zero is valid.
 4. Choose a Gear Planner build and weapon specialization, a simple class, or **None**. The build selection records the equipment summary at the time of entry. Crystal presets and the character are separate choices. The Lifeskill editor can save and apply regional equipment presets.
@@ -31,7 +33,7 @@ For a stack sold on the marketplace, multiply the full stack price by 65% and th
 - **Spots** and **Classes** rank the selected sessions. The detailed tables, tooltips and charts respond to the filters. **Sessions** opens the matching records. The spot view includes a per-item history, filters, totals, averages and a breakdown of earnings.
 - Date presets and calendars use local journal dates. Empty days stay in the series. [Chart buckets](../src/features/grind/tracker/period.ts) use days up to 90 days, Monday-based weeks through 730 days, then months. These boundaries were inferred from public histories. The longer tables display 50 rows at a time.
 - Distribution charts use the 10th to 90th percentiles and the middle half of the sample. The consistency and progress views prioritize sessions of at least ten minutes to reduce the effect of short tests. [Statistics](../src/features/grind/tracker/stats.ts) and [progress](../src/features/grind/tracker/journey.ts) document how small samples are handled.
-- The [older Summary](http://localhost:5173/grind-tracker/user/summary/old) has class and time views. Use the tool tabs or **More** for the [journal](http://localhost:5173/grind-tracker/user/sessions), [Insights](http://localhost:5173/grind-tracker/insights), [Discover](http://localhost:5173/grind-tracker/discover) and [timer](http://localhost:5173/grind-timer). The journal retains the CSV preview, advanced filters, Companion drafts and PNG receipts.
+- The [older Summary](http://localhost:5173/grind-tracker/user/summary/old) has class and time views. Use the tool tabs or **More** for the [journal](http://localhost:5173/grind-tracker/user/sessions), [Insights](http://localhost:5173/grind-tracker/insights) and [Discover](http://localhost:5173/grind-tracker/discover). The journal retains the CSV preview, advanced filters, Companion drafts and PNG receipts.
 
 ## Agris Fever and loot
 
@@ -75,7 +77,7 @@ New spots default to private. After two saved sessions, the owner can review a d
 
 ## Grind Timer
 
-Open the [timer](http://localhost:5173/grind-timer) or select the time badge at a location. Start, pause and resume the stopwatch, choose a reminder, adjust its interval or reorder reminders. Enabling one mid-session aligns it to the ongoing elapsed clock. **Log session** transfers the active time and chosen spot to the editor. Saving a timed entry clears the matching timer. Cancelling leaves the paused run available. A separate Companion draft retains its own loot and original region.
+Open the [timer](http://localhost:5173/grind-timer) from **Archived tools**. Start, pause and resume the stopwatch, choose a reminder, adjust its interval or reorder reminders. Enabling one mid-session aligns it to the ongoing elapsed clock. **Log session** transfers the active time and chosen spot to the editor. Saving a timed entry clears the matching timer. Cancelling leaves the paused run available. A separate Companion draft retains its own loot and original region.
 
 The timer shares a wall-clock anchor across tabs. Notifications require permission. Sound needs a browser gesture. The 19 tone choices play locally synthesized alerts. A suspended device or closed browser can delay or prevent a reminder. See [timer and Companion integration](grind-journal.md#integration-privacy-and-backups).
 ## Grind League

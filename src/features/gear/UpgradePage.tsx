@@ -1,4 +1,6 @@
-import { GearLinks } from './LabLinks'
+import { useLab } from '@/features/enhance/lab/useLab'
+import { upgradeResources, upgradeForecast, type UpgradeForecast } from './upgradeForecast'
+import { EnhancementOverview, UpgradeStats, usePathCosts, type ShowEstimate } from './PathCosts'
 import { Fragment, useMemo, useState, type ReactNode } from 'react'
 import { Collapsible } from 'radix-ui'
 import { Link, useLocation, useSearchParams } from 'react-router-dom'
@@ -41,8 +43,8 @@ import {
 } from './shared'
 import { ArtTile } from './GearWheel'
 import { compactSilver } from './railSilver'
-import { planProgression, progressionProgress, projectedAttack, progressionMarkers } from './progression'
-import { progressionRequests,priceRoute,type PriceMethod,type StepPrice } from './progressionCosts'
+import { planProgression, progressionTargets, progressionProgress, projectedAttack, progressionMarkers } from './progression'
+import { progressionRequests,priceRoute,priceSteps,type PriceMethod,type StepPrice } from './progressionCosts'
 import { AnalysisLoadout } from './ComparisonWorkspace'
 import { ComparisonBrackets } from './ComparisonBrackets'
 import { useSingleColumn } from './plannerViewport'
@@ -62,7 +64,7 @@ import {
   type WeaponMode,
 } from './comparisonUpgrade'
 
-function NextUpgrades({ next, prices }: { next: ReturnType<typeof possibleEnhancements>; prices: Prices }) {
+function NextUpgrades({ next, prices, engine, show }: { next: ReturnType<typeof possibleEnhancements>; prices: Prices; engine: UpgradeForecast; show:ShowEstimate }) {
   const { b, summary: s, change } = usePlanner()
   return (
     <section className="panel ga-panel">
@@ -77,6 +79,7 @@ function NextUpgrades({ next, prices }: { next: ReturnType<typeof possibleEnhanc
                   <th>Active AP</th>
                   <th>DP</th>
                   <th>Monster AP</th>
+                  <th>Enhance</th>
                   <th>Item price</th>
                   <th aria-label="Actions" />
                 </tr>
@@ -85,6 +88,7 @@ function NextUpgrades({ next, prices }: { next: ReturnType<typeof possibleEnhanc
                 {next.map((row) => {
                   const { price } = lookupPiece(row.to, b.cls, prices.book)
                   const icon = pieceIcon(row.to, b.cls)
+                  const range = engine.forStep(row)
                   return (
                     <tr key={row.slot}>
                       <td>
@@ -93,7 +97,7 @@ function NextUpgrades({ next, prices }: { next: ReturnType<typeof possibleEnhanc
                           <span>
                             <b>{slotNames[row.slot]}</b>
                             <small>{row.name}</small>
-                            <GearLinks from={b.gear[row.slot]} to={row.to} cls={b.cls} slot={row.slot} compact />
+                            {range && <UpgradeStats slot={row.slot} range={range} show={show}/>}
                           </span>
                         </div>
                       </td>
@@ -105,6 +109,9 @@ function NextUpgrades({ next, prices }: { next: ReturnType<typeof possibleEnhanc
                       </td>
                       <td>
                         <ChangeNumber value={row.summary.pve - s.pve} />
+                      </td>
+                      <td title={range && !range.cost.missing.length ? silver(range.cost.total)+' silver' : 'No complete quote'}>
+                        {range && !range.cost.missing.length ? money(range.cost.total) : '—'}
                       </td>
                       <td>{price !== undefined ? silver(price, true) : '—'}</td>
                       <td>
@@ -119,7 +126,7 @@ function NextUpgrades({ next, prices }: { next: ReturnType<typeof possibleEnhanc
             </table>
           </div>
           <small className="muted">
-            Item prices are outright purchases. Manual prices and Caphras reset when enhancement changes.
+            Enhance uses your level and material settings. Item prices are outright purchases. Manual prices and Caphras reset when enhancement changes.
           </small>
         </>
       ) : (
@@ -142,6 +149,7 @@ function CostCell({quote}:{quote:StepPrice}){
     <b>{quote.source}</b>
     {!!quote.ingredients?.length&&<div className="row">{quote.ingredients.map(id=><ItemIcon key={id} id={id} size={26}/>)}</div>}
     <span>{quote.cost===undefined?'No complete quote':silver(quote.cost)+' silver'}</span>
+    {!!quote.sharedStack&&<span>The next grade pays the shared stack.</span>}
     {quote.alternative!==undefined&&<span>Enhance for {money(quote.alternative)} on average</span>}
     {!!quote.missing?.length&&<span>Unpriced · {quote.missing.join(', ')}</span>}
     {!!quote.excluded?.length&&<span>Excluded · {quote.excluded.join(', ')}</span>}
@@ -151,7 +159,7 @@ function CostCell({quote}:{quote:StepPrice}){
        <span tabIndex={0}>{money(quote.cost)}</span>}
   </Tip>
 }
-function RouteTable({steps,quotes,mode,guided}:{steps:UpgradeStep[];quotes:StepPrice[];mode:WeaponMode;guided:boolean}){
+function RouteTable({steps,quotes,mode,guided,show}:{steps:UpgradeStep[];quotes:StepPrice[];mode:WeaponMode;guided:boolean;show:ShowEstimate}){
   const {b,summary,change}=usePlanner()
   const markers=progressionMarkers(summary,steps,mode)
   return (
@@ -171,7 +179,7 @@ function RouteTable({steps,quotes,mode,guided}:{steps:UpgradeStep[];quotes:StepP
           const edana=converted&&old?.family==='Slumbering Origin'&&item.family==='Edana'
           const transform=converted&&(edana||quote.variant==='reform'||(old?.family==='Kharazad'&&item.family==='Ekleta')||
               (old?.family===item.family&&['Alchemy','Sovereign'].includes(item.family)))
-          const bought=quote.variant==='resale'
+          const bought=quote.variant==='resale'||quote.variant==='market'&&!!quote.range
           const display=from&&row.kind==='enhancement'?from:to
           const grade=from?level(from)+' → '+(edana?'Base → ':'')+level(to):slot==='alchemy'?'–':level(to)
           const attack=guided?projectedAttack(summary,row.summary,mode):mode==='Both'?exactAttack(row.summary,'Succession')+'/'+exactAttack(row.summary,'Awakening'):exactAttack(row.summary,mode)
@@ -179,7 +187,7 @@ function RouteTable({steps,quotes,mode,guided}:{steps:UpgradeStep[];quotes:StepP
           const subtitle=transform&&quote.variant==='reform'&&quote.ingredients?.length===1?'Convert with '+quote.source:
             bought?(money(quote.cost)+(quote.alternative!==undefined?' · Enhance '+money(quote.alternative):'')):
             (converted||row.kind==='starter')&&from?pieceLabel(from,b.cls):slot==='alchemy'&&!from?'Empty Slot':''
-          const tag=row.kind==='starter'?'Hyperboost':transform?'TRF':bought?'Buy & sell yours':row.kind==='replacement'?'Buy':''
+          const tag=row.kind==='starter'?'Hyperboost':transform?'TRF':bought?(quote.variant==='resale'?'Buy & sell yours':'Buy'):quote.variant==='exchange'?quote.source:row.kind==='replacement'?'Buy':''
           const help=slotNames[slot]+' · '+(from?pieceLabel(from,b.cls)+' → ':'')+pieceLabel(to,b.cls)
           return <Fragment key={slot+'-'+i}>
             <tr data-kind={row.kind} data-free={quote.cost===0} data-reform={!!transform}>
@@ -191,12 +199,13 @@ function RouteTable({steps,quotes,mode,guided}:{steps:UpgradeStep[];quotes:StepP
                   <div className="ga-upgrade-description">
                     <b data-rarity={gearGrade(item,b.cls)}>{name}</b>
                     {(tag||subtitle)&&<small>{tag&&<em>{tag}</em>}{subtitle}</small>}
-                    <GearLinks from={from} to={to} cls={b.cls} slot={slot} compact />
+                    {quote.range&&<UpgradeStats slot={slot} range={quote.range} show={show} alternative={!quote.usesRange}/>}
+                    {quote.secondary&&<UpgradeStats slot={slot} range={quote.secondary} show={show}/>}
                     <small className="ga-phone-delta">{grade} {gain>0&&' +'+gain+' AP'} {delta.dp>0&&' +'+delta.dp+' DP'}</small>
                   </div>
                 </div>
               </td>
-              <td title={row.stage?'Base chance '+Number(row.stage.step.base.toFixed(5))+'%':help}>{grade}</td>
+              <td title={quote.range?'Base chance '+quote.range.selected.at(-1)!.rule.rate+'%':row.stage?'Base chance '+Number(row.stage.step.base.toFixed(5))+'%':help}>{grade}</td>
               <td title={mode==='Both'?'AP +'+delta.ap+' · AAP +'+delta.aap:undefined}>{gain?<ChangeNumber value={gain}/>: '–'}</td>
               <td>{delta.dp?<ChangeNumber value={delta.dp}/>: '–'}</td>
               <td>{attack} · {row.summary.dp}</td>
@@ -303,13 +312,49 @@ function CombatProgression({mode,setMode}:{mode:WeaponMode;setMode:(value:Weapon
   const next=useMemo(()=>possibleEnhancements(b),[b])
   const request=useMemo(()=>routePriceRequests(b,draft.steps,next,method==='expected'?progressionRequests(draft.steps):undefined),[b,draft.steps,next,method])
   const prices=usePrices(request)
-  const {prices:basic,variants,variantSids,manual}=prices.book
-  const price=useMemo(()=>priceRoute(mode,{prices:basic,variants,variantSids,manual},method,protect,Number(returns)),[mode,basic,variants,variantSids,manual,method,protect,returns])
-  const plan=useMemo(()=>guided&&method==='expected'&&!prices.loading?
-    planProgression(b,mode,milestones.indexOf(selected),fill,complete,row=>price(row).cost):draft,
-    [draft,guided,method,prices.loading,b,mode,selected,fill,complete,price])
-  const {steps}=plan
-  const quotes=useMemo(()=>steps.map(price),[steps,price])
+  const resources = useMemo(
+    () =>
+      upgradeResources(b.cls, [
+        ...Object.values(b.gear),
+        ...next.map((r) => r.to),
+        ...draft.steps.map((r) => r.to),
+        ...(guided ? progressionTargets(mode).flatMap((group) => [...group.values()]) : []),
+      ]),
+    [b, mode, draft.steps, next, guided],
+  )
+  const lab = useLab(resources.keys, resources.variants)
+  const engine = useMemo(() => upgradeForecast(b.cls, lab.ctx), [b.cls, lab.ctx])
+  const { prices: basic, variants, variantSids, manual } = prices.book
+  const loading = prices.loading || (method !== 'purchase' && lab.loading)
+  const price = useMemo(
+    () =>
+      priceRoute(
+        mode,
+        { prices: basic, variants, variantSids, manual, region: prices.region },
+        method,
+        protect,
+        Number(returns),
+        engine,
+      ),
+    [mode, basic, variants, variantSids, manual, prices.region, method, protect, returns, engine],
+  )
+  const plan = useMemo(
+    () =>
+      guided && method === 'expected' && !loading
+        ? planProgression(b, mode, milestones.indexOf(selected), fill, complete, (row) => price(row).cost)
+        : draft,
+    [draft, guided, method, loading, b, mode, selected, fill, complete, price],
+  )
+  const { steps } = plan
+  const quotes = useMemo(() => priceSteps(steps, price, method), [steps, price, method])
+  const costs = usePathCosts(b, steps, quotes)
+  const simulatorOnly = useMemo(
+    () =>
+      upgradeMaterials(b).filter(
+        (stage) => method === 'attempt' || !next.some((row) => row.slot === stage.slot && engine.forStep(row)),
+      ),
+    [b, method, next, engine],
+  )
   const missing=quotes.filter(q=>q.cost===undefined).length
   const total=quotes.reduce((sum,q)=>sum+(q.cost??0),0)
   const excluded=[...new Set(quotes.flatMap(q=>q.excluded??[]))]
@@ -399,7 +444,7 @@ function CombatProgression({mode,setMode}:{mode:WeaponMode;setMode:(value:Weapon
               {guided&&<Switch checked={complete} onChange={setComplete} label="Continue to the full AP and DP target"/>}
               <small className="muted">{guided?'The bracket route compares your equipment with each recommended stage. Switch to a custom target to restrict family replacements.':'Custom targets use the fewest upgrades that close the gap for each weapon.'}</small>
               <div className="gear-between"><PriceButton/><Source id={262}>Gear progression</Source></div>
-              <AttemptBreakdown stages={upgradeMaterials(b)} prices={prices}/>
+              <AttemptBreakdown stages={simulatorOnly} prices={prices}/>
              </section>
     </>}>
           <div className="ga-milestones" role="group" aria-label="Upgrade goals">
@@ -414,6 +459,7 @@ function CombatProgression({mode,setMode}:{mode:WeaponMode;setMode:(value:Weapon
               </Button>
             })}
           </div>
+          <EnhancementOverview state={costs} lab={lab} quotes={quotes} method={method} total={total} missing={missing} loading={loading}/>
           {guided&&low?<div className="ga-route-warning"><TriangleAlert size={14}/>
             <span>Below the first goal. Steps use your gear, then follow the bracket build.
               {hasStarter&&method==='expected'&&' Hyperboost assumes eligible rewards.'}
@@ -423,11 +469,11 @@ function CombatProgression({mode,setMode}:{mode:WeaponMode;setMode:(value:Weapon
             <Button size="sm" onClick={()=>selectBracket(selected)}>Back to brackets</Button>
           </div>:null}
           {steps.length>0&&<>
-            <RouteTable key={b.id+mode+(guided?selected.name:'custom')} steps={steps} quotes={quotes} mode={mode} guided={guided}/>
+            <RouteTable key={b.id+mode+(guided?selected.name:'custom')} steps={steps} quotes={quotes} mode={mode} guided={guided} show={costs.showEstimate}/>
             <section className="ga-route-total panel">
               <div><small>Steps</small><b>{steps.length}</b></div>
               <div><small>{method!=='expected'?'Quoted steps':missing?'Known silver needed':'Net silver needed'}</small>
-                <b>{prices.loading?'…':missing===quotes.length?'—':compactSilver(total)}</b></div>
+                <b title={loading||missing===quotes.length?undefined:silver(total)+' silver'}>{loading?'…':missing===quotes.length?'—':compactSilver(total)}</b></div>
               <Button size="sm" disabled={library.builds.length>=maxBuilds} onClick={()=>copy(plan.build)}><CopyPlus size={14}/>Save projected build</Button>
             </section>
           </>}
@@ -447,15 +493,15 @@ function CombatProgression({mode,setMode}:{mode:WeaponMode;setMode:(value:Weapon
               <PriceNote prices={prices}/>
               <small className="muted">
                 {method==='expected'?'Estimates include average stack, protection and repair costs. Resale credits '+(Number(returns)*100).toFixed(1)+'% of the old item price.':
-                  method==='attempt'?'One roll uses simulator materials for supported stages, before any failures or repairs. Other rows use a purchase quote.':'Each quote buys that item outright. Rows are alternatives to enhancing.'}
+                  method==='attempt'?'One roll per supported grade uses the protection switch. Other rows use a purchase quote. Open a level to compare its average cost.':'Each quote buys that item outright. Rows are alternatives to enhancing.'}
                 {!!excluded.length&&' Excludes unpriced bound materials · '+excluded.join(', ')+'.'}
-                {!!missing&&!prices.loading&&' '+missing+' unpriced steps are omitted from the total.'}
+                {!!missing&&!loading&&' '+missing+' unpriced steps are omitted from the total.'}
                 {hasStarter&&method==='expected'&&' Free starter items assume you can claim the Hyperboost rewards.'}
               </small>
               <small className="muted">Applying a step also applies all earlier changes. Upgrading clears the old manual price and Caphras level. {replacements&&'Replacements may change set bonuses and sockets. Save a separate build to keep your current equipment.'}</small>
             </div>
           </>}
-          <NextUpgrades next={next} prices={prices}/>
+          <NextUpgrades next={next} prices={prices} engine={engine} show={costs.showEstimate}/>
     </UpgradeLayout>
   )
 }

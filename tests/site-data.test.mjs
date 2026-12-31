@@ -3,7 +3,8 @@ import assert from 'node:assert/strict'
 import { existsSync, readFileSync, readdirSync } from 'node:fs'
 import 'tsx/esm'
 const { guides, wiki } = await import('../src/data/guides.ts')
-const { allTools, defaultShortcuts, pages, pageFor } = await import('../src/data/tools.ts')
+const { allTools, defaultShortcuts, pages, pageFor, archivedTools, activePages, archivePath, shortcutCatalog } =
+  await import('../src/data/tools.ts')
 const { coupons, validCode, rewardImages } = await import('../src/data/coupons.ts')
 const { calendarFile, dayMs, eventOverlap, startOfDay } = await import('../src/lib/calendar.ts')
 const { byEventDate } = await import('../src/lib/feeds.ts')
@@ -12,7 +13,17 @@ import { parseFeed } from '../server/feed.mjs'
 const { classNames, classImage } = await import('../src/lib/classes.ts')
 
 test('all tool links, guide shortcuts and reference topics are valid and unique', () => {
-  assert.equal(allTools.length, 35)
+  assert.equal(allTools.length, 31)
+  assert.equal(shortcutCatalog.length, 36)
+  assert.ok(allTools.some((t) => t.path === '/character/default/upgrade-path'))
+  assert.ok(!activePages.some((t) => t.path === '/enhancing-simulator/costs'))
+  assert.ok(shortcutCatalog.some((t) => t.path === '/enhancing-simulator/costs'))
+  assert.equal(archivedTools.length, 10)
+  assert.ok(activePages.some((p) => p.path === archivePath))
+  for (const { path } of archivedTools) {
+    assert.ok(pageFor(path), path + ' stays accessible')
+    assert.ok(!activePages.some((p) => p.path.split('?')[0] === path))
+  }
   assert.equal(new Set(pages.map((t) => t.path)).size, pages.length)
   assert.ok(defaultShortcuts.every((p) => pageFor(p)))
   assert.equal(new Set(guides.map((g) => g.slug)).size, guides.length)

@@ -91,9 +91,10 @@ test('a guest library renders the journal and timer actions and isolates custom 
   try {
     setSaved('grind.customSpots', second.spots)
     const library = render('/grind-tracker/discover?view=library')
-    for (const text of ['Western wharf', 'Fishing', '125 silver', 'Log session', 'grind-timer?custom=' + first.item.id])
+    for (const text of ['Western wharf', 'Fishing', '125 silver', 'Log session'])
       assert.ok(library.includes(text), text)
     assert.ok(!library.includes('Other region'))
+    assert.ok(!library.includes('grind-timer?custom='))
     assert.ok(render('/grind-timer?custom=' + first.item.id).includes('Western wharf'))
     const unrecognized = render('/grind-timer?custom=' + second.item.id)
     assert.ok(!unrecognized.includes('Other region'))
@@ -410,6 +411,42 @@ test('advanced journal filters affect totals, history, deep links, and item comp
     }
     assert.match(render('/grind-tracker/user/summary?view=loot'), /loot=16001&amp;channel=market/)
     assert.match(render('/grind-tracker/user/sessions?minutesMin=61&minutesMax=60'), /Minimum minutes exceed/)
+  } finally {
+    setSaved('grind.sessions.1', [])
+  }
+})
+
+test('Archiving hides old activity records from the active journal but keeps them available by saved URL', () => {
+  const active = { ...newSession('EU'), spot: 'Current run', silver: 100000 }
+  const life = { ...newSession('EU', 'life'), spot: 'Fishing run', silver: 200000 }
+  const archived = ['scrolls', 'dungeon', 'bosses'].map((mode) => ({
+    ...newSession('EU', mode),
+    spot: 'Retained ' + mode,
+    silver: 400000,
+  }))
+  const records = [active, life, ...archived]
+  try {
+    setSaved('grind.sessions.1', records)
+    for (const path of [
+      '/grind-tracker/user/sessions',
+      '/grind-tracker/user/summary?view=journal',
+      '/grind-tracker/insights?view=spots',
+    ]) {
+      const current = render(path)
+      assert.match(current, /Current run/)
+      assert.match(current, /Fishing run/)
+      assert.doesNotMatch(
+        current,
+        /Retained |\/grind-timer|\/grind-tracker\/(?:league|monster-ap-caps|class-popularity|custom-prices|combat-exp|leaderboard)/,
+      )
+    }
+    for (const run of archived) {
+      const old = render('/grind-tracker/user/sessions?mode=' + run.mode)
+      assert.ok(old.includes(run.spot), run.mode)
+      assert.doesNotMatch(old, /Current run|Fishing run/)
+      assert.ok(old.includes('Archived tools'))
+      assert.ok(render('/grind-tracker/user/' + run.mode + '/summary').includes(run.spot), run.mode)
+    }
   } finally {
     setSaved('grind.sessions.1', [])
   }

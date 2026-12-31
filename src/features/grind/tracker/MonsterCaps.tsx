@@ -14,8 +14,8 @@ import './monsterCaps.css'
 
 export default function MonsterCaps() {
   const { favorites, toggleFavorite } = useGrind()
-  const [sort, order] = useState<CapSort>('Region')
-  const [descending, reverse] = useState(false)
+  const [sort, order] = useState<CapSort>('Softcap')
+  const [descending, reverse] = useState(true)
   const [query, search] = useState('')
   const sections = capGroups(query, sort, descending, favorites)
   return (
@@ -75,7 +75,7 @@ export default function MonsterCaps() {
             )}
             {rows.map((z) => {
               const mob = groups.MobTypes.find((opt) => opt.id === z.species)
-              const star = key === 'Favorites'
+              const star = favorites.includes(z.star)
               return (
                 <div key={z.id} className="gt-cap-grid gt-cap-row">
                   <button

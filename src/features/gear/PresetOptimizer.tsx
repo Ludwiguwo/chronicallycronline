@@ -5,7 +5,7 @@ import { Collapsible } from 'radix-ui'
 import { Button, Check, Empty, Select, Switch } from '@/components/ui'
 import { silver } from '@/lib/format'
 import { partPaths, maxBuilds, uniqueId, socketedStones, type Build } from './build'
-import { project, type Target } from './combat'
+import type { Target } from './combat'
 import { shopping } from './consumables'
 import { isHunting } from './equipment'
 import { huntingOverview } from './hunting'
@@ -16,6 +16,7 @@ import { canTestSets, objectives } from './optimizer'
 import {
   categories,
   eligibleSlots,
+  loadoutProjection,
   searchLoadout,
   type Category,
   type SearchOptions,
@@ -98,8 +99,8 @@ function ShoppingList({ proposed }: { proposed: Build }) {
 function Projection({ t, options, result }: ReviewProps) {
   const { b, summary } = usePlanner()
   const { build, summary: after, base, gain } = result
-  const p = project(b, t, summary),
-    q = project(build, t, after)
+  const p = loadoutProjection(b, t, summary, options),
+    q = loadoutProjection(build, t, after, options)
   const a = huntingOverview(b, summary),
     z = huntingOverview(build, after)
   const hunting = options.objective.startsWith('hunting') || isHunting(b.gear.main?.listing)

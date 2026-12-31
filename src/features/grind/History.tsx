@@ -6,7 +6,7 @@ import { Button, ItemIcon, Modal } from '@/components/ui'
 import { silver } from '@/lib/format'
 import { Amount, Portrait, dateLabel, percent, tracker } from './common'
 import { timeLabel } from './insights'
-import { activities, channels, itemProceeds, payoutPercent, totals, type Session } from './session'
+import { activities, activeActivity, channels, itemProceeds, payoutPercent, totals, type Session } from './session'
 import { useGrind } from './state'
 import CardReview from './CardReview'
 
@@ -157,16 +157,18 @@ export function SessionDetails({ session, close }: { session: Session; close: ()
             <ImageDown size={14} />
             PNG receipt
           </Button>
-          <Button
-            variant="ghost"
-            onClick={() => {
-              close()
-              publish(session)
-            }}
-          >
-            <Trophy size={14} />
-            Share with league
-          </Button>
+          {!activeActivity(session.mode) && (
+            <Button
+              variant="ghost"
+              onClick={() => {
+                close()
+                publish(session)
+              }}
+            >
+              <Trophy size={14} />
+              Share with league
+            </Button>
+          )}
         </div>
       </div>
       {review && <CardReview source={{ session }} close={() => setReview(false)} />}
@@ -201,10 +203,12 @@ function RunMenu({ session, view, receipt }: { session: Session; view: () => voi
             <ImageDown size={15} />
             PNG receipt
           </DropdownMenu.Item>
-          <DropdownMenu.Item onSelect={() => publish(session)}>
-            <Trophy size={15} />
-            Share with league
-          </DropdownMenu.Item>
+          {!activeActivity(session.mode) && (
+            <DropdownMenu.Item onSelect={() => publish(session)}>
+              <Trophy size={15} />
+              Share with league
+            </DropdownMenu.Item>
+          )}
           <DropdownMenu.Separator />
           <DropdownMenu.Item className="gr-loss" onSelect={() => remove(session)}>
             <Trash2 size={15} />

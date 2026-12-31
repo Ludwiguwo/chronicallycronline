@@ -7,6 +7,7 @@ import { classNames } from '@/lib/classes'
 import { silver } from '@/lib/format'
 import {
   activities,
+  trackerChoice,
   payoutPercent,
   sessionSchema,
   skills,
@@ -177,7 +178,7 @@ export default function Editor({ request, close }: { request: EditorRequest; clo
               <Select
                 label="Activity"
                 value={draft.mode}
-                options={modeOptions}
+                options={modeOptions.filter(trackerChoice(draft.mode))}
                 onChange={(v) =>
                   patch({
                     mode: v as Activity,

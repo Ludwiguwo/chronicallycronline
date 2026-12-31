@@ -27,7 +27,7 @@ import { toast } from 'sonner'
 import { download } from '@/lib/download'
 import { useGrind } from '../state'
 import { dateLabel } from '../common'
-import { exportCSV, type Session } from '../session'
+import { activeActivity, exportCSV, type Session } from '../session'
 import { averageDrop } from './analytics'
 import { Action, ClassArt, ItemArt, Pager, Sheet, Tick, Tip } from './controls'
 import { abbreviated, activeBuffs, ago, allRuns, filterRuns, hasFilters, number, runTime, specShort } from './stats'
@@ -437,7 +437,7 @@ export function SpotRoom({ spot, history, personal, shared }: RoomProps) {
         </div>
         <div className="gt-room-toolbar">
           <div className="gt-room-badges">
-            {shared ? (
+            {shared || activeActivity(spot.mode) ? (
               <span>
                 <FaClock />
                 {runTime(stats.seconds)}

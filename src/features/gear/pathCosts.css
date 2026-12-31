@@ -1,0 +1,157 @@
+.ga-cost-section {
+  display: grid;
+  min-width: 0;
+  gap: 10px;
+}
+.ga-cost-overview,
+.ga-cost-overview-stats {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 16px;
+  min-width: 0;
+}
+.ga-cost-overview {
+  justify-content: space-between;
+  padding: 8px 12px;
+  scroll-margin-top: 6px;
+  border-color: var(--border);
+}
+.ga-cost-overview:focus {
+  outline: none;
+}
+.ga-cost-overview-stats {
+  margin-right: auto;
+  font-variant-numeric: tabular-nums;
+  color: var(--muted);
+  font-size: 12px;
+}
+.ga-cost-overview-stats b {
+  color: var(--text);
+  font-weight: 600;
+}
+.ga-cost-overview > .ui-btn:first-child {
+  padding-inline: 5px;
+}
+.ga-cost-overview > .ui-btn:first-child svg:first-child {
+  color: var(--gold);
+}
+.ga-cost-section .enh-root {
+  --enh-pad: 14px;
+  min-width: 0;
+}
+.ga-cost-section .enh-root > small {
+  font-size: 12px;
+}
+.ga-cost-section .lab-summary {
+  padding: 14px;
+  gap: 12px;
+}
+.ga-cost-section .enh-root .lab-form {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) repeat(2, minmax(0, 1fr));
+}
+.ga-route-table .ga-cost-row.ui-btn {
+  height: auto;
+  min-height: 20px;
+  width: fit-content;
+  max-width: 100%;
+  justify-content: flex-start;
+  align-items: flex-start;
+  gap: 5px;
+  font-size: 11px;
+  font-weight: 500;
+  white-space: normal;
+  padding: 2px 0;
+  line-height: 16px;
+  text-align: left;
+  color: var(--muted);
+}
+.ga-route-table .ga-cost-row.ui-btn:is(:hover, :focus-visible) {
+  color: var(--text);
+  background: transparent;
+}
+.ga-cost-row > svg {
+  color: var(--gold);
+  margin-top: 2px;
+  flex: none;
+}
+.ga-cost-row > span {
+  display: flex;
+  flex-flow: row wrap;
+  gap: 1px 5px;
+  min-width: 0;
+}
+.ga-cost-row > span span {
+  white-space: nowrap;
+  display: inline;
+}
+.ga-cost-row > span span + span::before {
+  content: '·';
+  margin-right: 5px;
+  color: var(--muted);
+}
+.ga-cost-row > span span:nth-of-type(2) {
+  color: var(--green);
+}
+.ga-cost-row > span b {
+  font-weight: 500;
+  color: var(--gold);
+}
+@container enhancing (max-width: 565px) {
+  .ga-cost-section .enh-root .lab-form {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .ga-cost-section .enh-root .lab-form > :first-child {
+    grid-column: 1/-1;
+  }
+}
+@media (max-width: 1023px) {
+  .ga-cost-overview {
+    scroll-margin-top: calc(var(--nav-height) + 10px);
+  }
+}
+@media (max-width: 639px) {
+  .ga-cost-overview {
+    padding: 6px;
+    gap: 6px;
+  }
+  .ga-cost-overview-stats {
+    order: 1;
+    width: 100%;
+    margin: 2px 5px 5px;
+    gap: 4px 10px;
+    font-size: 11px;
+  }
+  .ga-route-table .ga-cost-row.ui-btn {
+    font-size: 10px;
+  }
+  .ga-route-table .ga-cost-row > span span:nth-of-type(n + 4) {
+    display: none;
+  }
+  .ga-route-table .ga-cost-row > span b {
+    font-size: 10px;
+  }
+}
+
+.ga-cost-section .enh-more > .ui-btn {
+  max-width: 100%;
+  margin-left: 0;
+  padding-inline: 0;
+  text-align: left;
+  white-space: normal;
+}
+.ga-cost-section .enh-more > .ui-btn svg {
+  flex: none;
+}
+.ga-cost-section .lab-form > .ui-field {
+  max-width: 100%;
+}
+
+.ga-cost-overview-stats .ga-path-price b {
+  color: var(--gold);
+}
+.ga-cost-overview-stats .ga-path-price {
+  white-space: nowrap;
+}

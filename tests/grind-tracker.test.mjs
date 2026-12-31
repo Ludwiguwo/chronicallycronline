@@ -581,7 +581,8 @@ test('all AP-cap links resolve to a benchmark or to an unrated zone, including t
     descending.slice(-3).map((s) => s.id),
     ['82', '83', '84'],
   )
-  const [stars, others] = capGroups('forest', 'Softcap', true, ['Ash Forest'])
+  assert.deepEqual(capGroups('forest', 'Softcap', true, ['Ash Forest']), capGroups('forest', 'Softcap', true, []))
+  const [stars, others] = capGroups('forest', 'Name', true, ['Ash Forest'])
   assert.equal(stars[0], 'Favorites')
   assert.equal(stars[1].length, 1)
   assert.equal(others[1].length, 9)

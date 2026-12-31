@@ -10,6 +10,10 @@ export const activities = {
   bosses: 'Bosses',
 } as const
 export type Activity = keyof typeof activities
+// Saved sessions, exports and companion records continue to support all activities.
+export const activeActivity = (mode: string) => mode === 'pve' || mode === 'life'
+export const trackerChoice = (mode: string) => (entry: { value: string }) =>
+  activeActivity(entry.value) || entry.value === mode || entry.value === 'all' || !entry.value
 export const skills = [
   'Gathering',
   'Fishing',

@@ -1,11 +1,13 @@
 import { lazy, Suspense, useState } from 'react'
-import { useLocation, useSearchParams } from 'react-router-dom'
+import { Link, useLocation, useSearchParams } from 'react-router-dom'
 import { toast } from 'sonner'
 import { Tooltip } from 'radix-ui'
 import { Button, Modal } from '@/components/ui'
 import { useProfile, useRegion } from '@/lib/state'
 import { GrindContext, useLedger, type EditorRequest } from './state'
-import type { Session } from './session'
+import { activeActivity, type Session } from './session'
+import { archivePath, archivedModes, isArchivedTool } from '@/data/tools'
+import { Archive } from 'lucide-react'
 import { dateLabel } from './common'
 import { getPage } from './Nav'
 import Journal from './Journal'
@@ -136,6 +138,11 @@ function Tool() {
   const [deleting, remove] = useState<Session>()
   const customLife = /^\/grind-tracker\/user\/life\/(?:create|discover|mine)\/?$/.test(pathname)
   const page = getPage(pathname)
+  const archived =
+    isArchivedTool(pathname) ||
+    !activeActivity(runMode(pathname, custom)) ||
+    archivedModes.some((m) => m === params.get('mode')) ||
+    /^\/grind-tracker\/(?:league|leaderboard)\//.test(pathname)
   const tracker = trackerPage(pathname, params, page, customLife)
   function confirmDelete() {
     if (!deleting || !ledger.save([], deleting.id)) return
@@ -145,6 +152,14 @@ function Tool() {
   return (
     <GrindContext.Provider value={{ ...ledger, edit: (request = {}) => edit(request), publish, remove }}>
       <div className="gr-tool">
+        {archived && (
+          <Button asChild variant="ghost" size="sm">
+            <Link to={archivePath}>
+              <Archive size={14} />
+              Archived tools
+            </Link>
+          </Button>
+        )}
         {tracker ? (
           <Tooltip.Provider skipDelayDuration={100}>
             <div className="gt-skin gt-scroll">{tracker}</div>

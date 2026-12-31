@@ -26,7 +26,7 @@ import {
 } from 'react-icons/gi'
 import { toast } from 'sonner'
 import { featuredGuides, guides, guideLink } from '@/data/guides'
-import { groups, defaultShortcuts, pageFor } from '@/data/tools'
+import { groups, defaultShortcuts, pageFor, isArchivedTool, standaloneCosts, upgradePath } from '@/data/tools'
 import { coupons, validCode } from '@/data/coupons'
 import { art, useFeed, byEventDate } from '@/lib/feeds'
 import { useNow } from '@/lib/time'
@@ -144,7 +144,9 @@ const shortcutLabels: Record<string, string> = {
 function QuickTools() {
   const { t: labelFor } = useNavigationLanguage()
   const [saved, save] = useSaved('home.shortcuts', defaultShortcuts)
-  const visible = saved.filter((path) => pageFor(path)).slice(0, 6)
+  const paths = new Set(saved.map((path) => (path === standaloneCosts ? upgradePath : path)))
+  const active = [...paths].filter((path) => pageFor(path) && !isArchivedTool(path)).slice(0, 6)
+  const visible = active.length ? active : defaultShortcuts
   const [draft, setDraft] = useState<string[] | null>(null)
   function shift(index: number, offset: number) {
     if (!draft) return

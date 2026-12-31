@@ -54,25 +54,18 @@ const groups = [
     ],
   },
   {
-    label: 'Compare',
-    links: [
-      ['compare/stats', 'Stats', PiChartBarBold],
-      ['compare/silver', 'Silver', PiCoinsBold],
-      ['compare/pve-damage', 'PvE Damage Calculator', PiCrosshairBold],
-      ['compare/pvp-damage', 'PvP Damage Calculator', PiSwordBold],
-    ],
-  },
-  {
     label: 'Reference',
-    links: [
-      ['brackets', 'Brackets', MdChecklist],
-      ['pve/caps', 'Monster Zone AP Caps', FaDragon],
-    ],
+    links: [['pve/caps', 'Monster Zone AP Caps', FaDragon]],
   },
   { label: 'More', links: [['screenshot', 'Screenshot it', MdOutlineScreenshotMonitor]] },
 ] as const
 
 const moreTools = [
+  ['compare/stats', 'Compare stats', PiChartBarBold],
+  ['compare/silver', 'Compare silver', PiCoinsBold],
+  ['compare/pve-damage', 'PvE Damage Calculator', PiCrosshairBold],
+  ['compare/pvp-damage', 'PvP Damage Calculator', PiSwordBold],
+  ['brackets', 'Brackets', MdChecklist],
   ['journals', 'Adventure logs', BookOpen],
   ['node-war', 'Node War caps', ShieldCheck],
   ['silver-efficiency', 'Silver per AP & DP', Coins],

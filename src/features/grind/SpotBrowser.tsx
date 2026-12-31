@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react'
 import { Link, useLocation, useSearchParams } from 'react-router-dom'
-import { BookOpen, ChevronRight, Compass, MapPin, Plus, Search, Star, Timer, UsersRound } from 'lucide-react'
+import { BookOpen, ChevronRight, Compass, MapPin, Plus, Search, Star, UsersRound } from 'lucide-react'
 import { Button, Check, Empty, Input, ItemIcon, Modal, PageTitle, Select, Tabs } from '@/components/ui'
 import { silver } from '@/lib/format'
 import { AddSession, Amount, Field, Reference, SourceChoice, SourceNote, options, tracker, unique } from './common'
@@ -103,6 +103,7 @@ function SpotDetails({
   const custom = spot.trash ? lookup(0, spot.trash.name) : undefined
   const [params, setParams] = useSearchParams()
   const view = params.get('view')
+  const archived = useLocation().pathname.replace(/\/+$/, '').endsWith('monster-ap-caps')
   const tab = view === 'agris' || (view === 'loot' && (spot.drops.length || spot.trash)) ? view : 'overview'
   function changeView(next: string) {
     const search = new URLSearchParams(params)
@@ -151,7 +152,7 @@ function SpotDetails({
         <div hidden={tab !== 'agris'}>
           <AgrisPlanner spot={spot} price={price} onPrice={setPrice} />
         </div>
-        {tab === 'loot' && <ZoneLoot spot={spot} />}
+        {tab === 'loot' && <ZoneLoot spot={spot} archived={archived} />}
         {tab === 'overview' && (
           <>
             <dl className="gr-stat-grid">
@@ -269,12 +270,6 @@ function SpotDetails({
               edit({ spot: spot.name })
             }}
           />
-          <Button asChild>
-            <Link to={'/grind-timer?spot=' + encodeURIComponent(spot.name)}>
-              <Timer size={15} />
-              Time a run
-            </Link>
-          </Button>
           <Button asChild variant="ghost">
             <Link to={tracker + '/user/sessions?mode=pve&spot=' + encodeURIComponent(spot.name)}>
               History
@@ -306,7 +301,7 @@ export default function SpotBrowser() {
   const [territory, setTerritory] = useState('')
   const [type, setType] = useState(caps ? 'caps' : '')
   const [filter, setFilter] = useState('all')
-  const [order, setOrder] = useState(caps ? 'asc' : 'hourly')
+  const [order, setOrder] = useState(caps ? 'limit' : 'hourly')
   const [knownOnly, setKnownOnly] = useState(false)
   const [tier, setTier] = useState('all')
   const [period, setPeriod] = useState('all')
@@ -357,13 +352,17 @@ export default function SpotBrowser() {
     setPeriod('all')
     setFilter('all')
     setKnownOnly(false)
-    setOrder(caps ? 'asc' : 'hourly')
+    setOrder(caps ? 'limit' : 'hourly')
   }
   return (
     <>
       <PageTitle
         title={caps ? 'Monster zone AP limits' : 'Best grind spots'}
-        description="Explore monster zones and compare actual returns from your runs or opt-in league reports."
+        description={
+          caps
+            ? 'Explore monster zones and compare actual returns from your runs or opt-in league reports.'
+            : 'Explore monster zones and compare returns from your sessions.'
+        }
         actions={
           <>
             <Button asChild>
@@ -401,7 +400,7 @@ export default function SpotBrowser() {
                 { value: '90', label: 'Last 90 days' },
               ]}
             />
-            <SourceChoice query={data} />
+            {caps && <SourceChoice query={data} />}
           </div>
         </div>
         <section className="panel gr-spot-filters">

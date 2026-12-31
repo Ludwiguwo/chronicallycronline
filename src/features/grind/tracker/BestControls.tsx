@@ -376,7 +376,6 @@ export function Sources({ model }: { model: Benchmarks }) {
         {model.settings.archive ? 'Use regional prices' : 'Use recorded EU prices'}
       </Button>
       <Link to={bestPath + '?view=zones'}>Zone tools, loot &amp; Agris</Link>
-      <Link to="/grind-tracker/custom-prices">Custom prices</Link>
     </footer>
   )
 }

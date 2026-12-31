@@ -43,7 +43,7 @@ import {
 import { groupStats, timeLabel } from './insights'
 import { SignIn } from './LeagueShare'
 import Nav from './Nav'
-import { activities, type Activity } from './session'
+import { activities, activeActivity, trackerChoice, type Activity } from './session'
 import {
   activityChoices,
   DefinitionPreview,
@@ -153,7 +153,10 @@ export default function Discover() {
         .map((spot) => ({ data: spot, private: spot }))
     : results.map((post) => ({ post, data: post.data }))
   const territories = unique(rows.map((r) => r.data.territory))
-  const visible = rows.filter((r) => matchesSpot(r.data, query, mode, territory, r.post?.author))
+  const visible = rows.filter(
+    (r) =>
+      (mine || local || activeActivity(r.data.mode)) && matchesSpot(r.data, query, mode, territory, r.post?.author),
+  )
   const loading = board.loading || (mine && inventory.loading)
   const error = board.error ?? inventory.error
   const selected = params.get('spot')
@@ -279,12 +282,14 @@ export default function Discover() {
           <Plus size={14} />
           Log session
         </Button>
-        <Button size="sm" asChild>
-          <Link to={'/grind-timer?custom=' + encodeURIComponent(spot.id)}>
-            <Timer size={14} />
-            Timer
-          </Link>
-        </Button>
+        {!activeActivity(spot.mode) && (
+          <Button size="sm" asChild>
+            <Link to={'/grind-timer?custom=' + encodeURIComponent(spot.id)}>
+              <Timer size={14} />
+              Timer
+            </Link>
+          </Button>
+        )}
         <Button size="sm" variant="ghost" aria-label={'Edit ' + spot.name} onClick={() => openForm({ edit: spot })}>
           <Pencil size={14} />
           Edit
@@ -392,7 +397,7 @@ export default function Discover() {
         description={
           'Browse player-made rotations and life skill routes on ' +
           region +
-          '. Import a private copy for your journal and timer.'
+          '. Import a private copy for your journal.'
         }
         actions={
           <>
@@ -468,7 +473,7 @@ export default function Discover() {
                   setMode(v)
                   setCount(24)
                 }}
-                options={[{ value: '', label: 'All activities' }, ...activityChoices]}
+                options={[{ value: '', label: 'All activities' }, ...activityChoices.filter(trackerChoice(mode))]}
               />
               <Select
                 aria-label="Territory"
@@ -546,7 +551,7 @@ export default function Discover() {
                             : mine
                               ? 'Open a spot from your library and choose Publish spot from its actions.'
                               : local
-                                ? 'Create a rotation or import one from the community. Saved spots appear in your journal and timer.'
+                                ? 'Create a rotation or import one from the community. Saved spots appear in your journal.'
                                 : 'Create a spot with your rotation, vendor loot and suggested drops. It stays private until you choose to share it.'}
                         </p>
                         <div className="row">

@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom'
 import { ArrowRight, FileSpreadsheet, Timer } from 'lucide-react'
 import { Button } from '@/components/ui'
 import { tracker } from './common'
-import type { Activity } from './session'
+import { activeActivity, type Activity } from './session'
 
 const art: Record<Activity, string> = {
   life: 'meals',
@@ -37,17 +37,17 @@ export default function FirstRun({
       >
         <div>
           <h2>{mode === 'life' ? 'Track your next life skill session' : 'Record your first run'}</h2>
-          <p>
-            Time a session or enter a past run. See your earnings after fees and compare routes as your journal grows.
-          </p>
+          <p>Enter a run or import your history to compare earnings after fees.</p>
           <div className="row">
-            <Button variant="primary" asChild>
-              <Link to={'/grind-timer?mode=' + mode}>
-                <Timer size={16} />
-                Open timer
-              </Link>
-            </Button>
-            <Button onClick={openCSV}>
+            {!activeActivity(mode) && (
+              <Button asChild>
+                <Link to={'/grind-timer?mode=' + mode}>
+                  <Timer size={16} />
+                  Open timer
+                </Link>
+              </Button>
+            )}
+            <Button variant="primary" onClick={openCSV}>
               <FileSpreadsheet size={16} />
               Import CSV
             </Button>

@@ -1,13 +1,11 @@
 import { Link, useLocation } from 'react-router-dom'
 import { ArrowUpRight } from 'lucide-react'
 import { equipmentPaths, type SourceItem } from '@/features/enhance/lab/bridge'
-import { equipmentName, marketId, marketLevel, pieceByKey, type Piece } from './equipment'
+import { slotNames, type Piece } from './equipment'
+import { pieceSource, upgradeItem } from './upgradeForecast'
 
-export function pieceSource(p: Piece, cls: string): SourceItem | undefined {
-  const gear = pieceByKey.get(p.key)
-  if (!gear) return p.listing ? { id: p.listing, level: p.level, name: '' } : undefined
-  return { id: marketId(gear, cls), name: equipmentName(gear, cls), level: marketLevel(gear, p.level), key: gear.key }
-}
+export { pieceSource }
+
 export function GearLinks({
   from,
   to,
@@ -28,6 +26,7 @@ export function GearLinks({
   return (
     <UtilityLinks
       source={source}
+      inPlanner={!!(slot && Object.hasOwn(slotNames, slot) && upgradeItem((to ?? from)!, cls))}
       goal={end?.level}
       context={{ class: cls, ...(slot ? { slot } : {}) }}
       compact={compact}
@@ -39,7 +38,9 @@ export function UtilityLinks({
   goal,
   compact,
   context,
+  inPlanner,
 }: {
+  inPlanner?: boolean
   source: SourceItem
   goal?: number
   compact?: boolean
@@ -49,10 +50,18 @@ export function UtilityLinks({
   const back: Record<string, string> = pathname.startsWith('/character/') ? { return: pathname } : {}
   const paths = equipmentPaths(source, goal, { ...context, ...back })
   if (!paths) return null
+  const cost =
+    inPlanner && paths.cost?.startsWith('/enhancing-simulator/costs/')
+      ? '/character/default/upgrade-path?' + paths.cost.split('?')[1]
+      : paths.cost
   return (
     <span className="gear-lab-links">
-      {paths.cost && (
-        <Link className="gear-source" to={paths.cost} title="Open the Enhancement Costs calculator">
+      {cost && (
+        <Link
+          className="gear-source"
+          to={cost}
+          title={inPlanner ? 'Review costs in Upgrade Path' : 'Open the Enhancement Costs calculator'}
+        >
           {paths.label ?? (compact ? 'Costs' : 'Enhancement costs')}
           <ArrowUpRight size={13} />
         </Link>

@@ -1,5 +1,5 @@
 import { calculate, withPiece, type Build, type Summary } from './build'
-import { project, type Target } from './combat'
+import { project, optimizerAreaByName, spotPower, type Target } from './combat'
 import { buffById, buffFamilies, buffCategory, buffs, buffConflicts, selectBuff } from './consumables'
 import { activeCrystals, crystals, crystalError, crystalSetCount, crystalSets, lockReason } from './crystals'
 import { reforgeRows } from './equipment'
@@ -29,6 +29,7 @@ export interface SearchOptions {
   keepDefense: boolean
   keepHuntingBracket: boolean
   buffLimit?: number
+  useSpotBands?: boolean
 }
 export const standardSearch: SearchOptions = {
   objective: 'output',
@@ -64,6 +65,13 @@ export function eligibleSlots(b: Build, fillOnly: boolean, buffLimit=1) {
   const stones = optimizerStoneSlots(b, fillOnly)
   return { weapons, sockets, groups, stones }
 }
+export function loadoutProjection(b: Build, t: Target, s: Summary, options: SearchOptions) {
+  const area = options.useSpotBands && !t.pvp ? optimizerAreaByName.get(t.zone) : undefined
+  if (!area) return project(b, t, s)
+  const p = project(b, t, s, 0, 'zoneAP')
+  const effective = spotPower(p.raw, area)
+  return { ...p, effective, index: Math.max(0, effective - p.dr) * p.factor }
+}
 function* buffPlans(b: Build, group: string, limit: number, locked: Set<number>) {
   const current=selectedBuffs(b)
   const same=current.filter(item=>buffCategory(item)===group)
@@ -90,7 +98,7 @@ function* crystalPlans(b: Build, i: number) {
 }
 // A single edit can miss a two- or four-piece bonus. Also test a jump to
 // each threshold, using the least costly eligible sockets for the group.
-function* crystalSetPlans(b: Build, open: number[], t: Target, objective: Objective) {
+export function* crystalSetPlans(b: Build, open: number[], t: Target, objective: Objective) {
   const active = activeCrystals(b.crystals, b.gear, b.unlocks)
   const ranked = open
     .filter((i) => i < 16)
@@ -191,10 +199,16 @@ export function* searchLoadout(
   const locked=new Set(startingBuffs.filter(item=>fillOnly||counts.get(buffCategory(item))!>buffLimit).map(item=>item.id))
   function evaluate(build: Build): Evaluation {
     const summary = calculate(build)
-    const value = merit(build, t, objective, summary)
+    const spot = options.useSpotBands ? loadoutProjection(build, t, summary, options) : undefined
+    const value =
+      spot && objective === 'power'
+        ? spot.effective
+        : spot && objective === 'output'
+          ? spot.index
+          : merit(build, t, objective, summary)
     // Against high DR, multiple changes may be needed to reach nonzero
     // output. Keep progress toward that threshold until the last pass.
-    const capped = objective === 'output' && !value ? project(build, t, summary) : null
+    const capped = objective === 'output' && !value ? (spot ?? project(build, t, summary)) : null
     return { build, summary, value, gap: capped ? capped.effective - capped.dr : 0 }
   }
   const start = evaluate(initial)

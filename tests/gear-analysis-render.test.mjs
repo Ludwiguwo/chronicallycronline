@@ -165,6 +165,15 @@ test('blank upgrades, brackets and optimizer each have useful actions with no pr
   ])
   const optimizer = await render('gear-optimizer')
   includes(optimizer, [
+    'Silver per AP',
+    'Advanced',
+    'Grind spots',
+    'AP against monsters',
+    'Total AP',
+    'Upgrade filters',
+    'Suggested changes',
+  ])
+  includes(await render('gear-optimizer?view=advanced'), [
     'Suggested changes',
     'Optimize preset',
     'Individual changes',

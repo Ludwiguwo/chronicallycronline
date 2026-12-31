@@ -1,6 +1,6 @@
 # Journal tools, report archive and calculation notes
 
-This companion to the [Grind Tracker guide](grind.md) documents the additional journal tools, independent zone research and earlier public observations. The main tracker has its own eight-week league, weekly zone reports and editor. The quarterly report archive and manual calculators below remain available from the tracker. Use the main guide for current data coverage, privacy controls and changes to saved records.
+This companion to the [Grind Tracker guide](grind.md) documents the additional journal tools, independent zone research and earlier public observations. The main tracker has its own eight-week league, weekly zone reports and editor. The [archive](http://localhost:5173/tools?view=archive) opens the extra activities, timer, league, pricing, class and combat reference pages. Saved records are retained. Use the main guide for current data coverage, privacy controls and changes to saved records.
 
 The journal records PC Black Desert sessions. Open the journal tools at `/grind-tracker/user/summary?view=journal` or `/grind-timer`. Each saved run belongs to a market region. Guest storage works locally and the shared account layer handles optional sync. Only explicit publication sends a report to the public league.
 

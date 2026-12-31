@@ -45,10 +45,11 @@ export function capGroups(search: string, sort: CapSort, descending: boolean, fa
     matches.sort((a, b) => regions.indexOf(a.region) - regions.indexOf(b.region) || b.cap - a.cap)
   }
   const groups = new Map<string, typeof capSpots>()
-  const starred = matches.filter((z) => favorites.includes(z.star))
+  const pinned = sort === 'Softcap' ? [] : favorites
+  const starred = matches.filter((z) => pinned.includes(z.star))
   if (starred.length) groups.set('Favorites', starred)
   for (const z of matches) {
-    if (favorites.includes(z.star)) continue
+    if (pinned.includes(z.star)) continue
     const key = sort === 'Region' ? z.region : ''
     if (!groups.has(key)) groups.set(key, [])
     groups.get(key)!.push(z)

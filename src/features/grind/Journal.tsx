@@ -21,7 +21,7 @@ import { Button, Empty, Input, ItemIcon, PageTitle, Select, Tabs } from '@/compo
 import { silver } from '@/lib/format'
 import { useSaved } from '@/lib/state'
 import { pendingKey, pendingSchema } from '@/companion/unfinished'
-import { activities, itemProceeds, toReport, totals, type Session } from './session'
+import { activities, activeActivity, trackerChoice, itemProceeds, toReport, totals, type Session } from './session'
 import { groupStats, localDailyStats, localDay, startOfDays, summarize, timeLabel, type Sample } from './insights'
 import { spotIndex } from './catalog'
 import { AddSession, Amount, Meter, Period, Portrait, options, tracker, unique } from './common'
@@ -399,7 +399,7 @@ function classOptions(values: string[]) {
   return [...options(unique(values), 'All classes'), { value: '_', label: 'Unspecified' }]
 }
 export default function Journal({ sessionsPage }: { sessionsPage: boolean }) {
-  const { regional, region, edit, corrupt, sessions } = useGrind()
+  const { regional: allRuns, region, edit, corrupt, sessions } = useGrind()
   const [unsubmitted] = useSaved<unknown>(pendingKey(region), null)
   const pending = useMemo(() => pendingSchema(region).safeParse(unsubmitted).data?.length ?? 0, [unsubmitted, region])
   const location = useLocation()
@@ -416,6 +416,8 @@ export default function Journal({ sessionsPage }: { sessionsPage: boolean }) {
   const defaultMode = Object.hasOwn(activities, pathMode) ? pathMode : 'all'
   const get = (key: string) => query.get(key) ?? ''
   const mode = activityOptions.some((o) => o.value === get('mode')) ? get('mode') : defaultMode
+  const regional =
+    mode === 'all' ? allRuns.filter((s) => activeActivity(s.mode)) : allRuns.filter((s) => s.mode === mode)
   const period = ['7', '30', '90'].includes(get('period')) ? get('period') : '0'
   const rangeStart = period === '0' ? 0 : startOfDays(Number(period))
   const order = get('order') || 'recent'
@@ -495,7 +497,7 @@ export default function Journal({ sessionsPage }: { sessionsPage: boolean }) {
         <div className="gr-toolbar">
           <Tabs
             aria-label="Activity type"
-            options={activityOptions}
+            options={activityOptions.filter(trackerChoice(mode))}
             value={mode}
             onChange={(v) => set({ mode: v, skill: '', spot: '', scroll: '' })}
           />

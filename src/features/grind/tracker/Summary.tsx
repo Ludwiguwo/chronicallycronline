@@ -19,7 +19,7 @@ import FirstRun from '../FirstRun'
 import CsvDialog from '../CsvDialog'
 import { useGrind } from '../state'
 import { dateLabel } from '../common'
-import { totals, type Activity, type Session } from '../session'
+import { totals, activeActivity, type Activity, type Session } from '../session'
 import { Action, ClassArt, MenuItem, Pager, RowMenu, Tip } from './controls'
 import { modePath, routeFor, spotPath, trackerRoot, favoriteKey, spotOrder, type TrackerSpot } from './locations'
 import { ModeSelector, PickSpot, useLibrary } from './Navigation'
@@ -86,9 +86,11 @@ export function SessionMenu({ run, custom }: { run: Session; custom: TrackerSpot
           </a>
         </MenuItem>
       )}
-      <MenuItem onSelect={() => publish(run)}>
-        <FaShareNodes /> Share to league
-      </MenuItem>
+      {!activeActivity(run.mode) && (
+        <MenuItem onSelect={() => publish(run)}>
+          <FaShareNodes /> Share to league
+        </MenuItem>
+      )}
       <MenuItem className="gt-danger" onSelect={() => remove(run)}>
         <FaTrash /> Delete
       </MenuItem>

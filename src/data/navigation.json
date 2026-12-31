@@ -100,7 +100,10 @@
     "Simulator": "Simulator",
     "Upgrade plan": "Verstärkungsplan",
     "Failstacks": "Failstacks",
-    "Workshop overlay": "Werkstatt-Overlay"
+    "Workshop overlay": "Werkstatt-Overlay",
+    "Archived tools": "Archivierte Tools",
+    "Activities": "Aktivitäten",
+    "Upgrade path": "Aufwertungspfad"
   },
   "fr-FR": {
     "Home": "Accueil",
@@ -203,7 +206,10 @@
     "Simulator": "Simulateur",
     "Upgrade plan": "Plan d’optimisation",
     "Failstacks": "Échecs cumulés",
-    "Workshop overlay": "Overlay de l’atelier"
+    "Workshop overlay": "Overlay de l’atelier",
+    "Archived tools": "Outils archivés",
+    "Activities": "Activités",
+    "Upgrade path": "Parcours d’amélioration"
   },
   "es-ES": {
     "Home": "Inicio",
@@ -306,7 +312,10 @@
     "Simulator": "Simulador",
     "Upgrade plan": "Plan de mejora",
     "Failstacks": "Fallos acumulados",
-    "Workshop overlay": "Superposición del taller"
+    "Workshop overlay": "Superposición del taller",
+    "Archived tools": "Herramientas archivadas",
+    "Activities": "Actividades",
+    "Upgrade path": "Ruta de mejora"
   },
   "ru-RU": {
     "Home": "Главная",
@@ -409,7 +418,10 @@
     "Simulator": "Симулятор",
     "Upgrade plan": "План усиления",
     "Failstacks": "Шансы усиления",
-    "Workshop overlay": "Оверлей мастерской"
+    "Workshop overlay": "Оверлей мастерской",
+    "Archived tools": "Архив инструментов",
+    "Activities": "Занятия",
+    "Upgrade path": "Путь улучшения"
   },
   "pt-BR": {
     "Home": "Início",
@@ -512,7 +524,10 @@
     "Simulator": "Simulador",
     "Upgrade plan": "Plano de aprimoramento",
     "Failstacks": "Acúmulos de falha",
-    "Workshop overlay": "Sobreposição da oficina"
+    "Workshop overlay": "Sobreposição da oficina",
+    "Archived tools": "Ferramentas arquivadas",
+    "Activities": "Atividades",
+    "Upgrade path": "Rota de aprimoramento"
   },
   "ja-JP": {
     "Home": "ホーム",
@@ -615,7 +630,10 @@
     "Simulator": "シミュレーター",
     "Upgrade plan": "強化計画",
     "Failstacks": "スタック",
-    "Workshop overlay": "工房オーバーレイ"
+    "Workshop overlay": "工房オーバーレイ",
+    "Archived tools": "アーカイブ済みのツール",
+    "Activities": "アクティビティ",
+    "Upgrade path": "強化ルート"
   },
   "ko-KR": {
     "Home": "홈",
@@ -718,7 +736,10 @@
     "Simulator": "시뮬레이터",
     "Upgrade plan": "강화 계획",
     "Failstacks": "스택",
-    "Workshop overlay": "공방 오버레이"
+    "Workshop overlay": "공방 오버레이",
+    "Archived tools": "보관된 도구",
+    "Activities": "활동",
+    "Upgrade path": "강화 경로"
   },
   "th-TH": {
     "Home": "หน้าหลัก",
@@ -821,7 +842,10 @@
     "Simulator": "จำลอง",
     "Upgrade plan": "แผนเสริมประสิทธิภาพ",
     "Failstacks": "สแต็ค",
-    "Workshop overlay": "โอเวอร์เลย์โรงงาน"
+    "Workshop overlay": "โอเวอร์เลย์โรงงาน",
+    "Archived tools": "เครื่องมือที่เก็บถาวร",
+    "Activities": "กิจกรรม",
+    "Upgrade path": "เส้นทางการเสริมประสิทธิภาพ"
   },
   "zh-CN": {
     "Home": "首页",
@@ -924,7 +948,10 @@
     "Simulator": "模拟器",
     "Upgrade plan": "强化计划",
     "Failstacks": "强化层数",
-    "Workshop overlay": "工坊叠加层"
+    "Workshop overlay": "工坊叠加层",
+    "Archived tools": "已归档的工具",
+    "Activities": "活动",
+    "Upgrade path": "强化路线"
   },
   "zh-TW": {
     "Home": "首頁",
@@ -1027,7 +1054,10 @@
     "Simulator": "模擬器",
     "Upgrade plan": "強化計畫",
     "Failstacks": "強化層數",
-    "Workshop overlay": "工坊浮動視窗"
+    "Workshop overlay": "工坊浮動視窗",
+    "Archived tools": "已封存的工具",
+    "Activities": "活動",
+    "Upgrade path": "強化路線"
   },
   "tr-TR": {
     "Home": "Ana sayfa",
@@ -1130,6 +1160,9 @@
     "Simulator": "Simülatör",
     "Upgrade plan": "Yükseltme Planı",
     "Failstacks": "Başarısızlık Yükü",
-    "Workshop overlay": "Atölye Yayın Ekranı"
+    "Workshop overlay": "Atölye Yayın Ekranı",
+    "Archived tools": "Arşivlenen araçlar",
+    "Activities": "Etkinlikler",
+    "Upgrade path": "Yükseltme yolu"
   }
 }

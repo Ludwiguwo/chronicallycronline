@@ -228,6 +228,34 @@ export const areas = [
   ...zones.filter((z) => !bandByName.has(z.name)).map((z) => area(z.name)),
 ]
 export const areaByName = new Map(areas.map((z) => [z.name, z]))
+// Optimizer recommendations need both change points. Keep guide-only rows
+// and Black Shrine calamities on the complete Caps page.
+export const optimizerMinCap = 1000
+export type GrindArea = Area & { band: ZoneBand; cap: number; carry: number }
+export const optimizerAreas = areas
+  .filter(
+    (area): area is GrindArea =>
+      !!area.band &&
+      area.cap != null &&
+      area.carry != null &&
+      area.cap >= optimizerMinCap &&
+      !/ C\d+\//.test(area.name),
+  )
+  .sort((a, b) => b.cap - a.cap || (softcapRank.get(a.name) ?? 0) - (softcapRank.get(b.name) ?? 0))
+export const optimizerAreaByName = new Map(optimizerAreas.map((area) => [area.name, area]))
+export function spotLink(area: GrindArea) {
+  return '/character/default/gear-optimizer?' + new URLSearchParams({ zone: area.name })
+}
+// Integrate the three marginal contribution bands. Applying the rate of
+// the last point to an entire upgrade would misprice threshold crossings.
+export function spotPower(ap: number, area: GrindArea) {
+  const n = Math.max(0, ap)
+  return (
+    Math.min(n, area.band.initial) * 0.02 +
+    Math.max(0, Math.min(n, area.cap) - area.band.initial) +
+    (Math.max(0, n - area.cap) * area.carry) / 100
+  )
+}
 const regionOrder = [...new Set(areas.map((z) => z.region))]
 const areaOrder = new Map(areas.map((a, i) => [a.name, i]))
 export function areaTarget(t: Target, a?: Area): Target {
@@ -492,7 +520,7 @@ export function capRows(b: Build, t: Target, s = calculate(b), extraAP = 0, filt
   }
   return rows.sort((a, b) => {
     const pin = Number(b.starred) - Number(a.starred)
-    if (pin) return pin
+    if (pin && filter.order !== 'cap') return pin
     const direction = filter.descending ? -1 : 1
     const rank = (z: Area) => softcapRank.get(z.name) ?? areaOrder.get(z.name)!
     const tie = rank(a.area) - rank(b.area)

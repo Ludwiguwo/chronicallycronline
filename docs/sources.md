@@ -29,7 +29,7 @@ The [website changelog](https://garmoth.com/changelog) mentions site surveys. Th
 
 ## Tool coverage and provenance
 
-The [feature map](coverage.md) links all 35 primary tools in the [directory](../src/data/tools.ts) to the application, the public source pages and each workflow’s data limits. Detailed notes below pair the captured pages with their implemented routes, formulas, sources and limitations.
+The [feature map](coverage.md) links all 31 primary tools and archived views in the [directory](../src/data/tools.ts) to the application, the public source pages and each workflow’s data limits. Detailed notes below pair the captured pages with their implemented routes, formulas, sources and limitations.
 
 | Feature notes | Source used here | What comes from the player or an estimate |
 | --- | --- | --- |
